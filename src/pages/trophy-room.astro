@@ -1,0 +1,55 @@
+---
+import Layout from '../layouts/Layout.astro';
+import PageHeader from '../components/PageHeader.astro';
+import { getEloTable, getChampions, slug } from '../lib/sheet';
+
+const [elo, champs] = await Promise.all([getEloTable(), getChampions()]);
+const MIN = 10;
+const top = (key: 'wins' | 'podiums') => (elo ?? []).filter((d) => d[key] > 0).sort((a, b) => b[key] - a[key] || b.races - a.races).slice(0, 5);
+const rate = (elo ?? []).filter((d) => d.races >= MIN).map((d) => ({ ...d, r: d.wins / d.races })).sort((a, b) => b.r - a.r).slice(0, 5);
+const boards = [
+  { title: 'Most wins', rows: top('wins').map((d) => [d.name, String(d.wins)]) },
+  { title: 'Most podiums', rows: top('podiums').map((d) => [d.name, String(d.podiums)]) },
+  { title: `Best win rate (${MIN}+ races)`, rows: rate.map((d) => [d.name, `${Math.round(d.r * 100)}%`]) },
+];
+---
+
+<Layout title="Trophy Room">
+  <PageHeader kicker="All time" title="Trophy Room" tone="yellow" />
+  <section class="bg-paper text-ink">
+    <div class="max-w-6xl mx-auto px-5 py-14 md:py-16">
+      {!elo && <p class="font-bold">Records are not available right now. Check back soon.</p>}
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        {elo && boards.map((b) => (
+          <div class="bg-flag-yellow border-4 border-ink shadow-[6px_6px_0_0_#0a0a0a] p-5">
+            <h2 class="text-xl font-black">{b.title}</h2>
+            <ol class="mt-4 divide-y-2 divide-ink/20">
+              {b.rows.map(([name, v], i) => (
+                <li class="flex items-center gap-3 py-2">
+                  <span class="w-6 text-sm font-black">{i + 1}</span>
+                  <span class="font-black text-sm">{name}</span>
+                  <span class="ml-auto text-2xl font-black tabular-nums">{v}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        ))}
+      </div>
+
+      {champs && (
+        <>
+          <h2 class="display text-4xl md:text-5xl mt-20 mb-8">Champions</h2>
+          <ol class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {champs.map((c) => (
+              <li class="bg-white border-4 border-ink shadow-[6px_6px_0_0_#0a0a0a] p-5">
+                <p class="text-xs font-bold">Season {c.season}</p>
+                <a href={`/drivers/${slug(c.name)}`} class="text-2xl font-black leading-tight block mt-1 hover:text-flag-red">{c.name}</a>
+                {c.team && <p class="text-xs font-bold text-neutral-600 mt-2">Constructors: {c.team}</p>}
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+    </div>
+  </section>
+</Layout>
