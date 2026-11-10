@@ -1,117 +1,78 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import PageHeader from '../components/PageHeader.astro';
+import { getLeague1, getLeague2 } from '../lib/sheet';
 
-// 1. Replace these with your specific "Publish to Web" CSV links
-const DRIVER_SHEET_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSh50gnUfvtjcDOLOgbQ3LguFAfFHiKzQTK2SIbZ3WEVIhhn_pd7PgNVmx50aS6nnDQpPtpX3QicJuT/pub?gid=1975854121&single=true&output=csv";
-const TEAM_SHEET_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSh50gnUfvtjcDOLOgbQ3LguFAfFHiKzQTK2SIbZ3WEVIhhn_pd7PgNVmx50aS6nnDQpPtpX3QicJuT/pub?gid=415442512&single=true&output=csv";
-
-let drivers = [];
-let teams = [];
-
-try {
-  // Fetch Drivers
-  const driverRes = await fetch(DRIVER_SHEET_URL);
-  const driverCsv = await driverRes.text();
-  const driverRows = driverCsv.split('\n').slice(1);
-  drivers = driverRows.map(row => {
-    const [pos, name, team, points, color] = row.split(',');
-    return {
-      pos: parseInt(pos),
-      name: name?.trim(),
-      team: team?.trim(),
-      points: parseInt(points) || 0,
-      color: color?.trim() || "#333"
-    };
-  }).filter(d => d.name).sort((a, b) => b.points - a.points);
-
-  // Fetch Teams
-  const teamRes = await fetch(TEAM_SHEET_URL);
-  const teamCsv = await teamRes.text();
-  const teamRows = teamCsv.split('\n').slice(1);
-  
-  // Note: We'll grab the first driver's color for that team to use in the dash
-  teams = teamRows.map(row => {
-    const [name, points] = row.split(',');
-    const teamColor = drivers.find(d => d.team === name?.trim())?.color || "#333";
-    return {
-      name: name?.trim(),
-      points: parseInt(points) || 0,
-      color: teamColor
-    };
-  }).filter(t => t.name).sort((a, b) => b.points - a.points);
-
-} catch (error) {
-  console.error("Error fetching standings:", error);
-}
+const [l1, l2] = await Promise.all([getLeague1(), getLeague2()]);
+const leagues = [
+  { title: 'League 1', data: l1, head: 'bg-flag-red text-white', shadow: 'shadow-[8px_8px_0_0_#e8000d]' },
+  { title: 'League 2', data: l2, head: 'bg-flag-yellow text-ink', shadow: 'shadow-[8px_8px_0_0_#ffd500]' },
+].filter((l) => l.data);
+const podiumBg = ['bg-flag-yellow text-ink', 'bg-white text-ink', 'bg-flag-green text-ink'];
 ---
 
-<Layout title="AFO Season 3 | Standings">
-  <main class="max-width-7xl mx-auto px-4 py-12">
-    <h1 class="text-5xl font-black italic uppercase mb-12">Championship Standings</h1>
-    
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
-      {drivers.slice(0, 3).map((driver) => (
-        <div class="bg-zinc-900 p-6 rounded-xl border-b-4 flex flex-col items-center text-center" style={`border-color: ${driver.color}`}>
-          <span class="text-4xl font-black italic text-zinc-800">0{driver.pos}</span>
-          <h2 class="text-2xl font-bold mt-2">{driver.name}</h2>
-          <p class="text-zinc-500 text-xs uppercase font-bold tracking-widest">{driver.team}</p>
-          <p class="text-3xl font-black text-red-600 mt-4">{driver.points} PTS</p>
+<Layout title="Standings">
+  <PageHeader kicker="Championship" title="Standings" tone="red" />
+
+  <section class="bg-paper text-ink">
+    <div class="max-w-6xl mx-auto px-5 py-14 md:py-16 space-y-20">
+      {leagues.length === 0 && (
+        <p class="font-bold">Standings are not available right now. Check back after the next race.</p>
+      )}
+
+      {leagues.map(({ title, data, head, shadow }) => (
+        <div>
+          <h2 class="display text-5xl md:text-6xl mb-8">{title}</h2>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+            {data!.drivers.slice(0, 3).map((d, i) => (
+              <div class:list={['border-4 border-ink shadow-[6px_6px_0_0_#0a0a0a] p-5', podiumBg[i]]}>
+                <span class="text-6xl font-black leading-none">{d.pos}</span>
+                <h3 class="text-2xl font-black mt-3 leading-tight">{d.name}</h3>
+                <p class="text-xs font-bold opacity-70 flex items-center gap-2 mt-1"><span class="w-1.5 h-4" style={`background:${d.color}`}></span>{d.team}</p>
+                <p class="text-3xl font-black mt-4 tabular-nums">{d.pts} <span class="text-xs">pts</span></p>
+              </div>
+            ))}
+          </div>
+
+          <h3 class="display text-3xl md:text-4xl mb-5">Drivers</h3>
+          <div class:list={['bg-ink text-white border-4 border-ink mb-12 overflow-x-auto', shadow]}>
+            <table class="w-full text-left">
+              <thead class:list={[head, 'text-[11px] font-black']}>
+                <tr><th class="px-4 py-3 w-16">Pos</th><th class="px-4 py-3">Driver</th><th class="px-4 py-3 hidden sm:table-cell">Team</th><th class="px-4 py-3 text-right">Points</th></tr>
+              </thead>
+              <tbody class="divide-y divide-white/10">
+                {data!.drivers.map((d) => (
+                  <tr class="hover:bg-white/5">
+                    <td class="px-4 py-3"><span class="w-7 h-7 bg-white text-ink text-xs font-black grid place-items-center">{d.pos}</span></td>
+                    <td class="px-4 py-3 font-black text-sm"><span class="inline-block w-1.5 h-4 mr-2 align-middle" style={`background:${d.color}`}></span>{d.name}<span class="sm:hidden block text-[11px] text-white/60 font-semibold">{d.team}</span></td>
+                    <td class="px-4 py-3 text-sm text-white/70 font-semibold hidden sm:table-cell">{d.team}</td>
+                    <td class="px-4 py-3 text-right text-xl font-black tabular-nums">{d.pts}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <h3 class="display text-3xl md:text-4xl mb-5">Constructors</h3>
+          <div class:list={['bg-ink text-white border-4 border-ink max-w-2xl overflow-x-auto', shadow]}>
+            <table class="w-full text-left">
+              <thead class:list={[head, 'text-[11px] font-black']}>
+                <tr><th class="px-4 py-3 w-16">Pos</th><th class="px-4 py-3">Team</th><th class="px-4 py-3 text-right">Points</th></tr>
+              </thead>
+              <tbody class="divide-y divide-white/10">
+                {data!.teams.map((t) => (
+                  <tr class="hover:bg-white/5">
+                    <td class="px-4 py-3"><span class="w-7 h-7 bg-white text-ink text-xs font-black grid place-items-center">{t.pos}</span></td>
+                    <td class="px-4 py-3 font-black text-sm"><span class="inline-block w-1.5 h-4 mr-2 align-middle" style={`background:${t.color}`}></span>{t.name}</td>
+                    <td class="px-4 py-3 text-right text-xl font-black tabular-nums">{t.pts}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       ))}
-    </div><br>
-
-    <h2 class="text-3xl font-black italic uppercase mb-8 text-red-600">Drivers Championship</h2>
-    <div class="bg-zinc-900 rounded-xl overflow-hidden border border-zinc-800 mb-20">
-      <table class="w-full text-left">
-        <thead class="bg-zinc-800 text-zinc-400 text-[10px] uppercase tracking-widest font-bold">
-          <tr>
-            <th class="px-6 py-4 text-center">Pos</th>
-            <th class="px-6 py-4">Driver</th>
-            <th class="px-6 py-4 text-center">Team</th>
-            <th class="px-6 py-4 text-center">Points</th> 
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-zinc-800">
-          {drivers.map((driver) => (
-            <tr class="hover:bg-zinc-800/50 transition-colors">
-              <td class="px-6 py-4 font-black italic text-center w-20">{driver.pos}</td>
-              <td class="px-6 py-4 font-bold text-white flex items-center gap-3">
-                <div class="w-1 h-4 rounded-full" style={`background-color: ${driver.color}`}></div>
-                {driver.name}
-              </td>
-              <td class="px-6 py-4 text-zinc-400 text-sm text-center">{driver.team}</td>
-              <td class="px-6 py-4 text-center font-mono font-bold text-red-500">{driver.points}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
     </div>
-
-    <section>
-      <h2 class="text-3xl font-black italic uppercase mb-8 text-red-600">Constructors Championship</h2>
-      <div class="bg-zinc-900 rounded-xl overflow-hidden border border-zinc-800 max-w-2xl">
-        <table class="w-full text-left">
-          <thead class="bg-zinc-800 text-zinc-400 text-[10px] uppercase tracking-widest font-bold">
-            <tr>
-              <th class="px-6 py-4 text-center w-20">Pos</th>
-              <th class="px-6 py-4">Team</th>
-              <th class="px-6 py-4 text-right">Points</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-zinc-800">
-            {teams.map((team, index) => (
-              <tr class="hover:bg-zinc-800/50 transition-colors">
-                <td class="px-6 py-4 font-black italic text-center">{index + 1}</td>
-                <td class="px-6 py-4 font-bold text-white flex items-center gap-3">
-                  <div class="w-1 h-4 rounded-full" style={`background-color: ${team.color}`}></div>
-                  {team.name}
-                </td>
-                <td class="px-6 py-4 text-right font-mono font-bold text-red-500">{team.points}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
-  </main>
+  </section>
 </Layout>

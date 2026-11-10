@@ -1,1 +1,62 @@
 @import "tailwindcss";
+
+@theme {
+  --color-ink: #0a0a0a;
+  --color-paper: #fffdf4;
+  --color-flag-red: #e8000d;
+  --color-flag-yellow: #ffd500;
+  --color-flag-green: #00c75a;
+  --color-flag-blue: #2342ff;
+  --font-display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+}
+
+html { scroll-behavior: smooth; }
+body { font-family: var(--font-display); }
+
+/* Chunky headline style used across the site */
+.display {
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  line-height: 0.92;
+  font-stretch: 112%;
+}
+
+/* Black and white chequered flag strip */
+.checker {
+  height: 28px;
+  background: conic-gradient(#0a0a0a 25%, #fff 0 50%, #0a0a0a 0 75%, #fff 0) 0 0 / 28px 28px;
+}
+
+/* Newsprint halftone for image placeholders */
+.halftone {
+  background-color: #fffdf4;
+  background-image: radial-gradient(#0a0a0a 32%, transparent 34%);
+  background-size: 9px 9px;
+}
+
+/* Race-week start light */
+.start-light { position: relative; border-radius: 9999px; border: 4px solid #3a3a3a; background: #0a0a0a; }
+.start-light.on {
+  border-color: #0a0a0a;
+  background: radial-gradient(circle at 50% 40%, #ff2a2a, #e8000d 70%);
+  box-shadow: 0 0 40px 6px rgba(232, 0, 13, 0.55);
+}
+.start-light.on::after {
+  content: ""; position: absolute; top: 14%; left: 22%; width: 38%; height: 20%;
+  border-radius: 9999px; background: rgba(255, 255, 255, 0.55);
+}
+
+/* News ticker */
+@keyframes marquee { to { transform: translateX(-50%); } }
+.marquee-track { display: flex; width: max-content; animation: marquee 45s linear infinite; }
+.marquee:hover .marquee-track { animation-play-state: paused; }
+
+.sample-tag {
+  display: inline-block; background: #fff; color: #0a0a0a; border: 2px solid #0a0a0a;
+  font-size: 10px; font-weight: 800; letter-spacing: 0.04em; padding: 2px 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .marquee-track { animation: none; }
+}

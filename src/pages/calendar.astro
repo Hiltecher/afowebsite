@@ -1,41 +1,52 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import calendarData from '../data/calendar.json';
+import PageHeader from '../components/PageHeader.astro';
+import { season, getNextRace, raceState, longDate } from '../lib/season';
 
-const formatDate = (dateString) => {
-  // Add a check to handle "TBD" gracefully
-  if (dateString === "TBD") return "Date TBD";
-  
-  return new Date(dateString).toLocaleDateString('en-GB', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric'
-  });
-};
+const { race: next, finished } = getNextRace();
+const cal = season.calendar as any[];
+const s = season.sessions;
 ---
 
-<Layout title="AFO Season 3 Calendar">
-  <main class="max-w-7xl mx-auto px-4 py-12">
-    <h1 class="text-5xl font-black italic uppercase mb-12 text-white text-center">Season 3 Calendar</h1>
-    
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-      {calendarData.map((race) => (
-        /* EVERYTHING related to a single race must be inside this block */
-        <div class="bg-zinc-900 p-8 rounded-3xl border border-zinc-800 hover:border-red-600 transition-all group">
-          <div class="flex justify-between items-start mb-6">
-            <span class="text-red-600 font-black italic uppercase text-sm tracking-widest">Round {race.round}</span>
-            <span class="text-4xl">{race.flag}</span>
-          </div>
-          
-          <h2 class="text-3xl font-black italic uppercase text-white mb-2 leading-tight">
-            {race.track}
-          </h2>
-          
-          <p class="text-zinc-400 font-mono text-sm mt-4 pt-4 border-t border-zinc-800">
-            {formatDate(race.date)}
-          </p>
-        </div>
-      ))}
+<Layout title="Calendar">
+  <PageHeader kicker={`Season ${season.season}`} title="Calendar" tone="green" />
+
+  <section class="bg-paper text-ink">
+    <div class="max-w-6xl mx-auto px-5 py-14 md:py-16">
+      <p class="max-w-xl text-[15px] leading-relaxed mb-10">
+        Both leagues race the same weekends. League 1 qualifies at {s.league1.quali} and races at {s.league1.race}. League 2 qualifies at {s.league2.quali} and races at {s.league2.race}. All times UK.
+      </p>
+      <ol class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        {cal.map((c) => {
+          if (c.type === 'break') {
+            return (
+              <li class="bg-neutral-200 text-neutral-600 border-4 border-dashed border-neutral-400 p-6 flex flex-col justify-center min-h-40">
+                <p class="text-2xl font-black leading-tight">{c.label}</p>
+                <p class="text-xs font-bold mt-1">No racing</p>
+              </li>
+            );
+          }
+          const state = raceState(c, next.round, finished);
+          return (
+            <li class:list={[
+              'border-4 p-6 min-h-40 flex flex-col justify-between',
+              state === 'done' && 'bg-white border-ink text-ink opacity-70',
+              state === 'next' && 'bg-flag-yellow border-flag-red text-ink shadow-[8px_8px_0_0_#0a0a0a]',
+              state === 'upcoming' && 'bg-white border-ink text-ink shadow-[6px_6px_0_0_#0a0a0a]',
+            ]}>
+              <div class="flex justify-between items-start">
+                <span class="text-xs font-black">Round {c.round}</span>
+                {state === 'next' && <span class="bg-flag-red text-white text-[10px] font-black px-2 py-0.5">Next</span>}
+                {state === 'done' && <span class="text-[10px] font-black border-2 border-ink px-2 py-0.5">Done</span>}
+              </div>
+              <div>
+                <h2 class="display text-4xl mt-4">{c.track}</h2>
+                <p class="text-sm font-bold mt-2">{longDate(c.date)}</p>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
     </div>
-  </main>
+  </section>
 </Layout>

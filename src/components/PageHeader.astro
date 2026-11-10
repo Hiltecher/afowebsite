@@ -1,0 +1,15 @@
+---
+// Coloured title band used at the top of inner pages.
+const { kicker, title, tone = 'yellow' } = Astro.props;
+const tones: Record<string, string> = {
+  yellow: 'bg-flag-yellow text-ink', red: 'bg-flag-red text-white', green: 'bg-flag-green text-ink',
+  blue: 'bg-flag-blue text-white', paper: 'bg-paper text-ink',
+};
+---
+<section class:list={[tones[tone]]}>
+  <div class="max-w-6xl mx-auto px-5 py-14 md:py-20">
+    {kicker && <p class="text-xs font-black mb-3 opacity-80">{kicker}</p>}
+    <h1 class="display text-[clamp(2.75rem,9vw,6.5rem)]">{title}</h1>
+  </div>
+  <div class="checker" aria-hidden="true"></div>
+</section>

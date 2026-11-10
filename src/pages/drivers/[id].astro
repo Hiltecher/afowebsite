@@ -1,64 +1,39 @@
 ---
-// src/pages/drivers/[id].astro
 import Layout from '../../layouts/Layout.astro';
+import Stats from '../../components/Stats.astro';
 import drivers from '../../data/drivers.json';
 
 export function getStaticPaths() {
-  return drivers.map((driver) => ({
-    params: { id: driver.id },
-    props: { driver },
-  }));
+  return drivers.map((driver) => ({ params: { id: driver.id }, props: { driver } }));
 }
-
 const { driver } = Astro.props;
 ---
 
-<Layout title={`${driver.name} | AFO Driver Profile`}>
-  <main class="max-w-7xl mx-auto px-4 py-20">
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
-      
-      <div class="relative">
-        <span class="absolute -top-20 -left-10 text-[15rem] font-black italic opacity-5 text-white leading-none select-none">
-          {driver.number}
-        </span>
-        <img 
-          src={driver.car} 
-          alt="Season 3 Livery" 
-          class="relative z-10 w-full drop-shadow-2xl transform -rotate-3 hover:rotate-0 transition-transform duration-500 rounded-[20px]" 
-        />
-      </div>
-
-      <div>
-        <div class="flex items-center gap-4 mb-4">
-          <span class="text-4xl">{driver.flag}</span>
-          <span class="text-zinc-500 font-bold uppercase tracking-widest">{driver.team}</span>
+<Layout title={`${driver.name} | Driver`}>
+  <section class="bg-flag-blue text-white">
+    <div class="max-w-6xl mx-auto px-5 pt-8 pb-14">
+      <a href="/drivers" class="text-xs font-black hover:text-flag-yellow">&larr; The Grid</a>
+      <div class="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
+        <div>
+          <p class="text-8xl md:text-9xl font-black leading-none text-flag-yellow">#{driver.number}</p>
+          <h1 class="display text-[clamp(2.75rem,8vw,5.5rem)] mt-2">{driver.name}</h1>
+          <p class="mt-4 text-sm font-bold flex items-center gap-2"><span class="text-2xl">{driver.flag}</span>{driver.team}</p>
         </div>
-        
-        <h1 class="text-7xl font-black italic uppercase leading-none mb-8 text-white">
-          {driver.name}
-        </h1>
-
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-8 mb-12 border-y border-zinc-800 py-8 text-center">
-          <div>
-            <span class="block text-4xl font-black text-yellow-500">{driver.stats.titles}</span>
-            <span class="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Titles</span>
-          </div>
-          <div class="border-l border-zinc-800">
-            <span class="block text-4xl font-black text-white">{driver.stats.wins}</span>
-            <span class="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Wins</span>
-          </div>
-          <div class="border-t md:border-t-0 md:border-l border-zinc-800 pt-4 md:pt-0">
-            <span class="block text-4xl font-black text-white">{driver.stats.podiums}</span>
-            <span class="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Podiums</span>
-          </div>
-          <div class="border-l border-zinc-800 border-t md:border-t-0 pt-4 md:pt-0">
-            <span class="block text-4xl font-black text-red-600">{driver.stats.starts}</span>
-            <span class="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Starts</span>
-          </div>
-        </div>
-
-        <p class="text-xl text-zinc-400 leading-relaxed italic whitespace-pre-line">{driver.bio}</p>
+        <img src={driver.car} alt={`${driver.name} livery`} class="w-full border-4 border-ink shadow-[10px_10px_0_0_#0a0a0a] -rotate-1" />
       </div>
     </div>
-  </main>
+    <div class="checker" aria-hidden="true"></div>
+  </section>
+
+  <section class="bg-paper text-ink">
+    <div class="max-w-3xl mx-auto px-5 py-14 md:py-16">
+      <Stats size="lg" items={[
+        { label: 'Titles', value: driver.stats.titles, tone: driver.stats.titles > 0 ? 'gold' : undefined },
+        { label: 'Wins', value: driver.stats.wins },
+        { label: 'Podiums', value: driver.stats.podiums },
+        { label: 'Starts', value: driver.stats.starts },
+      ]} />
+      <p class="mt-10 text-lg leading-relaxed whitespace-pre-line">{driver.bio}</p>
+    </div>
+  </section>
 </Layout>

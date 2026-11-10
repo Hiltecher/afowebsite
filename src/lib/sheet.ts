@@ -1,0 +1,182 @@
+// Live data from the AFO "Standings + Library" workbook. Fetched at build time
+// via Google's CSV export; every loader returns null on failure so callers can
+// fall back to the sample data in season5.json.
+import data from '../data/season5.json';
+
+const SHEET_ID = '1OW82UbQovJ-DF8Gfc730uNKFx8AicFDFJ4iBG5gQqXE';
+const GID = {
+  l1Standings: 840377272,
+  l1Constructors: 62948804,
+  l1Results: 1426255369,
+  l2Standings: 1221699330,
+  l2Constructors: 1357503574,
+  l2Results: 1668982131,
+  elo: 440643626,
+  s1Drivers: 1985827824, s1Teams: 591090920,
+  s2Drivers: 992892675, s2Teams: 1718398222,
+  s3Drivers: 263450446, s3Teams: 1113462875,
+  s4Drivers: 802938586, s4Teams: 1556328202,
+} as const;
+type Tab = keyof typeof GID;
+
+export type Row = { pos: number; name: string; team?: string; pts: number; color: string };
+export type League = { drivers: Row[]; teams: Row[] };
+
+const colors = (data as any).teamColors as Record<string, string>;
+const FALLBACK_COLOR = '#6b7280';
+export const teamColor = (team?: string) => (team && colors[team]) || FALLBACK_COLOR;
+
+function parseCsv(text: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [], cell = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) {
+      if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+      else if (c === '"') q = false;
+      else cell += c;
+    } else if (c === '"') q = true;
+    else if (c === ',') { row.push(cell); cell = ''; }
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && text[i + 1] === '\n') i++;
+      row.push(cell); rows.push(row); row = []; cell = '';
+    } else cell += c;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows;
+}
+
+const cache = new Map<Tab, Promise<string[][] | null>>();
+function tab(name: Tab) {
+  if (!cache.has(name)) {
+    cache.set(name, (async () => {
+      try {
+        const res = await fetch(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${GID[name]}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return parseCsv(await res.text());
+      } catch (e) {
+        console.warn(`[sheet] could not load ${name}:`, e);
+        return null;
+      }
+    })());
+  }
+  return cache.get(name)!;
+}
+
+/** Standings-style tab: header row starts with POS, ranked rows have a numeric POS and a TOTAL column. */
+function ranked(rows: string[][]) {
+  const h = rows.findIndex((r) => r[0]?.trim() === 'POS');
+  if (h < 0) return null;
+  const total = rows[h].findIndex((c) => c.trim() === 'TOTAL');
+  if (total < 0) return null;
+  const body = rows.slice(h + 1).filter((r) => /^\d+$/.test(r[0]?.trim()) && r[1]?.trim());
+  return { header: rows[h], body, total };
+}
+
+async function league(standings: Tab, constructors: Tab, results: Tab): Promise<League | null> {
+  const [s, c, r] = await Promise.all([tab(standings), tab(constructors), tab(results)]);
+  const S = s && ranked(s), C = c && ranked(c);
+  if (!S || !C || S.body.length === 0) return null;
+  const teamOf = new Map<string, string>();
+  r?.slice(2).forEach((x) => x[0]?.trim() && teamOf.set(x[0].trim(), x[1]?.trim()));
+  const num = (v: string) => Math.round(parseFloat(v) || 0);
+  return {
+    drivers: S.body.map((x) => {
+      const name = x[1].trim(), team = teamOf.get(name);
+      return { pos: +x[0], name, team, pts: num(x[S.total]), color: teamColor(team) };
+    }),
+    teams: C.body.map((x) => ({ pos: +x[0], name: x[1].trim(), pts: num(x[C.total]), color: teamColor(x[1].trim()) })),
+  };
+}
+
+export const getLeague1 = () => league('l1Standings', 'l1Constructors', 'l1Results');
+export const getLeague2 = () => league('l2Standings', 'l2Constructors', 'l2Results');
+
+/** Last round with any points entered, plus a podium from the last race column of that round. */
+export async function getProgress() {
+  const [s, r] = await Promise.all([tab('l1Standings'), tab('l1Results')]);
+  const S = s && ranked(s);
+  if (!S) return null;
+  // Round label columns: "R3 Istanbul ..." marks the first column of that round's span.
+  const starts = S.header.map((c, i) => ({ m: c.match(/^R(\d+)\b/), i })).filter((x) => x.m).map((x) => ({ round: +x.m![1], start: x.i }));
+  const spans = starts.map((x, k) => ({ round: x.round, cols: range(x.start, (starts[k + 1]?.start ?? S.total)) }));
+  const filled = (col: number) => S.body.some((x) => x[col]?.trim());
+  const done = spans.filter((sp) => sp.cols.some(filled));
+  if (done.length === 0) return { afterRound: 0, podium: null };
+  const last = done[done.length - 1];
+  const col = [...last.cols].reverse().find(filled)!;
+
+  const header = r && r.findIndex((x) => x[0]?.trim() === 'DRIVER');
+  let podium: { pos: number; name: string; team: string }[] | null = null;
+  if (r && header !== undefined && header >= 0) {
+    // Results tab shares the same column layout as Standings.
+    podium = r.slice(header + 2)
+      .map((x) => ({ pos: parseInt(x[col]), name: x[0]?.trim(), team: x[1]?.trim() }))
+      .filter((x) => x.pos >= 1 && x.pos <= 3 && x.name)
+      .sort((a, b) => a.pos - b.pos);
+    if (podium.length < 3) podium = null;
+  }
+  return { afterRound: last.round, podium };
+}
+const range = (a: number, b: number) => Array.from({ length: Math.max(0, b - a) }, (_, i) => a + i);
+
+export async function getElo(limit = 6) {
+  const t = await tab('elo');
+  const h = t?.findIndex((r) => r[0]?.trim() === 'RANK');
+  if (!t || h === undefined || h < 0) return null;
+  const rows = t.slice(h + 1)
+    .filter((r) => /^\d+$/.test(r[0]?.trim()) && r[1]?.trim())
+    .map((r) => ({ name: r[1].trim(), rating: Math.round(parseFloat(r[4])) }))
+    .filter((r) => r.rating > 0);
+  return rows.length ? rows.slice(0, limit) : null;
+}
+
+/** "Jaap Wagenvoort" -> "J. Wagenvoort" */
+export const shortName = (n: string) => {
+  const p = n.trim().split(/\s+/);
+  return p.length < 2 ? n : `${p[0][0]}. ${p.slice(1).join(' ')}`;
+};
+
+/** Rank-1 row of an archived season tab, read by header names (column order differs between seasons). */
+async function winner(t: Tab, col: 'DRIVER' | 'TEAM') {
+  const rows = await tab(t);
+  const h = rows?.findIndex((r) => r[0]?.trim() === 'POS');
+  if (!rows || h === undefined || h < 0) return null;
+  const i = rows[h].findIndex((c) => c.trim() === col);
+  const top = rows.slice(h + 1).find((r) => r[0]?.trim() === '1');
+  return i >= 0 && top?.[i]?.trim() ? top[i].trim() : null;
+}
+
+/** Past champions for seasons 1..n, or null if any season could not be read. */
+export async function getChampions(n = 4) {
+  const out = await Promise.all(
+    Array.from({ length: n }, async (_, k) => {
+      const s = k + 1;
+      const [driver, team] = await Promise.all([winner(`s${s}Drivers` as Tab, 'DRIVER'), winner(`s${s}Teams` as Tab, 'TEAM')]);
+      return driver ? { season: s, name: driver, team: team ?? undefined } : null;
+    })
+  );
+  return out.every(Boolean) ? (out as { season: number; name: string; team?: string }[]) : null;
+}
+
+/** All-time records from the ELO tab (wins, podiums, races). */
+export async function getTrophies(minRaces = 10) {
+  const t = await tab('elo');
+  const h = t?.findIndex((r) => r[0]?.trim() === 'RANK');
+  if (!t || h === undefined || h < 0) return null;
+  const col = (n: string) => t[h].findIndex((c) => c.trim() === n);
+  const [iN, iR, iW, iP] = ['DRIVER', 'RACES', 'WINS', 'PODIUMS'].map(col);
+  if ([iN, iR, iW, iP].some((i) => i < 0)) return null;
+  const d = t.slice(h + 1).filter((r) => /^\d+$/.test(r[0]?.trim()) && r[iN]?.trim())
+    .map((r) => ({ name: r[iN].trim(), races: +r[iR] || 0, wins: +r[iW] || 0, podiums: +r[iP] || 0 }));
+  if (!d.length) return null;
+  const best = <K extends (x: (typeof d)[number]) => number>(f: K, pool = d) => pool.reduce((a, b) => (f(b) > f(a) ? b : a));
+  const w = best((x) => x.wins), p = best((x) => x.podiums);
+  const eligible = d.filter((x) => x.races >= minRaces);
+  const r = eligible.length ? best((x) => x.wins / x.races, eligible) : null;
+  return [
+    { label: 'Most wins', value: String(w.wins), who: w.name },
+    { label: 'Most podiums', value: String(p.podiums), who: p.name },
+    ...(r ? [{ label: `Best win rate (${minRaces}+ races)`, value: `${Math.round((r.wins / r.races) * 100)}%`, who: r.name }] : []),
+  ];
+}

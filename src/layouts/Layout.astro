@@ -3,16 +3,23 @@
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import '../styles/global.css';
+
+const { title } = Astro.props;
+const pageTitle = title ? `${title} | Assetto Formula Open` : 'Assetto Formula Open';
 ---
 <!doctype html>
 <html lang="en">
     <head>
-        <meta charset="UTF-8" /> 
-        <meta name="viewport" content="width=device-width" />
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="description" content="Assetto Formula Open: two leagues, one calendar, every Saturday." />
         <link rel="icon" type="image/x-icon" href="/favicon.ico" />
-        <title>Assetto Formula Open</title>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..900&display=swap" rel="stylesheet" />
+        <title>{pageTitle}</title>
     </head>
-    <body class="bg-zinc-950 text-zinc-100 min-h-screen flex flex-col">
+    <body class="bg-ink text-white min-h-screen flex flex-col antialiased">
         <Header />
         <main class="flex-grow">
             <slot />

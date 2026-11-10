@@ -1,0 +1,13 @@
+---
+// Four-up or three-up stat strip shared by driver/team cards and profiles.
+const { items, size = 'sm' } = Astro.props; // items: [{label, value, tone?}]
+const big = size === 'lg';
+---
+<dl class:list={['grid border-y-4 border-ink text-center', items.length === 4 ? 'grid-cols-4' : 'grid-cols-3']}>
+  {items.map((it: any, i: number) => (
+    <div class:list={['py-3', i > 0 && 'border-l-4 border-ink', it.tone === 'gold' && 'bg-flag-yellow']}>
+      <dd class:list={['font-black leading-none tabular-nums', big ? 'text-5xl' : 'text-2xl']}>{it.value}</dd>
+      <dt class:list={['font-bold mt-1', big ? 'text-xs' : 'text-[10px]']}>{it.label}</dt>
+    </div>
+  ))}
+</dl>

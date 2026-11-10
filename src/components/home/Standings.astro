@@ -1,0 +1,89 @@
+---
+import { season } from '../../lib/season';
+import { getHomeData } from '../../lib/live';
+const home = await getHomeData();
+const { afterRound } = home;
+const standings = { league1: home.league1, league2: home.league2 };
+const s = season.sessions;
+const leagues = [
+  { key: 'league1', title: 'League 1', data: standings.league1, head: 'bg-flag-red text-white', shadow: 'shadow-[8px_8px_0_0_#e8000d]', foot: `Qualifying ${s.league1.quali}, race ${s.league1.race}` },
+  { key: 'league2', title: 'League 2', data: standings.league2, head: 'bg-flag-yellow text-ink', shadow: 'shadow-[8px_8px_0_0_#0a0a0a]', foot: `${standings.league2.footer} Qualifying ${s.league2.quali}, race ${s.league2.race}` },
+];
+---
+
+<section class="bg-paper text-ink" id="standings" data-standings>
+  <div class="max-w-6xl mx-auto px-5 py-16 md:py-20">
+    {!home.standingsLive && <div class="flex justify-end mb-3"><span class="sample-tag">Sample data</span></div>}
+    <div class="flex flex-wrap items-end justify-between gap-5 mb-10">
+      <h2 class="display text-[clamp(2.25rem,6vw,3.75rem)]">{afterRound > 0 ? `Standings after round ${afterRound}` : `Season ${season.season} standings`}</h2>
+      <div class="inline-flex border-2 border-ink" role="tablist" aria-label="Standings view">
+        <button role="tab" data-view="drivers" aria-selected="true" class="px-5 py-2.5 text-xs font-black bg-ink text-white aria-[selected=false]:bg-paper aria-[selected=false]:text-ink">Drivers</button>
+        <button role="tab" data-view="teams" aria-selected="false" class="px-5 py-2.5 text-xs font-black bg-ink text-white aria-[selected=false]:bg-paper aria-[selected=false]:text-ink">Teams</button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-12">
+      {leagues.map((lg) => (
+        <article class:list={['bg-ink text-white border-4 border-ink', lg.shadow]}>
+          <header class:list={['flex items-center justify-between px-5 py-3', lg.head]}>
+            <h3 class="text-2xl font-black tracking-tight">{lg.title}</h3>
+            <p class="text-[11px] font-bold">{lg.data.label}</p>
+          </header>
+
+          {['drivers', 'teams'].map((view) => {
+            const rows = view === 'drivers' ? lg.data.drivers : lg.data.teams;
+            const more = view === 'drivers' ? lg.data.more : lg.data.moreTeams;
+            const bottom = view === 'drivers' ? (lg.data as any).bottom : undefined;
+            return (
+              <div data-panel={view} hidden={view === 'teams'}>
+                <ol class="divide-y divide-white/10">
+                  {rows.map((r: any) => (
+                    <li class="flex items-center gap-3 px-5 py-2.5">
+                      <span class="w-7 h-7 shrink-0 bg-white text-ink text-xs font-black grid place-items-center">{r.pos}</span>
+                      <span class="w-1.5 h-5 shrink-0" style={`background:${r.color}`}></span>
+                      <span class="font-black text-sm">{r.name}</span>
+                      {view === 'drivers' && <span class="ml-auto text-[11px] text-white/60 font-semibold">{r.team}</span>}
+                      <span class:list={['text-xl font-black tabular-nums w-10 text-right', view === 'teams' && 'ml-auto']}>{r.pts}</span>
+                    </li>
+                  ))}
+                </ol>
+                <p class="px-5 py-2 text-[11px] font-semibold text-white/60 bg-white/5">{more} more {view === 'drivers' ? 'drivers' : 'teams'}</p>
+                {bottom && (
+                  <>
+                    <p class="bg-flag-yellow text-ink text-xs font-black px-5 py-2 flex items-center gap-2"><span aria-hidden="true">&#9660;</span>{lg.data.dropNote}</p>
+                    <ol class="divide-y divide-white/10">
+                      {bottom.map((r: any) => (
+                        <li class="flex items-center gap-3 px-5 py-2.5 bg-white/10">
+                          <span class="w-7 h-7 shrink-0 bg-white text-ink text-xs font-black grid place-items-center">{r.pos}</span>
+                          <span class="w-1.5 h-5 shrink-0" style={`background:${r.color}`}></span>
+                          <span class="font-black text-sm">{r.name}</span>
+                          <span class="ml-auto text-[11px] text-white/60 font-semibold">{r.team}</span>
+                          <span class="text-xl font-black tabular-nums w-10 text-right">{r.pts}</span>
+                        </li>
+                      ))}
+                    </ol>
+                  </>
+                )}
+              </div>
+            );
+          })}
+          <p class="px-5 py-3 text-[11px] font-semibold text-white/70 border-t border-white/10">{lg.foot}</p>
+        </article>
+      ))}
+    </div>
+    <p class="mt-8 text-sm font-bold"><a href="/standings" class="underline decoration-2 underline-offset-4 hover:text-flag-red">Full championship tables &rarr;</a></p>
+  </div>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-standings]').forEach((root) => {
+    const tabs = root.querySelectorAll<HTMLButtonElement>('[data-view]');
+    tabs.forEach((tab) =>
+      tab.addEventListener('click', () => {
+        const view = tab.dataset.view;
+        tabs.forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
+        root.querySelectorAll<HTMLElement>('[data-panel]').forEach((p) => { p.hidden = p.dataset.panel !== view; });
+      })
+    );
+  });
+</script>
