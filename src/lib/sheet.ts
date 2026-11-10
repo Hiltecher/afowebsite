@@ -311,7 +311,7 @@ export type ResultRow = { pos: number | null; name: string; team: string; points
 export type SessionResult = { session: string; rows: ResultRow[] };
 export type RoundResult = { round: number; track: string; sessions: SessionResult[] };
 
-async function pointsScale() {
+export async function pointsScale() {
   const t = table(await tab('points'), 'POS', 'points');
   if (!t) return null;
   const feature: number[] = [], sprint: number[] = [];
