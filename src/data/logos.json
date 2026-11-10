@@ -32,5 +32,40 @@
   },
   "Vega Sport GP": {
     "file": "vegasport.png"
+  },
+  "Clark 7 Motorsport": {
+    "file": "clark.png"
+  },
+  "Hawk GP": {
+    "file": "hawkgp.png"
+  },
+  "Insideways Racing": {
+    "file": "insideways.png"
+  },
+  "K2 Vortex": {
+    "file": "k2.png",
+    "bg": "light"
+  },
+  "Maier GP": {
+    "file": "maier.png",
+    "bg": "light"
+  },
+  "Mandelbaum Motorsport": {
+    "file": "mandelbaum.png"
+  },
+  "Northstar Racing": {
+    "file": "northstar.png",
+    "bg": "light"
+  },
+  "Redline Motorsports": {
+    "file": "redline.png",
+    "bg": "light"
+  },
+  "Redwing Racing": {
+    "file": "redwing.png",
+    "bg": "light"
+  },
+  "VSDDA": {
+    "file": "vgsdda.png"
   }
 }
