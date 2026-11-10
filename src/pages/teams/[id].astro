@@ -1,14 +1,15 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import Stats from '../../components/Stats.astro';
-import teams from '../../data/teams.json';
-import drivers from '../../data/drivers.json';
+import { getProfiles, ordinal } from '../../lib/profiles';
 
-export function getStaticPaths() {
-  return teams.map((team) => ({ params: { id: team.id }, props: { team } }));
+export async function getStaticPaths() {
+  const data = await getProfiles();
+  return (data?.teams ?? []).map((team) => ({ params: { id: team.id }, props: { team } }));
 }
 const { team } = Astro.props;
-const teamDrivers = drivers.filter((d) => d.team === team.name);
+const teamDrivers = team.drivers;
+const blurb = team.bio ?? `${team.name} race in ${team.league === 'L1' ? 'League 1' : 'League 2'}, led by ${team.principal}. ${team.pos ? `They are ${ordinal(team.pos)} in the constructors' standings on ${team.pts} points.` : ''}${team.titles > 0 ? ` ${team.titles === 1 ? 'Constructors champions once.' : `${team.titles}-time constructors champions.`}` : ''}`;
 ---
 
 <Layout title={`${team.name} | Team`}>
@@ -20,9 +21,11 @@ const teamDrivers = drivers.filter((d) => d.team === team.name);
           <div class="h-3 w-24 border-2 border-ink" style={`background:${team.color}`}></div>
           <h1 class="display text-[clamp(2.75rem,8vw,5.5rem)] mt-5">{team.name}</h1>
         </div>
-        <div class="bg-white border-4 border-ink shadow-[10px_10px_0_0_#0a0a0a] p-6 flex items-center justify-center aspect-[4/3]">
-          <img src={team.logo} alt={`${team.name} logo`} class="max-h-full max-w-full object-contain" />
-        </div>
+        {team.logo && (
+          <div class="bg-white border-4 border-ink shadow-[10px_10px_0_0_#0a0a0a] p-6 flex items-center justify-center aspect-[4/3]">
+            <img src={team.logo} alt={`${team.name} logo`} class="max-h-full max-w-full object-contain" />
+          </div>
+        )}
       </div>
     </div>
     <div class="checker" aria-hidden="true"></div>
@@ -32,11 +35,11 @@ const teamDrivers = drivers.filter((d) => d.team === team.name);
     <div class="max-w-6xl mx-auto px-5 py-14 md:py-16">
       <div class="max-w-3xl">
         <Stats size="lg" items={[
-          { label: 'Titles', value: team.stats.titles, tone: team.stats.titles > 0 ? 'gold' : undefined },
-          { label: 'Wins', value: team.stats.wins },
-          { label: 'Podiums', value: team.stats.podiums },
+          { label: 'Titles', value: team.titles, tone: team.titles > 0 ? 'gold' : undefined },
+          { label: 'Position', value: team.pos ?? '-' },
+          { label: 'Points', value: team.pts ?? 0 },
         ]} />
-        <p class="mt-10 text-lg leading-relaxed whitespace-pre-line">{team.bio}</p>
+        <p class="mt-10 text-lg leading-relaxed whitespace-pre-line">{blurb}</p>
       </div>
 
       {teamDrivers.length > 0 && (
@@ -47,10 +50,10 @@ const teamDrivers = drivers.filter((d) => d.team === team.name);
               <a href={`/drivers/${d.id}`} class="group block bg-white border-4 border-ink shadow-[6px_6px_0_0_#0a0a0a] hover:-translate-y-1 hover:shadow-[8px_8px_0_0_#e8000d] transition-all">
                 <div class="p-5 flex items-center justify-between">
                   <div>
-                    <span class="inline-block bg-ink text-white text-sm font-black px-2 py-0.5">#{d.number}</span>
+                    <span class="inline-block bg-ink text-white text-sm font-black px-2 py-0.5">{d.number ? `#${d.number}` : 'TBC'}</span>
                     <h3 class="text-3xl font-black leading-none tracking-tight mt-3">{d.name}</h3>
                   </div>
-                  <span class="text-4xl">{d.flag}</span>
+                  {d.flag && <span class="text-4xl">{d.flag}</span>}
                 </div>
                 <div class="aspect-video bg-neutral-200 overflow-hidden">
                   <img src={d.car} alt={`${d.name} livery`} loading="lazy" class="w-full h-full object-cover" />

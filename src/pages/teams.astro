@@ -2,26 +2,37 @@
 import Layout from '../layouts/Layout.astro';
 import PageHeader from '../components/PageHeader.astro';
 import Stats from '../components/Stats.astro';
-import teams from '../data/teams.json';
+import { getProfiles } from '../lib/profiles';
+
+const data = await getProfiles();
+const groups = (['L1', 'L2'] as const).map((l) => ({ title: l === 'L1' ? 'League 1' : 'League 2', list: (data?.teams ?? []).filter((t) => t.league === l) }));
 ---
 
 <Layout title="Teams">
   <PageHeader kicker="The constructors" title="The Teams" tone="yellow" />
   <section class="bg-paper text-ink">
-    <div class="max-w-6xl mx-auto px-5 py-14 md:py-16 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-      {teams.map((t) => (
-        <a href={`/teams/${t.id}`} class="group block bg-white border-4 border-ink shadow-[6px_6px_0_0_#0a0a0a] hover:-translate-y-1 hover:shadow-[8px_8px_0_0_#e8000d] transition-all">
-          <div class="h-3" style={`background:${t.color}`}></div>
-          <h2 class="text-3xl font-black leading-[1] tracking-tight p-5">{t.name}</h2>
-          <Stats items={[
-            { label: 'Titles', value: t.stats.titles, tone: t.stats.titles > 0 ? 'gold' : undefined },
-            { label: 'Wins', value: t.stats.wins },
-            { label: 'Podiums', value: t.stats.podiums },
-          ]} />
-          <div class="aspect-video bg-neutral-200 overflow-hidden">
-            <img src={t.logo} alt={`${t.name} logo`} loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+    <div class="max-w-6xl mx-auto px-5 py-14 md:py-16 space-y-20">
+      {!data && <p class="font-bold">The team list is not available right now. Check back soon.</p>}
+      {groups.map((g) => g.list.length > 0 && (
+        <div>
+          <h2 class="display text-4xl md:text-5xl mb-8">{g.title}</h2>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {g.list.map((t) => (
+              <a href={`/teams/${t.id}`} class="group block bg-white border-4 border-ink shadow-[6px_6px_0_0_#0a0a0a] hover:-translate-y-1 hover:shadow-[8px_8px_0_0_#e8000d] transition-all">
+                <div class="h-3" style={`background:${t.color}`}></div>
+                <h3 class="text-3xl font-black leading-[1] tracking-tight p-5">{t.name}</h3>
+                <Stats items={[
+                  { label: 'Titles', value: t.titles, tone: t.titles > 0 ? 'gold' : undefined },
+                  { label: 'Position', value: t.pos ?? '-' },
+                  { label: 'Points', value: t.pts ?? 0 },
+                ]} />
+                {t.logo
+                  ? <div class="aspect-video bg-neutral-200 overflow-hidden"><img src={t.logo} alt={`${t.name} logo`} loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" /></div>
+                  : <p class="px-5 py-4 text-xs font-bold text-neutral-600">{t.drivers.map((d) => d.name).join(', ')}</p>}
+              </a>
+            ))}
           </div>
-        </a>
+        </div>
       ))}
     </div>
   </section>

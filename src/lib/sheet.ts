@@ -12,6 +12,8 @@ const GID = {
   l2Constructors: 1357503574,
   l2Results: 1668982131,
   elo: 440643626,
+  driverRoster: 944820901,
+  teamRoster: 352343803,
   s1Drivers: 1985827824, s1Teams: 591090920,
   s2Drivers: 992892675, s2Teams: 1718398222,
   s3Drivers: 263450446, s3Teams: 1113462875,
@@ -179,4 +181,50 @@ export async function getTrophies(minRaces = 10) {
     { label: 'Most podiums', value: String(p.podiums), who: p.name },
     ...(r ? [{ label: `Best win rate (${minRaces}+ races)`, value: `${Math.round((r.wins / r.races) * 100)}%`, who: r.name }] : []),
   ];
+}
+
+// ---------- Rosters and full ELO table (for driver / team profiles) ----------
+
+/** Lowercase, accent-free, punctuation-free key for matching names across tabs. */
+export const norm = (n: string) =>
+  n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+export const slug = (n: string) => norm(n).replace(/ /g, '-');
+
+export type RosterDriver = { name: string; league: 'L1' | 'L2'; team: string; number: string; status: string; notes: string };
+export type RosterTeam = { name: string; league: 'L1' | 'L2'; principal: string };
+export type EloDriver = { rank: number; name: string; lastTeam: string; status: string; rating: number; peak: number; races: number; wins: number; podiums: number; dnfs: number; first: string; last: string };
+
+function table(rows: string[][] | null, firstCol: string) {
+  const h = rows?.findIndex((r) => r[0]?.trim() === firstCol);
+  if (!rows || h === undefined || h < 0) return null;
+  const head = rows[h].map((c) => c.trim());
+  return rows.slice(h + 1).filter((r) => r[0]?.trim()).map((r) => (k: string) => r[head.indexOf(k)]?.trim() ?? '');
+}
+
+export async function getDriverRoster(): Promise<RosterDriver[] | null> {
+  const t = table(await tab('driverRoster'), 'DRIVER');
+  if (!t) return null;
+  const out = t.map((g) => ({ name: g('DRIVER'), league: g('LEAGUE') as 'L1' | 'L2', team: g('TEAM'), number: g('CAR #'), status: g('STATUS'), notes: g('NOTES') }))
+    .filter((d) => d.name && (d.league === 'L1' || d.league === 'L2'));
+  return out.length ? out : null;
+}
+
+export async function getTeamRoster(): Promise<RosterTeam[] | null> {
+  const t = table(await tab('teamRoster'), 'TEAM');
+  if (!t) return null;
+  const out = t.map((g) => ({ name: g('TEAM'), league: g('LEAGUE') as 'L1' | 'L2', principal: g('ENTRANT / PRINCIPAL') }))
+    .filter((x) => x.name && (x.league === 'L1' || x.league === 'L2'));
+  return out.length ? out : null;
+}
+
+export async function getEloTable(): Promise<EloDriver[] | null> {
+  const t = table(await tab('elo'), 'RANK');
+  if (!t) return null;
+  const n = (v: string) => parseFloat(v) || 0;
+  const out = t.filter((g) => /^\d+$/.test(g('RANK'))).map((g) => ({
+    rank: +g('RANK'), name: g('DRIVER'), lastTeam: g('LAST TEAM'), status: g('STATUS'), rating: Math.round(n(g('RATING'))),
+    peak: Math.round(n(g('PEAK'))), races: n(g('RACES')), wins: n(g('WINS')), podiums: n(g('PODIUMS')), dnfs: n(g('DNFS')),
+    first: g('FIRST SEASON'), last: g('LAST SEASON'),
+  }));
+  return out.length ? out : null;
 }
