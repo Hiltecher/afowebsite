@@ -1,13 +1,14 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import PageHeader from '../components/PageHeader.astro';
+import { photos } from '../lib/photos';
 
 const posts = Object.values(import.meta.glob('./news/*.md', { eager: true }) as Record<string, any>)
   .sort((a, b) => new Date(b.frontmatter.pubDate).valueOf() - new Date(a.frontmatter.pubDate).valueOf());
 ---
 
 <Layout title="The Pit Wall" description="Race reports, previews and driver features from Assetto Formula Open.">
-  <PageHeader intro="Race reports, previews and driver features." title="The Pit Wall" tone="black" />
+  <PageHeader photo={photos.valencia} intro="Race reports, previews and driver features." title="The Pit Wall" tone="black" />
   <section class="bg-white text-ink">
     <div class="max-w-6xl mx-auto px-5 py-14 md:py-20">
       {posts.length === 0 && <p class="text-xl font-semibold">No stories yet. The first race report lands after race day.</p>}

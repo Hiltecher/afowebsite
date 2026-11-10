@@ -4,6 +4,8 @@ import Stats from '../../components/Stats.astro';
 import DriverCard from '../../components/directory/DriverCard.astro';
 import RoundStrip from '../../components/directory/RoundStrip.astro';
 import { getProfiles, ordinal } from '../../lib/profiles';
+import Photo from '../../components/Photo.astro';
+import { teamPhoto } from '../../lib/photos';
 
 export async function getStaticPaths() {
   const data = await getProfiles();
@@ -12,6 +14,7 @@ export async function getStaticPaths() {
 const { team } = Astro.props;
 const l1 = team.league === 'L1';
 const ink = team.textOn === 'ink';
+const photo = teamPhoto(team.name);
 ---
 
 <Layout title={`${team.name} | Team`} description={`${team.name}: Season 5 line-up, constructors' standing and results in Assetto Formula Open.`}>
@@ -26,17 +29,25 @@ const ink = team.textOn === 'ink';
             <span>{l1 ? 'League 1' : 'League 2'}{team.principal ? `, principal ${team.principal}` : ''}</span>
           </p>
         </div>
-        <div class:list={['lg:col-span-5 p-6 flex items-end justify-between gap-6 min-h-52', ink ? 'text-black' : 'text-white']} style={`background:${team.color}`}>
-          <div>
-            <p class="text-[17px] font-medium opacity-80">Constructors</p>
-            <p class="num text-8xl mt-1">{team.pos ? ordinal(team.pos) : '–'}</p>
-            <p class="num text-3xl mt-1">{team.pts ?? 0}<span class="font-sans font-medium text-[17px] ml-1 opacity-80">pts</span></p>
+        <div class="lg:col-span-5 bg-black text-white flex min-h-52" style={`border-left:10px solid ${team.color}`}>
+          <div class="p-6 flex items-end justify-between gap-6 flex-1">
+            <div>
+              <p class="text-[17px] font-medium text-white/75">Constructors</p>
+              <p class="num text-8xl mt-1">{team.pos ? ordinal(team.pos) : '–'}</p>
+              <p class="num text-3xl mt-1">{team.pts ?? 0}<span class="font-sans font-medium text-[17px] ml-1 text-white/75">pts</span></p>
+            </div>
+            {team.logo && <span class="bg-white p-3 w-28 h-28 grid place-items-center shrink-0"><img src={team.logo} alt={`${team.name} logo`} class="max-w-full max-h-full object-contain" /></span>}
           </div>
-          {team.logo && <span class="bg-white p-3 w-28 h-28 grid place-items-center shrink-0"><img src={team.logo} alt={`${team.name} logo`} class="max-w-full max-h-full object-contain" /></span>}
         </div>
       </div>
     </div>
   </section>
+
+  {photo && (
+    <section class="bg-black">
+      <Photo photo={photo} eager widths={[768, 1280, 1920, 2560]} sizes="100vw" class="w-full aspect-[16/9] md:aspect-[21/9] max-h-[38rem] object-cover" />
+    </section>
+  )}
 
   <section class="bg-white text-black">
     <div class="max-w-6xl mx-auto px-5 py-16 md:py-24 space-y-20">

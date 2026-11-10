@@ -1,6 +1,7 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import PageHeader from '../../components/PageHeader.astro';
+import { trackPhoto } from '../../lib/photos';
 import { season, longDate } from '../../lib/season';
 import { getResults, slug } from '../../lib/sheet';
 import { getProfiles } from '../../lib/profiles';
@@ -25,7 +26,7 @@ const leagues = [
 ---
 
 <Layout title={`${info?.track ?? `Round ${round}`} results`} description={`Round ${round} results from ${info?.track ?? 'Assetto Formula Open'}, both leagues.`}>
-  <PageHeader intro={`Round ${round}${info ? `, ${longDate(info.date)}` : ''}`} title={info?.track ?? `Round ${round}`} tone="black" />
+  <PageHeader photo={trackPhoto(info?.track ?? '')} intro={`Round ${round}${info ? `, ${longDate(info.date)}` : ''}`} title={info?.track ?? `Round ${round}`} tone="black" />
   <section class="bg-white text-ink">
     <div class="max-w-6xl mx-auto px-5 py-14 md:py-20 space-y-24">
       <a href="/results" class="block w-fit font-semibold underline underline-offset-4 decoration-2">All results</a>

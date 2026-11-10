@@ -1,6 +1,8 @@
 ---
 // src/components/Footer.astro
 import { season } from '../lib/season';
+import Photo from './Photo.astro';
+import { photos } from '../lib/photos';
 const year = new Date().getFullYear();
 const cols = [
   { title: 'Compete', links: [['Standings', '/standings'], ['Calendar', '/calendar'], ['Results', '/results'], ['Drivers', '/drivers'], ['Teams', '/teams']] },
@@ -9,7 +11,9 @@ const cols = [
 ];
 ---
 
-<footer class="bg-ink text-white">
+<footer class="relative isolate overflow-hidden bg-ink text-white">
+  <Photo photo={photos.zandvoort} alt="" widths={[768, 1280, 1920]} sizes="100vw" class="absolute inset-0 -z-20 h-full w-full object-cover opacity-50" />
+  <div class="absolute inset-0 -z-10 bg-gradient-to-b from-black/10 via-black/55 to-black" aria-hidden="true"></div>
   <div class="max-w-6xl mx-auto px-5 pt-16 pb-10">
     <p class="display text-[clamp(4.5rem,17vw,14rem)] leading-[0.8] text-flag-red">See you<br />Saturday.</p>
 

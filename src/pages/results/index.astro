@@ -1,6 +1,7 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import PageHeader from '../../components/PageHeader.astro';
+import { photos } from '../../lib/photos';
 import { season, longDate, getNextRace } from '../../lib/season';
 import { getResults } from '../../lib/sheet';
 
@@ -12,7 +13,7 @@ const { race: next, finished } = getNextRace();
 ---
 
 <Layout title="Results" description="Race results for every round of Assetto Formula Open Season 5, both leagues.">
-  <PageHeader intro="Finishing order and points for every race." title="Results" tone="black" />
+  <PageHeader photo={photos.inforward} intro="Finishing order and points for every race." title="Results" tone="black" />
   <section class="bg-white text-ink">
     <div class="max-w-6xl mx-auto px-5 py-14 md:py-20">
       {!results && <p class="text-xl font-semibold">Results are not available right now. Check back soon.</p>}

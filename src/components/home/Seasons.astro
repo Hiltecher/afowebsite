@@ -1,10 +1,13 @@
 ---
 import { season } from '../../lib/season';
 import { getHomeData } from '../../lib/live';
+import Photo from '../Photo.astro';
+import { photos } from '../../lib/photos';
 const { champions: past, champsLive } = await getHomeData();
 ---
 
-<section class="bg-flag-red text-ink" id="history">
+<section class="relative isolate overflow-hidden bg-flag-red text-ink" id="history">
+  <Photo photo={photos.lola} alt="" widths={[640, 1024, 1600]} sizes="(min-width: 768px) 60vw, 100vw" class="absolute top-0 right-0 -z-10 h-[78%] w-full md:w-[62%] object-cover grayscale contrast-125 brightness-110 mix-blend-multiply opacity-55 md:opacity-80 [mask-image:linear-gradient(to_left,#000_35%,transparent_100%),linear-gradient(to_bottom,#000_45%,transparent_100%)] [mask-composite:intersect] [-webkit-mask-composite:source-in]" />
   <div class="max-w-6xl mx-auto px-5 py-16 md:py-24">
     <h2 class="display text-[clamp(3.5rem,9vw,7rem)]">Every season, on the record.</h2>
     <p class="mt-5 text-xl font-medium max-w-[46ch] leading-snug">Final standings for seasons 1 to {past.length} are on file. Season {season.season} is racing now.</p>

@@ -1,6 +1,7 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import PageHeader from '../components/PageHeader.astro';
+import { photos } from '../lib/photos';
 import { getLeague1, getLeague2 } from '../lib/sheet';
 
 const [l1, l2] = await Promise.all([getLeague1(), getLeague2()]);
@@ -12,7 +13,7 @@ const gap = (rows: any[], r: any) => (r.pos === rows[0]?.pos ? '' : `−${rows[0
 ---
 
 <Layout title="Standings" description="Drivers and constructors standings for both leagues in Assetto Formula Open Season 5.">
-  <PageHeader intro="Both leagues, updated after every race." title="Standings" tone="red" />
+  <PageHeader photo={photos.thrustmaster} intro="Both leagues, updated after every race." title="Standings" tone="red" />
 
   <section class="bg-white text-ink">
     <div class="max-w-6xl mx-auto px-5 py-14 md:py-20 space-y-24">

@@ -3,6 +3,8 @@
 import { season, getNextRace, longDate } from '../../lib/season';
 import { litCount, londonToUtc } from '../../lib/racelights';
 import { getHomeData } from '../../lib/live';
+import Photo from '../Photo.astro';
+import { photos, teamPhoto, trackPhoto } from '../../lib/photos';
 
 const { headlines = [] } = Astro.props;
 const { race, finished } = getNextRace();
@@ -15,9 +17,13 @@ const home = await getHomeData();
 const podiumInfo = home.podium;
 const podium = [...podiumInfo.results].sort((a: any, b: any) => a.pos - b.pos);
 const teamColors = (season as any).teamColors as Record<string, string>;
+// Last race photo: the winning team's car if we have one, otherwise the circuit.
+const lastPhoto = teamPhoto(podium[0]?.team ?? '') ?? trackPhoto(podiumInfo.track);
 ---
 
-<section class="bg-ink text-white">
+<section class="relative isolate overflow-hidden bg-ink text-white">
+  <Photo photo={photos.night} alt="" eager widths={[768, 1280, 1920]} sizes="100vw" class="absolute inset-0 -z-20 h-full w-full object-cover opacity-55" />
+  <div class="absolute inset-0 -z-10 bg-gradient-to-b from-black/70 via-black/35 to-black" aria-hidden="true"></div>
   <div class="max-w-6xl mx-auto px-5 pt-6 pb-16 md:pb-24">
     <div id="race-lights" class="gantry" data-race-date={race.date} role="img"
          aria-label={finished ? 'Start lights, all out' : `Start lights: ${lit} of 5 lit for race week`}>
@@ -67,6 +73,11 @@ const teamColors = (season as any).teamColors as Record<string, string>;
             <h2 class="text-2xl font-bold">Last race: {podiumInfo.track}</h2>
             {!home.podiumLive && <span class="sample-tag">Sample data</span>}
           </div>
+          {lastPhoto && (
+            <div class="mb-3 aspect-[16/9] overflow-hidden bg-tarmac">
+              <Photo photo={lastPhoto} widths={[480, 800, 1200]} sizes="(min-width: 1024px) 40vw, 100vw" class="h-full w-full object-cover" />
+            </div>
+          )}
           <table class="tower lg1">
             <tbody>
               {podium.map((p: any) => (
