@@ -71,7 +71,7 @@ async function build() {
     const home = own.find((x) => x.league === r.league) ?? own[0];
     const color = colorFor(r.team);
     driverList.push({
-      id, name: r.name, number: r.number || ent?.number || '', flag: ent?.flag ?? '',
+      id, name: r.name, number: ent?.number || r.number || '', flag: ent?.flag ?? '',
       team: r.team, teamId: slug(r.team), league: r.league, status: r.status,
       rookie: /rookie/i.test(r.notes), notes: r.notes.replace(/rookie/i, '').replace(/^[,;\s]+|[,;\s]+$/g, ''),
       color, textOn: textOn(color),
