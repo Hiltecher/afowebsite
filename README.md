@@ -38,7 +38,7 @@ Pushing to `main` deploys to Cloudflare Pages (build command `npm run build`, ou
 ## Editing content
 
 - **Calendar, session times, team colours:** `src/data/season5.json`.
-- **News articles:** Markdown files in `src/pages/news/` (title, pubDate, author, summary in the front matter).
+- **News articles:** Markdown files in `src/pages/news/` (title, pubDate, author, summary in the front matter). The folder is empty on purpose: the Pit Wall, the news page and the hero's race-control list all show an empty state until articles exist, and a Discord bot integration is planned to fill it.
 - **Team logos:** drop the image in `public/` and add `"logo": "/FILE.png"` for the team in `src/data/teams.json`.
 - **Drivers, teams, numbers, flags:** edit the workbooks, not the repo.
 
