@@ -1,0 +1,14 @@
+---
+// A team's logo on a square tile (black for white marks, white where the logo needs it). Renders nothing if the team has no logo.
+import { Image } from 'astro:assets';
+import { teamLogo } from '../lib/logos';
+const { team, size = 'md', alt, eager = false, class: cls = '' } = Astro.props as { team: string; size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl'; alt?: string; eager?: boolean; class?: string };
+const logo = teamLogo(team);
+const box = { xs: 'w-7 h-7 p-1', sm: 'w-12 h-12 p-1.5', md: 'w-16 h-16 p-2', lg: 'w-28 h-28 p-3', xl: 'w-40 h-40 p-4' }[size];
+const px = { xs: 56, sm: 96, md: 128, lg: 224, xl: 320 }[size];
+---
+{logo && (
+  <span class:list={['inline-grid place-items-center shrink-0 align-middle', box, logo.bg === 'light' ? 'bg-white' : 'bg-black', cls]}>
+    <Image src={logo.src} alt={alt ?? `${team} logo`} width={px} format="webp" quality={85} loading={eager ? 'eager' : 'lazy'} class="max-h-full max-w-full object-contain" />
+  </span>
+)}

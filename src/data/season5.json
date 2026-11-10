@@ -38,7 +38,31 @@
     "Redwing Racing": "#ffa607",
     "VSDDA": "#05684c"
   },
-  "teamAliases": {},
+  "teamAliases": {
+    "KV Group": [
+      "KV Motorsports"
+    ],
+    "888 Vauxhall": [
+      "Triple 8"
+    ],
+    "Aeron Maserati CF": [
+      "Aeron CF"
+    ],
+    "Camber Powerhouse": [
+      "Camber"
+    ],
+    "Kuiper-Darkstar Racing": [
+      "Kuiper Darkstar"
+    ],
+    "Maryland Simsport": [
+      "Maryland"
+    ],
+    "SKY CLAN SIM eSPORTS": [
+      "Sky Clan",
+      "SkyClan eSports",
+      "SkyClan SIM eSPORTS"
+    ]
+  },
   "calendar": [
     {
       "type": "race",

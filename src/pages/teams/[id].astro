@@ -5,6 +5,7 @@ import DriverCard from '../../components/directory/DriverCard.astro';
 import RoundStrip from '../../components/directory/RoundStrip.astro';
 import { getProfiles, ordinal } from '../../lib/profiles';
 import Photo from '../../components/Photo.astro';
+import TeamLogo from '../../components/TeamLogo.astro';
 import { teamPhoto } from '../../lib/photos';
 
 export async function getStaticPaths() {
@@ -36,7 +37,7 @@ const photo = teamPhoto(team.name);
               <p class="num text-8xl mt-1">{team.pos ? ordinal(team.pos) : '–'}</p>
               <p class="num text-3xl mt-1">{team.pts ?? 0}<span class="font-sans font-medium text-[17px] ml-1 text-white/75">pts</span></p>
             </div>
-            {team.logo && <span class="bg-white p-3 w-28 h-28 grid place-items-center shrink-0"><img src={team.logo} alt={`${team.name} logo`} class="max-w-full max-h-full object-contain" /></span>}
+            {team.logo && <TeamLogo team={team.name} size="xl" eager class="hidden sm:inline-grid" />}
           </div>
         </div>
       </div>

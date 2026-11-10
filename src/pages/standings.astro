@@ -3,6 +3,7 @@ import Layout from '../layouts/Layout.astro';
 import PageHeader from '../components/PageHeader.astro';
 import { photos } from '../lib/photos';
 import { getLeague1, getLeague2 } from '../lib/sheet';
+import TeamLogo from '../components/TeamLogo.astro';
 
 const [l1, l2] = await Promise.all([getLeague1(), getLeague2()]);
 const leagues = [
@@ -55,7 +56,7 @@ const gap = (rows: any[], r: any) => (r.pos === rows[0]?.pos ? '' : `−${rows[0
                       return (
                         <tr class:list={[drop && 'relegated', up && 'promoted']}>
                           <td class="pos">{t.pos}</td>
-                          <td class="name"><span class="tab" style={`background:${t.color}`}></span>{t.name}</td>
+                          <td class="name"><span class="tab" style={`background:${t.color}`}></span><TeamLogo team={t.name} size="xs" alt="" class="mr-2" />{t.name}</td>
                           <td class="gap">{gap(data!.teams, t)}</td>
                           <td class="pts">{t.pts}</td>
                         </tr>

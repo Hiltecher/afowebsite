@@ -1,0 +1,36 @@
+{
+  "Kuiper-Darkstar Racing": {
+    "file": "kdr.png"
+  },
+  "Aeron Maserati CF": {
+    "file": "aeron.png"
+  },
+  "Banked GP": {
+    "file": "banked.png",
+    "bg": "light"
+  },
+  "Camber Powerhouse": {
+    "file": "camber.png"
+  },
+  "FOX eSports": {
+    "file": "fox.png"
+  },
+  "Inforward Racing": {
+    "file": "inforward.png"
+  },
+  "KV Group": {
+    "file": "kv.png"
+  },
+  "Manthex": {
+    "file": "manthex.png"
+  },
+  "Maryland Simsport": {
+    "file": "maryland.png"
+  },
+  "SKY CLAN SIM eSPORTS": {
+    "file": "skyclan.png"
+  },
+  "Vega Sport GP": {
+    "file": "vegasport.png"
+  }
+}

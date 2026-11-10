@@ -3,6 +3,7 @@ import Layout from '../../layouts/Layout.astro';
 import Stats from '../../components/Stats.astro';
 import DriverCard from '../../components/directory/DriverCard.astro';
 import RoundStrip from '../../components/directory/RoundStrip.astro';
+import TeamLogo from '../../components/TeamLogo.astro';
 import { getProfiles, ordinal, headToHead } from '../../lib/profiles';
 
 export async function getStaticPaths() {
@@ -34,7 +35,7 @@ const h2h = mates.flatMap((m) => {
           <h1 class="display text-[clamp(3.5rem,8vw,6.5rem)]">{driver.name}</h1>
           <p class="mt-4 text-xl font-medium flex flex-wrap items-center gap-x-3 gap-y-1">
             {driver.flag && <span class="text-3xl leading-none" aria-hidden="true">{driver.flag}</span>}
-            <a href={`/teams/${driver.teamId}`} class="font-bold underline underline-offset-4 decoration-2"><span class="inline-block w-2 h-5 mr-2 align-[-0.2rem] border-2 border-black" style={`background:${driver.color}`}></span>{driver.team}</a>
+            <a href={`/teams/${driver.teamId}`} class="font-bold underline underline-offset-4 decoration-2"><span class="inline-block w-2 h-5 mr-2 align-[-0.2rem] border-2 border-black" style={`background:${driver.color}`}></span><TeamLogo team={driver.team} size="xs" alt="" class="mr-2" />{driver.team}</a>
             <span>{leagueName(driver.league)}{driver.status === 'Reserve' ? ', reserve' : ''}{driver.rookie ? ', rookie' : ''}</span>
           </p>
           <div class="mt-6 flex flex-wrap gap-2">

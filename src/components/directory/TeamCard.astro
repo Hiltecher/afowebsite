@@ -1,5 +1,6 @@
 ---
 import Stats from '../Stats.astro';
+import TeamLogo from '../TeamLogo.astro';
 import { type TeamProfile } from '../../lib/profiles';
 const { t, listed = false } = Astro.props as { t: TeamProfile; listed?: boolean };
 const data = listed ? {
@@ -18,7 +19,7 @@ const edge = t.league === 'L1' ? '#ff0000' : '#00ffb7';
     </div>
     <div class="flex flex-col items-end gap-2 shrink-0">
       {t.flag && <span class="text-3xl leading-none" aria-hidden="true">{t.flag}</span>}
-      {t.logo && <span class="bg-white p-1.5 w-14 h-14 grid place-items-center"><img src={t.logo} alt={`${t.name} logo`} loading="lazy" class="max-w-full max-h-full object-contain" /></span>}
+      {t.logo && <TeamLogo team={t.name} size="md" alt="" />}
     </div>
   </div>
   <ul class="divide-y divide-black/15">

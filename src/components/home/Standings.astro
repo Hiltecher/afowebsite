@@ -1,6 +1,7 @@
 ---
 import { season } from '../../lib/season';
 import { getHomeData } from '../../lib/live';
+import TeamLogo from '../TeamLogo.astro';
 const home = await getHomeData();
 const { afterRound } = home;
 const s = season.sessions;
@@ -47,7 +48,7 @@ const gap = (rows: any[], r: any) => (r.pos === rows[0].pos || !rows[0] ? '' : `
                         {promo.map((r) => (
                           <tr>
                             <td class="pos">{r.pos}</td>
-                            <td class="name"><span class="tab" style={`background:${r.color}`}></span>{r.name}</td>
+                            <td class="name"><span class="tab" style={`background:${r.color}`}></span><TeamLogo team={r.name} size="xs" alt="" class="mr-2" />{r.name}</td>
                             <td class="gap">{gap(rows, r)}</td>
                             <td class="pts">{r.pts}</td>
                           </tr>
@@ -62,7 +63,7 @@ const gap = (rows: any[], r: any) => (r.pos === rows[0].pos || !rows[0] ? '' : `
                     {rest.map((r) => (
                       <tr>
                         <td class="pos">{r.pos}</td>
-                        <td class="name"><span class="tab" style={`background:${r.color}`}></span>{r.name}{view === 'drivers' && <span class="sub ml-[0.9rem]">{r.team}</span>}</td>
+                        <td class="name"><span class="tab" style={`background:${r.color}`}></span>{view === 'teams' && <TeamLogo team={r.name} size="xs" alt="" class="mr-2" />}{r.name}{view === 'drivers' && <span class="sub ml-[0.9rem]">{r.team}</span>}</td>
                         <td class="gap">{gap(rows, r)}</td>
                         <td class="pts">{r.pts}</td>
                       </tr>
@@ -78,7 +79,7 @@ const gap = (rows: any[], r: any) => (r.pos === rows[0].pos || !rows[0] ? '' : `
                         {bottom.map((r) => (
                           <tr>
                             <td class="pos">{r.pos}</td>
-                            <td class="name"><span class="tab" style={`background:${r.color}`}></span>{r.name}</td>
+                            <td class="name"><span class="tab" style={`background:${r.color}`}></span><TeamLogo team={r.name} size="xs" alt="" class="mr-2" />{r.name}</td>
                             <td class="gap">{gap(rows, r)}</td>
                             <td class="pts">{r.pts}</td>
                           </tr>

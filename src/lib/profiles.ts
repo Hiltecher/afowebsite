@@ -1,7 +1,7 @@
 // Driver and team profiles, built from the live workbooks at build time.
-// Only team logos are hand-supplied (src/data/teams.json, matched by name slug).
-import teams from '../data/teams.json';
+// Team logos come from src/assets/logos (see src/lib/logos.ts).
 import season from '../data/season5.json';
+import { teamLogo, type TeamLogo } from './logos';
 import {
   getDriverRoster, getTeamRoster, getEloTable, getLeague1, getLeague2, getChampions, getEntries, getTeamRecords,
   teamColors as colors, teamColor, norm, slug, type RoundPts,
@@ -19,7 +19,7 @@ export type DriverProfile = {
 };
 export type TeamProfile = {
   id: string; name: string; league: 'L1' | 'L2'; principal: string; flag: string; color: string; textOn: 'ink' | 'white';
-  logo?: string; titles: number; wins: number; podiums: number; pos?: number; pts?: number; rounds: RoundPts[]; drivers: DriverProfile[];
+  logo?: TeamLogo; titles: number; wins: number; podiums: number; pos?: number; pts?: number; rounds: RoundPts[]; drivers: DriverProfile[];
 };
 
 /** Readable text colour on a given background hex. */
@@ -29,7 +29,6 @@ export function textOn(hex: string): 'ink' | 'white' {
   return (r * 299 + g * 587 + b * 114) / 1000 > 140 ? 'ink' : 'white';
 }
 
-const logos = new Map((teams as any[]).map((t) => [slug(t.name), t.logo as string]));
 
 let cached: Promise<{ drivers: DriverProfile[]; teams: TeamProfile[] } | null> | undefined;
 export function getProfiles() {
@@ -85,14 +84,14 @@ async function build() {
 
   // Past names the league has confirmed belong to the same team (teamAliases in season5.json).
   const aliases = ((season as any).teamAliases ?? {}) as Record<string, string[]>;
-  const names = (team: string) => [norm(team), ...(aliases[team] ?? []).map(norm)];
+  const names = (team: string) => [...new Set([norm(team), ...(aliases[team] ?? []).map(norm)])];
   const teamList: TeamProfile[] = teamRoster.map((t) => {
     const standing = (t.league === 'L1' ? l1 : l2)?.teams.find((s) => norm(s.name) === norm(t.name));
     const color = colorFor(t.name);
     const et = entryTeam.get(norm(t.name));
     return {
       id: slug(t.name), name: t.name, league: t.league, principal: t.principal || et?.principal || '', flag: et?.flag ?? '',
-      color, textOn: textOn(color), logo: logos.get(slug(t.name)),
+      color, textOn: textOn(color), logo: teamLogo(t.name),
       titles: names(t.name).reduce((n, k) => n + (teamTitles.get(k) ?? 0), 0),
       wins: names(t.name).reduce((n, k) => n + (teamRecords?.get(k)?.wins ?? 0), 0),
       podiums: names(t.name).reduce((n, k) => n + (teamRecords?.get(k)?.podiums ?? 0), 0),
