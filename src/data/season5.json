@@ -49,25 +49,13 @@
       "type": "race",
       "round": 2,
       "track": "Miami",
-      "date": "2026-11-07"
+      "date": "2026-11-14"
     },
     {
       "type": "race",
       "round": 3,
       "track": "Istanbul",
-      "date": "2026-11-14"
-    },
-    {
-      "type": "race",
-      "round": 4,
-      "track": "Jeddah",
       "date": "2026-11-21"
-    },
-    {
-      "type": "race",
-      "round": 5,
-      "track": "Sepang",
-      "date": "2026-11-28"
     },
     {
       "type": "break",
@@ -75,14 +63,20 @@
     },
     {
       "type": "race",
-      "round": 6,
-      "track": "Silverstone",
+      "round": 4,
+      "track": "Jeddah",
+      "date": "2026-12-05"
+    },
+    {
+      "type": "race",
+      "round": 5,
+      "track": "Sepang",
       "date": "2026-12-12"
     },
     {
       "type": "race",
-      "round": 7,
-      "track": "Indianapolis",
+      "round": 6,
+      "track": "Silverstone",
       "date": "2026-12-19"
     },
     {
@@ -91,21 +85,27 @@
     },
     {
       "type": "race",
+      "round": 7,
+      "track": "Indianapolis",
+      "date": "2027-01-09"
+    },
+    {
+      "type": "race",
       "round": 8,
       "track": "Abu Dhabi",
-      "date": "2027-01-09"
+      "date": "2027-01-16"
     },
     {
       "type": "race",
       "round": 9,
       "track": "Interlagos",
-      "date": "2027-01-16"
+      "date": "2027-01-23"
     },
     {
       "type": "race",
       "round": 10,
       "track": "Spa",
-      "date": "2027-01-23"
+      "date": "2027-01-30"
     }
   ],
   "sample": {
