@@ -1,8 +1,9 @@
 // Driver and team profiles, built from the live workbooks at build time.
 // Only team logos are hand-supplied (src/data/teams.json, matched by name slug).
 import teams from '../data/teams.json';
+import season from '../data/season5.json';
 import {
-  getDriverRoster, getTeamRoster, getEloTable, getLeague1, getLeague2, getChampions, getEntries,
+  getDriverRoster, getTeamRoster, getEloTable, getLeague1, getLeague2, getChampions, getEntries, getTeamRecords,
   teamColors as colors, teamColor, norm, slug, type RoundPts,
 } from './sheet';
 
@@ -18,7 +19,7 @@ export type DriverProfile = {
 };
 export type TeamProfile = {
   id: string; name: string; league: 'L1' | 'L2'; principal: string; flag: string; color: string; textOn: 'ink' | 'white';
-  logo?: string; titles: number; pos?: number; pts?: number; rounds: RoundPts[]; drivers: DriverProfile[];
+  logo?: string; titles: number; wins: number; podiums: number; pos?: number; pts?: number; rounds: RoundPts[]; drivers: DriverProfile[];
 };
 
 /** Readable text colour on a given background hex. */
@@ -36,8 +37,8 @@ export function getProfiles() {
 }
 
 async function build() {
-  const [roster, teamRoster, elo, l1, l2, champs, entries] = await Promise.all([
-    getDriverRoster(), getTeamRoster(), getEloTable(), getLeague1(), getLeague2(), getChampions(), getEntries(),
+  const [roster, teamRoster, elo, l1, l2, champs, entries, teamRecords] = await Promise.all([
+    getDriverRoster(), getTeamRoster(), getEloTable(), getLeague1(), getLeague2(), getChampions(), getEntries(), getTeamRecords(),
   ]);
   if (!roster || !teamRoster) return null;
 
@@ -82,6 +83,9 @@ async function build() {
     });
   }
 
+  // Past names the league has confirmed belong to the same team (teamAliases in season5.json).
+  const aliases = ((season as any).teamAliases ?? {}) as Record<string, string[]>;
+  const names = (team: string) => [norm(team), ...(aliases[team] ?? []).map(norm)];
   const teamList: TeamProfile[] = teamRoster.map((t) => {
     const standing = (t.league === 'L1' ? l1 : l2)?.teams.find((s) => norm(s.name) === norm(t.name));
     const color = colorFor(t.name);
@@ -89,7 +93,10 @@ async function build() {
     return {
       id: slug(t.name), name: t.name, league: t.league, principal: t.principal || et?.principal || '', flag: et?.flag ?? '',
       color, textOn: textOn(color), logo: logos.get(slug(t.name)),
-      titles: teamTitles.get(norm(t.name)) ?? 0, pos: standing?.pos, pts: standing?.pts, rounds: standing?.rounds ?? [],
+      titles: names(t.name).reduce((n, k) => n + (teamTitles.get(k) ?? 0), 0),
+      wins: names(t.name).reduce((n, k) => n + (teamRecords?.get(k)?.wins ?? 0), 0),
+      podiums: names(t.name).reduce((n, k) => n + (teamRecords?.get(k)?.podiums ?? 0), 0),
+      pos: standing?.pos, pts: standing?.pts, rounds: standing?.rounds ?? [],
       drivers: driverList.filter((d) => (d.team === t.name && d.league === t.league) || d.entries.some((x) => x.league === t.league && x.team === t.name)),
     };
   });

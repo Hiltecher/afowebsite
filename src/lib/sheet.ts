@@ -427,3 +427,65 @@ export async function getLeagueRecords(): Promise<{ all: DriverRecord[]; L1: Dri
   const L2 = [...l2Counts.values()].filter((r) => r.races > 0);
   return { all, L1, L2 };
 }
+
+// ---------- Team records: race wins and podiums by team, all seasons ----------
+export type TeamRecord = { wins: number; podiums: number; starts: number };
+
+/** Wins/podiums per team from an archived season's drivers tab (race columns follow the DIF column). */
+export function archiveTeamCounts(rows: string[][], into: Map<string, TeamRecord>) {
+  const h = rows.findIndex((r) => r[0]?.trim() === 'POS');
+  if (h < 0) return;
+  const head = rows[h].map((c) => c.trim());
+  const teamI = head.indexOf('TEAM'), difI = head.indexOf('DIF');
+  if (teamI < 0 || difI < 0) return;
+  let last = head.length - 1;
+  while (last > difI && !head[last]) last--;
+  for (const row of rows.slice(h + 1)) {
+    if (!/^\d+$/.test(row[0]?.trim() ?? '') || !row[teamI]?.trim()) continue;
+    const key = norm(row[teamI]);
+    const rec = into.get(key) ?? { wins: 0, podiums: 0, starts: 0 };
+    for (let c = difI + 1; c <= last; c++) {
+      const v = row[c]?.trim().toUpperCase();
+      const pos = parseInt(v);
+      if (pos >= 1 || v === 'OUT') rec.starts++;
+      if (pos === 1) rec.wins++;
+      if (pos >= 1 && pos <= 3) rec.podiums++;
+    }
+    into.set(key, rec);
+  }
+}
+
+/** Wins/podiums per team from a current-season Results tab (team is column B). */
+export function resultsTeamCounts(rows: string[][], into: Map<string, TeamRecord>) {
+  const RT = resultTable(rows);
+  RT?.body.forEach((row) => {
+    if (!row[1]?.trim()) return;
+    const key = norm(row[1]);
+    const rec = into.get(key) ?? { wins: 0, podiums: 0, starts: 0 };
+    RT.groups.forEach((g) => g.cols.forEach((i) => {
+      const raw = row[i]?.trim().toUpperCase();
+      if (!raw) return;
+      const pos = parseInt(raw);
+      if (pos >= 1 || raw === 'DNF') rec.starts++;
+      if (pos === 1) rec.wins++;
+      if (pos >= 1 && pos <= 3) rec.podiums++;
+    }));
+    into.set(key, rec);
+  });
+}
+
+/**
+ * Race wins and podiums per team, keyed by normalised team name: seasons 1 to 4 from the archive tabs
+ * plus this season's Results tabs. A podium is counted per finishing car, so one race can give a team two.
+ * Teams are matched by name, so a team that was renamed starts a fresh record under its new name.
+ */
+export async function getTeamRecords(): Promise<Map<string, TeamRecord> | null> {
+  const tabs: Tab[] = ['s1Drivers', 's2Drivers', 's3Drivers', 's4Drivers'];
+  const [archives, l1, l2] = await Promise.all([Promise.all(tabs.map(tab)), tab('l1Results'), tab('l2Results')]);
+  if (archives.every((a) => !a) && !l1 && !l2) return null;
+  const out = new Map<string, TeamRecord>();
+  archives.forEach((rows) => rows && archiveTeamCounts(rows, out));
+  if (l1) resultsTeamCounts(l1, out);
+  if (l2) resultsTeamCounts(l2, out);
+  return out;
+}

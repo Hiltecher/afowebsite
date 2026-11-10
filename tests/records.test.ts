@@ -47,3 +47,36 @@ Cy Gamma,Team C,,,,
     expect(counts.get('cy gamma')).toMatchObject({ races: 0, wins: 0, podiums: 0 });
   });
 });
+
+import { archiveTeamCounts, resultsTeamCounts, type TeamRecord } from '../src/lib/sheet';
+
+describe('team records', () => {
+  const archive = parseCsv(`TITLE,,,,,,,
+,,,,,,,
+POS,DRIVER,TEAM,POINTS,DIF,R1 AUS,R2 UK,R3 ITA
+1,Ann Alpha,Red Team,50,0,1,2,--
+2,Bob Beta,Red Team,40,-10,3,OUT,1
+3,Cy Gamma,Blue Team,30,-20,2,4,--
+,,,,,,,
+`);
+  it('counts wins, podiums and starts per team from an archived season', () => {
+    const m = new Map<string, TeamRecord>();
+    archiveTeamCounts(archive, m);
+    // Red: wins in R1 (Ann) and R3 (Bob); podiums R1, R1, R2, R3; starts 5 (the "--" is a did-not-start, OUT is a start)
+    expect(m.get('red team')).toEqual({ wins: 2, podiums: 4, starts: 5 });
+    expect(m.get('blue team')).toEqual({ wins: 0, podiums: 1, starts: 2 });
+  });
+
+  it('adds this season on top of the archive, sprints included', () => {
+    const m = new Map<string, TeamRecord>();
+    archiveTeamCounts(archive, m);
+    const results = parseCsv(`DRIVER,TEAM,R1 Bahrain,R2 Miami,,junk
+,,FEATURE,SPRINT 1,SPRINT 2,
+Ann Alpha,Red Team,1,2,DNF,
+Dee Delta,Blue Team,,,,
+`);
+    resultsTeamCounts(results, m);
+    expect(m.get('red team')).toEqual({ wins: 3, podiums: 6, starts: 8 });
+    expect(m.get('blue team')).toEqual({ wins: 0, podiums: 1, starts: 2 });
+  });
+});

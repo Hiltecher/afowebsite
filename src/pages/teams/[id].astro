@@ -69,9 +69,12 @@ const photo = teamPhoto(team.name);
         <h2 class="display text-5xl md:text-6xl mb-8">Record</h2>
         <Stats size="lg" items={[
           { label: 'Titles', value: team.titles, tone: team.titles > 0 ? 'gold' : undefined },
+          { label: 'Wins', value: team.wins },
+          { label: 'Podiums', value: team.podiums },
           { label: 'Position', value: team.pos ?? '–' },
           { label: 'Points', value: team.pts ?? 0 },
         ]} />
+        <p class="mt-6 text-[17px] font-medium text-black/70 max-w-[60ch]">Wins and podiums count every race finish by the team's cars across all seasons, under the team's current name. A race with two podium finishes counts as two.</p>
       </div>
     </div>
   </section>
