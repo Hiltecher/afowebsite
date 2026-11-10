@@ -8,7 +8,7 @@ const first = cal.find((c) => c.type === 'race');
 const last = [...cal].reverse().find((c) => c.type === 'race');
 const range = `${shortDate(first.date)} ${first.date.slice(0, 4)}`.replace(/ 2026$/, '');
 const breaks = cal.map((c, i) => c.type === 'break' ? { after: [...cal.slice(0, i)].reverse().find((x) => x.type === 'race')?.round, name: c.label.replace(/ break$/i, '') } : null).filter(Boolean) as { after: number; name: string }[];
-const breakText = breaks.map((b, i) => `${i === 0 ? 'a' : 'another'} break after round ${b.after} for ${b.name.toLowerCase()}`).join(' and ');
+const breakText = breaks.map((b, i) => `${i === 0 ? 'a' : 'another'} break after round ${b.after} for ${/thanksgiving/i.test(b.name) ? b.name : b.name.toLowerCase()}`).join(' and ');
 const stampTilt = ['-rotate-3', 'rotate-2', '-rotate-1', 'rotate-3'];
 const stampColor = ['border-flag-red text-flag-red', 'border-flag-blue text-flag-blue'];
 ---
