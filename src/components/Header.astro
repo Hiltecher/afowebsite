@@ -23,7 +23,7 @@ const links = [
 
     <nav id="site-nav" class="hidden xl:flex items-center gap-5" aria-label="Main">
       {links.map((l) => (
-        <a href={l.href} class="text-[11px] font-bold text-white/80 hover:text-flag-red transition-colors">{l.label}</a>
+        <a href={l.href} class="text-[11px] font-bold text-white/80 hover:text-red-bright transition-colors">{l.label}</a>
       ))}
     </nav>
 
@@ -41,7 +41,7 @@ const links = [
   <nav id="mobile-nav" class="hidden xl:hidden bg-ink border-t-2 border-white/15 px-5 py-4" aria-label="Mobile">
     <ul class="grid grid-cols-2 gap-x-6 gap-y-3 max-w-6xl mx-auto">
       {links.map((l) => (
-        <li><a href={l.href} class="block text-lg font-black text-white hover:text-flag-red">{l.label}</a></li>
+        <li><a href={l.href} class="block text-lg font-black text-white hover:text-red-bright">{l.label}</a></li>
       ))}
     </ul>
   </nav>

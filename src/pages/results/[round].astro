@@ -42,7 +42,7 @@ const leagues = [
                     {s.rows.map((r) => (
                       <tr>
                         <td class="px-4 py-2.5"><span class="w-7 h-7 bg-white text-ink text-xs font-black grid place-items-center">{r.pos ?? 'DNF'}</span></td>
-                        <td class="px-4 py-2.5 font-black text-sm"><span class="inline-block w-1.5 h-4 mr-2 align-middle" style={`background:${r.color}`}></span>{has.has(slug(r.name)) ? <a href={`/drivers/${slug(r.name)}`} class="hover:text-flag-red">{r.name}</a> : r.name}<span class="block text-[11px] text-white/60 font-semibold ml-3.5">{r.team}</span></td>
+                        <td class="px-4 py-2.5 font-black text-sm"><span class="inline-block w-1.5 h-4 mr-2 align-middle" style={`background:${r.color}`}></span>{has.has(slug(r.name)) ? <a href={`/drivers/${slug(r.name)}`} class="hover:text-red-bright">{r.name}</a> : r.name}<span class="block text-[11px] text-white/60 font-semibold ml-3.5">{r.team}</span></td>
                         <td class="px-4 py-2.5 text-right text-lg font-black tabular-nums">{r.points}</td>
                       </tr>
                     ))}

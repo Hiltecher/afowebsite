@@ -17,7 +17,7 @@ const { tabs, teamOptions = [], sorts, noun } = Astro.props as {
       ))}
     </div>
     <input type="search" data-search placeholder={`Search ${noun}`} aria-label={`Search ${noun}`}
-      class="flex-1 min-w-[12rem] max-w-sm border-2 border-ink bg-white px-3 py-2.5 text-sm font-bold placeholder:text-neutral-500 focus:outline-none focus:border-flag-red" />
+      class="flex-1 min-w-[12rem] max-w-sm border-2 border-ink bg-white px-3 py-2.5 text-sm font-bold placeholder:text-neutral-600 focus:outline-none focus:border-flag-red" />
     {teamOptions.length > 0 && (
       <select data-team aria-label="Filter by team" class="border-2 border-ink bg-white px-3 py-2.5 text-sm font-bold">
         <option value="">All teams</option>

@@ -15,6 +15,20 @@ export async function getStaticPaths() {
 const { driver, mates } = Astro.props;
 const l1 = driver.league === 'L1';
 const leagueName = (l: string) => (l === 'L1' ? 'League 1' : 'League 2');
+// Head to head against teammates in the same league, from per-round points already on each entry.
+const home = driver.entries.find((e) => e.league === driver.league);
+const h2h = mates.map((m) => {
+  const theirs = m.entries.find((e) => e.league === driver.league);
+  if (!home || !theirs) return null;
+  let ahead = 0, behind = 0, level = 0;
+  home.rounds.forEach((r, i) => {
+    const o = theirs.rounds[i];
+    if (r.pts === null || !o || o.pts === null) return;
+    if (r.pts > o.pts) ahead++; else if (r.pts < o.pts) behind++; else level++;
+  });
+  const played = ahead + behind + level;
+  return played > 0 ? { mate: m, theirs, ahead, behind, level, played } : null;
+}).filter(Boolean) as { mate: typeof mates[number]; theirs: (typeof mates)[number]['entries'][number]; ahead: number; behind: number; level: number; played: number }[];
 ---
 
 <Layout title={`${driver.name} | Driver`} description={`${driver.name}${driver.team ? `, ${driver.team}` : ''}: Season 5 standing, ELO rating and results in Assetto Formula Open.`}>
@@ -86,6 +100,23 @@ const leagueName = (l: string) => (l === 'L1' ? 'League 1' : 'League 2');
       {mates.length > 0 && (
         <div>
           <h2 class="display text-3xl md:text-4xl mb-6">{mates.length > 1 ? 'Teammates' : 'Teammate'}</h2>
+          {h2h.length > 0 && (
+            <div class="mb-10 grid grid-cols-1 lg:grid-cols-2 gap-8">
+              {h2h.map((x) => (
+                <div class="bg-white border-4 border-ink shadow-[6px_6px_0_0_#0a0a0a] p-5">
+                  <p class="text-xs font-bold">Head to head, Season 5</p>
+                  <div class="mt-3 grid grid-cols-[1fr_auto_1fr] items-end gap-4 text-center">
+                    <div><p class="text-4xl font-black leading-none tabular-nums">{home!.pts}</p><p class="mt-1 text-[11px] font-bold">{driver.name}</p></div>
+                    <p class="text-xs font-black pb-1">points</p>
+                    <div><p class="text-4xl font-black leading-none tabular-nums">{x.theirs.pts}</p><p class="mt-1 text-[11px] font-bold">{x.mate.name}</p></div>
+                  </div>
+                  <p class="mt-4 border-t-2 border-ink/15 pt-3 text-sm font-bold">
+                    Ahead {x.ahead}, behind {x.behind}{x.level > 0 ? `, level ${x.level}` : ''} over {x.played} {x.played === 1 ? 'round' : 'rounds'}.
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">{mates.map((m) => <DriverCard d={m} as={driver.league} />)}</div>
         </div>
       )}

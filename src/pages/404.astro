@@ -1,0 +1,21 @@
+---
+import Layout from '../layouts/Layout.astro';
+import PageHeader from '../components/PageHeader.astro';
+const links = [
+  ['Standings', '/standings'], ['Calendar', '/calendar'], ['Results', '/results'], ['The Grid', '/drivers'], ['Teams', '/teams'], ['Start here', '/start'],
+];
+---
+
+<Layout title="Page not found" description="That page does not exist on the Assetto Formula Open site.">
+  <PageHeader kicker="Error 404" title="Off the track" tone="red" />
+  <section class="bg-paper text-ink">
+    <div class="max-w-6xl mx-auto px-5 py-14 md:py-16">
+      <p class="max-w-xl text-[15px] leading-relaxed">We could not find that page. It may have moved, or the link may be wrong. Try one of these instead.</p>
+      <ul class="mt-8 flex flex-wrap gap-3">
+        {links.map(([label, href]) => (
+          <li><a href={href} class="inline-block border-2 border-ink text-ink text-sm font-black px-5 py-3 hover:bg-ink hover:text-white transition-colors">{label}</a></li>
+        ))}
+      </ul>
+    </div>
+  </section>
+</Layout>

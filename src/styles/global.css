@@ -4,6 +4,7 @@
   --color-ink: #0a0a0a;
   --color-paper: #f3f3f3;
   --color-flag-red: #e8000d;
+  --color-red-bright: #ff3333; /* red for small text on black: 5.4:1 vs 4.2:1 for the brand red */
   --color-l2: #00ffb7;   /* League 2 */
   --color-gold: #ffd500; /* trophies only */
   --font-display: "Archivo", "Helvetica Neue", Arial, sans-serif;
@@ -62,3 +63,6 @@ body { font-family: var(--font-display); }
 
 /* Team colour bars: thin neutral outline so very dark or very light team colours stay visible on any card. */
 [style^="background:#"] { box-shadow: 0 0 0 1px rgb(128 128 128 / 0.6); }
+
+/* Keyboard focus: two-tone ring that shows on black, red, mint and light backgrounds. */
+:focus-visible { outline: 2px solid #0a0a0a; outline-offset: 2px; box-shadow: 0 0 0 5px #fff; }

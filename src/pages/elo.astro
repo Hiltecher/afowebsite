@@ -30,7 +30,7 @@ const has = new Set((profiles?.drivers ?? []).map((d) => d.id));
                 <tr class="hover:bg-white/5">
                   <td class="px-4 py-3"><span class="w-7 h-7 bg-white text-ink text-xs font-black grid place-items-center">{d.rank}</span></td>
                   <td class="px-4 py-3 font-black text-sm">
-                    {has.has(slug(d.name)) ? <a href={`/drivers/${slug(d.name)}`} class="hover:text-flag-red">{d.name}</a> : d.name}
+                    {has.has(slug(d.name)) ? <a href={`/drivers/${slug(d.name)}`} class="hover:text-red-bright">{d.name}</a> : d.name}
                     <span class="block text-[11px] text-white/60 font-semibold">{d.status}</span>
                   </td>
                   <td class="px-4 py-3 text-sm text-white/70 font-semibold hidden md:table-cell">{d.lastTeam}</td>
