@@ -1,6 +1,8 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import Stats from '../../components/Stats.astro';
+import DriverCard from '../../components/directory/DriverCard.astro';
+import RoundStrip from '../../components/directory/RoundStrip.astro';
 import { getProfiles, ordinal } from '../../lib/profiles';
 
 export async function getStaticPaths() {
@@ -8,61 +10,59 @@ export async function getStaticPaths() {
   return (data?.teams ?? []).map((team) => ({ params: { id: team.id }, props: { team } }));
 }
 const { team } = Astro.props;
-const teamDrivers = team.drivers;
-const blurb = team.bio ?? `${team.name} race in ${team.league === 'L1' ? 'League 1' : 'League 2'}, led by ${team.principal}. ${team.pos ? `They are ${ordinal(team.pos)} in the constructors' standings on ${team.pts} points.` : ''}${team.titles > 0 ? ` ${team.titles === 1 ? 'Constructors champions once.' : `${team.titles}-time constructors champions.`}` : ''}`;
+const l1 = team.league === 'L1';
+const ink = team.textOn === 'ink';
 ---
 
-<Layout title={`${team.name} | Team`}>
-  <section class:list={[team.league === 'L1' ? 'bg-flag-red text-white' : 'bg-l2 text-ink']}>
+<Layout title={`${team.name} | Team`} description={`${team.name}: Season 5 line-up, constructors' standing and results in Assetto Formula Open.`}>
+  <section class:list={[l1 ? 'bg-flag-red text-white' : 'bg-l2 text-ink']}>
     <div class="max-w-6xl mx-auto px-5 pt-8 pb-14">
-      <a href="/teams" class="text-xs font-black hover:text-ink">&larr; The Teams</a>
+      <a href="/teams" class="text-xs font-black hover:underline underline-offset-4">&larr; The Teams</a>
       <div class="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
         <div>
-          <div class="h-3 w-24 border-2 border-ink" style={`background:${team.color}`}></div>
-          <h1 class="display text-[clamp(2.75rem,8vw,5.5rem)] mt-5">{team.name}</h1>
+          <span class="inline-block bg-ink text-white text-xs font-black px-2.5 py-1 mb-4">{l1 ? 'League 1' : 'League 2'}</span>
+          <h1 class="display text-[clamp(2.75rem,8vw,5.5rem)]">{team.name}</h1>
+          <p class="mt-5 text-sm font-bold flex items-center gap-2">{team.flag && <span class="text-2xl leading-none" aria-hidden="true">{team.flag}</span>}{team.principal ? `Principal: ${team.principal}` : ''}</p>
         </div>
-        {team.logo && (
-          <div class="bg-white border-4 border-ink shadow-[10px_10px_0_0_#0a0a0a] p-6 flex items-center justify-center aspect-[4/3]">
-            <img src={team.logo} alt={`${team.name} logo`} class="max-h-full max-w-full object-contain" />
+        <div class:list={['border-4 border-ink shadow-[10px_10px_0_0_#0a0a0a] p-6 flex items-center justify-between gap-6 min-h-48', ink ? 'text-ink' : 'text-white']} style={`background:${team.color}`}>
+          <div>
+            <p class="text-xs font-bold opacity-80">Constructors</p>
+            <p class="text-7xl font-black leading-none tabular-nums">{team.pos ? ordinal(team.pos) : '–'}</p>
+            <p class="mt-2 text-sm font-black tabular-nums">{team.pts ?? 0} points</p>
           </div>
-        )}
+          {team.logo && <span class="bg-white border-4 border-ink p-3 w-28 h-28 grid place-items-center shrink-0"><img src={team.logo} alt={`${team.name} logo`} class="max-w-full max-h-full object-contain" /></span>}
+        </div>
       </div>
     </div>
     <div class="checker" aria-hidden="true"></div>
   </section>
 
   <section class="bg-paper text-ink">
-    <div class="max-w-6xl mx-auto px-5 py-14 md:py-16">
-      <div class="max-w-3xl">
-        <Stats size="lg" items={[
-          { label: 'Titles', value: team.titles, tone: team.titles > 0 ? 'gold' : undefined },
-          { label: 'Position', value: team.pos ?? '-' },
-          { label: 'Points', value: team.pts ?? 0 },
-        ]} />
-        <p class="mt-10 text-lg leading-relaxed whitespace-pre-line">{blurb}</p>
+    <div class="max-w-6xl mx-auto px-5 py-14 md:py-16 space-y-16">
+      <div>
+        <h2 class="display text-3xl md:text-4xl mb-6">Driver line-up</h2>
+        {team.drivers.length > 0
+          ? <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">{team.drivers.map((d) => <DriverCard d={d} as={team.league} />)}</div>
+          : <p class="font-bold text-sm">Line-up to be announced.</p>}
       </div>
 
-      {teamDrivers.length > 0 && (
-        <>
-          <h2 class="display text-4xl md:text-5xl mt-20 mb-8">Driver lineup</h2>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-            {teamDrivers.map((d) => (
-              <a href={`/drivers/${d.id}`} class="group block bg-white border-4 border-ink shadow-[6px_6px_0_0_#0a0a0a] hover:-translate-y-1 hover:shadow-[8px_8px_0_0_#e8000d] transition-all">
-                <div class="p-5 flex items-center justify-between">
-                  <div>
-                    <span class="inline-block bg-ink text-white text-sm font-black px-2 py-0.5">{d.number ? `#${d.number}` : 'TBC'}</span>
-                    <h3 class="text-3xl font-black leading-none tracking-tight mt-3">{d.name}</h3>
-                  </div>
-                  {d.flag && <span class="text-4xl">{d.flag}</span>}
-                </div>
-                <div class="aspect-video bg-neutral-200 overflow-hidden">
-                  <img src={d.car} alt={`${d.name} livery`} loading="lazy" class="w-full h-full object-cover" />
-                </div>
-              </a>
-            ))}
-          </div>
-        </>
+      {team.rounds.length > 0 && (
+        <div>
+          <h2 class="display text-3xl md:text-4xl mb-6">Season 5 results</h2>
+          <RoundStrip rounds={team.rounds} />
+        </div>
       )}
+
+      <div>
+        <h2 class="display text-3xl md:text-4xl mb-6">Record</h2>
+        <div class="max-w-xl bg-white border-4 border-ink shadow-[6px_6px_0_0_#0a0a0a]">
+          <Stats size="lg" items={[
+            { label: 'Titles', value: team.titles, tone: team.titles > 0 ? 'gold' : undefined },
+            { label: 'Position', value: team.pos ?? '–' },
+            { label: 'Points', value: team.pts ?? 0 },
+          ]} />
+        </div>
+      </div>
     </div>
   </section>
 </Layout>

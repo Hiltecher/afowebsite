@@ -1,0 +1,39 @@
+---
+import Stats from '../Stats.astro';
+import { type TeamProfile } from '../../lib/profiles';
+const { t, listed = false } = Astro.props as { t: TeamProfile; listed?: boolean };
+const data = listed ? {
+  'data-card': '', 'data-league': t.league, 'data-reserve': '0', 'data-team': t.name,
+  'data-name': `${t.name} ${t.principal} ${t.drivers.map((d) => d.name).join(' ')}`.toLowerCase(), 'data-sortname': t.name,
+  'data-pos': String(t.pos ? (t.league === 'L1' ? 0 : 1000) + t.pos : 9999), 'data-elo': '0',
+} : {};
+const ink = t.textOn === 'ink';
+---
+<a href={`/teams/${t.id}`} {...data} class="group block bg-white text-ink border-4 border-ink shadow-[6px_6px_0_0_#0a0a0a] hover:-translate-y-1 hover:shadow-[8px_8px_0_0_#e8000d] transition-all">
+  <div class:list={['p-5 flex items-start justify-between gap-3', ink ? 'text-ink' : 'text-white']} style={`background:${t.color}`}>
+    <div class="min-w-0">
+      <span class:list={['inline-block text-[10px] font-black px-2 py-0.5 mb-3', t.league === 'L1' ? 'bg-flag-red text-white' : 'bg-l2 text-ink']}>{t.league === 'L1' ? 'League 1' : 'League 2'}</span>
+      <h3 class="text-3xl font-black leading-[1] tracking-tight">{t.name}</h3>
+      {t.principal && <p class="mt-2 text-xs font-bold opacity-80">Principal: {t.principal}</p>}
+    </div>
+    <div class="flex flex-col items-end gap-2 shrink-0">
+      {t.flag && <span class="text-3xl leading-none" aria-hidden="true">{t.flag}</span>}
+      {t.logo && <span class="bg-white border-2 border-ink p-1.5 w-14 h-14 grid place-items-center"><img src={t.logo} alt={`${t.name} logo`} loading="lazy" class="max-w-full max-h-full object-contain" /></span>}
+    </div>
+  </div>
+  <ul class="divide-y-2 divide-ink/15">
+    {t.drivers.map((d) => (
+      <li class="flex items-center gap-3 px-5 py-2.5">
+        <span class="w-9 text-lg font-black tabular-nums">{d.number || '–'}</span>
+        <span class="font-black text-sm">{d.name}</span>
+        {d.flag && <span class="ml-auto text-lg leading-none" aria-hidden="true">{d.flag}</span>}
+      </li>
+    ))}
+    {t.drivers.length === 0 && <li class="px-5 py-2.5 text-xs font-bold text-neutral-500">Line-up to be announced</li>}
+  </ul>
+  <Stats items={[
+    { label: 'Position', value: t.pos ?? '–' },
+    { label: 'Points', value: t.pts ?? '–' },
+    { label: 'Titles', value: t.titles, tone: t.titles > 0 ? 'gold' : undefined },
+  ]} />
+</a>

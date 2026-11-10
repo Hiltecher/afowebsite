@@ -1,54 +1,38 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import PageHeader from '../components/PageHeader.astro';
-import Stats from '../components/Stats.astro';
+import Controls from '../components/directory/Controls.astro';
+import DriverCard from '../components/directory/DriverCard.astro';
 import { getProfiles } from '../lib/profiles';
 
 const data = await getProfiles();
-const groups = (['L1', 'L2'] as const).map((l) => ({
-  title: l === 'L1' ? 'League 1' : 'League 2',
-  list: (data?.drivers ?? []).filter((d) => d.league === l && d.status !== 'Reserve'),
-  reserves: (data?.drivers ?? []).filter((d) => d.league === l && d.status === 'Reserve'),
-}));
+const all = data?.drivers ?? [];
+const race = (l: string) => all.filter((d) => d.league === l && d.status !== 'Reserve');
+const reserves = all.filter((d) => d.status === 'Reserve');
+const ordered = [...race('L1'), ...race('L2'), ...reserves].sort((a, b) => (a.league === b.league ? (a.pos ?? 999) - (b.pos ?? 999) : a.league < b.league ? -1 : 1));
+const teamOptions = [...new Set(all.map((d) => d.team))].sort((a, b) => a.localeCompare(b));
+const tabs = [
+  { key: 'L1', label: 'League 1', count: race('L1').length },
+  { key: 'L2', label: 'League 2', count: race('L2').length },
+  ...(reserves.length ? [{ key: 'RES', label: 'Reserves', count: reserves.length }] : []),
+  { key: 'ALL', label: 'All', count: all.length },
+];
 ---
 
-<Layout title="Drivers">
-  <PageHeader kicker="The entry list" title="The Grid" tone="black" />
+<Layout title="The Grid" description="Every Season 5 driver in both AFO leagues: numbers, teams, standings and ratings.">
+  <PageHeader kicker="Season 5 entry list" title="The Grid" tone="black" />
   <section class="bg-paper text-ink">
-    <div class="max-w-6xl mx-auto px-5 py-14 md:py-16 space-y-20">
+    <div class="max-w-6xl mx-auto px-5 py-14 md:py-16" data-directory>
       {!data && <p class="font-bold">The entry list is not available right now. Check back soon.</p>}
-      {groups.map((g) => g.list.length > 0 && (
-        <div>
-          <h2 class:list={['display text-4xl md:text-5xl mb-8 inline-block pb-2 border-b-8', g.title === 'League 1' ? 'border-flag-red' : 'border-l2']}>{g.title}</h2>
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {g.list.map((d) => (
-              <a href={`/drivers/${d.id}`} class="group block bg-white border-4 border-ink shadow-[6px_6px_0_0_#0a0a0a] hover:-translate-y-1 hover:shadow-[8px_8px_0_0_#e8000d] transition-all">
-                <div class="p-5 flex items-start justify-between gap-3">
-                  <div>
-                    <span class="inline-block bg-ink text-white text-sm font-black px-2 py-0.5">{d.number ? `#${d.number}` : 'TBC'}</span>
-                    {d.rookie && <span class="inline-block bg-flag-red text-white text-xs font-black px-2 py-0.5 ml-2">Rookie</span>}
-                    <h3 class="text-3xl font-black leading-[1] tracking-tight mt-3">{d.name}</h3>
-                    <p class="text-xs font-bold text-neutral-600 mt-1 flex items-center gap-2"><span class="w-1.5 h-4" style={`background:${d.color}`}></span>{d.team}</p>
-                  </div>
-                  {d.flag && <span class="text-3xl" aria-label={d.country}>{d.flag}</span>}
-                </div>
-                <Stats items={[
-                  { label: 'Titles', value: d.titles, tone: d.titles > 0 ? 'gold' : undefined },
-                  { label: 'Wins', value: d.wins },
-                  { label: 'Podiums', value: d.podiums },
-                  { label: 'Starts', value: d.starts },
-                ]} />
-                <div class="aspect-video bg-neutral-200 overflow-hidden">
-                  <img src={d.car} alt={`${d.name} livery`} loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-                </div>
-              </a>
-            ))}
+      {data && (
+        <>
+          <Controls tabs={tabs} teamOptions={teamOptions} noun="drivers" sorts={[{ key: 'pos', label: 'Championship' }, { key: 'elo', label: 'ELO rating' }, { key: 'name', label: 'Name' }]} />
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8" data-grid>
+            {ordered.map((d) => <DriverCard d={d} listed />)}
           </div>
-          {g.reserves.length > 0 && (
-            <p class="mt-8 text-sm font-bold">Reserves: {g.reserves.map((r, i) => (<><a href={`/drivers/${r.id}`} class="underline decoration-2 underline-offset-4 hover:text-flag-red">{r.name}</a>{i < g.reserves.length - 1 ? ', ' : ''}</>))}</p>
-          )}
-        </div>
-      ))}
+          <p class="mt-10 font-bold" data-empty hidden>No drivers match that search.</p>
+        </>
+      )}
     </div>
   </section>
 </Layout>

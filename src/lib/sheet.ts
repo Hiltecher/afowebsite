@@ -21,7 +21,8 @@ const GID = {
 } as const;
 type Tab = keyof typeof GID;
 
-export type Row = { pos: number; name: string; team?: string; pts: number; color: string };
+export type RoundPts = { round: number; track: string; pts: number | null };
+export type Row = { pos: number; name: string; team?: string; pts: number; color: string; rounds?: RoundPts[] };
 export type League = { drivers: Row[]; teams: Row[] };
 
 const colors = (data as any).teamColors as Record<string, string>;
@@ -73,7 +74,18 @@ function ranked(rows: string[][]) {
   const total = rows[h].findIndex((c) => c.trim() === 'TOTAL');
   if (total < 0) return null;
   const body = rows.slice(h + 1).filter((r) => /^\d+$/.test(r[0]?.trim()) && r[1]?.trim());
-  return { header: rows[h], body, total };
+  return { header: rows[h], body, total, sessions: rows[h + 1] ?? [] };
+}
+
+/** Column groups per round from the 'R1 Bahrain' style headers (sprint rounds span two columns). */
+function roundColumns(header: string[], total: number) {
+  const out: { round: number; track: string; cols: number[] }[] = [];
+  for (let i = 2; i < total; i++) {
+    const m = header[i]?.trim().match(/^R(\d+)\s+(.+?)\s*(?:[\u{1F1E6}-\u{1F1FF}]{2})?$/u);
+    if (m) out.push({ round: +m[1], track: m[2].trim(), cols: [i] });
+    else if (out.length) out[out.length - 1].cols.push(i);
+  }
+  return out;
 }
 
 async function league(standings: Tab, constructors: Tab, results: Tab): Promise<League | null> {
@@ -83,12 +95,18 @@ async function league(standings: Tab, constructors: Tab, results: Tab): Promise<
   const teamOf = new Map<string, string>();
   r?.slice(2).forEach((x) => x[0]?.trim() && teamOf.set(x[0].trim(), x[1]?.trim()));
   const num = (v: string) => Math.round(parseFloat(v) || 0);
+  const rc = roundColumns(S.header, S.total);
+  // A round counts as raced once any driver has a value in one of its columns.
+  const played = new Set(rc.filter((g) => g.cols.some((i) => S.body.some((x) => x[i]?.trim()))).map((g) => g.round));
+  const rounds = (x: string[], cols: ReturnType<typeof roundColumns>): RoundPts[] =>
+    cols.map((g) => ({ round: g.round, track: g.track, pts: played.has(g.round) ? g.cols.reduce((t, i) => t + (parseFloat(x[i]) || 0), 0) : null }));
+  const rcC = roundColumns(C.header, C.total);
   return {
     drivers: S.body.map((x) => {
       const name = x[1].trim(), team = teamOf.get(name);
-      return { pos: +x[0], name, team, pts: num(x[S.total]), color: teamColor(team) };
+      return { pos: +x[0], name, team, pts: num(x[S.total]), color: teamColor(team), rounds: rounds(x, rc) };
     }),
-    teams: C.body.map((x) => ({ pos: +x[0], name: x[1].trim(), pts: num(x[C.total]), color: teamColor(x[1].trim()) })),
+    teams: C.body.map((x) => ({ pos: +x[0], name: x[1].trim(), pts: num(x[C.total]), color: teamColor(x[1].trim()), rounds: rounds(x, rcC) })),
   };
 }
 
@@ -191,7 +209,7 @@ export const norm = (n: string) =>
   n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 export const slug = (n: string) => norm(n).replace(/ /g, '-');
 
-export type RosterDriver = { name: string; league: 'L1' | 'L2'; team: string; number: string; status: string; notes: string };
+export type RosterDriver = { guid: string; name: string; league: 'L1' | 'L2'; team: string; number: string; status: string; notes: string };
 export type RosterTeam = { name: string; league: 'L1' | 'L2'; principal: string };
 export type EloDriver = { rank: number; name: string; lastTeam: string; status: string; rating: number; peak: number; races: number; wins: number; podiums: number; dnfs: number; first: string; last: string };
 
@@ -205,7 +223,7 @@ function table(rows: string[][] | null, firstCol: string) {
 export async function getDriverRoster(): Promise<RosterDriver[] | null> {
   const t = table(await tab('driverRoster'), 'DRIVER');
   if (!t) return null;
-  const out = t.map((g) => ({ name: g('DRIVER'), league: g('LEAGUE') as 'L1' | 'L2', team: g('TEAM'), number: g('CAR #'), status: g('STATUS'), notes: g('NOTES') }))
+  const out = t.map((g) => ({ guid: g('GUID'), name: g('DRIVER'), league: g('LEAGUE') as 'L1' | 'L2', team: g('TEAM'), number: g('CAR #'), status: g('STATUS'), notes: g('NOTES') }))
     .filter((d) => d.name && (d.league === 'L1' || d.league === 'L2'));
   return out.length ? out : null;
 }
@@ -228,4 +246,43 @@ export async function getEloTable(): Promise<EloDriver[] | null> {
     first: g('FIRST SEASON'), last: g('LAST SEASON'),
   }));
   return out.length ? out : null;
+}
+
+// ---------- Season 5 entry lists (separate workbook): car numbers, flags, team nationality ----------
+const ENTRY_SHEET = '1Y8FivjMrGyKsdcXpnfoearUAtoFw2CF16WQkkzLlt0w';
+const ENTRY_TABS = [482645064, 64158555]; // League 1 and League 2 entry tabs
+export type Entry = { guid: string; name: string; number: string; flag: string };
+export type EntryTeam = { name: string; flag: string; principal: string };
+
+async function entryTab(gid: number): Promise<string[][] | null> {
+  try {
+    const res = await fetch(`https://docs.google.com/spreadsheets/d/${ENTRY_SHEET}/export?format=csv&gid=${gid}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return parseCsv(await res.text());
+  } catch (e) {
+    console.warn(`[sheet] could not load entry tab ${gid}:`, e);
+    return null;
+  }
+}
+
+let entriesCache: Promise<{ drivers: Entry[]; teams: EntryTeam[] } | null> | undefined;
+export function getEntries() {
+  return (entriesCache ??= (async () => {
+    const tabs = await Promise.all(ENTRY_TABS.map(entryTab));
+    if (tabs.every((t) => !t)) return null;
+    const drivers: Entry[] = [], teams: EntryTeam[] = [];
+    for (const rows of tabs) {
+      for (const r of rows ?? []) {
+        const label = r[2]?.trim();
+        if (label && label.includes('(')) {
+          const [name, who] = label.split('\n');
+          teams.push({ name: name.trim(), flag: r[1]?.trim() ?? '', principal: (who ?? '').replace(/[()]/g, '').trim() });
+        }
+        if (/^\d+$/.test(r[3]?.trim() ?? '') && r[5]?.trim()) {
+          drivers.push({ number: r[3].trim(), flag: r[4]?.trim() ?? '', name: r[5].trim(), guid: r[6]?.trim() ?? '' });
+        }
+      }
+    }
+    return { drivers, teams };
+  })());
 }

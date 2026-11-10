@@ -1,39 +1,35 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import PageHeader from '../components/PageHeader.astro';
-import Stats from '../components/Stats.astro';
+import Controls from '../components/directory/Controls.astro';
+import TeamCard from '../components/directory/TeamCard.astro';
 import { getProfiles } from '../lib/profiles';
 
 const data = await getProfiles();
-const groups = (['L1', 'L2'] as const).map((l) => ({ title: l === 'L1' ? 'League 1' : 'League 2', list: (data?.teams ?? []).filter((t) => t.league === l) }));
+const all = data?.teams ?? [];
+const l = (k: string) => all.filter((t) => t.league === k);
+const ordered = [...l('L1'), ...l('L2')].sort((a, b) => (a.league === b.league ? (a.pos ?? 999) - (b.pos ?? 999) : a.league < b.league ? -1 : 1));
+const tabs = [
+  { key: 'L1', label: 'League 1', count: l('L1').length },
+  { key: 'L2', label: 'League 2', count: l('L2').length },
+  { key: 'ALL', label: 'All', count: all.length },
+];
 ---
 
-<Layout title="Teams">
-  <PageHeader kicker="The constructors" title="The Teams" tone="red" />
+<Layout title="The Teams" description="Every Season 5 team in both AFO leagues: line-ups, standings and titles.">
+  <PageHeader kicker="Season 5 constructors" title="The Teams" tone="red" />
   <section class="bg-paper text-ink">
-    <div class="max-w-6xl mx-auto px-5 py-14 md:py-16 space-y-20">
+    <div class="max-w-6xl mx-auto px-5 py-14 md:py-16" data-directory>
       {!data && <p class="font-bold">The team list is not available right now. Check back soon.</p>}
-      {groups.map((g) => g.list.length > 0 && (
-        <div>
-          <h2 class:list={['display text-4xl md:text-5xl mb-8 inline-block pb-2 border-b-8', g.title === 'League 1' ? 'border-flag-red' : 'border-l2']}>{g.title}</h2>
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {g.list.map((t) => (
-              <a href={`/teams/${t.id}`} class="group block bg-white border-4 border-ink shadow-[6px_6px_0_0_#0a0a0a] hover:-translate-y-1 hover:shadow-[8px_8px_0_0_#e8000d] transition-all">
-                <div class="h-3" style={`background:${t.color}`}></div>
-                <h3 class="text-3xl font-black leading-[1] tracking-tight p-5">{t.name}</h3>
-                <Stats items={[
-                  { label: 'Titles', value: t.titles, tone: t.titles > 0 ? 'gold' : undefined },
-                  { label: 'Position', value: t.pos ?? '-' },
-                  { label: 'Points', value: t.pts ?? 0 },
-                ]} />
-                {t.logo
-                  ? <div class="aspect-video bg-neutral-200 overflow-hidden"><img src={t.logo} alt={`${t.name} logo`} loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" /></div>
-                  : <p class="px-5 py-4 text-xs font-bold text-neutral-600">{t.drivers.map((d) => d.name).join(', ')}</p>}
-              </a>
-            ))}
+      {data && (
+        <>
+          <Controls tabs={tabs} noun="teams" sorts={[{ key: 'pos', label: 'Championship' }, { key: 'name', label: 'Name' }]} />
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 items-start" data-grid>
+            {ordered.map((t) => <TeamCard t={t} listed />)}
           </div>
-        </div>
-      ))}
+          <p class="mt-10 font-bold" data-empty hidden>No teams match that search.</p>
+        </>
+      )}
     </div>
   </section>
 </Layout>

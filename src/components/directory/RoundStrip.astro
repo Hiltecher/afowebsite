@@ -1,0 +1,12 @@
+---
+const { rounds } = Astro.props as { rounds: { round: number; track: string; pts: number | null }[] };
+---
+<ol class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+  {rounds.map((r) => (
+    <li class:list={['p-3 border-4', r.pts === null ? 'border-dashed border-neutral-400 text-neutral-500' : 'border-ink bg-white shadow-[4px_4px_0_0_#0a0a0a]']}>
+      <p class="text-[10px] font-bold">Round {r.round}</p>
+      <p class="text-sm font-black leading-tight">{r.track}</p>
+      <p class="mt-2 text-3xl font-black leading-none tabular-nums">{r.pts === null ? '–' : r.pts}<span class="text-[10px] font-bold ml-1">{r.pts === null ? '' : 'pts'}</span></p>
+    </li>
+  ))}
+</ol>

@@ -1,0 +1,76 @@
+---
+// Tabs, search, team filter and sort for the Grid and Teams listings.
+// Cards inside [data-grid] carry data-league, data-reserve, data-team, data-name, data-pos, data-elo.
+const { tabs, teamOptions = [], sorts, noun } = Astro.props as {
+  tabs: { key: string; label: string; count: number }[]; teamOptions?: string[];
+  sorts: { key: string; label: string }[]; noun: string;
+};
+---
+<div class="mb-10 space-y-4" data-controls>
+  <div class="flex flex-wrap items-center gap-4">
+    <div class="inline-flex border-2 border-ink" role="tablist" aria-label={`${noun} view`}>
+      {tabs.map((t, i) => (
+        <button role="tab" type="button" data-tab={t.key} aria-selected={i === 0 ? 'true' : 'false'}
+          class="px-4 py-2.5 text-xs font-black bg-ink text-white aria-[selected=false]:bg-white aria-[selected=false]:text-ink hover:aria-[selected=false]:bg-neutral-200">
+          {t.label} <span class="opacity-60">{t.count}</span>
+        </button>
+      ))}
+    </div>
+    <input type="search" data-search placeholder={`Search ${noun}`} aria-label={`Search ${noun}`}
+      class="flex-1 min-w-[12rem] max-w-sm border-2 border-ink bg-white px-3 py-2.5 text-sm font-bold placeholder:text-neutral-500 focus:outline-none focus:border-flag-red" />
+    {teamOptions.length > 0 && (
+      <select data-team aria-label="Filter by team" class="border-2 border-ink bg-white px-3 py-2.5 text-sm font-bold">
+        <option value="">All teams</option>
+        {teamOptions.map((t) => <option value={t}>{t}</option>)}
+      </select>
+    )}
+    <label class="flex items-center gap-2 text-xs font-black">Sort
+      <select data-sort class="border-2 border-ink bg-white px-3 py-2.5 text-sm font-bold">
+        {sorts.map((s) => <option value={s.key}>{s.label}</option>)}
+      </select>
+    </label>
+  </div>
+  <p class="text-xs font-bold text-neutral-600" data-count aria-live="polite"></p>
+</div>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-directory]');
+  if (root) {
+    const grid = root.querySelector<HTMLElement>('[data-grid]')!;
+    const cards = Array.from(grid.children) as HTMLElement[];
+    const tabs = root.querySelectorAll<HTMLButtonElement>('[data-tab]');
+    const search = root.querySelector<HTMLInputElement>('[data-search]')!;
+    const team = root.querySelector<HTMLSelectElement>('select[data-team]');
+    const sort = root.querySelector<HTMLSelectElement>('[data-sort]')!;
+    const count = root.querySelector<HTMLElement>('[data-count]')!;
+    const empty = root.querySelector<HTMLElement>('[data-empty]');
+    let tab = tabs[0]?.dataset.tab ?? 'ALL';
+
+    const apply = () => {
+      const q = search.value.trim().toLowerCase();
+      const t = team?.value ?? '';
+      const shown = cards.filter((c) => {
+        const inTab = tab === 'ALL' ? true : tab === 'RES' ? c.dataset.reserve === '1' : c.dataset.league === tab && c.dataset.reserve !== '1';
+        return inTab && (!t || c.dataset.team === t) && (!q || (c.dataset.name ?? '').includes(q));
+      });
+      const key = sort.value;
+      const num = (c: HTMLElement, k: string) => Number(c.dataset[k] ?? 0);
+      shown.sort((a, b) =>
+        key === 'elo' ? num(b, 'elo') - num(a, 'elo') || num(a, 'pos') - num(b, 'pos')
+        : key === 'name' ? (a.dataset.sortname ?? '').localeCompare(b.dataset.sortname ?? '')
+        : num(a, 'pos') - num(b, 'pos'));
+      cards.forEach((c) => { c.hidden = !shown.includes(c); });
+      shown.forEach((c) => grid.appendChild(c));
+      count.textContent = `Showing ${shown.length} of ${cards.length}`;
+      if (empty) empty.hidden = shown.length > 0;
+    };
+
+    tabs.forEach((b) => b.addEventListener('click', () => {
+      tab = b.dataset.tab ?? 'ALL';
+      tabs.forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+      apply();
+    }));
+    [search, team, sort].forEach((el) => el?.addEventListener('input', apply));
+    apply();
+  }
+</script>
