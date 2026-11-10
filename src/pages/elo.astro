@@ -9,36 +9,26 @@ const [elo, profiles] = await Promise.all([getEloTable(), getProfiles()]);
 const has = new Set((profiles?.drivers ?? []).map((d) => d.id));
 ---
 
-<Layout title="ELO">
-  <PageHeader kicker="All time" title="Driver ELO" tone="black" />
-  <section class="bg-paper text-ink">
-    <div class="max-w-6xl mx-auto px-5 py-14 md:py-16">
-      <p class="max-w-xl text-[15px] leading-relaxed mb-10">One continuous rating per driver across every AFO race, both leagues, every season. New drivers start at 1500.</p>
-      {!elo && <p class="font-bold">Ratings are not available right now. Check back soon.</p>}
+<Layout title="ELO" description="All-time Assetto Formula Open driver ELO ratings across every season and both leagues.">
+  <PageHeader intro="One rating per driver across every season. New drivers start at 1500." title="Driver ELO" tone="black" />
+  <section class="bg-white text-ink">
+    <div class="max-w-6xl mx-auto px-5 py-14 md:py-20">
+      {!elo && <p class="text-xl font-semibold">Ratings are not available right now. Check back soon.</p>}
       {elo && (
-        <div class="bg-ink text-white border-4 border-ink shadow-[8px_8px_0_0_#e8000d] overflow-x-auto">
-          <table class="w-full text-left">
-            <thead class="bg-flag-red text-white text-[11px] font-black">
-              <tr>
-                <th class="px-4 py-3 w-14">Rank</th><th class="px-4 py-3">Driver</th><th class="px-4 py-3 hidden md:table-cell">Last team</th>
-                <th class="px-4 py-3 text-right">Rating</th><th class="px-4 py-3 text-right hidden sm:table-cell">Peak</th>
-                <th class="px-4 py-3 text-right hidden sm:table-cell">Races</th><th class="px-4 py-3 text-right hidden sm:table-cell">Wins</th><th class="px-4 py-3 text-right hidden sm:table-cell">Podiums</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-white/10">
+        <div class="overflow-x-auto">
+          <table class="tower tower-light lg1">
+            <thead><tr><th>Rank</th><th>Driver</th><th class="r hidden md:table-cell">Last team</th><th class="r">Rating</th><th class="r hidden sm:table-cell">Peak</th><th class="r hidden sm:table-cell">Races</th><th class="r hidden sm:table-cell">Wins</th><th class="r hidden sm:table-cell">Podiums</th></tr></thead>
+            <tbody>
               {elo.map((d) => (
-                <tr class="hover:bg-white/5">
-                  <td class="px-4 py-3"><span class="w-7 h-7 bg-white text-ink text-xs font-black grid place-items-center">{d.rank}</span></td>
-                  <td class="px-4 py-3 font-black text-sm">
-                    {has.has(slug(d.name)) ? <a href={`/drivers/${slug(d.name)}`} class="hover:text-red-bright">{d.name}</a> : d.name}
-                    <span class="block text-[11px] text-white/60 font-semibold">{d.status}</span>
-                  </td>
-                  <td class="px-4 py-3 text-sm text-white/70 font-semibold hidden md:table-cell">{d.lastTeam}</td>
-                  <td class="px-4 py-3 text-right text-xl font-black tabular-nums">{d.rating}</td>
-                  <td class="px-4 py-3 text-right text-sm tabular-nums hidden sm:table-cell">{d.peak}</td>
-                  <td class="px-4 py-3 text-right text-sm tabular-nums hidden sm:table-cell">{d.races}</td>
-                  <td class="px-4 py-3 text-right text-sm tabular-nums hidden sm:table-cell">{d.wins}</td>
-                  <td class="px-4 py-3 text-right text-sm tabular-nums hidden sm:table-cell">{d.podiums}</td>
+                <tr>
+                  <td class="pos">{d.rank}</td>
+                  <td class="name">{has.has(slug(d.name)) ? <a href={`/drivers/${slug(d.name)}`}>{d.name}</a> : d.name}<span class="sub">{d.status}</span></td>
+                  <td class="gap hidden md:table-cell">{d.lastTeam}</td>
+                  <td class="pts">{d.rating}</td>
+                  <td class="gap hidden sm:table-cell">{d.peak}</td>
+                  <td class="gap hidden sm:table-cell">{d.races}</td>
+                  <td class="gap hidden sm:table-cell">{d.wins}</td>
+                  <td class="gap hidden sm:table-cell">{d.podiums}</td>
                 </tr>
               ))}
             </tbody>

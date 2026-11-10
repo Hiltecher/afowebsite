@@ -10,21 +10,20 @@ const cols = [
 ---
 
 <footer class="bg-ink text-white">
-  <div class="checker" aria-hidden="true"></div>
   <div class="max-w-6xl mx-auto px-5 pt-16 pb-10">
-    <p class="display text-[clamp(3.5rem,13vw,9rem)]">See you<br />Saturday.</p>
+    <p class="display text-[clamp(4.5rem,17vw,14rem)] leading-[0.8] text-flag-red">See you<br />Saturday.</p>
 
     <div class="mt-16 grid grid-cols-1 md:grid-cols-2 gap-10 items-start">
-      <p class="text-sm leading-relaxed text-white/75 max-w-sm">
-        Standings, the calendar and ratings update from the official spreadsheet each race weekend. Stories come from the Discord news channel.
+      <p class="text-[17px] leading-relaxed max-w-[34ch] font-medium">
+        Standings, the calendar and ratings come from the league spreadsheet and refresh each race weekend. Stories come from the Discord news channel.
       </p>
       <div class="grid grid-cols-3 gap-6">
         {cols.map((c) => (
           <div>
-            <h3 class="text-red-bright text-xs font-black mb-3">{c.title}</h3>
-            <ul class="space-y-2 text-[13px] font-semibold">
+            <h3 class="text-lg font-bold mb-3">{c.title}</h3>
+            <ul class="space-y-2 text-[16px] font-medium">
               {c.links.map(([label, href]) => (
-                <li><a href={href} class="hover:text-red-bright transition-colors" {...(href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{label}</a></li>
+                <li><a href={href} class="underline decoration-transparent underline-offset-4 decoration-2 hover:decoration-flag-red" {...(href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{label}</a></li>
               ))}
             </ul>
           </div>
@@ -32,10 +31,9 @@ const cols = [
       </div>
     </div>
 
-    <div class="mt-14 flex flex-col sm:flex-row justify-between gap-2 text-[11px] font-semibold text-white/60">
+    <div class="mt-14 pt-5 border-t border-white/20 flex flex-col sm:flex-row justify-between gap-2 text-[15px] font-medium">
       <p>&copy; {year} Assetto Formula Open</p>
       <p>Not affiliated with Formula 1 or the FIA.</p>
     </div>
   </div>
-  <div class="checker" aria-hidden="true"></div>
 </footer>

@@ -32,92 +32,86 @@ const h2h = mates.map((m) => {
 ---
 
 <Layout title={`${driver.name} | Driver`} description={`${driver.name}${driver.team ? `, ${driver.team}` : ''}: Season 5 standing, ELO rating and results in Assetto Formula Open.`}>
-  <section class:list={[l1 ? 'bg-flag-red text-white' : 'bg-l2 text-ink']}>
-    <div class="max-w-6xl mx-auto px-5 pt-8 pb-14">
-      <a href="/drivers" class="text-xs font-black hover:underline underline-offset-4">&larr; The Grid</a>
-      <div class="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-10 items-end">
-        <div>
-          <div class="flex flex-wrap gap-2 mb-4">
-            <span class="bg-ink text-white text-xs font-black px-2.5 py-1">{leagueName(driver.league)}</span>
-            {driver.status === 'Reserve' && <span class="bg-white text-ink text-xs font-black px-2.5 py-1">Reserve</span>}
-            {driver.rookie && <span class="bg-white text-ink text-xs font-black px-2.5 py-1">Rookie</span>}
+  <section class:list={[l1 ? 'bg-flag-red' : 'bg-l2', 'text-black']}>
+    <div class="max-w-6xl mx-auto px-5 pt-8 pb-12 md:pb-16">
+      <a href="/drivers" class="font-semibold underline underline-offset-4 decoration-2">The Grid</a>
+      <div class="mt-6 grid grid-cols-1 md:grid-cols-12 gap-x-10 gap-y-4 items-end">
+        <p class="md:col-span-4 num text-[clamp(8rem,22vw,17rem)] leading-[0.76] -ml-1">{driver.number || '–'}</p>
+        <div class="md:col-span-8">
+          <h1 class="display text-[clamp(3.5rem,8vw,6.5rem)]">{driver.name}</h1>
+          <p class="mt-4 text-xl font-medium flex flex-wrap items-center gap-x-3 gap-y-1">
+            {driver.flag && <span class="text-3xl leading-none" aria-hidden="true">{driver.flag}</span>}
+            <a href={`/teams/${driver.teamId}`} class="font-bold underline underline-offset-4 decoration-2"><span class="inline-block w-2 h-5 mr-2 align-[-0.2rem] border-2 border-black" style={`background:${driver.color}`}></span>{driver.team}</a>
+            <span>{leagueName(driver.league)}{driver.status === 'Reserve' ? ', reserve' : ''}{driver.rookie ? ', rookie' : ''}</span>
+          </p>
+          <div class="mt-6 flex flex-wrap gap-2">
+            {driver.entries.length === 0 && <p class="font-semibold text-xl">Not on the Season 5 table yet.</p>}
+            {driver.entries.map((e) => (
+              <div class="bg-black text-white px-5 py-4 flex items-end gap-6 min-w-[15rem]">
+                <div>
+                  <p class="text-[16px] font-medium text-white/75">{leagueName(e.league)}{e.team && e.team !== driver.team ? `, ${e.team}` : ''}</p>
+                  <p class="num text-6xl mt-1">{e.pts > 0 ? ordinal(e.pos) : '–'}</p>
+                </div>
+                <p class="num text-4xl pb-1">{e.pts}<span class="font-sans font-medium text-[16px] ml-1 text-white/75">pts</span></p>
+              </div>
+            ))}
           </div>
-          <p class="text-8xl md:text-[10rem] font-black leading-[0.85] tracking-tighter tabular-nums">{driver.number || '–'}</p>
-          <h1 class="display text-[clamp(2.5rem,7vw,5rem)] mt-4">{driver.name}</h1>
-          <a href={`/teams/${driver.teamId}`} class="mt-5 inline-flex items-center gap-3 bg-white text-ink border-4 border-ink px-3.5 py-2 text-sm font-black shadow-[4px_4px_0_0_#0a0a0a] hover:-translate-y-0.5 transition-transform">
-            <span class="w-2 h-5" style={`background:${driver.color}`}></span>{driver.team}
-            {driver.flag && <span class="text-xl leading-none" aria-hidden="true">{driver.flag}</span>}
-          </a>
-        </div>
-
-        <div class="grid gap-4 sm:grid-cols-2">
-          {driver.entries.length === 0 && <p class="font-bold text-sm sm:col-span-2">Not on the Season 5 table yet.</p>}
-          {driver.entries.map((e) => (
-            <div class="bg-white text-ink border-4 border-ink shadow-[6px_6px_0_0_#0a0a0a] p-5">
-              <p class="text-xs font-bold">{leagueName(e.league)}{e.team && e.team !== driver.team ? ` (${e.team})` : ''}</p>
-              <p class="mt-1 text-6xl font-black leading-none tabular-nums">{ordinal(e.pos)}</p>
-              <p class="mt-2 text-sm font-black tabular-nums">{e.pts} points</p>
-            </div>
-          ))}
         </div>
       </div>
     </div>
-    <div class="checker" aria-hidden="true"></div>
   </section>
 
-  <section class="bg-paper text-ink">
-    <div class="max-w-6xl mx-auto px-5 py-14 md:py-16 space-y-16">
+  <section class="bg-white text-black">
+    <div class="max-w-6xl mx-auto px-5 py-16 md:py-24 space-y-20">
       {driver.entries.map((e) => e.rounds.length > 0 && (
         <div>
-          <h2 class="display text-3xl md:text-4xl mb-6">Season 5{driver.entries.length > 1 ? `, ${leagueName(e.league)}` : ''}</h2>
+          <h2 class="display text-5xl md:text-6xl mb-8">Season 5{driver.entries.length > 1 ? `, ${leagueName(e.league)}` : ''}</h2>
           <RoundStrip rounds={e.rounds} />
         </div>
       ))}
 
       <div>
-        <h2 class="display text-3xl md:text-4xl mb-6">Career</h2>
-        <div class="max-w-3xl bg-white border-4 border-ink shadow-[6px_6px_0_0_#0a0a0a]">
-          <Stats size="lg" items={[
-            { label: 'Titles', value: driver.titles, tone: driver.titles > 0 ? 'gold' : undefined },
-            { label: 'Wins', value: driver.wins },
-            { label: 'Podiums', value: driver.podiums },
-            { label: 'Starts', value: driver.starts },
-          ]} />
-        </div>
+        <h2 class="display text-5xl md:text-6xl mb-8">Career</h2>
+        <Stats size="lg" items={[
+          { label: 'Titles', value: driver.titles, tone: driver.titles > 0 ? 'gold' : undefined },
+          { label: 'Wins', value: driver.wins },
+          { label: 'Podiums', value: driver.podiums },
+          { label: 'Starts', value: driver.starts },
+        ]} />
         {driver.rating ? (
-          <dl class="mt-6 flex flex-wrap gap-x-10 gap-y-3">
-            <div><dt class="text-xs font-bold">All-time ELO</dt><dd class="text-4xl font-black tabular-nums leading-none">{driver.rating}</dd></div>
-            {driver.rank && <div><dt class="text-xs font-bold">ELO rank</dt><dd class="text-4xl font-black tabular-nums leading-none">{ordinal(driver.rank)}</dd></div>}
-            {driver.peak && <div><dt class="text-xs font-bold">Peak</dt><dd class="text-4xl font-black tabular-nums leading-none">{driver.peak}</dd></div>}
-            {driver.first && <div><dt class="text-xs font-bold">First season</dt><dd class="text-4xl font-black tabular-nums leading-none">{driver.first}</dd></div>}
+          <dl class="mt-10 flex flex-wrap gap-x-10 gap-y-4 border-t-2 border-black pt-6">
+            <div><dd class="num text-5xl">{driver.rating}</dd><dt class="font-medium text-black/70">All-time ELO</dt></div>
+            {driver.rank && <div><dd class="num text-5xl">{ordinal(driver.rank)}</dd><dt class="font-medium text-black/70">ELO rank</dt></div>}
+            {driver.peak && <div><dd class="num text-5xl">{driver.peak}</dd><dt class="font-medium text-black/70">Peak rating</dt></div>}
+            {driver.first && <div><dd class="num text-5xl">{driver.first}</dd><dt class="font-medium text-black/70">First season</dt></div>}
           </dl>
         ) : (
-          <p class="mt-6 text-sm font-bold text-neutral-600">No rated races yet. New drivers start at 1500.</p>
+          <p class="mt-8 text-xl font-medium">No rated races yet. New drivers start at 1500.</p>
         )}
-        {driver.notes && <p class="mt-4 text-sm font-bold">{driver.notes}.</p>}
+        {driver.notes && <p class="mt-5 text-lg font-medium">{driver.notes}.</p>}
       </div>
 
       {mates.length > 0 && (
         <div>
-          <h2 class="display text-3xl md:text-4xl mb-6">{mates.length > 1 ? 'Teammates' : 'Teammate'}</h2>
+          <h2 class="display text-5xl md:text-6xl mb-8">{mates.length > 1 ? 'Teammates' : 'Teammate'}</h2>
           {h2h.length > 0 && (
-            <div class="mb-10 grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <div class="mb-10 grid grid-cols-1 lg:grid-cols-2 gap-6">
               {h2h.map((x) => (
-                <div class="bg-white border-4 border-ink shadow-[6px_6px_0_0_#0a0a0a] p-5">
-                  <p class="text-xs font-bold">Head to head, Season 5</p>
-                  <div class="mt-3 grid grid-cols-[1fr_auto_1fr] items-end gap-4 text-center">
-                    <div><p class="text-4xl font-black leading-none tabular-nums">{home!.pts}</p><p class="mt-1 text-[11px] font-bold">{driver.name}</p></div>
-                    <p class="text-xs font-black pb-1">points</p>
-                    <div><p class="text-4xl font-black leading-none tabular-nums">{x.theirs.pts}</p><p class="mt-1 text-[11px] font-bold">{x.mate.name}</p></div>
+                <div class="bg-black text-white p-6">
+                  <p class="text-[17px] font-medium text-white/75">Head to head, Season 5</p>
+                  <div class="mt-4 grid grid-cols-[1fr_auto_1fr] items-end gap-4">
+                    <div><p class="num text-6xl">{home!.pts}</p><p class="mt-1 font-semibold">{driver.name}</p></div>
+                    <p class="font-medium text-white/75 pb-8">points</p>
+                    <div class="text-right"><p class="num text-6xl">{x.theirs.pts}</p><p class="mt-1 font-semibold">{x.mate.name}</p></div>
                   </div>
-                  <p class="mt-4 border-t-2 border-ink/15 pt-3 text-sm font-bold">
+                  <p class="mt-5 pt-4 border-t border-white/20 text-[17px] font-medium">
                     Ahead {x.ahead}, behind {x.behind}{x.level > 0 ? `, level ${x.level}` : ''} over {x.played} {x.played === 1 ? 'round' : 'rounds'}.
                   </p>
                 </div>
               ))}
             </div>
           )}
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">{mates.map((m) => <DriverCard d={m} as={driver.league} />)}</div>
+          <div class="grid grid-cols-1 xl:grid-cols-2 gap-3">{mates.map((m) => <DriverCard d={m} as={driver.league} />)}</div>
         </div>
       )}
     </div>

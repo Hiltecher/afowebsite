@@ -1,44 +1,39 @@
 ---
 const { posts = [] } = Astro.props;
-const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/London' });
 const [lead, ...rest] = posts;
-const side = rest.slice(0, 2);
-const read = (p: any) => `${Math.max(1, Math.round((p.rawContent?.().split(/\s+/).length ?? 300) / 220))} minute read`;
+const side = rest.slice(0, 3);
 ---
 
-<section class="bg-white text-ink" id="news">
-  <div class="max-w-6xl mx-auto px-5 py-16 md:py-20">
-    <h2 class="display text-[clamp(3.5rem,11vw,7.5rem)]">The Pit Wall</h2>
-    <div class="mt-6 bg-ink text-white flex flex-wrap justify-between gap-2 px-4 py-2 text-xs font-bold">
-      <span>{today}</span>
-      <span class="text-red-bright">Race reports, previews and driver features</span>
-    </div>
+<section class="bg-ink text-white" id="news">
+  <div class="max-w-6xl mx-auto px-5 py-16 md:py-24">
+    <h2 class="display text-[clamp(3.5rem,9vw,7rem)]">The Pit Wall</h2>
 
     {lead ? (
-      <div class="mt-8 grid grid-cols-1 lg:grid-cols-5 gap-10">
-        <a href={lead.url} class="group lg:col-span-3 block">
-          <div class="relative border-4 border-ink aspect-[16/10] halftone overflow-hidden">
-            {lead.frontmatter.image && <img src={lead.frontmatter.image} alt="" class="absolute inset-0 w-full h-full object-cover" loading="lazy" />}
-            <span class="absolute top-4 left-4 bg-flag-red text-white text-xs font-black px-3 py-1 -rotate-3">Latest report</span>
-          </div>
-          <h3 class="mt-5 text-3xl md:text-4xl font-black leading-[1.05] tracking-tight group-hover:underline decoration-4 underline-offset-4">{lead.frontmatter.title}</h3>
-          <p class="mt-3 text-[15px] leading-relaxed max-w-xl">{lead.frontmatter.summary}</p>
-          <p class="mt-3 text-xs font-bold">By {lead.frontmatter.author}, {lead.frontmatter.pubDate}</p>
+      <div class="mt-12 grid grid-cols-1 lg:grid-cols-12 gap-x-14 gap-y-12">
+        <a href={lead.url} class="group lg:col-span-7 block">
+          <p class="text-[15px] font-medium text-white/70">Latest report, {lead.frontmatter.pubDate}</p>
+          <h3 class="display text-[clamp(2.75rem,6vw,5rem)] mt-3 group-hover:underline decoration-flag-red decoration-[6px] underline-offset-[8px]">{lead.frontmatter.title}</h3>
+          <p class="mt-5 text-xl leading-snug max-w-[44ch]">{lead.frontmatter.summary}</p>
+          <p class="mt-4 text-[15px] font-medium text-white/70">By {lead.frontmatter.author}</p>
         </a>
 
-        <div class="lg:col-span-2 space-y-8">
-          {side.map((p) => (
-            <a href={p.url} class="group block border-t-4 border-ink pt-4">
-              <h3 class="text-2xl font-black leading-tight tracking-tight group-hover:underline decoration-4 underline-offset-4">{p.frontmatter.title}</h3>
-              <p class="mt-2 text-sm leading-relaxed">{p.frontmatter.summary}</p>
-              <p class="mt-2 text-xs font-bold">By {p.frontmatter.author}, {p.frontmatter.pubDate}</p>
-            </a>
-          ))}
-          <a href="/news" class="inline-block bg-ink text-white text-sm font-black px-5 py-3 hover:bg-flag-red transition-colors">All stories &rarr;</a>
+        <div class="lg:col-span-5">
+          <ul class="divide-y divide-white/15 border-y border-white/15">
+            {side.map((p: any) => (
+              <li>
+                <a href={p.url} class="group block py-5">
+                  <p class="text-[15px] font-medium text-white/70">{p.frontmatter.pubDate}</p>
+                  <h3 class="text-2xl font-bold leading-tight mt-1 group-hover:underline underline-offset-4 decoration-2">{p.frontmatter.title}</h3>
+                  <p class="mt-2 text-[16px] text-white/80 leading-snug">{p.frontmatter.summary}</p>
+                </a>
+              </li>
+            ))}
+          </ul>
+          <p class="mt-6"><a href="/news" class="btn btn-red">All stories</a></p>
         </div>
       </div>
     ) : (
-      <p class="mt-8 font-semibold">No stories yet. Check back after race day.</p>
+      <p class="mt-8 text-xl">No stories yet. The first race report lands after race day.</p>
     )}
   </div>
 </section>

@@ -17,14 +17,14 @@ const tabs = [
 ---
 
 <Layout title="The Teams" description="Every Season 5 team in both AFO leagues: line-ups, standings and titles.">
-  <PageHeader kicker="Season 5 constructors" title="The Teams" tone="red" />
+  <PageHeader intro="Line-ups and constructors points for every team." title="The Teams" tone="red" />
   <section class="bg-paper text-ink">
     <div class="max-w-6xl mx-auto px-5 py-14 md:py-16" data-directory>
       {!data && <p class="font-bold">The team list is not available right now. Check back soon.</p>}
       {data && (
         <>
           <Controls tabs={tabs} noun="teams" sorts={[{ key: 'pos', label: 'Championship' }, { key: 'name', label: 'Name' }]} />
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 items-start" data-grid>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-start" data-grid>
             {ordered.map((t) => <TeamCard t={t} listed />)}
           </div>
           <p class="mt-10 font-bold" data-empty hidden>No teams match that search.</p>

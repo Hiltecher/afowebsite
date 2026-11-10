@@ -1,68 +1,97 @@
 @import "tailwindcss";
 
 @theme {
-  --color-ink: #0a0a0a;
-  --color-paper: #f3f3f3;
-  --color-flag-red: #e8000d;
-  --color-red-bright: #ff3333; /* red for small text on black: 5.4:1 vs 4.2:1 for the brand red */
-  --color-l2: #00ffb7;   /* League 2 */
-  --color-gold: #ffd500; /* trophies only */
-  --font-display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --color-ink: #000000;          /* true black */
+  --color-paper: #ffffff;
+  --color-flag-red: #ff0000;     /* measured from the logo wheel */
+  --color-red-bright: #ff0000;
+  --color-l2: #00ffb7;           /* League 2 only */
+  --color-gold: #ffd500;         /* trophies only */
+  --color-tarmac: #161616;       /* panels on black */
+  --color-chalk: #ececec;        /* quiet fills on white */
+  --font-display: "Big Shoulders Display", "Arial Narrow", Impact, sans-serif;
+  --font-sans: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 html { scroll-behavior: smooth; }
-body { font-family: var(--font-display); }
+body { font-family: var(--font-sans); font-size: 1.0625rem; line-height: 1.55; }
 
-/* Chunky headline style used across the site */
+/* Headlines and car numbers */
 .display {
-  font-weight: 900;
-  letter-spacing: -0.04em;
-  line-height: 0.92;
-  font-stretch: 112%;
+  font-family: var(--font-display);
+  font-weight: 800;
+  line-height: 0.86;
+  letter-spacing: -0.005em;
+  text-wrap: balance;
+}
+.num { font-family: var(--font-display); font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; }
+
+/* ---- League markers: a 6px edge in the league colour ---- */
+.lg1 { --lg: #ff0000; }
+.lg2 { --lg: #00ffb7; }
+
+/* ---- Timing tower: the one table style used for every standings-like list ---- */
+.tower { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; --rule: rgb(255 255 255 / 0.14); --hover: rgb(255 255 255 / 0.07); }
+.tower-light { --rule: rgb(0 0 0 / 0.16); --hover: rgb(0 0 0 / 0.05); }
+.tower th { font-weight: 500; font-size: 0.875rem; text-align: left; padding: 0.55rem 0.9rem; opacity: 0.65; }
+.tower td { padding: 0.65rem 0.9rem; border-top: 1px solid var(--rule); vertical-align: middle; }
+.tower th.r, .tower td.r { text-align: right; }
+.tower tbody tr:hover td { background: var(--hover); }
+.tower .pos { width: 3.75rem; border-left: 6px solid var(--lg, transparent); font-family: var(--font-display); font-weight: 800; font-size: 1.625rem; line-height: 1; }
+.tower .name { font-weight: 700; font-size: 1.0625rem; line-height: 1.25; }
+.tower .sub { display: block; font-size: 0.875rem; font-weight: 500; opacity: 0.68; }
+.tower .gap { text-align: right; font-size: 0.9375rem; opacity: 0.68; white-space: nowrap; }
+.tower .pts { text-align: right; font-family: var(--font-display); font-weight: 800; font-size: 1.625rem; line-height: 1; }
+.tower .tab { display: inline-block; width: 0.3125rem; height: 1.15rem; margin-right: 0.6rem; vertical-align: -0.2rem; }
+.tower a { text-decoration: none; }
+.tower a:hover { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 2px; }
+
+/* ---- Start gantry (hero) ---- */
+.gantry { display: grid; grid-template-columns: repeat(5, 1fr); gap: clamp(0.4rem, 1.6vw, 1.25rem); }
+.pod { background: var(--color-tarmac); padding: 0.85rem 0.5rem 0.6rem; display: flex; flex-direction: column; align-items: center; gap: clamp(0.35rem, 1vw, 0.6rem); border-bottom: 4px solid #000; }
+.pod-day { margin-top: 0.15rem; font-size: 0.9375rem; font-weight: 600; color: rgb(255 255 255 / 0.7); }
+.lamp { width: min(62%, 2.7rem); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 50% 38%, #3a0d0d, #1b0606 70%); box-shadow: inset 0 0 0 3px #000; }
+.pod.on .lamp {
+  background: radial-gradient(circle at 50% 36%, #ff6a5c, #ff0000 62%);
+  box-shadow: inset 0 0 0 3px #000, 0 0 30px 5px rgb(255 0 0 / 0.55);
+  animation: ignite 0.5s ease-out both;
+  animation-delay: calc(var(--i, 0) * 260ms + 350ms);
+}
+.pod.on .pod-day { color: #fff; }
+@keyframes ignite {
+  from { background: radial-gradient(circle at 50% 38%, #3a0d0d, #1b0606 70%); box-shadow: inset 0 0 0 3px #000; }
 }
 
-/* Black and white chequered flag strip */
-.checker {
-  height: 28px;
-  background: conic-gradient(#0a0a0a 25%, #fff 0 50%, #0a0a0a 0 75%, #fff 0) 0 0 / 28px 28px;
-}
+/* Underlined text tabs */
+.tab-btn { font-size: 1.125rem; font-weight: 700; padding: 0.35rem 0; border-bottom: 5px solid transparent; color: rgb(0 0 0 / 0.55); }
+.tab-btn[aria-selected="true"] { color: #000; border-bottom-color: #ff0000; }
+.tab-btn:hover { color: #000; }
 
-/* Newsprint halftone for image placeholders */
-.halftone {
-  background-color: #f3f3f3;
-  background-image: radial-gradient(#0a0a0a 32%, transparent 34%);
-  background-size: 9px 9px;
-}
+/* Session times */
+.slot { display: grid; grid-template-columns: 6.5rem 1fr 1fr; gap: 0.5rem; align-items: baseline; padding: 0.7rem 1rem; border-left: 6px solid var(--lg); background: var(--color-tarmac); }
+.slot b { font-family: var(--font-display); font-weight: 800; font-size: 1.5rem; margin-left: 0.4rem; }
 
-/* Race-week start light */
-.start-light { position: relative; border-radius: 9999px; border: 4px solid #3a3a3a; background: #0a0a0a; }
-.start-light.on {
-  border-color: #0a0a0a;
-  background: radial-gradient(circle at 50% 40%, #ff2a2a, #e8000d 70%);
-  box-shadow: 0 0 40px 6px rgba(232, 0, 13, 0.55);
-}
-.start-light.on::after {
-  content: ""; position: absolute; top: 14%; left: 22%; width: 38%; height: 20%;
-  border-radius: 9999px; background: rgba(255, 255, 255, 0.55);
-}
+/* Flat tiles for rounds */
+.hatch { background: repeating-linear-gradient(135deg, transparent 0 9px, rgb(0 0 0 / 0.22) 9px 11px); }
 
-/* News ticker */
-@keyframes marquee { to { transform: translateX(-50%); } }
-.marquee-track { display: flex; width: max-content; animation: marquee 45s linear infinite; }
-.marquee:hover .marquee-track { animation-play-state: paused; }
+/* Buttons */
+.btn { display: inline-block; font-weight: 700; font-size: 1rem; padding: 0.8rem 1.4rem; border: 2px solid currentColor; line-height: 1.2; }
+.btn-red { background: #ff0000; border-color: #ff0000; color: #000; }
+.btn-red:hover { background: #fff; border-color: #fff; }
+.btn-black { background: #000; border-color: #000; color: #fff; }
+.btn-black:hover { background: #ff0000; border-color: #ff0000; color: #000; }
+.btn-line:hover { background: currentColor; }
+.btn-line:hover > span { color: var(--invert, #000); }
 
-.sample-tag {
-  display: inline-block; background: #fff; color: #0a0a0a; border: 2px solid #0a0a0a;
-  font-size: 10px; font-weight: 800; letter-spacing: 0.04em; padding: 2px 8px;
-}
+.sample-tag { display: inline-block; background: #fff; color: #000; font-size: 0.8125rem; font-weight: 600; padding: 2px 8px; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .marquee-track { animation: none; }
+  .pod.on .lamp { animation: none; }
 }
 
-/* Team colour bars: thin neutral outline so very dark or very light team colours stay visible on any card. */
+/* Team colour bars: thin neutral outline so very dark or very light team colours stay visible on any plane. */
 [style^="background:#"] { box-shadow: 0 0 0 1px rgb(128 128 128 / 0.6); }
 
-/* Keyboard focus: two-tone ring that shows on black, red, mint and light backgrounds. */
-:focus-visible { outline: 2px solid #0a0a0a; outline-offset: 2px; box-shadow: 0 0 0 5px #fff; }
+/* Keyboard focus: two-tone ring that shows on black, red, mint and white. */
+:focus-visible { outline: 2px solid #000; outline-offset: 2px; box-shadow: 0 0 0 5px #fff; }

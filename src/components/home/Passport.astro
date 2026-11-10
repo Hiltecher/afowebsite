@@ -2,58 +2,46 @@
 import { season, getNextRace, raceState, shortDate } from '../../lib/season';
 const { race: next, finished } = getNextRace();
 const cal = season.calendar as any[];
-const total = cal.filter((c) => c.type === 'race').length;
-const done = cal.filter((c) => c.type === 'race' && raceState(c, next.round, finished) === 'done').length;
 const first = cal.find((c) => c.type === 'race');
 const last = [...cal].reverse().find((c) => c.type === 'race');
-const range = `${shortDate(first.date)} ${first.date.slice(0, 4)}`.replace(/ 2026$/, '');
+const total = cal.filter((c) => c.type === 'race').length;
 const breaks = cal.map((c, i) => c.type === 'break' ? { after: [...cal.slice(0, i)].reverse().find((x) => x.type === 'race')?.round, name: c.label.replace(/ break$/i, '') } : null).filter(Boolean) as { after: number; name: string }[];
 const breakText = breaks.map((b, i) => `${i === 0 ? 'a' : 'another'} break after round ${b.after} for ${/thanksgiving/i.test(b.name) ? b.name : b.name.toLowerCase()}`).join(' and ');
-const stampTilt = ['-rotate-3', 'rotate-2', '-rotate-1', 'rotate-3'];
-const stampColor = ['border-flag-red text-flag-red', 'border-ink text-ink'];
 ---
 
-<section class="bg-flag-red text-white" id="calendar">
-  <div class="max-w-6xl mx-auto px-5 py-16 md:py-20">
-    <h2 class="display text-[clamp(2.25rem,6vw,3.75rem)]">Ten rounds, {shortDate(first.date)} to {shortDate(last.date)}.</h2>
-    <p class="mt-5 max-w-xl text-[15px] leading-relaxed">Both leagues race the same weekends. {breaks.length > 0 && `There is ${breakText}.`}</p>
+<section class="bg-flag-red text-ink" id="calendar">
+  <div class="max-w-6xl mx-auto px-5 py-16 md:py-24">
+    <h2 class="display text-[clamp(3.5rem,9vw,7rem)]">{total} rounds, {shortDate(first.date)} to {shortDate(last.date)}.</h2>
+    <p class="mt-5 max-w-[46ch] text-xl font-medium leading-snug">Both leagues race the same Saturdays. {breaks.length > 0 && `There is ${breakText}.`}</p>
 
-    <div class="mt-10 bg-white border-4 border-ink shadow-[8px_8px_0_0_#0a0a0a] p-5 sm:p-7">
-      <div class="flex items-center justify-between gap-3 mb-5">
-        <h3 class="flex items-center gap-2.5 text-xl font-black">
-          <svg width="22" height="26" viewBox="0 0 22 26" aria-hidden="true"><path d="M2 1v24" stroke="#0a0a0a" stroke-width="3" /><path d="M3 2h17l-4 5 4 5H3z" fill="#e8000d" stroke="#0a0a0a" stroke-width="2" /></svg>
-          Season {season.season} passport
-        </h3>
-        <p class="text-xs font-bold">{done} stamped, {total - done} to go</p>
-      </div>
-
-      <ol class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
-        {cal.map((c, i) => {
-          if (c.type === 'break') {
-            return (
-              <li class="bg-neutral-200 text-neutral-600 p-3 min-h-24 flex flex-col justify-center">
-                <span class="text-sm font-black leading-tight">{c.label}</span>
-                <span class="text-[10px] font-semibold mt-1">No racing</span>
-              </li>
-            );
-          }
-          const state = raceState(c, next.round, finished);
+    <ol class="mt-12 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
+      {cal.map((c) => {
+        if (c.type === 'break') {
           return (
-            <li>
-              <a href="/calendar" class:list={[
-                'block p-3 min-h-24 text-center transition-transform hover:-translate-y-0.5',
-                state === 'done' && ['border-4 bg-white', stampColor[c.round % 2], stampTilt[c.round % 4]],
-                state === 'next' && 'bg-flag-red border-4 border-ink text-white shadow-[4px_4px_0_0_#0a0a0a]',
-                state === 'upcoming' && 'border-2 border-dashed border-neutral-500 text-ink',
-              ]}>
-                <span class="block text-[10px] font-bold opacity-70">Round {c.round}</span>
-                <span class="block text-base font-black leading-tight mt-1">{c.track}</span>
-                {state !== 'upcoming' && <span class="block text-[10px] font-bold mt-1">{state === 'next' ? `Sat ${shortDate(c.date)}` : shortDate(c.date)}</span>}
-              </a>
+            <li class="hatch border-2 border-black p-3 min-h-32 flex flex-col justify-end">
+              <p class="font-bold leading-tight">{c.label}</p>
+              <p class="text-[15px] font-medium">No racing</p>
             </li>
           );
-        })}
-      </ol>
-    </div>
+        }
+        const state = raceState(c, next.round, finished);
+        return (
+          <li>
+            <a href="/calendar" class:list={[
+              'block p-3 min-h-32 flex flex-col justify-between',
+              state === 'done' && 'bg-black text-white',
+              state === 'next' && 'bg-white text-black',
+              state === 'upcoming' && 'border-2 border-black',
+            ]}>
+              <span class="num text-5xl">{c.round}</span>
+              <span>
+                <span class="block text-xl font-bold leading-tight">{c.track}</span>
+                <span class="block text-[15px] font-medium opacity-80">{state === 'next' ? `Next, ${shortDate(c.date)}` : shortDate(c.date)}</span>
+              </span>
+            </a>
+          </li>
+        );
+      })}
+    </ol>
   </div>
 </section>

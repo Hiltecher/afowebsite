@@ -3,76 +3,82 @@ import { season } from '../../lib/season';
 import { getHomeData } from '../../lib/live';
 const home = await getHomeData();
 const { afterRound } = home;
-const standings = { league1: home.league1, league2: home.league2 };
 const s = season.sessions;
 const leagues = [
-  { key: 'league1', title: 'League 1', data: standings.league1, head: 'bg-flag-red text-white', shadow: 'shadow-[8px_8px_0_0_#e8000d]', foot: `Qualifying ${s.league1.quali}, race ${s.league1.race}` },
-  { key: 'league2', title: 'League 2', data: standings.league2, head: 'bg-l2 text-ink', shadow: 'shadow-[8px_8px_0_0_#00ffb7]', foot: `${standings.league2.footer} Qualifying ${s.league2.quali}, race ${s.league2.race}` },
+  { key: 'lg1', title: 'League 1', data: home.league1, foot: `Qualifying ${s.league1.quali}, race ${s.league1.race}` },
+  { key: 'lg2', title: 'League 2', data: home.league2, foot: `Qualifying ${s.league2.quali}, race ${s.league2.race}` },
 ];
+const gap = (rows: any[], r: any) => (r.pos === rows[0].pos || !rows[0] ? '' : `−${rows[0].pts - r.pts}`);
 ---
 
-<section class="bg-paper text-ink" id="standings" data-standings>
-  <div class="max-w-6xl mx-auto px-5 py-16 md:py-20">
-    {!home.standingsLive && <div class="flex justify-end mb-3"><span class="sample-tag">Sample data</span></div>}
-    <div class="flex flex-wrap items-end justify-between gap-5 mb-10">
-      <h2 class="display text-[clamp(2.25rem,6vw,3.75rem)]">{afterRound > 0 ? `Standings after round ${afterRound}` : `Season ${season.season} standings`}</h2>
-      <div class="inline-flex border-2 border-ink" role="tablist" aria-label="Standings view">
-        <button role="tab" data-view="drivers" aria-selected="true" class="px-5 py-2.5 text-xs font-black bg-ink text-white aria-[selected=false]:bg-paper aria-[selected=false]:text-ink">Drivers</button>
-        <button role="tab" data-view="teams" aria-selected="false" class="px-5 py-2.5 text-xs font-black bg-ink text-white aria-[selected=false]:bg-paper aria-[selected=false]:text-ink">Teams</button>
+<section class="bg-white text-ink" id="standings" data-standings>
+  <div class="max-w-6xl mx-auto px-5 py-16 md:py-24">
+    <div class="flex flex-wrap items-end justify-between gap-x-8 gap-y-6">
+      <h2 class="display text-[clamp(3.5rem,9vw,7rem)]">{afterRound > 0 ? `Standings after round ${afterRound}` : `Season ${season.season} standings`}</h2>
+      <div class="flex gap-6" role="tablist" aria-label="Standings view">
+        <button role="tab" data-view="drivers" aria-selected="true" class="tab-btn">Drivers</button>
+        <button role="tab" data-view="teams" aria-selected="false" class="tab-btn">Teams</button>
       </div>
     </div>
+    {!home.standingsLive && <p class="mt-4"><span class="sample-tag !bg-black !text-white">Sample data</span></p>}
 
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-12">
+    <div class="mt-12 grid grid-cols-1 lg:grid-cols-2 gap-x-14 gap-y-16">
       {leagues.map((lg) => (
-        <article class:list={['bg-ink text-white border-4 border-ink', lg.shadow]}>
-          <header class:list={['flex items-center justify-between px-5 py-3', lg.head]}>
-            <h3 class="text-2xl font-black tracking-tight">{lg.title}</h3>
-            <p class="text-[11px] font-bold">{lg.data.label}</p>
-          </header>
+        <div class={lg.key}>
+          <div class="flex items-baseline justify-between gap-3 pb-3 border-b-[6px]" style={`border-color:${lg.key === 'lg1' ? '#ff0000' : '#00ffb7'}`}>
+            <h3 class="display text-5xl">{lg.title}</h3>
+            <p class="text-[15px] font-medium text-black/65">{lg.data.label}</p>
+          </div>
 
-          {['drivers', 'teams'].map((view) => {
-            const rows = view === 'drivers' ? lg.data.drivers : lg.data.teams;
+          {(['drivers', 'teams'] as const).map((view) => {
+            const rows: any[] = view === 'drivers' ? lg.data.drivers : lg.data.teams;
             const more = view === 'drivers' ? lg.data.more : lg.data.moreTeams;
-            const bottom = view === 'teams' ? (lg.data as any).bottomTeams : undefined;
+            const bottom: any[] | undefined = view === 'teams' ? (lg.data as any).bottomTeams : undefined;
             return (
               <div data-panel={view} hidden={view === 'teams'}>
-                <ol class="divide-y divide-white/10">
-                  {rows.map((r: any) => (
-                    <li class="flex items-center gap-3 px-5 py-2.5">
-                      <span class="w-7 h-7 shrink-0 bg-white text-ink text-xs font-black grid place-items-center">{r.pos}</span>
-                      <span class="w-1.5 h-5 shrink-0" style={`background:${r.color}`}></span>
-                      <span class="font-black text-sm">{r.name}</span>
-                      {view === 'drivers' && <span class="ml-auto text-[11px] text-white/60 font-semibold">{r.team}</span>}
-                      <span class:list={['text-xl font-black tabular-nums w-10 text-right', view === 'teams' && 'ml-auto']}>{r.pts}</span>
-                    </li>
-                  ))}
-                </ol>
-                <p class="px-5 py-2 text-[11px] font-semibold text-white/60 bg-white/5">{more} more {view === 'drivers' ? 'drivers' : 'teams'}</p>
-                {bottom && (
+                <table class="tower tower-light">
+                  <thead class="sr-only"><tr><th>Position</th><th>{view === 'drivers' ? 'Driver' : 'Team'}</th><th>Gap to leader</th><th>Points</th></tr></thead>
+                  <tbody>
+                    {rows.map((r) => (
+                      <tr>
+                        <td class="pos">{r.pos}</td>
+                        <td class="name"><span class="tab" style={`background:${r.color}`}></span>{r.name}{view === 'drivers' && <span class="sub ml-[0.9rem]">{r.team}</span>}</td>
+                        <td class="gap">{gap(rows, r)}</td>
+                        <td class="pts">{r.pts}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <p class="py-3 text-[15px] font-medium text-black/65 border-t border-black/15">and {more} more {view === 'drivers' ? 'drivers' : 'teams'}</p>
+                {bottom && bottom.length > 0 && (
                   <>
-                    <p class="bg-flag-red text-white text-xs font-black px-5 py-2 flex items-center gap-2"><span aria-hidden="true">&#9660;</span>{lg.data.dropNote}</p>
-                    <ol class="divide-y divide-white/10">
-                      {bottom.map((r: any) => (
-                        <li class="flex items-center gap-3 px-5 py-2.5 bg-white/10">
-                          <span class="w-7 h-7 shrink-0 bg-white text-ink text-xs font-black grid place-items-center">{r.pos}</span>
-                          <span class="w-1.5 h-5 shrink-0" style={`background:${r.color}`}></span>
-                          <span class="font-black text-sm">{r.name}</span>
-                          <span class="ml-auto text-xl font-black tabular-nums w-10 text-right">{r.pts}</span>
-                        </li>
-                      ))}
-                    </ol>
+                    <p class="bg-flag-red text-ink font-bold px-3.5 py-2">Relegation zone: the bottom two teams drop to League 2</p>
+                    <table class="tower tower-light">
+                      <tbody>
+                        {bottom.map((r) => (
+                          <tr>
+                            <td class="pos">{r.pos}</td>
+                            <td class="name"><span class="tab" style={`background:${r.color}`}></span>{r.name}</td>
+                            <td class="gap">{gap(rows, r)}</td>
+                            <td class="pts">{r.pts}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   </>
                 )}
               </div>
             );
           })}
-          <p class="px-5 py-3 text-[11px] font-semibold text-white/70 border-t border-white/10">{lg.foot}</p>
-        </article>
+          <p class="mt-4 text-[15px] font-medium text-black/65">{lg.foot}</p>
+        </div>
       ))}
     </div>
-    <p class="mt-8 text-sm font-bold"><a href="/standings" class="underline decoration-2 underline-offset-4 hover:text-flag-red">Full championship tables &rarr;</a></p>
+    <p class="mt-12 text-lg font-semibold"><a href="/standings" class="underline decoration-flag-red decoration-4 underline-offset-[6px] hover:decoration-black">Full championship tables</a></p>
   </div>
 </section>
+
+
 
 <script>
   document.querySelectorAll<HTMLElement>('[data-standings]').forEach((root) => {

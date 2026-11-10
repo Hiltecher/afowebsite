@@ -1,15 +1,14 @@
 ---
-// Coloured title band used at the top of inner pages.
-const { kicker, title, tone = 'yellow' } = Astro.props;
+// Plane at the top of inner pages: a very large title, left-aligned, with one plain sentence under it.
+const { title, intro, tone = 'black' } = Astro.props;
 const tones: Record<string, string> = {
-  red: 'bg-flag-red text-white', black: 'bg-ink text-white', white: 'bg-white text-ink',
-  mint: 'bg-l2 text-ink', gold: 'bg-gold text-ink', paper: 'bg-paper text-ink',
+  red: 'bg-flag-red text-ink', black: 'bg-ink text-white', white: 'bg-white text-ink',
+  mint: 'bg-l2 text-ink', gold: 'bg-gold text-ink', paper: 'bg-white text-ink',
 };
 ---
-<section class:list={[tones[tone]]}>
-  <div class="max-w-6xl mx-auto px-5 py-14 md:py-20">
-    {kicker && <p class="text-xs font-black mb-3 opacity-80">{kicker}</p>}
-    <h1 class="display text-[clamp(2.75rem,9vw,6.5rem)]">{title}</h1>
+<section class:list={[tones[tone] ?? tones.black]}>
+  <div class="max-w-6xl mx-auto px-5 pt-12 pb-12 md:pt-16 md:pb-16">
+    <h1 class="display text-[clamp(4.25rem,13vw,10rem)]">{title}</h1>
+    {intro && <p class="mt-5 text-xl md:text-2xl font-medium max-w-[36ch] leading-snug">{intro}</p>}
   </div>
-  <div class="checker" aria-hidden="true"></div>
 </section>

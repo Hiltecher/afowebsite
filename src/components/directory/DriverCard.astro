@@ -10,27 +10,20 @@ const data = listed ? {
   'data-name': `${d.name} ${d.team} ${d.number}`.toLowerCase(), 'data-sortname': d.name,
   'data-pos': String(d.pos ? (d.league === 'L1' ? 0 : 1000) + d.pos : 9999), 'data-elo': String(d.rating ?? 0),
 } : {};
+const edge = d.league === 'L1' ? '#ff0000' : '#00ffb7';
 ---
-<a href={`/drivers/${d.id}`} {...data} class="group block bg-white text-ink border-4 border-ink shadow-[6px_6px_0_0_#0a0a0a] hover:-translate-y-1 hover:shadow-[8px_8px_0_0_#e8000d] transition-all">
-  <div class="flex">
-    <div class="w-3 shrink-0" style={`background:${d.color}`} aria-hidden="true"></div>
-    <div class="flex-1 min-w-0">
-      <div class="p-4 pb-3">
-        <div class="flex items-start justify-between gap-3">
-          <span class="text-6xl font-black leading-none tabular-nums tracking-tight">{d.number || '–'}</span>
-          <div class="flex flex-col items-end gap-1.5">
-            <span class:list={['text-[10px] font-black px-2 py-0.5', d.league === 'L1' ? 'bg-flag-red text-white' : 'bg-l2 text-ink']}>{d.league === 'L1' ? 'League 1' : 'League 2'}</span>
-            {d.flag && <span class="text-2xl leading-none" aria-hidden="true">{d.flag}</span>}
-          </div>
-        </div>
-        <h3 class="mt-3 text-2xl font-black leading-[1.05] tracking-tight">{d.name}</h3>
-        <p class="mt-1 text-xs font-bold text-neutral-600">{d.team}{reserve ? ' (reserve)' : ''}{d.rookie ? ' · Rookie' : ''}</p>
-      </div>
-      <dl class="grid grid-cols-3 border-t-4 border-ink text-center">
-        <div class="py-2.5"><dd class="text-xl font-black leading-none tabular-nums">{d.pos ? ordinal(d.pos) : '–'}</dd><dt class="text-[10px] font-bold mt-1">Position</dt></div>
-        <div class="py-2.5 border-l-4 border-ink"><dd class="text-xl font-black leading-none tabular-nums">{d.pts ?? '–'}</dd><dt class="text-[10px] font-bold mt-1">Points</dt></div>
-        <div class="py-2.5 border-l-4 border-ink"><dd class="text-xl font-black leading-none tabular-nums">{d.rating ?? '–'}</dd><dt class="text-[10px] font-bold mt-1">ELO</dt></div>
-      </dl>
+<a href={`/drivers/${d.id}`} {...data} class="group flex items-stretch bg-chalk text-black hover:bg-black hover:text-white transition-colors" style={`border-left:6px solid ${edge}`}>
+  <div class:list={['w-24 shrink-0 grid place-items-center num text-5xl', d.textOn === 'ink' ? 'text-black' : 'text-white']} style={`background:${d.color}`}>{d.number || '–'}</div>
+  <div class="flex-1 min-w-0 px-4 py-3 flex items-center justify-between gap-4">
+    <div class="min-w-0">
+      <h3 class="text-xl font-bold leading-tight flex items-center gap-2">{d.name}{d.flag && <span class="text-xl leading-none" aria-hidden="true">{d.flag}</span>}</h3>
+      <p class="text-[15px] font-medium opacity-75 truncate">{d.team}{reserve ? ', reserve' : ''}{d.rookie ? ', rookie' : ''}</p>
     </div>
+    <dl class="hidden sm:flex gap-5 text-right shrink-0">
+      <div><dd class="num text-2xl">{d.pos && d.pts ? ordinal(d.pos) : '–'}</dd><dt class="text-[13px] font-medium opacity-70">Position</dt></div>
+      <div><dd class="num text-2xl">{d.pts ?? '–'}</dd><dt class="text-[13px] font-medium opacity-70">Points</dt></div>
+      <div><dd class="num text-2xl">{d.rating ?? '–'}</dd><dt class="text-[13px] font-medium opacity-70">ELO</dt></div>
+    </dl>
+    <p class="sm:hidden num text-2xl shrink-0">{d.pos && d.pts ? ordinal(d.pos) : '–'}</p>
   </div>
 </a>

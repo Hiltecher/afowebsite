@@ -6,31 +6,30 @@ const { tabs, teamOptions = [], sorts, noun } = Astro.props as {
   sorts: { key: string; label: string }[]; noun: string;
 };
 ---
-<div class="mb-10 space-y-4" data-controls>
-  <div class="flex flex-wrap items-center gap-4">
-    <div class="inline-flex border-2 border-ink" role="tablist" aria-label={`${noun} view`}>
+<div class="mb-10 space-y-5" data-controls>
+  <div class="flex flex-wrap items-end gap-x-8 gap-y-4">
+    <div class="flex gap-6" role="tablist" aria-label={`${noun} view`}>
       {tabs.map((t, i) => (
-        <button role="tab" type="button" data-tab={t.key} aria-selected={i === 0 ? 'true' : 'false'}
-          class="px-4 py-2.5 text-xs font-black bg-ink text-white aria-[selected=false]:bg-white aria-[selected=false]:text-ink hover:aria-[selected=false]:bg-neutral-200">
-          {t.label} <span class="opacity-60">{t.count}</span>
+        <button role="tab" type="button" data-tab={t.key} aria-selected={i === 0 ? 'true' : 'false'} class="tab-btn">
+          {t.label} <span class="font-medium opacity-60">{t.count}</span>
         </button>
       ))}
     </div>
     <input type="search" data-search placeholder={`Search ${noun}`} aria-label={`Search ${noun}`}
-      class="flex-1 min-w-[12rem] max-w-sm border-2 border-ink bg-white px-3 py-2.5 text-sm font-bold placeholder:text-neutral-600 focus:outline-none focus:border-flag-red" />
+      class="flex-1 min-w-[12rem] max-w-sm border-2 border-black bg-white px-3 py-2 text-[16px] font-medium placeholder:text-neutral-600" />
     {teamOptions.length > 0 && (
-      <select data-team aria-label="Filter by team" class="border-2 border-ink bg-white px-3 py-2.5 text-sm font-bold">
+      <select data-team aria-label="Filter by team" class="border-2 border-black bg-white px-3 py-2 text-[16px] font-medium">
         <option value="">All teams</option>
         {teamOptions.map((t) => <option value={t}>{t}</option>)}
       </select>
     )}
-    <label class="flex items-center gap-2 text-xs font-black">Sort
-      <select data-sort class="border-2 border-ink bg-white px-3 py-2.5 text-sm font-bold">
+    <label class="flex items-center gap-2 text-[16px] font-semibold">Sort by
+      <select data-sort class="border-2 border-black bg-white px-3 py-2 text-[16px] font-medium">
         {sorts.map((s) => <option value={s.key}>{s.label}</option>)}
       </select>
     </label>
   </div>
-  <p class="text-xs font-bold text-neutral-600" data-count aria-live="polite"></p>
+  <p class="text-[15px] font-medium text-black/65" data-count aria-live="polite"></p>
 </div>
 
 <script>

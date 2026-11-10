@@ -1,5 +1,5 @@
 ---
-// Race-week hero: start lights, next-race headline, last podium, news ticker.
+// Hero: a start gantry (one pod of four lamps per day of race week), the next race, last race result, race control messages.
 import { season, getNextRace, longDate } from '../../lib/season';
 import { litCount, londonToUtc } from '../../lib/racelights';
 import { getHomeData } from '../../lib/live';
@@ -13,94 +13,83 @@ const qualiAt = finished ? 0 : londonToUtc(race.date, s.league1.quali);
 const endAt = finished ? 0 : londonToUtc(race.date, s.league2.race) + 40 * 60000;
 const home = await getHomeData();
 const podiumInfo = home.podium;
-const podium = podiumInfo.results;
-const byPos = (p: number) => podium.find((x) => x.pos === p)!;
-
-const items = finished
-  ? [`Season ${season.season} is in the books`, ...headlines]
-  : [`${race.track} is next, ${longDate(race.date).replace(/^\w+, /, 'Saturday ')}`, ...headlines];
+const podium = [...podiumInfo.results].sort((a: any, b: any) => a.pos - b.pos);
+const teamColors = (season as any).teamColors as Record<string, string>;
 ---
 
 <section class="bg-ink text-white">
-  <div class="max-w-6xl mx-auto px-5 pt-8 pb-14">
-    <div class="border-4 border-white rounded-[3rem] px-6 sm:px-12 py-6 grid grid-cols-5 gap-3 sm:gap-8" id="race-lights" data-race-date={race.date}>
+  <div class="max-w-6xl mx-auto px-5 pt-6 pb-16 md:pb-24">
+    <div id="race-lights" class="gantry" data-race-date={race.date} role="img"
+         aria-label={finished ? 'Start lights, all out' : `Start lights: ${lit} of 5 lit for race week`}>
       {days.map((d, i) => (
-        <div class="flex flex-col items-center gap-3">
-          <div class:list={['start-light w-full max-w-28 aspect-square', i < lit && 'on']} data-light={i}></div>
-          <span class="text-xs sm:text-sm font-bold text-white/90">{d}</span>
+        <div class:list={['pod', i < lit && 'on']} data-light={i} style={`--i:${i}`}>
+          <span class="lamp"></span><span class="lamp"></span><span class="lamp"></span><span class="lamp"></span>
+          <span class="pod-day">{d}</span>
         </div>
       ))}
     </div>
-    <p class="mt-5 text-sm font-semibold text-white/75">One light for each day of race week. Lights out on Saturday at {s.league1.quali} UK time.</p>
+    <p class="mt-4 text-[17px] text-white/70 max-w-[52ch]">Each pod is a day of race week. Lights out on Saturday at {s.league1.quali}, UK time.</p>
 
-    <div class="mt-10 grid grid-cols-1 lg:grid-cols-2 gap-10 items-end">
-      <div>
-        <h1 class="display text-[clamp(3.5rem,11vw,7.5rem)]">
-          {finished ? <>That's a wrap.</> : <>{race.track}<br />is next.</>}
+    <div class="mt-14 grid grid-cols-1 lg:grid-cols-12 gap-x-12 gap-y-14 items-start">
+      <div class="lg:col-span-7">
+        <h1 class="display text-[clamp(6rem,21vw,15rem)] leading-[0.78]">
+          {finished ? <>That's a wrap.</> : race.track}
         </h1>
-        <p class="mt-6 max-w-lg text-[15px] leading-relaxed text-white/90">
+        <p class="mt-5 text-2xl md:text-[1.75rem] font-medium leading-snug max-w-[30ch]">
           {finished
             ? `Season ${season.season} is done. Thanks for racing, see you next season.`
-            : `Round ${race.round} of Season ${season.season}. League 1 qualifies at ${s.league1.quali} UK time on ${longDate(race.date)} and races at ${s.league1.race}. League 2 follows at ${s.league2.quali} and ${s.league2.race}.`}
+            : `is next. Round ${race.round} of Season ${season.season}, ${longDate(race.date)}.`}
         </p>
+
         {!finished && (
-          <p id="countdown" class="mt-6 hidden items-baseline gap-3" data-quali={qualiAt} data-end={endAt} aria-live="off">
-            <span class="bg-white text-ink text-[11px] font-black px-2 py-1" data-cd-label>League 1 qualifying in</span>
-            <span class="text-3xl font-black tabular-nums" data-cd-value></span>
+          <div class="mt-9 grid gap-2 max-w-xl">
+            <div class="slot lg1"><span class="font-semibold">League 1</span><span>Qualifying<b>{s.league1.quali}</b></span><span>Race<b>{s.league1.race}</b></span></div>
+            <div class="slot lg2"><span class="font-semibold">League 2</span><span>Qualifying<b>{s.league2.quali}</b></span><span>Race<b>{s.league2.race}</b></span></div>
+          </div>
+        )}
+
+        {!finished && (
+          <p id="countdown" class="mt-6 hidden items-baseline gap-4" data-quali={qualiAt} data-end={endAt}>
+            <span class="text-[17px] text-white/70" data-cd-label>League 1 qualifying in</span>
+            <span class="num text-5xl" data-cd-value></span>
           </p>
         )}
-        <div class="mt-7 flex flex-wrap gap-3">
-          <a href={season.discord} target="_blank" rel="noopener noreferrer" class="bg-flag-red text-white font-black text-sm px-5 py-3 border-2 border-flag-red hover:bg-white hover:border-white hover:text-ink transition-colors">Join the league</a>
-          <a href="/standings" class="border-2 border-white text-white font-black text-sm px-5 py-3 hover:bg-white hover:text-ink transition-colors">See the standings</a>
+
+        <div class="mt-9 flex flex-wrap gap-3">
+          <a href={season.discord} target="_blank" rel="noopener noreferrer" class="btn btn-red">Join the league</a>
+          <a href="/standings" class="btn btn-line text-white" style="--invert:#000"><span>See the standings</span></a>
         </div>
       </div>
 
-      <div>
-        <div class="flex items-center justify-between gap-3 mb-3">
-          <p class="text-sm font-bold">Round {podiumInfo.round} podium, {podiumInfo.track}</p>
-          {!home.podiumLive && <span class="sample-tag">Sample data</span>}
+      <div class="lg:col-span-5 space-y-12">
+        <div>
+          <div class="flex items-baseline justify-between gap-3 mb-2">
+            <h2 class="text-2xl font-bold">Last race: {podiumInfo.track}</h2>
+            {!home.podiumLive && <span class="sample-tag">Sample data</span>}
+          </div>
+          <table class="tower lg1">
+            <tbody>
+              {podium.map((p: any) => (
+                <tr>
+                  <td class="pos">{p.pos}</td>
+                  <td class="name"><span class="tab" style={`background:${teamColors[p.team] ?? '#6b7280'}`}></span>{p.name}<span class="sub ml-[0.9rem]">{p.team}</span></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p class="mt-3"><a href="/results" class="underline underline-offset-4 decoration-2 font-semibold hover:text-flag-red">Full results</a></p>
         </div>
-        <div class="grid grid-cols-3 items-end gap-0">
-          <div class="bg-white text-ink p-4 h-44 flex flex-col justify-end">
-            <span class="text-5xl font-black leading-none">2</span>
-            <span class="text-sm font-black mt-2">{byPos(2).name}</span>
-            <span class="text-[11px] font-semibold opacity-70">{byPos(2).team}</span>
-          </div>
-          <div class="bg-flag-red text-white p-4 h-60 flex flex-col justify-end">
-            <span class="text-5xl font-black leading-none">1</span>
-            <span class="text-sm font-black mt-2">{byPos(1).name}</span>
-            <span class="text-[11px] font-semibold opacity-70">{byPos(1).team}</span>
-          </div>
-          <div class="bg-neutral-300 text-ink p-4 h-32 flex flex-col justify-end">
-            <span class="text-5xl font-black leading-none">3</span>
-            <span class="text-sm font-black mt-2">{byPos(3).name}</span>
-            <span class="text-[11px] font-semibold opacity-70">{byPos(3).team}</span>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
 
-  <!-- Ticker: tilted, bleeds off both edges -->
-  <div class="overflow-hidden pb-6 -mt-2">
-    <div class="marquee bg-flag-red text-white -rotate-1 scale-x-105 py-3 border-y-2 border-ink" aria-label="Latest headlines">
-      <div class="marquee-track">
-        {[0, 1].map((copy) => (
-          <ul class="flex shrink-0 items-center" aria-hidden={copy === 1 ? 'true' : undefined}>
-            {items.map((t) => (
-              <li class="flex items-center">
-                <span class="font-black text-base sm:text-lg whitespace-nowrap px-6">{t}</span>
-                <span class="w-3 h-3 bg-white shrink-0"></span>
-              </li>
-            ))}
-            {items.length < 4 && items.map((t) => (
-              <li class="flex items-center">
-                <span class="font-black text-base sm:text-lg whitespace-nowrap px-6">{t}</span>
-                <span class="w-3 h-3 bg-white shrink-0"></span>
-              </li>
-            ))}
-          </ul>
-        ))}
+        {headlines.length > 0 && (
+          <div>
+            <h2 class="text-2xl font-bold mb-2">Race control</h2>
+            <ul class="divide-y divide-white/15 border-y border-white/15">
+              {headlines.map((h: string) => (
+                <li class="flex gap-3 py-3"><span class="mt-[0.55rem] w-3 h-3 shrink-0 bg-flag-red" aria-hidden="true"></span><a href="/news" class="font-semibold leading-snug hover:underline underline-offset-4 decoration-2">{h}</a></li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
     </div>
   </div>

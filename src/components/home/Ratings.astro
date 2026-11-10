@@ -7,44 +7,45 @@ const baseline = pct(1500);
 ---
 
 <section class="bg-ink text-white" id="elo">
-  <div class="max-w-6xl mx-auto px-5 py-16 md:py-20">
-    <div class="flex justify-end gap-2 mb-3">{!eloLive && <span class="sample-tag">Sample ELO</span>}{!trophiesLive && <span class="sample-tag">Sample trophies</span>}</div>
-    <h2 class="display text-[clamp(2.25rem,6vw,3.75rem)]">Who is fastest, all time?</h2>
+  <div class="max-w-6xl mx-auto px-5 py-16 md:py-24">
+    <h2 class="display text-[clamp(3.5rem,9vw,7rem)]">Who is fastest, all time?</h2>
+    {(!eloLive || !trophiesLive) && <p class="mt-4 flex gap-2">{!eloLive && <span class="sample-tag">Sample ELO</span>}{!trophiesLive && <span class="sample-tag">Sample trophies</span>}</p>}
 
-    <div class="mt-12 grid grid-cols-1 lg:grid-cols-2 gap-14">
+    <div class="mt-14 grid grid-cols-1 lg:grid-cols-2 gap-x-16 gap-y-16">
       <div>
-        <h3 class="text-red-bright text-xl font-black">Driver ELO</h3>
-        <p class="mt-2 text-sm font-medium max-w-md text-white/90">One rating per driver, across both leagues and every season.</p>
-        <ol class="mt-6 relative space-y-3">
-          <span class="absolute top-0 bottom-0 z-10 border-l-2 border-dashed border-white pointer-events-none" style={`left:calc(7.25rem + (100% - 7.25rem - 3rem) * ${Number(baseline) / 100})`} aria-hidden="true"></span>
-          {elo.map((d, i) => (
+        <h3 class="text-3xl font-bold">Driver ELO</h3>
+        <p class="mt-2 text-[17px] text-white/75 max-w-[44ch]">One rating per driver, across both leagues and every season.</p>
+        <ol class="mt-8 relative space-y-3">
+          <span class="absolute top-0 bottom-0 z-10 border-l-2 border-dashed border-white/80 pointer-events-none" style={`left:calc(8rem + (100% - 8rem - 3.5rem) * ${Number(baseline) / 100})`} aria-hidden="true"></span>
+          {elo.map((d: any, i: number) => (
             <li class="flex items-center gap-3">
-              <span class="w-[6.5rem] shrink-0 text-xs font-black truncate">{d.name}</span>
-              <div class="flex-1 h-7 relative">
-                <div class:list={['h-full border-2 border-ink', i === 0 ? 'bg-flag-red' : 'bg-white']} style={`width:${pct(d.rating)}%`}></div>
+              <span class="w-[7.5rem] shrink-0 text-[16px] font-semibold truncate">{d.name}</span>
+              <div class="flex-1 h-5 relative">
+                <div class:list={['h-full', i === 0 ? 'bg-flag-red' : 'bg-white']} style={`width:${pct(d.rating)}%`}></div>
               </div>
-              <span class="w-10 shrink-0 text-right text-sm font-black tabular-nums">{d.rating}</span>
+              <span class="num w-12 shrink-0 text-right text-2xl">{d.rating}</span>
             </li>
           ))}
         </ol>
-        <p class="mt-4 text-center text-xs font-semibold text-white/85">New drivers start at 1500</p>
+        <p class="mt-5 text-[15px] text-white/70">The dashed line is 1500, where every new driver starts.</p>
+        <p class="mt-6"><a href="/elo" class="underline decoration-flag-red decoration-4 underline-offset-[6px] font-semibold hover:decoration-white">Full ratings table</a></p>
       </div>
 
       <div id="trophy-room">
-        <h3 class="text-gold text-xl font-black">Trophy Room</h3>
-        <p class="mt-2 text-sm font-medium max-w-md text-white/90">Wins, podiums and win rate for every driver and team.</p>
-        <ul class="mt-6 space-y-5">
-          {trophies.map((t) => (
-            <li class="bg-gold text-ink border-4 border-white shadow-[6px_6px_0_0_#e8000d] flex items-center gap-5 p-4">
-              <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#0a0a0a" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H3v2a4 4 0 0 0 4 4M17 6h4v2a4 4 0 0 1-4 4M12 14v4M8 21h8M9 18h6" /></svg>
+        <h3 class="text-3xl font-bold text-gold">Trophy Room</h3>
+        <p class="mt-2 text-[17px] text-white/75 max-w-[44ch]">Wins, podiums and win rate for every driver.</p>
+        <ul class="mt-8 space-y-3">
+          {trophies.map((t: any) => (
+            <li class="bg-gold text-ink p-5 flex items-end justify-between gap-4">
               <div>
-                <p class="text-xs font-bold">{t.label}</p>
-                <p class="text-4xl font-black leading-none">{t.value}</p>
-                <p class="text-xs font-bold mt-1">{t.who}</p>
+                <p class="text-[17px] font-semibold">{t.label}</p>
+                <p class="text-[17px] font-medium">{t.who}</p>
               </div>
+              <p class="num text-7xl">{t.value}</p>
             </li>
           ))}
         </ul>
+        <p class="mt-6"><a href="/trophy-room" class="underline decoration-gold decoration-4 underline-offset-[6px] font-semibold hover:decoration-white">Everyone with a win or podium</a></p>
       </div>
     </div>
   </div>

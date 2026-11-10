@@ -5,75 +5,72 @@ import { getLeague1, getLeague2 } from '../lib/sheet';
 
 const [l1, l2] = await Promise.all([getLeague1(), getLeague2()]);
 const leagues = [
-  { title: 'League 1', data: l1, head: 'bg-flag-red text-white', shadow: 'shadow-[8px_8px_0_0_#e8000d]' },
-  { title: 'League 2', data: l2, head: 'bg-l2 text-ink', shadow: 'shadow-[8px_8px_0_0_#00ffb7]' },
+  { key: 'lg1', title: 'League 1', data: l1, edge: '#ff0000' },
+  { key: 'lg2', title: 'League 2', data: l2, edge: '#00ffb7' },
 ].filter((l) => l.data);
-const podiumBg = ['bg-flag-red text-white', 'bg-white text-ink', 'bg-neutral-300 text-ink'];
+const gap = (rows: any[], r: any) => (r.pos === rows[0]?.pos ? '' : `−${rows[0].pts - r.pts}`);
 ---
 
-<Layout title="Standings">
-  <PageHeader kicker="Championship" title="Standings" tone="red" />
+<Layout title="Standings" description="Drivers and constructors standings for both leagues in Assetto Formula Open Season 5.">
+  <PageHeader intro="Both leagues, updated after every race." title="Standings" tone="red" />
 
-  <section class="bg-paper text-ink">
-    <div class="max-w-6xl mx-auto px-5 py-14 md:py-16 space-y-20">
-      {leagues.length === 0 && (
-        <p class="font-bold">Standings are not available right now. Check back after the next race.</p>
-      )}
+  <section class="bg-white text-ink">
+    <div class="max-w-6xl mx-auto px-5 py-14 md:py-20 space-y-24">
+      {leagues.length === 0 && <p class="text-xl font-semibold">Standings are not available right now. Check back after the next race.</p>}
 
-      {leagues.map(({ title, data, head, shadow }) => (
-        <div>
-          <h2 class="display text-5xl md:text-6xl mb-8">{title}</h2>
+      {leagues.map(({ key, title, data, edge }) => (
+        <div class={key}>
+          <h2 class="display text-[clamp(3.5rem,9vw,7rem)] pb-3 border-b-[8px]" style={`border-color:${edge}`}>{title}</h2>
 
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
-            {data!.drivers.slice(0, 3).map((d, i) => (
-              <div class:list={['border-4 border-ink shadow-[6px_6px_0_0_#0a0a0a] p-5', podiumBg[i]]}>
-                <span class="text-6xl font-black leading-none">{d.pos}</span>
-                <h3 class="text-2xl font-black mt-3 leading-tight">{d.name}</h3>
-                <p class="text-xs font-bold opacity-70 flex items-center gap-2 mt-1"><span class="w-1.5 h-4" style={`background:${d.color}`}></span>{d.team}</p>
-                <p class="text-3xl font-black mt-4 tabular-nums">{d.pts} <span class="text-xs">pts</span></p>
+          <div class="mt-10 grid grid-cols-1 xl:grid-cols-5 gap-x-14 gap-y-16">
+            <div class="xl:col-span-3">
+              <h3 class="text-3xl font-bold mb-2">Drivers</h3>
+              <div class="overflow-x-auto">
+                <table class="tower tower-light">
+                  <thead><tr><th>Pos</th><th>Driver</th><th class="r">Gap</th><th class="r">Points</th></tr></thead>
+                  <tbody>
+                    {data!.drivers.map((d) => (
+                      <tr>
+                        <td class="pos">{d.pos}</td>
+                        <td class="name"><span class="tab" style={`background:${d.color}`}></span>{d.name}<span class="sub ml-[0.9rem]">{d.team}</span></td>
+                        <td class="gap">{gap(data!.drivers, d)}</td>
+                        <td class="pts">{d.pts}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
-            ))}
-          </div>
+            </div>
 
-          <h3 class="display text-3xl md:text-4xl mb-5">Drivers</h3>
-          <div class:list={['bg-ink text-white border-4 border-ink mb-12 overflow-x-auto', shadow]}>
-            <table class="w-full text-left">
-              <thead class:list={[head, 'text-[11px] font-black']}>
-                <tr><th class="px-4 py-3 w-16">Pos</th><th class="px-4 py-3">Driver</th><th class="px-4 py-3 hidden sm:table-cell">Team</th><th class="px-4 py-3 text-right">Points</th></tr>
-              </thead>
-              <tbody class="divide-y divide-white/10">
-                {data!.drivers.map((d) => (
-                  <tr class="hover:bg-white/5">
-                    <td class="px-4 py-3"><span class="w-7 h-7 bg-white text-ink text-xs font-black grid place-items-center">{d.pos}</span></td>
-                    <td class="px-4 py-3 font-black text-sm"><span class="inline-block w-1.5 h-4 mr-2 align-middle" style={`background:${d.color}`}></span>{d.name}<span class="sm:hidden block text-[11px] text-white/60 font-semibold">{d.team}</span></td>
-                    <td class="px-4 py-3 text-sm text-white/70 font-semibold hidden sm:table-cell">{d.team}</td>
-                    <td class="px-4 py-3 text-right text-xl font-black tabular-nums">{d.pts}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div class="xl:col-span-2">
+              <h3 class="text-3xl font-bold mb-2">Constructors</h3>
+              <div class="overflow-x-auto">
+                <table class="tower tower-light">
+                  <thead><tr><th>Pos</th><th>Team</th><th class="r">Gap</th><th class="r">Points</th></tr></thead>
+                  <tbody>
+                    {data!.teams.map((t, i) => {
+                      const drop = title === 'League 1' && i >= data!.teams.length - 2;
+                      return (
+                        <tr class:list={[drop && 'relegated']}>
+                          <td class="pos">{t.pos}</td>
+                          <td class="name"><span class="tab" style={`background:${t.color}`}></span>{t.name}</td>
+                          <td class="gap">{gap(data!.teams, t)}</td>
+                          <td class="pts">{t.pts}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              {title === 'League 1' && <p class="mt-4 font-semibold"><span class="inline-block w-3 h-3 bg-flag-red mr-2" aria-hidden="true"></span>The bottom two teams drop to League 2.</p>}
+            </div>
           </div>
-
-          <h3 class="display text-3xl md:text-4xl mb-5">Constructors</h3>
-          <div class:list={['bg-ink text-white border-4 border-ink max-w-2xl overflow-x-auto', shadow]}>
-            <table class="w-full text-left">
-              <thead class:list={[head, 'text-[11px] font-black']}>
-                <tr><th class="px-4 py-3 w-16">Pos</th><th class="px-4 py-3">Team</th><th class="px-4 py-3 text-right">Points</th></tr>
-              </thead>
-              <tbody class="divide-y divide-white/10">
-                {data!.teams.map((t, i) => (
-                  <tr class:list={['hover:bg-white/5', title === 'League 1' && i >= data!.teams.length - 2 && 'bg-flag-red/20']}>
-                    <td class="px-4 py-3"><span class="w-7 h-7 bg-white text-ink text-xs font-black grid place-items-center">{t.pos}</span></td>
-                    <td class="px-4 py-3 font-black text-sm"><span class="inline-block w-1.5 h-4 mr-2 align-middle" style={`background:${t.color}`}></span>{t.name}</td>
-                    <td class="px-4 py-3 text-right text-xl font-black tabular-nums">{t.pts}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          {title === 'League 1' && <p class="mt-4 text-xs font-bold">&#9660; The bottom two teams are relegated to League 2.</p>}
         </div>
       ))}
     </div>
   </section>
 </Layout>
+
+<style is:global>
+  .tower tr.relegated td { background: rgb(255 0 0 / 0.14); }
+</style>

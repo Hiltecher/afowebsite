@@ -12,24 +12,26 @@ const links = [
   { href: '/news', label: 'News' },
   { href: '/#history', label: 'History' },
 ];
+const here = Astro.url.pathname.replace(/\/$/, '');
+const current = (href: string) => href !== '/#history' && (here === href || here.startsWith(href + '/'));
 ---
 
-<header class="bg-ink border-b-2 border-white/15 sticky top-0 z-50">
-  <div class="max-w-6xl mx-auto px-5 h-14 flex items-center justify-between gap-6">
-    <a href="/" class="flex items-center gap-2.5 shrink-0" aria-label="Assetto Formula Open, home">
+<header class="bg-ink border-b border-white/15 sticky top-0 z-50">
+  <div class="max-w-6xl mx-auto px-5 h-16 flex items-center justify-between gap-6">
+    <a href="/" class="flex items-center gap-3 shrink-0" aria-label="Assetto Formula Open, home">
       <img src="/afologo.png" alt="" width="775" height="470" class="h-9 w-auto" />
-      <span class="hidden sm:block text-[11px] font-bold leading-tight w-24">Assetto Formula Open</span>
+      <span class="hidden sm:block text-[15px] font-semibold leading-[1.1] w-24">Assetto Formula Open</span>
     </a>
 
-    <nav id="site-nav" class="hidden xl:flex items-center gap-5" aria-label="Main">
+    <nav id="site-nav" class="hidden xl:flex items-center gap-6" aria-label="Main">
       {links.map((l) => (
-        <a href={l.href} class="text-[11px] font-bold text-white/80 hover:text-red-bright transition-colors">{l.label}</a>
+        <a href={l.href} aria-current={current(l.href) ? 'page' : undefined}
+           class:list={['text-[15px] font-semibold py-1 border-b-[3px] transition-colors', current(l.href) ? 'text-white border-flag-red' : 'text-white/70 border-transparent hover:text-white']}>{l.label}</a>
       ))}
     </nav>
 
     <div class="flex items-center gap-3">
-      <a href={season.discord} target="_blank" rel="noopener noreferrer"
-         class="bg-flag-red text-white text-[11px] font-black px-3.5 py-2 hover:bg-white hover:text-ink transition-colors">Join the league</a>
+      <a href={season.discord} target="_blank" rel="noopener noreferrer" class="btn btn-red !py-2 !px-4 !text-[15px]">Join the league</a>
       <button id="menu-toggle" class="xl:hidden p-2 -mr-2" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobile-nav">
         <span class="block w-6 h-0.5 bg-white mb-1.5"></span>
         <span class="block w-6 h-0.5 bg-white mb-1.5"></span>
@@ -38,10 +40,10 @@ const links = [
     </div>
   </div>
 
-  <nav id="mobile-nav" class="hidden xl:hidden bg-ink border-t-2 border-white/15 px-5 py-4" aria-label="Mobile">
-    <ul class="grid grid-cols-2 gap-x-6 gap-y-3 max-w-6xl mx-auto">
+  <nav id="mobile-nav" class="hidden xl:hidden bg-ink border-t border-white/15 px-5 py-5" aria-label="Mobile">
+    <ul class="grid grid-cols-2 gap-x-6 gap-y-4 max-w-6xl mx-auto">
       {links.map((l) => (
-        <li><a href={l.href} class="block text-lg font-black text-white hover:text-red-bright">{l.label}</a></li>
+        <li><a href={l.href} class:list={['display text-4xl block', current(l.href) ? 'text-flag-red' : 'text-white']}>{l.label}</a></li>
       ))}
     </ul>
   </nav>

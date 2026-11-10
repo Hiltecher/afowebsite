@@ -24,21 +24,21 @@ const boards = [
 ];
 ---
 
-<Layout title="Trophy Room">
-  <PageHeader kicker="All time" title="Trophy Room" tone="gold" />
-  <section class="bg-paper text-ink">
-    <div class="max-w-6xl mx-auto px-5 py-14 md:py-16">
-      {!elo && <p class="font-bold">Records are not available right now. Check back soon.</p>}
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+<Layout title="Trophy Room" description="Every Assetto Formula Open driver with a race win or podium, plus the past champions.">
+  <PageHeader intro="Every driver who has won a race or stood on a podium." title="Trophy Room" tone="gold" />
+  <section class="bg-white text-ink">
+    <div class="max-w-6xl mx-auto px-5 py-14 md:py-20">
+      {!elo && <p class="text-xl font-semibold">Records are not available right now. Check back soon.</p>}
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-x-12 gap-y-16 items-start">
         {elo && boards.map((b) => (
-          <div class="bg-gold border-4 border-ink shadow-[6px_6px_0_0_#0a0a0a] p-5">
-            <h2 class="text-xl font-black">{b.title}</h2>
-            <ol class="mt-4 divide-y-2 divide-ink/20">
+          <div>
+            <h2 class="display text-5xl pb-3 border-b-[8px] border-gold">{b.title}</h2>
+            <ol class="divide-y divide-black/20">
               {b.rows.map((r) => (
-                <li class="flex items-center gap-3 py-2">
-                  <span class="w-7 text-sm font-black tabular-nums">{r.rank}</span>
-                  <span class="font-black text-sm">{has.has(slug(r.name)) ? <a href={`/drivers/${slug(r.name)}`} class="hover:text-flag-red">{r.name}</a> : r.name}</span>
-                  <span class="ml-auto text-2xl font-black tabular-nums">{r.value}</span>
+                <li class="flex items-baseline gap-3 py-2.5">
+                  <span class="num w-9 text-2xl text-black/60">{r.rank}</span>
+                  <span class="font-bold text-lg">{has.has(slug(r.name)) ? <a href={`/drivers/${slug(r.name)}`} class="underline decoration-transparent hover:decoration-black underline-offset-4 decoration-2">{r.name}</a> : r.name}</span>
+                  <span class="ml-auto num text-3xl">{r.value}</span>
                 </li>
               ))}
             </ol>
@@ -47,18 +47,20 @@ const boards = [
       </div>
 
       {champs && (
-        <>
-          <h2 class="display text-4xl md:text-5xl mt-20 mb-8">Champions</h2>
-          <ol class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div class="mt-24">
+          <h2 class="display text-[clamp(3.5rem,9vw,7rem)] mb-10">Champions</h2>
+          <ol class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             {champs.map((c) => (
-              <li class="bg-white border-4 border-ink shadow-[6px_6px_0_0_#0a0a0a] p-5">
-                <p class="text-xs font-bold">Season {c.season}</p>
-                <a href={`/drivers/${slug(c.name)}`} class="text-2xl font-black leading-tight block mt-1 hover:text-flag-red">{c.name}</a>
-                {c.team && <p class="text-xs font-bold text-neutral-600 mt-2">Constructors: {c.team}</p>}
+              <li class="bg-gold p-6 min-h-44 flex flex-col justify-between">
+                <p class="num text-6xl">{c.season}</p>
+                <div>
+                  <a href={`/drivers/${slug(c.name)}`} class="text-2xl font-bold leading-tight block underline decoration-transparent hover:decoration-black underline-offset-4 decoration-2">{c.name}</a>
+                  {c.team && <p class="mt-1 font-medium">Constructors: {c.team}</p>}
+                </div>
               </li>
             ))}
           </ol>
-        </>
+        </div>
       )}
     </div>
   </section>
