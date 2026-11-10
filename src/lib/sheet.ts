@@ -25,6 +25,7 @@ export type Row = { pos: number; name: string; team?: string; pts: number; color
 export type League = { drivers: Row[]; teams: Row[] };
 
 const colors = (data as any).teamColors as Record<string, string>;
+export { colors as teamColors };
 const FALLBACK_COLOR = '#6b7280';
 export const teamColor = (team?: string) => (team && colors[team]) || FALLBACK_COLOR;
 

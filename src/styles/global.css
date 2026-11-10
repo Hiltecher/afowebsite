@@ -60,3 +60,6 @@ body { font-family: var(--font-display); }
   html { scroll-behavior: auto; }
   .marquee-track { animation: none; }
 }
+
+/* Team colour bars: thin neutral outline so very dark or very light team colours stay visible on any card. */
+[style^="background:#"] { box-shadow: 0 0 0 1px rgb(128 128 128 / 0.6); }

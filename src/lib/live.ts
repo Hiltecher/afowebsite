@@ -8,15 +8,16 @@ const TOP = 4;
 function view(live: League | null, sample: any, withBottom: boolean) {
   if (!live) return { ...sample, live: false };
   const d = live.drivers;
-  const cut = withBottom && d.length > TOP + BOTTOM ? BOTTOM : 0;
+  const t = live.teams;
+  const cut = withBottom && t.length > TOP + BOTTOM ? BOTTOM : 0; // relegation is for the bottom two teams
   return {
     ...sample,
     live: true,
     drivers: d.slice(0, TOP),
-    more: d.length - TOP - cut,
-    bottom: cut ? d.slice(-cut) : undefined,
-    teams: live.teams.slice(0, TOP),
-    moreTeams: Math.max(0, live.teams.length - TOP),
+    more: d.length - TOP,
+    teams: t.slice(0, TOP),
+    moreTeams: t.length - TOP - cut,
+    bottomTeams: cut ? t.slice(-cut) : undefined,
     label: `${d.length} drivers, ${live.teams.length} teams`,
   };
 }

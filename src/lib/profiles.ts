@@ -5,7 +5,7 @@ import drivers from '../data/drivers.json';
 import teams from '../data/teams.json';
 import {
   getDriverRoster, getTeamRoster, getEloTable, getLeague1, getLeague2, getChampions,
-  teamColor, norm, slug,
+  teamColor, teamColors as colors, norm, slug,
 } from './sheet';
 
 export type SeasonEntry = { league: 'L1' | 'L2'; pos: number; pts: number; team?: string };
@@ -73,7 +73,7 @@ async function build() {
   const teamList: TeamProfile[] = teamRoster.map((t) => {
     const x = extraT.get(slug(t.name));
     const standing = (t.league === 'L1' ? l1 : l2)?.teams.find((s) => norm(s.name) === norm(t.name));
-    const color = x?.color ?? teamColor(t.name);
+    const color = colors[t.name] ?? x?.color ?? teamColor(t.name);
     return {
       id: slug(t.name), name: t.name, league: t.league, principal: t.principal, color, logo: x?.logo, bio: x?.bio5 as string | undefined,
       titles: teamTitles.get(norm(t.name)) ?? 0, pos: standing?.pos, pts: standing?.pts,

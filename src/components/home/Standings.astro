@@ -33,7 +33,7 @@ const leagues = [
           {['drivers', 'teams'].map((view) => {
             const rows = view === 'drivers' ? lg.data.drivers : lg.data.teams;
             const more = view === 'drivers' ? lg.data.more : lg.data.moreTeams;
-            const bottom = view === 'drivers' ? (lg.data as any).bottom : undefined;
+            const bottom = view === 'teams' ? (lg.data as any).bottomTeams : undefined;
             return (
               <div data-panel={view} hidden={view === 'teams'}>
                 <ol class="divide-y divide-white/10">
@@ -57,8 +57,7 @@ const leagues = [
                           <span class="w-7 h-7 shrink-0 bg-white text-ink text-xs font-black grid place-items-center">{r.pos}</span>
                           <span class="w-1.5 h-5 shrink-0" style={`background:${r.color}`}></span>
                           <span class="font-black text-sm">{r.name}</span>
-                          <span class="ml-auto text-[11px] text-white/60 font-semibold">{r.team}</span>
-                          <span class="text-xl font-black tabular-nums w-10 text-right">{r.pts}</span>
+                          <span class="ml-auto text-xl font-black tabular-nums w-10 text-right">{r.pts}</span>
                         </li>
                       ))}
                     </ol>

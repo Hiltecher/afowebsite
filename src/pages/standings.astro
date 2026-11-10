@@ -61,8 +61,8 @@ const podiumBg = ['bg-flag-yellow text-ink', 'bg-white text-ink', 'bg-flag-green
                 <tr><th class="px-4 py-3 w-16">Pos</th><th class="px-4 py-3">Team</th><th class="px-4 py-3 text-right">Points</th></tr>
               </thead>
               <tbody class="divide-y divide-white/10">
-                {data!.teams.map((t) => (
-                  <tr class="hover:bg-white/5">
+                {data!.teams.map((t, i) => (
+                  <tr class:list={['hover:bg-white/5', title === 'League 1' && i >= data!.teams.length - 2 && 'bg-flag-red/20']}>
                     <td class="px-4 py-3"><span class="w-7 h-7 bg-white text-ink text-xs font-black grid place-items-center">{t.pos}</span></td>
                     <td class="px-4 py-3 font-black text-sm"><span class="inline-block w-1.5 h-4 mr-2 align-middle" style={`background:${t.color}`}></span>{t.name}</td>
                     <td class="px-4 py-3 text-right text-xl font-black tabular-nums">{t.pts}</td>
@@ -71,6 +71,7 @@ const podiumBg = ['bg-flag-yellow text-ink', 'bg-white text-ink', 'bg-flag-green
               </tbody>
             </table>
           </div>
+          {title === 'League 1' && <p class="mt-4 text-xs font-bold">&#9660; The bottom two teams are relegated to League 2.</p>}
         </div>
       ))}
     </div>
