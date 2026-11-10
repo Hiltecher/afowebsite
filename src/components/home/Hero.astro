@@ -1,7 +1,7 @@
 ---
 // Race-week hero: start lights, next-race headline, last podium, news ticker.
 import { season, getNextRace, longDate } from '../../lib/season';
-import { litCount } from '../../lib/racelights';
+import { litCount, londonToUtc } from '../../lib/racelights';
 import { getHomeData } from '../../lib/live';
 
 const { headlines = [] } = Astro.props;
@@ -9,6 +9,8 @@ const { race, finished } = getNextRace();
 const s = season.sessions;
 const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
 const lit = finished ? 0 : litCount(race.date);
+const qualiAt = finished ? 0 : londonToUtc(race.date, s.league1.quali);
+const endAt = finished ? 0 : londonToUtc(race.date, s.league2.race) + 40 * 60000;
 const home = await getHomeData();
 const podiumInfo = home.podium;
 const podium = podiumInfo.results;
@@ -41,6 +43,12 @@ const items = finished
             ? `Season ${season.season} is done. Thanks for racing, see you next season.`
             : `Round ${race.round} of Season ${season.season}. League 1 qualifies at ${s.league1.quali} UK time on ${longDate(race.date)} and races at ${s.league1.race}. League 2 follows at ${s.league2.quali} and ${s.league2.race}.`}
         </p>
+        {!finished && (
+          <p id="countdown" class="mt-6 hidden items-baseline gap-3" data-quali={qualiAt} data-end={endAt} aria-live="off">
+            <span class="bg-white text-ink text-[11px] font-black px-2 py-1" data-cd-label>League 1 qualifying in</span>
+            <span class="text-3xl font-black tabular-nums" data-cd-value></span>
+          </p>
+        )}
         <div class="mt-7 flex flex-wrap gap-3">
           <a href={season.discord} target="_blank" rel="noopener noreferrer" class="bg-flag-red text-white font-black text-sm px-5 py-3 border-2 border-flag-red hover:bg-white hover:border-white hover:text-ink transition-colors">Join the league</a>
           <a href="/standings" class="border-2 border-white text-white font-black text-sm px-5 py-3 hover:bg-white hover:text-ink transition-colors">See the standings</a>
@@ -101,6 +109,23 @@ const items = finished
 <script>
   import { litCount } from '../../lib/racelights';
   // Recompute in the visitor's browser so a day-old build still shows today's lights.
+  const cd = document.getElementById('countdown');
+  if (cd) {
+    const quali = Number(cd.dataset.quali), end = Number(cd.dataset.end);
+    const label = cd.querySelector<HTMLElement>('[data-cd-label]')!, value = cd.querySelector<HTMLElement>('[data-cd-value]')!;
+    const tick = () => {
+      const now = Date.now();
+      if (now >= end) { cd.classList.add('hidden'); cd.classList.remove('flex'); return; }
+      cd.classList.remove('hidden'); cd.classList.add('flex');
+      if (now >= quali) { label.textContent = 'Live now'; value.textContent = 'Racing'; return; }
+      const t = Math.floor((quali - now) / 1000);
+      const d = Math.floor(t / 86400), h = Math.floor((t % 86400) / 3600), m = Math.floor((t % 3600) / 60);
+      label.textContent = 'League 1 qualifying in';
+      value.textContent = d > 0 ? `${d}d ${h}h ${m}m` : `${h}h ${m}m`;
+    };
+    tick();
+    setInterval(tick, 30000);
+  }
   const root = document.getElementById('race-lights');
   const date = root?.dataset.raceDate;
   if (root && date) {
