@@ -16,7 +16,7 @@ const { champions: past, champsLive } = await getHomeData();
         <li class="text-center">
           <div class:list={['mx-auto w-28 h-28 sm:w-32 sm:h-32 rounded-full border-4 border-white grid place-items-center text-6xl font-black', s.live ? 'bg-flag-red text-white' : 'bg-white text-ink']}>{s.season}</div>
           <p class="mt-4 text-sm font-black">Season {s.season}</p>
-          <p class:list={['text-[11px] font-semibold', s.live ? 'text-flag-green' : 'text-white/60']}>{s.name}</p>
+          <p class:list={['text-[11px] font-semibold', s.live ? 'text-flag-red' : 'text-white/60']}>{s.name}</p>
           {s.team && <p class="text-[10px] font-semibold text-white/40">Constructors: {s.team}</p>}
         </li>
       ))}

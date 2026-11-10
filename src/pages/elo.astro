@@ -10,15 +10,15 @@ const has = new Set((profiles?.drivers ?? []).map((d) => d.id));
 ---
 
 <Layout title="ELO">
-  <PageHeader kicker="All time" title="Driver ELO" tone="blue" />
+  <PageHeader kicker="All time" title="Driver ELO" tone="black" />
   <section class="bg-paper text-ink">
     <div class="max-w-6xl mx-auto px-5 py-14 md:py-16">
       <p class="max-w-xl text-[15px] leading-relaxed mb-10">One continuous rating per driver across every AFO race, both leagues, every season. New drivers start at 1500.</p>
       {!elo && <p class="font-bold">Ratings are not available right now. Check back soon.</p>}
       {elo && (
-        <div class="bg-ink text-white border-4 border-ink shadow-[8px_8px_0_0_#2342ff] overflow-x-auto">
+        <div class="bg-ink text-white border-4 border-ink shadow-[8px_8px_0_0_#e8000d] overflow-x-auto">
           <table class="w-full text-left">
-            <thead class="bg-flag-blue text-white text-[11px] font-black">
+            <thead class="bg-flag-red text-white text-[11px] font-black">
               <tr>
                 <th class="px-4 py-3 w-14">Rank</th><th class="px-4 py-3">Driver</th><th class="px-4 py-3 hidden md:table-cell">Last team</th>
                 <th class="px-4 py-3 text-right">Rating</th><th class="px-4 py-3 text-right hidden sm:table-cell">Peak</th>
@@ -30,7 +30,7 @@ const has = new Set((profiles?.drivers ?? []).map((d) => d.id));
                 <tr class="hover:bg-white/5">
                   <td class="px-4 py-3"><span class="w-7 h-7 bg-white text-ink text-xs font-black grid place-items-center">{d.rank}</span></td>
                   <td class="px-4 py-3 font-black text-sm">
-                    {has.has(slug(d.name)) ? <a href={`/drivers/${slug(d.name)}`} class="hover:text-flag-yellow">{d.name}</a> : d.name}
+                    {has.has(slug(d.name)) ? <a href={`/drivers/${slug(d.name)}`} class="hover:text-flag-red">{d.name}</a> : d.name}
                     <span class="block text-[11px] text-white/60 font-semibold">{d.status}</span>
                   </td>
                   <td class="px-4 py-3 text-sm text-white/70 font-semibold hidden md:table-cell">{d.lastTeam}</td>

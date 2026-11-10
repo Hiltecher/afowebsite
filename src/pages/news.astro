@@ -7,7 +7,7 @@ const posts = Object.values(import.meta.glob('./news/*.md', { eager: true }) as 
 ---
 
 <Layout title="The Pit Wall">
-  <PageHeader kicker="Race reports, previews and driver features" title="The Pit Wall" tone="yellow" />
+  <PageHeader kicker="Race reports, previews and driver features" title="The Pit Wall" tone="white" />
   <section class="bg-paper text-ink">
     <div class="max-w-6xl mx-auto px-5 py-14 md:py-16 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
       {posts.map((post) => (

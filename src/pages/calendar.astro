@@ -9,7 +9,7 @@ const s = season.sessions;
 ---
 
 <Layout title="Calendar">
-  <PageHeader kicker={`Season ${season.season}`} title="Calendar" tone="green" />
+  <PageHeader kicker={`Season ${season.season}`} title="Calendar" tone="black" />
 
   <section class="bg-paper text-ink">
     <div class="max-w-6xl mx-auto px-5 py-14 md:py-16">
@@ -31,7 +31,7 @@ const s = season.sessions;
             <li class:list={[
               'border-4 p-6 min-h-40 flex flex-col justify-between',
               state === 'done' && 'bg-white border-ink text-ink opacity-70',
-              state === 'next' && 'bg-flag-yellow border-flag-red text-ink shadow-[8px_8px_0_0_#0a0a0a]',
+              state === 'next' && 'bg-flag-red border-ink text-white shadow-[8px_8px_0_0_#0a0a0a]',
               state === 'upcoming' && 'bg-white border-ink text-ink shadow-[6px_6px_0_0_#0a0a0a]',
             ]}>
               <div class="flex justify-between items-start">

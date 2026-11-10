@@ -2,11 +2,10 @@
 
 @theme {
   --color-ink: #0a0a0a;
-  --color-paper: #fffdf4;
+  --color-paper: #f3f3f3;
   --color-flag-red: #e8000d;
-  --color-flag-yellow: #ffd500;
-  --color-flag-green: #00c75a;
-  --color-flag-blue: #2342ff;
+  --color-l2: #00ffb7;   /* League 2 */
+  --color-gold: #ffd500; /* trophies only */
   --font-display: "Archivo", "Helvetica Neue", Arial, sans-serif;
 }
 
@@ -29,7 +28,7 @@ body { font-family: var(--font-display); }
 
 /* Newsprint halftone for image placeholders */
 .halftone {
-  background-color: #fffdf4;
+  background-color: #f3f3f3;
   background-image: radial-gradient(#0a0a0a 32%, transparent 34%);
   background-size: 9px 9px;
 }

@@ -11,12 +11,12 @@ const { driver } = Astro.props;
 ---
 
 <Layout title={`${driver.name} | Driver`}>
-  <section class="bg-flag-blue text-white">
+  <section class:list={[driver.league === 'L1' ? 'bg-flag-red text-white' : 'bg-l2 text-ink']}>
     <div class="max-w-6xl mx-auto px-5 pt-8 pb-14">
-      <a href="/drivers" class="text-xs font-black hover:text-flag-yellow">&larr; The Grid</a>
+      <a href="/drivers" class="text-xs font-black hover:text-ink">&larr; The Grid</a>
       <div class="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
         <div>
-          <p class="text-8xl md:text-9xl font-black leading-none text-flag-yellow">{driver.number ? `#${driver.number}` : 'TBC'}</p>
+          <p class="text-8xl md:text-9xl font-black leading-none text-ink">{driver.number ? `#${driver.number}` : 'TBC'}</p>
           <h1 class="display text-[clamp(2.75rem,8vw,5.5rem)] mt-2">{driver.name}</h1>
           <p class="mt-4 text-sm font-bold flex items-center gap-2">{driver.flag && <span class="text-2xl">{driver.flag}</span>}<span class="w-1.5 h-4" style={`background:${driver.color}`}></span>{driver.team}</p>
         </div>

@@ -21,10 +21,10 @@ const cols = [
       <div class="grid grid-cols-3 gap-6">
         {cols.map((c) => (
           <div>
-            <h3 class="text-flag-yellow text-xs font-black mb-3">{c.title}</h3>
+            <h3 class="text-flag-red text-xs font-black mb-3">{c.title}</h3>
             <ul class="space-y-2 text-[13px] font-semibold">
               {c.links.map(([label, href]) => (
-                <li><a href={href} class="hover:text-flag-yellow transition-colors" {...(href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{label}</a></li>
+                <li><a href={href} class="hover:text-flag-red transition-colors" {...(href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{label}</a></li>
               ))}
             </ul>
           </div>

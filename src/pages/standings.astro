@@ -6,9 +6,9 @@ import { getLeague1, getLeague2 } from '../lib/sheet';
 const [l1, l2] = await Promise.all([getLeague1(), getLeague2()]);
 const leagues = [
   { title: 'League 1', data: l1, head: 'bg-flag-red text-white', shadow: 'shadow-[8px_8px_0_0_#e8000d]' },
-  { title: 'League 2', data: l2, head: 'bg-flag-yellow text-ink', shadow: 'shadow-[8px_8px_0_0_#ffd500]' },
+  { title: 'League 2', data: l2, head: 'bg-l2 text-ink', shadow: 'shadow-[8px_8px_0_0_#00ffb7]' },
 ].filter((l) => l.data);
-const podiumBg = ['bg-flag-yellow text-ink', 'bg-white text-ink', 'bg-flag-green text-ink'];
+const podiumBg = ['bg-flag-red text-white', 'bg-white text-ink', 'bg-neutral-300 text-ink'];
 ---
 
 <Layout title="Standings">

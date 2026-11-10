@@ -8,7 +8,7 @@ const { frontmatter } = Astro.props;
       <a href="/news" class="text-xs font-black hover:text-flag-red">&larr; The Pit Wall</a>
       <h1 class="display text-[clamp(2.5rem,7vw,4.5rem)] mt-5">{frontmatter.title}</h1>
       <p class="mt-5 text-xs font-bold text-neutral-600">By {frontmatter.author}, {frontmatter.pubDate}</p>
-      <div class="mt-3 h-2 bg-flag-yellow border-2 border-ink"></div>
+      <div class="mt-3 h-2 bg-flag-red border-2 border-ink"></div>
 
       <div class="article-content mt-10 text-lg leading-relaxed">
         <slot />

@@ -13,9 +13,9 @@ const blurb = team.bio ?? `${team.name} race in ${team.league === 'L1' ? 'League
 ---
 
 <Layout title={`${team.name} | Team`}>
-  <section class="bg-flag-yellow text-ink">
+  <section class:list={[team.league === 'L1' ? 'bg-flag-red text-white' : 'bg-l2 text-ink']}>
     <div class="max-w-6xl mx-auto px-5 pt-8 pb-14">
-      <a href="/teams" class="text-xs font-black hover:text-flag-red">&larr; The Teams</a>
+      <a href="/teams" class="text-xs font-black hover:text-ink">&larr; The Teams</a>
       <div class="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
         <div>
           <div class="h-3 w-24 border-2 border-ink" style={`background:${team.color}`}></div>

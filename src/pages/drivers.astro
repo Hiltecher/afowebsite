@@ -13,20 +13,20 @@ const groups = (['L1', 'L2'] as const).map((l) => ({
 ---
 
 <Layout title="Drivers">
-  <PageHeader kicker="The entry list" title="The Grid" tone="blue" />
+  <PageHeader kicker="The entry list" title="The Grid" tone="black" />
   <section class="bg-paper text-ink">
     <div class="max-w-6xl mx-auto px-5 py-14 md:py-16 space-y-20">
       {!data && <p class="font-bold">The entry list is not available right now. Check back soon.</p>}
       {groups.map((g) => g.list.length > 0 && (
         <div>
-          <h2 class="display text-4xl md:text-5xl mb-8">{g.title}</h2>
+          <h2 class:list={['display text-4xl md:text-5xl mb-8 inline-block pb-2 border-b-8', g.title === 'League 1' ? 'border-flag-red' : 'border-l2']}>{g.title}</h2>
           <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {g.list.map((d) => (
               <a href={`/drivers/${d.id}`} class="group block bg-white border-4 border-ink shadow-[6px_6px_0_0_#0a0a0a] hover:-translate-y-1 hover:shadow-[8px_8px_0_0_#e8000d] transition-all">
                 <div class="p-5 flex items-start justify-between gap-3">
                   <div>
                     <span class="inline-block bg-ink text-white text-sm font-black px-2 py-0.5">{d.number ? `#${d.number}` : 'TBC'}</span>
-                    {d.rookie && <span class="inline-block bg-flag-yellow text-ink text-xs font-black px-2 py-0.5 ml-2">Rookie</span>}
+                    {d.rookie && <span class="inline-block bg-flag-red text-white text-xs font-black px-2 py-0.5 ml-2">Rookie</span>}
                     <h3 class="text-3xl font-black leading-[1] tracking-tight mt-3">{d.name}</h3>
                     <p class="text-xs font-bold text-neutral-600 mt-1 flex items-center gap-2"><span class="w-1.5 h-4" style={`background:${d.color}`}></span>{d.team}</p>
                   </div>

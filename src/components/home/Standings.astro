@@ -7,7 +7,7 @@ const standings = { league1: home.league1, league2: home.league2 };
 const s = season.sessions;
 const leagues = [
   { key: 'league1', title: 'League 1', data: standings.league1, head: 'bg-flag-red text-white', shadow: 'shadow-[8px_8px_0_0_#e8000d]', foot: `Qualifying ${s.league1.quali}, race ${s.league1.race}` },
-  { key: 'league2', title: 'League 2', data: standings.league2, head: 'bg-flag-yellow text-ink', shadow: 'shadow-[8px_8px_0_0_#0a0a0a]', foot: `${standings.league2.footer} Qualifying ${s.league2.quali}, race ${s.league2.race}` },
+  { key: 'league2', title: 'League 2', data: standings.league2, head: 'bg-l2 text-ink', shadow: 'shadow-[8px_8px_0_0_#00ffb7]', foot: `${standings.league2.footer} Qualifying ${s.league2.quali}, race ${s.league2.race}` },
 ];
 ---
 
@@ -50,7 +50,7 @@ const leagues = [
                 <p class="px-5 py-2 text-[11px] font-semibold text-white/60 bg-white/5">{more} more {view === 'drivers' ? 'drivers' : 'teams'}</p>
                 {bottom && (
                   <>
-                    <p class="bg-flag-yellow text-ink text-xs font-black px-5 py-2 flex items-center gap-2"><span aria-hidden="true">&#9660;</span>{lg.data.dropNote}</p>
+                    <p class="bg-flag-red text-white text-xs font-black px-5 py-2 flex items-center gap-2"><span aria-hidden="true">&#9660;</span>{lg.data.dropNote}</p>
                     <ol class="divide-y divide-white/10">
                       {bottom.map((r: any) => (
                         <li class="flex items-center gap-3 px-5 py-2.5 bg-white/10">

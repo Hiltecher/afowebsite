@@ -25,13 +25,13 @@ const boards = [
 ---
 
 <Layout title="Trophy Room">
-  <PageHeader kicker="All time" title="Trophy Room" tone="yellow" />
+  <PageHeader kicker="All time" title="Trophy Room" tone="gold" />
   <section class="bg-paper text-ink">
     <div class="max-w-6xl mx-auto px-5 py-14 md:py-16">
       {!elo && <p class="font-bold">Records are not available right now. Check back soon.</p>}
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
         {elo && boards.map((b) => (
-          <div class="bg-flag-yellow border-4 border-ink shadow-[6px_6px_0_0_#0a0a0a] p-5">
+          <div class="bg-gold border-4 border-ink shadow-[6px_6px_0_0_#0a0a0a] p-5">
             <h2 class="text-xl font-black">{b.title}</h2>
             <ol class="mt-4 divide-y-2 divide-ink/20">
               {b.rows.map((r) => (

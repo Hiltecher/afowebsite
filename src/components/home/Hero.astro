@@ -42,7 +42,7 @@ const items = finished
             : `Round ${race.round} of Season ${season.season}. League 1 qualifies at ${s.league1.quali} UK time on ${longDate(race.date)} and races at ${s.league1.race}. League 2 follows at ${s.league2.quali} and ${s.league2.race}.`}
         </p>
         <div class="mt-7 flex flex-wrap gap-3">
-          <a href={season.discord} target="_blank" rel="noopener noreferrer" class="bg-flag-yellow text-ink font-black text-sm px-5 py-3 border-2 border-flag-yellow hover:bg-white hover:border-white transition-colors">Join the league</a>
+          <a href={season.discord} target="_blank" rel="noopener noreferrer" class="bg-flag-red text-white font-black text-sm px-5 py-3 border-2 border-flag-red hover:bg-white hover:border-white hover:text-ink transition-colors">Join the league</a>
           <a href="/standings" class="border-2 border-white text-white font-black text-sm px-5 py-3 hover:bg-white hover:text-ink transition-colors">See the standings</a>
         </div>
       </div>
@@ -58,12 +58,12 @@ const items = finished
             <span class="text-sm font-black mt-2">{byPos(2).name}</span>
             <span class="text-[11px] font-semibold opacity-70">{byPos(2).team}</span>
           </div>
-          <div class="bg-flag-yellow text-ink p-4 h-60 flex flex-col justify-end">
+          <div class="bg-flag-red text-white p-4 h-60 flex flex-col justify-end">
             <span class="text-5xl font-black leading-none">1</span>
             <span class="text-sm font-black mt-2">{byPos(1).name}</span>
             <span class="text-[11px] font-semibold opacity-70">{byPos(1).team}</span>
           </div>
-          <div class="bg-flag-green text-ink p-4 h-32 flex flex-col justify-end">
+          <div class="bg-neutral-300 text-ink p-4 h-32 flex flex-col justify-end">
             <span class="text-5xl font-black leading-none">3</span>
             <span class="text-sm font-black mt-2">{byPos(3).name}</span>
             <span class="text-[11px] font-semibold opacity-70">{byPos(3).team}</span>
@@ -75,20 +75,20 @@ const items = finished
 
   <!-- Ticker: tilted, bleeds off both edges -->
   <div class="overflow-hidden pb-6 -mt-2">
-    <div class="marquee bg-flag-yellow text-ink -rotate-1 scale-x-105 py-3 border-y-2 border-ink" aria-label="Latest headlines">
+    <div class="marquee bg-flag-red text-white -rotate-1 scale-x-105 py-3 border-y-2 border-ink" aria-label="Latest headlines">
       <div class="marquee-track">
         {[0, 1].map((copy) => (
           <ul class="flex shrink-0 items-center" aria-hidden={copy === 1 ? 'true' : undefined}>
             {items.map((t) => (
               <li class="flex items-center">
                 <span class="font-black text-base sm:text-lg whitespace-nowrap px-6">{t}</span>
-                <span class="w-3 h-3 bg-ink shrink-0"></span>
+                <span class="w-3 h-3 bg-white shrink-0"></span>
               </li>
             ))}
             {items.length < 4 && items.map((t) => (
               <li class="flex items-center">
                 <span class="font-black text-base sm:text-lg whitespace-nowrap px-6">{t}</span>
-                <span class="w-3 h-3 bg-ink shrink-0"></span>
+                <span class="w-3 h-3 bg-white shrink-0"></span>
               </li>
             ))}
           </ul>

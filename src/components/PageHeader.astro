@@ -2,8 +2,8 @@
 // Coloured title band used at the top of inner pages.
 const { kicker, title, tone = 'yellow' } = Astro.props;
 const tones: Record<string, string> = {
-  yellow: 'bg-flag-yellow text-ink', red: 'bg-flag-red text-white', green: 'bg-flag-green text-ink',
-  blue: 'bg-flag-blue text-white', paper: 'bg-paper text-ink',
+  red: 'bg-flag-red text-white', black: 'bg-ink text-white', white: 'bg-white text-ink',
+  mint: 'bg-l2 text-ink', gold: 'bg-gold text-ink', paper: 'bg-paper text-ink',
 };
 ---
 <section class:list={[tones[tone]]}>
