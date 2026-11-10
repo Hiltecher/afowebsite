@@ -1,6 +1,6 @@
 // Merges live sheet data over the sample data in season5.json (sample is the fallback).
 import { season } from './season';
-import { getLeague1, getLeague2, getProgress, getElo, getChampions, getTrophies, shortName, type League } from './sheet';
+import { getLeague1, getLeague2, getProgress, getElo, getChampions, getTrophies, shortName, fail, type League } from './sheet';
 
 const BOTTOM = 2;
 const TOP = 4;
@@ -25,6 +25,10 @@ function view(live: League | null, sample: any, withBottom: boolean) {
 export async function getHomeData() {
   const [l1, l2, progress, elo, champs, trophies] = await Promise.all([getLeague1(), getLeague2(), getProgress(), getElo(), getChampions(), getTrophies()]);
   const sample = season.sample;
+  // Plausibility checks: a tab that parses to almost nothing means the layout changed.
+  for (const [name, l] of [['League 1', l1], ['League 2', l2]] as const) {
+    if (l && (l.drivers.length < 10 || l.teams.length < 4)) fail(`${name} standings look wrong (${l.drivers.length} drivers, ${l.teams.length} teams)`);
+  }
   const podium = progress?.podium
     ? { round: progress.afterRound, track: season.calendar.find((c: any) => c.round === progress.afterRound)?.track ?? '', results: progress.podium }
     : null;

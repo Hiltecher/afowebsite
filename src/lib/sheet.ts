@@ -25,12 +25,24 @@ export type RoundPts = { round: number; track: string; pts: number | null };
 export type Row = { pos: number; name: string; team?: string; pts: number; color: string; rounds?: RoundPts[] };
 export type League = { drivers: Row[]; teams: Row[] };
 
+/**
+ * Something went wrong reading the workbook. Always logged; with SHEET_STRICT=1 (set on the
+ * production build) it throws so the deploy fails and the last good site stays up, instead of
+ * quietly publishing sample data.
+ */
+export function fail(what: string, detail?: unknown): null {
+  const msg = `[sheet] ${what}${detail ? `: ${detail instanceof Error ? detail.message : detail}` : ''}`;
+  console.error(msg);
+  if (process.env.SHEET_STRICT === '1') throw new Error(msg);
+  return null;
+}
+
 const colors = (data as any).teamColors as Record<string, string>;
 export { colors as teamColors };
 const FALLBACK_COLOR = '#6b7280';
 export const teamColor = (team?: string) => (team && colors[team]) || FALLBACK_COLOR;
 
-function parseCsv(text: string): string[][] {
+export function parseCsv(text: string): string[][] {
   const rows: string[][] = [];
   let row: string[] = [], cell = '', q = false;
   for (let i = 0; i < text.length; i++) {
@@ -59,8 +71,7 @@ function tab(name: Tab) {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return parseCsv(await res.text());
       } catch (e) {
-        console.warn(`[sheet] could not load ${name}:`, e);
-        return null;
+        return fail(`could not load tab "${name}" (gid ${GID[name]})`, e);
       }
     })());
   }
@@ -68,7 +79,7 @@ function tab(name: Tab) {
 }
 
 /** Standings-style tab: header row starts with POS, ranked rows have a numeric POS and a TOTAL column. */
-function ranked(rows: string[][]) {
+export function ranked(rows: string[][]) {
   const h = rows.findIndex((r) => r[0]?.trim() === 'POS');
   if (h < 0) return null;
   const total = rows[h].findIndex((c) => c.trim() === 'TOTAL');
@@ -78,7 +89,7 @@ function ranked(rows: string[][]) {
 }
 
 /** Column groups per round from the 'R1 Bahrain' style headers (sprint rounds span two columns). */
-function roundColumns(header: string[], total: number) {
+export function roundColumns(header: string[], total: number) {
   const out: { round: number; track: string; cols: number[] }[] = [];
   for (let i = 2; i < total; i++) {
     const m = header[i]?.trim().match(/^R(\d+)\s+(.+?)\s*(?:[\u{1F1E6}-\u{1F1FF}]{2})?$/u);
@@ -90,8 +101,10 @@ function roundColumns(header: string[], total: number) {
 
 async function league(standings: Tab, constructors: Tab, results: Tab): Promise<League | null> {
   const [s, c, r] = await Promise.all([tab(standings), tab(constructors), tab(results)]);
-  const S = s && ranked(s), C = c && ranked(c);
-  if (!S || !C || S.body.length === 0) return null;
+  if (!s || !c) return null; // fetch failure already reported by tab()
+  const S = ranked(s), C = ranked(c);
+  if (!S || !C) return fail(`"${standings}" / "${constructors}" no longer have a POS ... TOTAL header row`);
+  if (S.body.length === 0 || C.body.length === 0) return fail(`"${standings}" / "${constructors}" have no ranked rows`);
   const teamOf = new Map<string, string>();
   r?.slice(2).forEach((x) => x[0]?.trim() && teamOf.set(x[0].trim(), x[1]?.trim()));
   const num = (v: string) => Math.round(parseFloat(v) || 0);
@@ -116,8 +129,9 @@ export const getLeague2 = () => league('l2Standings', 'l2Constructors', 'l2Resul
 /** Last round with any points entered, plus a podium from the last race column of that round. */
 export async function getProgress() {
   const [s, r] = await Promise.all([tab('l1Standings'), tab('l1Results')]);
-  const S = s && ranked(s);
-  if (!S) return null;
+  if (!s) return null;
+  const S = ranked(s);
+  if (!S) return fail('"l1Standings" has no POS ... TOTAL header row (progress)');
   // Round label columns: "R3 Istanbul ..." marks the first column of that round's span.
   const starts = S.header.map((c, i) => ({ m: c.match(/^R(\d+)\b/), i })).filter((x) => x.m).map((x) => ({ round: +x.m![1], start: x.i }));
   const spans = starts.map((x, k) => ({ round: x.round, cols: range(x.start, (starts[k + 1]?.start ?? S.total)) }));
@@ -144,7 +158,8 @@ const range = (a: number, b: number) => Array.from({ length: Math.max(0, b - a) 
 export async function getElo(limit = 6) {
   const t = await tab('elo');
   const h = t?.findIndex((r) => r[0]?.trim() === 'RANK');
-  if (!t || h === undefined || h < 0) return null;
+  if (!t) return null;
+  if (h === undefined || h < 0) return fail('"elo" has no RANK header row');
   const rows = t.slice(h + 1)
     .filter((r) => /^\d+$/.test(r[0]?.trim()) && r[1]?.trim())
     .map((r) => ({ name: r[1].trim(), rating: Math.round(parseFloat(r[4])) }))
@@ -161,11 +176,12 @@ export const shortName = (n: string) => {
 /** Rank-1 row of an archived season tab, read by header names (column order differs between seasons). */
 async function winner(t: Tab, col: 'DRIVER' | 'TEAM') {
   const rows = await tab(t);
-  const h = rows?.findIndex((r) => r[0]?.trim() === 'POS');
-  if (!rows || h === undefined || h < 0) return null;
+  if (!rows) return null;
+  const h = rows.findIndex((r) => r[0]?.trim() === 'POS');
+  if (h < 0) return fail(`"${t}" has no POS header row`);
   const i = rows[h].findIndex((c) => c.trim() === col);
   const top = rows.slice(h + 1).find((r) => r[0]?.trim() === '1');
-  return i >= 0 && top?.[i]?.trim() ? top[i].trim() : null;
+  return i >= 0 && top?.[i]?.trim() ? top[i].trim() : fail(`"${t}" has no ${col} for position 1`);
 }
 
 /** Past champions for seasons 1..n, or null if any season could not be read. */
@@ -183,11 +199,12 @@ export async function getChampions(n = 4) {
 /** All-time records from the ELO tab (wins, podiums, races). */
 export async function getTrophies(minRaces = 10) {
   const t = await tab('elo');
-  const h = t?.findIndex((r) => r[0]?.trim() === 'RANK');
-  if (!t || h === undefined || h < 0) return null;
+  if (!t) return null;
+  const h = t.findIndex((r) => r[0]?.trim() === 'RANK');
+  if (h < 0) return fail('"elo" has no RANK header row (trophies)');
   const col = (n: string) => t[h].findIndex((c) => c.trim() === n);
   const [iN, iR, iW, iP] = ['DRIVER', 'RACES', 'WINS', 'PODIUMS'].map(col);
-  if ([iN, iR, iW, iP].some((i) => i < 0)) return null;
+  if ([iN, iR, iW, iP].some((i) => i < 0)) return fail('"elo" is missing a DRIVER/RACES/WINS/PODIUMS column');
   const d = t.slice(h + 1).filter((r) => /^\d+$/.test(r[0]?.trim()) && r[iN]?.trim())
     .map((r) => ({ name: r[iN].trim(), races: +r[iR] || 0, wins: +r[iW] || 0, podiums: +r[iP] || 0 }));
   if (!d.length) return null;
@@ -213,15 +230,16 @@ export type RosterDriver = { guid: string; name: string; league: 'L1' | 'L2'; te
 export type RosterTeam = { name: string; league: 'L1' | 'L2'; principal: string };
 export type EloDriver = { rank: number; name: string; lastTeam: string; status: string; rating: number; peak: number; races: number; wins: number; podiums: number; dnfs: number; first: string; last: string };
 
-function table(rows: string[][] | null, firstCol: string) {
-  const h = rows?.findIndex((r) => r[0]?.trim() === firstCol);
-  if (!rows || h === undefined || h < 0) return null;
+export function table(rows: string[][] | null, firstCol: string, name = firstCol) {
+  if (!rows) return null; // fetch failure already reported by tab()
+  const h = rows.findIndex((r) => r[0]?.trim() === firstCol);
+  if (h < 0) return fail(`"${name}" has no "${firstCol}" header row`);
   const head = rows[h].map((c) => c.trim());
   return rows.slice(h + 1).filter((r) => r[0]?.trim()).map((r) => (k: string) => r[head.indexOf(k)]?.trim() ?? '');
 }
 
 export async function getDriverRoster(): Promise<RosterDriver[] | null> {
-  const t = table(await tab('driverRoster'), 'DRIVER');
+  const t = table(await tab('driverRoster'), 'DRIVER', 'driverRoster');
   if (!t) return null;
   const out = t.map((g) => ({ guid: g('GUID'), name: g('DRIVER'), league: g('LEAGUE') as 'L1' | 'L2', team: g('TEAM'), number: g('CAR #'), status: g('STATUS'), notes: g('NOTES') }))
     .filter((d) => d.name && (d.league === 'L1' || d.league === 'L2'));
@@ -229,7 +247,7 @@ export async function getDriverRoster(): Promise<RosterDriver[] | null> {
 }
 
 export async function getTeamRoster(): Promise<RosterTeam[] | null> {
-  const t = table(await tab('teamRoster'), 'TEAM');
+  const t = table(await tab('teamRoster'), 'TEAM', 'teamRoster');
   if (!t) return null;
   const out = t.map((g) => ({ name: g('TEAM'), league: g('LEAGUE') as 'L1' | 'L2', principal: g('ENTRANT / PRINCIPAL') }))
     .filter((x) => x.name && (x.league === 'L1' || x.league === 'L2'));
@@ -237,7 +255,7 @@ export async function getTeamRoster(): Promise<RosterTeam[] | null> {
 }
 
 export async function getEloTable(): Promise<EloDriver[] | null> {
-  const t = table(await tab('elo'), 'RANK');
+  const t = table(await tab('elo'), 'RANK', 'elo');
   if (!t) return null;
   const n = (v: string) => parseFloat(v) || 0;
   const out = t.filter((g) => /^\d+$/.test(g('RANK'))).map((g) => ({
@@ -260,8 +278,7 @@ async function entryTab(gid: number): Promise<string[][] | null> {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return parseCsv(await res.text());
   } catch (e) {
-    console.warn(`[sheet] could not load entry tab ${gid}:`, e);
-    return null;
+    return fail(`could not load entry-list tab (gid ${gid})`, e);
   }
 }
 
@@ -269,7 +286,7 @@ let entriesCache: Promise<{ drivers: Entry[]; teams: EntryTeam[] } | null> | und
 export function getEntries() {
   return (entriesCache ??= (async () => {
     const tabs = await Promise.all(ENTRY_TABS.map(entryTab));
-    if (tabs.every((t) => !t)) return null;
+    if (tabs.every((t) => !t)) return null; // failures already reported
     const drivers: Entry[] = [], teams: EntryTeam[] = [];
     for (const rows of tabs) {
       for (const r of rows ?? []) {
@@ -283,6 +300,7 @@ export function getEntries() {
         }
       }
     }
+    if (drivers.length < 10) return fail(`entry list parsed only ${drivers.length} drivers; layout may have changed`);
     return { drivers, teams };
   })());
 }
