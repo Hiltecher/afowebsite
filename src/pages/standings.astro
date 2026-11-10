@@ -51,8 +51,9 @@ const gap = (rows: any[], r: any) => (r.pos === rows[0]?.pos ? '' : `−${rows[0
                   <tbody>
                     {data!.teams.map((t, i) => {
                       const drop = title === 'League 1' && i >= data!.teams.length - 2;
+                      const up = title === 'League 2' && i < 2;
                       return (
-                        <tr class:list={[drop && 'relegated']}>
+                        <tr class:list={[drop && 'relegated', up && 'promoted']}>
                           <td class="pos">{t.pos}</td>
                           <td class="name"><span class="tab" style={`background:${t.color}`}></span>{t.name}</td>
                           <td class="gap">{gap(data!.teams, t)}</td>
@@ -63,6 +64,7 @@ const gap = (rows: any[], r: any) => (r.pos === rows[0]?.pos ? '' : `−${rows[0
                   </tbody>
                 </table>
               </div>
+              {title === 'League 2' && <p class="mt-4 font-semibold"><span class="inline-block w-3 h-3 bg-l2 mr-2 outline outline-1 outline-black/40" aria-hidden="true"></span>The top two teams move up to League 1.</p>}
               {title === 'League 1' && <p class="mt-4 font-semibold"><span class="inline-block w-3 h-3 bg-flag-red mr-2" aria-hidden="true"></span>The bottom two teams drop to League 2.</p>}
             </div>
           </div>
@@ -74,4 +76,5 @@ const gap = (rows: any[], r: any) => (r.pos === rows[0]?.pos ? '' : `−${rows[0
 
 <style is:global>
   .tower tr.relegated td { background: rgb(255 0 0 / 0.14); }
+  .tower tr.promoted td { background: rgb(0 255 183 / 0.28); }
 </style>

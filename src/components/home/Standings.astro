@@ -34,12 +34,32 @@ const gap = (rows: any[], r: any) => (r.pos === rows[0].pos || !rows[0] ? '' : `
             const rows: any[] = view === 'drivers' ? lg.data.drivers : lg.data.teams;
             const more = view === 'drivers' ? lg.data.more : lg.data.moreTeams;
             const bottom: any[] | undefined = view === 'teams' ? (lg.data as any).bottomTeams : undefined;
+            // League 2: the top two teams are promoted, so they sit under their own banner above the rest.
+            const promo: any[] = lg.key === 'lg2' && view === 'teams' ? rows.slice(0, 2) : [];
+            const rest: any[] = promo.length ? rows.slice(2) : rows;
             return (
               <div data-panel={view} hidden={view === 'teams'}>
+                {promo.length > 0 && (
+                  <>
+                    <p class="bg-l2 text-ink font-bold px-3.5 py-2">Promotion zone: the top two teams move up to League 1</p>
+                    <table class="tower tower-light">
+                      <tbody>
+                        {promo.map((r) => (
+                          <tr>
+                            <td class="pos">{r.pos}</td>
+                            <td class="name"><span class="tab" style={`background:${r.color}`}></span>{r.name}</td>
+                            <td class="gap">{gap(rows, r)}</td>
+                            <td class="pts">{r.pts}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </>
+                )}
                 <table class="tower tower-light">
                   <thead class="sr-only"><tr><th>Position</th><th>{view === 'drivers' ? 'Driver' : 'Team'}</th><th>Gap to leader</th><th>Points</th></tr></thead>
                   <tbody>
-                    {rows.map((r) => (
+                    {rest.map((r) => (
                       <tr>
                         <td class="pos">{r.pos}</td>
                         <td class="name"><span class="tab" style={`background:${r.color}`}></span>{r.name}{view === 'drivers' && <span class="sub ml-[0.9rem]">{r.team}</span>}</td>
