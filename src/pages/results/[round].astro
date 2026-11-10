@@ -1,0 +1,58 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import { season, longDate } from '../../lib/season';
+import { getResults, slug } from '../../lib/sheet';
+import { getProfiles } from '../../lib/profiles';
+
+export async function getStaticPaths() {
+  const results = await getResults();
+  const rounds = [...new Set([...(results?.L1 ?? []), ...(results?.L2 ?? [])].map((r) => r.round))];
+  return rounds.map((n) => ({
+    params: { round: String(n) },
+    props: { round: n, l1: results!.L1.find((r) => r.round === n), l2: results!.L2.find((r) => r.round === n) },
+  }));
+}
+const { round, l1, l2 } = Astro.props;
+const info = (season.calendar as any[]).find((c) => c.type === 'race' && c.round === round);
+const profiles = await getProfiles();
+const has = new Set((profiles?.drivers ?? []).map((d) => d.id));
+const sessionName = (s: string) => (/^feature/i.test(s) ? 'Feature race' : s.replace(/^sprint\s*/i, 'Sprint '));
+const leagues = [
+  { title: 'League 1', data: l1, head: 'bg-flag-red text-white', shadow: 'shadow-[8px_8px_0_0_#e8000d]' },
+  { title: 'League 2', data: l2, head: 'bg-l2 text-ink', shadow: 'shadow-[8px_8px_0_0_#00ffb7]' },
+].filter((l) => l.data);
+---
+
+<Layout title={`${info?.track ?? `Round ${round}`} results`} description={`Round ${round} results from ${info?.track ?? 'Assetto Formula Open'}, both leagues.`}>
+  <PageHeader kicker={`Round ${round}${info ? `, ${longDate(info.date)}` : ''}`} title={info?.track ?? `Round ${round}`} tone="black" />
+  <section class="bg-paper text-ink">
+    <div class="max-w-6xl mx-auto px-5 py-14 md:py-16 space-y-20">
+      <a href="/results" class="text-xs font-black hover:text-flag-red">&larr; All results</a>
+      {leagues.map((lg) => (
+        <div>
+          <h2 class="display text-4xl md:text-5xl mb-8">{lg.title}</h2>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-10">
+            {lg.data!.sessions.map((s) => (
+              <div class:list={['bg-ink text-white border-4 border-ink overflow-x-auto', lg.shadow]}>
+                <p class:list={['px-5 py-3 text-sm font-black', lg.head]}>{sessionName(s.session)}</p>
+                <table class="w-full text-left">
+                  <thead class="text-[11px] font-black text-white/60"><tr><th class="px-4 py-2 w-14">Pos</th><th class="px-4 py-2">Driver</th><th class="px-4 py-2 text-right">Pts</th></tr></thead>
+                  <tbody class="divide-y divide-white/10">
+                    {s.rows.map((r) => (
+                      <tr>
+                        <td class="px-4 py-2.5"><span class="w-7 h-7 bg-white text-ink text-xs font-black grid place-items-center">{r.pos ?? 'DNF'}</span></td>
+                        <td class="px-4 py-2.5 font-black text-sm"><span class="inline-block w-1.5 h-4 mr-2 align-middle" style={`background:${r.color}`}></span>{has.has(slug(r.name)) ? <a href={`/drivers/${slug(r.name)}`} class="hover:text-flag-red">{r.name}</a> : r.name}<span class="block text-[11px] text-white/60 font-semibold ml-3.5">{r.team}</span></td>
+                        <td class="px-4 py-2.5 text-right text-lg font-black tabular-nums">{r.points}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  </section>
+</Layout>

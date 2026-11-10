@@ -4,6 +4,7 @@ import { season } from '../lib/season';
 const links = [
   { href: '/standings', label: 'Standings' },
   { href: '/calendar', label: 'Calendar' },
+  { href: '/results', label: 'Results' },
   { href: '/drivers', label: 'Drivers' },
   { href: '/teams', label: 'Teams' },
   { href: '/elo', label: 'ELO' },
@@ -20,7 +21,7 @@ const links = [
       <span class="hidden sm:block text-[11px] font-bold leading-tight w-24">Assetto Formula Open</span>
     </a>
 
-    <nav id="site-nav" class="hidden lg:flex items-center gap-5" aria-label="Main">
+    <nav id="site-nav" class="hidden xl:flex items-center gap-5" aria-label="Main">
       {links.map((l) => (
         <a href={l.href} class="text-[11px] font-bold text-white/80 hover:text-flag-red transition-colors">{l.label}</a>
       ))}
@@ -29,7 +30,7 @@ const links = [
     <div class="flex items-center gap-3">
       <a href={season.discord} target="_blank" rel="noopener noreferrer"
          class="bg-flag-red text-white text-[11px] font-black px-3.5 py-2 hover:bg-white hover:text-ink transition-colors">Join the league</a>
-      <button id="menu-toggle" class="lg:hidden p-2 -mr-2" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobile-nav">
+      <button id="menu-toggle" class="xl:hidden p-2 -mr-2" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobile-nav">
         <span class="block w-6 h-0.5 bg-white mb-1.5"></span>
         <span class="block w-6 h-0.5 bg-white mb-1.5"></span>
         <span class="block w-6 h-0.5 bg-white"></span>
@@ -37,7 +38,7 @@ const links = [
     </div>
   </div>
 
-  <nav id="mobile-nav" class="hidden lg:hidden bg-ink border-t-2 border-white/15 px-5 py-4" aria-label="Mobile">
+  <nav id="mobile-nav" class="hidden xl:hidden bg-ink border-t-2 border-white/15 px-5 py-4" aria-label="Mobile">
     <ul class="grid grid-cols-2 gap-x-6 gap-y-3 max-w-6xl mx-auto">
       {links.map((l) => (
         <li><a href={l.href} class="block text-lg font-black text-white hover:text-flag-red">{l.label}</a></li>

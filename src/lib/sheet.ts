@@ -14,6 +14,7 @@ const GID = {
   elo: 440643626,
   driverRoster: 944820901,
   teamRoster: 352343803,
+  points: 999619080,
   s1Drivers: 1985827824, s1Teams: 591090920,
   s2Drivers: 992892675, s2Teams: 1718398222,
   s3Drivers: 263450446, s3Teams: 1113462875,
@@ -303,4 +304,65 @@ export function getEntries() {
     if (drivers.length < 10) return fail(`entry list parsed only ${drivers.length} drivers; layout may have changed`);
     return { drivers, teams };
   })());
+}
+
+// ---------- Race results (finishing positions per session, with points from the Points tab) ----------
+export type ResultRow = { pos: number | null; name: string; team: string; points: number; status: 'classified' | 'dnf'; color: string };
+export type SessionResult = { session: string; rows: ResultRow[] };
+export type RoundResult = { round: number; track: string; sessions: SessionResult[] };
+
+async function pointsScale() {
+  const t = table(await tab('points'), 'POS', 'points');
+  if (!t) return null;
+  const feature: number[] = [], sprint: number[] = [];
+  t.forEach((g) => {
+    const p = parseInt(g('POS'));
+    if (p >= 1) { feature[p] = parseFloat(g('FEATURE PTS')) || 0; sprint[p] = parseFloat(g('SPRINT PTS')) || 0; }
+  });
+  return feature.length ? { feature, sprint } : fail('"points" has no scale rows');
+}
+
+function resultsFor(rows: string[][], scale: { feature: number[]; sprint: number[] }): RoundResult[] {
+  const h = rows.findIndex((r) => r[0]?.trim() === 'DRIVER');
+  if (h < 0) { fail('results tab has no DRIVER header row'); return []; }
+  const header = rows[h], sessions = rows[h + 1] ?? [];
+  // Round columns end where the session row goes blank (junk columns follow).
+  let end = 2;
+  while (sessions[end]?.trim()) end++;
+  const groups = roundColumns(header, end);
+  const body = rows.slice(h + 2).filter((r) => r[0]?.trim());
+  const out: RoundResult[] = [];
+  for (const g of groups) {
+    const sess: SessionResult[] = [];
+    for (const i of g.cols) {
+      const label = sessions[i].trim();
+      const seen = new Set<string>();
+      const rowsOut: ResultRow[] = [];
+      for (const r of body) {
+        const raw = r[i]?.trim().toUpperCase();
+        const key = norm(r[0]);
+        if (!raw || seen.has(key)) continue;
+        seen.add(key);
+        const team = r[1]?.trim() ?? '';
+        const pos = parseInt(raw);
+        if (pos >= 1) {
+          const scaleFor = label.toUpperCase().startsWith('SPRINT') ? scale.sprint : scale.feature;
+          rowsOut.push({ pos, name: r[0].trim(), team, points: scaleFor[pos] ?? 0, status: 'classified', color: teamColor(team) });
+        } else if (raw === 'DNF') {
+          rowsOut.push({ pos: null, name: r[0].trim(), team, points: 0, status: 'dnf', color: teamColor(team) });
+        }
+      }
+      rowsOut.sort((a, b) => (a.pos ?? 999) - (b.pos ?? 999));
+      if (rowsOut.length) sess.push({ session: label, rows: rowsOut });
+    }
+    if (sess.length) out.push({ round: g.round, track: g.track, sessions: sess });
+  }
+  return out;
+}
+
+/** Results for every round with data, per league. Null if the tabs could not be read. */
+export async function getResults(): Promise<{ L1: RoundResult[]; L2: RoundResult[] } | null> {
+  const [l1, l2, scale] = await Promise.all([tab('l1Results'), tab('l2Results'), pointsScale()]);
+  if (!l1 || !l2 || !scale) return null;
+  return { L1: resultsFor(l1, scale), L2: resultsFor(l2, scale) };
 }

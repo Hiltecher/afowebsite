@@ -1,0 +1,47 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import { season, longDate, getNextRace } from '../../lib/season';
+import { getResults } from '../../lib/sheet';
+
+const results = await getResults();
+const rounds = [...new Set([...(results?.L1 ?? []), ...(results?.L2 ?? [])].map((r) => r.round))].sort((a, b) => a - b);
+const info = (n: number) => (season.calendar as any[]).find((c) => c.type === 'race' && c.round === n);
+const winner = (league: 'L1' | 'L2', n: number) => results?.[league].find((r) => r.round === n)?.sessions[0]?.rows[0];
+const { race: next, finished } = getNextRace();
+---
+
+<Layout title="Results" description="Race results for every round of Assetto Formula Open Season 5, both leagues.">
+  <PageHeader kicker={`Season ${season.season}`} title="Results" tone="black" />
+  <section class="bg-paper text-ink">
+    <div class="max-w-6xl mx-auto px-5 py-14 md:py-16">
+      {!results && <p class="font-bold">Results are not available right now. Check back soon.</p>}
+      {results && rounds.length === 0 && <p class="font-bold">No results yet. The first race result will appear here after race day.</p>}
+
+      <ol class="grid grid-cols-1 sm:grid-cols-2 gap-8">
+        {rounds.map((n) => {
+          const c = info(n);
+          const w1 = winner('L1', n), w2 = winner('L2', n);
+          return (
+            <li>
+              <a href={`/results/${n}`} class="group block bg-white border-4 border-ink shadow-[6px_6px_0_0_#0a0a0a] hover:-translate-y-1 hover:shadow-[8px_8px_0_0_#e8000d] transition-all">
+                <div class="p-5">
+                  <p class="text-xs font-bold">Round {n}{c ? `, ${longDate(c.date)}` : ''}</p>
+                  <h2 class="mt-1 text-3xl font-black leading-tight tracking-tight">{c?.track ?? `Round ${n}`}</h2>
+                </div>
+                <dl class="border-t-4 border-ink divide-y-2 divide-ink/15 text-sm">
+                  {w1 && <div class="flex items-center gap-3 px-5 py-2.5"><dt class="bg-flag-red text-white text-[10px] font-black px-2 py-0.5">League 1</dt><dd class="font-black">{w1.name}</dd><dd class="ml-auto text-xs font-bold text-neutral-600">{w1.team}</dd></div>}
+                  {w2 && <div class="flex items-center gap-3 px-5 py-2.5"><dt class="bg-l2 text-ink text-[10px] font-black px-2 py-0.5">League 2</dt><dd class="font-black">{w2.name}</dd><dd class="ml-auto text-xs font-bold text-neutral-600">{w2.team}</dd></div>}
+                </dl>
+              </a>
+            </li>
+          );
+        })}
+      </ol>
+
+      {results && !finished && (
+        <p class="mt-12 text-sm font-bold">Next up: round {next.round}, {next.track}, {longDate(next.date)}.</p>
+      )}
+    </div>
+  </section>
+</Layout>
