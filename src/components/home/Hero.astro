@@ -4,6 +4,7 @@ import { season, getNextRace, longDate } from '../../lib/season';
 import { litCount, londonToUtc } from '../../lib/racelights';
 import { getHomeData } from '../../lib/live';
 import Photo from '../Photo.astro';
+import LocalTimes from '../LocalTimes.astro';
 import { photos, teamPhoto, trackPhoto } from '../../lib/photos';
 
 const { headlines = [] } = Astro.props;
@@ -51,6 +52,7 @@ const lastPhoto = teamPhoto(podium[0]?.team ?? '') ?? trackPhoto(podiumInfo.trac
           <div class="mt-9 grid gap-2 max-w-xl">
             <div class="slot lg1"><span class="font-semibold">League 1</span><span>Qualifying<b>{s.league1.quali}</b></span><span>Race<b>{s.league1.race}</b></span></div>
             <div class="slot lg2"><span class="font-semibold">League 2</span><span>Qualifying<b>{s.league2.quali}</b></span><span>Race<b>{s.league2.race}</b></span></div>
+            <LocalTimes class="mt-1 text-[16px] leading-snug text-white/80" />
           </div>
         )}
 

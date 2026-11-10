@@ -1,6 +1,7 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import PageHeader from '../components/PageHeader.astro';
+import LocalTimes from '../components/LocalTimes.astro';
 import { photos } from '../lib/photos';
 import { season } from '../lib/season';
 import { pointsScale } from '../lib/sheet';
@@ -31,6 +32,7 @@ const blocks = [
           </div>
         ))}
       </dl>
+      <LocalTimes class="-mt-14 text-xl font-medium leading-snug max-w-[60ch]" />
 
       {scale && (
         <div class="grid grid-cols-1 md:grid-cols-12 gap-x-10 gap-y-6">
