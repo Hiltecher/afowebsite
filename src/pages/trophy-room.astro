@@ -2,11 +2,10 @@
 import Layout from '../layouts/Layout.astro';
 import PageHeader from '../components/PageHeader.astro';
 import { photos } from '../lib/photos';
-import { getEloTable, getChampions, slug } from '../lib/sheet';
+import { getLeagueRecords, getChampions, slug, type DriverRecord } from '../lib/sheet';
 import { getProfiles } from '../lib/profiles';
 
-const [elo, champs, profiles] = await Promise.all([getEloTable(), getChampions(), getProfiles()]);
-const MIN = 10;
+const [records, champs, profiles] = await Promise.all([getLeagueRecords(), getChampions(), getProfiles()]);
 const has = new Set((profiles?.drivers ?? []).map((d) => d.id));
 
 // Everyone with at least one win / podium; ties share a rank (1, 2, 2, 4).
@@ -17,52 +16,87 @@ const ranked = (rows: { name: string; value: string; score: number }[]) => {
     return { name: r.name, value: r.value, rank: shown };
   });
 };
-const all = elo ?? [];
-const boards = [
-  { title: 'Most wins', rows: ranked(all.filter((d) => d.wins > 0).map((d) => ({ name: d.name, value: String(d.wins), score: d.wins })).sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))) },
-  { title: 'Most podiums', rows: ranked(all.filter((d) => d.podiums > 0).map((d) => ({ name: d.name, value: String(d.podiums), score: d.podiums })).sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))) },
-  { title: `Best win rate (${MIN}+ races)`, rows: ranked(all.filter((d) => d.wins > 0 && d.races >= MIN).map((d) => ({ name: d.name, value: `${Math.round((d.wins / d.races) * 100)}%`, score: Math.round((d.wins / d.races) * 1000) })).sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))) },
+const byScore = (a: { score: number; name: string }, b: { score: number; name: string }) => b.score - a.score || a.name.localeCompare(b.name);
+const boardsFor = (rows: DriverRecord[], minRaces: number) => [
+  { title: 'Most wins', rows: ranked(rows.filter((d) => d.wins > 0).map((d) => ({ name: d.name, value: String(d.wins), score: d.wins })).sort(byScore)) },
+  { title: 'Most podiums', rows: ranked(rows.filter((d) => d.podiums > 0).map((d) => ({ name: d.name, value: String(d.podiums), score: d.podiums })).sort(byScore)) },
+  { title: `Best win rate (${minRaces}+ races)`, rows: ranked(rows.filter((d) => d.wins > 0 && d.races >= minRaces).map((d) => ({ name: d.name, value: `${Math.round((d.wins / d.races) * 100)}%`, score: Math.round((d.wins / d.races) * 1000) })).sort(byScore)) },
 ];
+// League 2 only has this season so far, so its win-rate bar is lower than the all-time 10 races.
+const scopes = records ? [
+  { key: 'all', label: 'All leagues', note: 'Both leagues, every season.', boards: boardsFor(records.all, 10), champions: true },
+  { key: 'L1', label: 'League 1', note: 'League 1 results from every season. League 2 results are not counted.', boards: boardsFor(records.L1, 10), champions: true },
+  { key: 'L2', label: 'League 2', note: 'League 2 began in Season 5, so these records cover this season only.', boards: boardsFor(records.L2, 3), champions: false },
+] : [];
 ---
 
-<Layout title="Trophy Room" description="Every Assetto Formula Open driver with a race win or podium, plus the past champions.">
+<Layout title="Trophy Room" description="Every Assetto Formula Open driver with a race win or podium, split by league, plus the past champions.">
   <PageHeader photo={photos.night} intro="Every driver who has won a race or stood on a podium." title="Trophy Room" tone="gold" />
-  <section class="bg-white text-ink">
+  <section class="bg-white text-ink" data-trophies>
     <div class="max-w-6xl mx-auto px-5 py-14 md:py-20">
-      {!elo && <p class="text-xl font-semibold">Records are not available right now. Check back soon.</p>}
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-x-12 gap-y-16 items-start">
-        {elo && boards.map((b) => (
-          <div>
-            <h2 class="display text-5xl pb-3 border-b-[8px] border-gold">{b.title}</h2>
-            <ol class="divide-y divide-black/20">
-              {b.rows.map((r) => (
-                <li class="flex items-baseline gap-3 py-2.5">
-                  <span class="num w-9 text-2xl text-black/60">{r.rank}</span>
-                  <span class="font-bold text-lg">{has.has(slug(r.name)) ? <a href={`/drivers/${slug(r.name)}`} class="underline decoration-transparent hover:decoration-black underline-offset-4 decoration-2">{r.name}</a> : r.name}</span>
-                  <span class="ml-auto num text-3xl">{r.value}</span>
-                </li>
-              ))}
-            </ol>
-          </div>
-        ))}
-      </div>
+      {!records && <p class="text-xl font-semibold">Records are not available right now. Check back soon.</p>}
+      {records && (
+        <>
+          <label class="flex flex-wrap items-center gap-3 text-[17px] font-semibold mb-12">Show records for
+            <select data-league-select class="border-2 border-black bg-white px-3 py-2 text-[17px] font-medium">
+              {scopes.map((sc) => <option value={sc.key}>{sc.label}</option>)}
+            </select>
+          </label>
 
-      {champs && (
-        <div class="mt-24">
-          <h2 class="display text-[clamp(3.5rem,9vw,7rem)] mb-10">Champions</h2>
-          <ol class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            {champs.map((c) => (
-              <li class="bg-gold p-6 min-h-44 flex flex-col justify-between">
-                <p class="num text-6xl">{c.season}</p>
-                <div>
-                  <a href={`/drivers/${slug(c.name)}`} class="text-2xl font-bold leading-tight block underline decoration-transparent hover:decoration-black underline-offset-4 decoration-2">{c.name}</a>
-                  {c.team && <p class="mt-1 font-medium">Constructors: {c.team}</p>}
+          {scopes.map((sc, idx) => (
+            <div data-league-panel={sc.key} hidden={idx !== 0}>
+              <p class="mb-10 text-lg font-medium text-black/75 max-w-[60ch]">{sc.note}</p>
+              <div class="grid grid-cols-1 lg:grid-cols-3 gap-x-12 gap-y-16 items-start">
+                {sc.boards.map((b) => (
+                  <div>
+                    <h2 class="display text-5xl pb-3 border-b-[8px] border-gold">{b.title}</h2>
+                    {b.rows.length === 0 && <p class="mt-4 text-[17px] font-medium text-black/70">No one qualifies yet.</p>}
+                    <ol class="divide-y divide-black/20">
+                      {b.rows.map((r) => (
+                        <li class="flex items-baseline gap-3 py-2.5">
+                          <span class="num w-9 text-2xl text-black/60">{r.rank}</span>
+                          <span class="font-bold text-lg">{has.has(slug(r.name)) ? <a href={`/drivers/${slug(r.name)}`} class="underline decoration-transparent hover:decoration-black underline-offset-4 decoration-2">{r.name}</a> : r.name}</span>
+                          <span class="ml-auto num text-3xl">{r.value}</span>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                ))}
+              </div>
+
+              {champs && sc.champions && (
+                <div class="mt-24">
+                  <h2 class="display text-[clamp(3.5rem,9vw,7rem)] mb-10">Champions</h2>
+                  <ol class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    {champs.map((c) => (
+                      <li class="bg-gold p-6 min-h-44 flex flex-col justify-between">
+                        <p class="num text-6xl">{c.season}</p>
+                        <div>
+                          <a href={`/drivers/${slug(c.name)}`} class="text-2xl font-bold leading-tight block underline decoration-transparent hover:decoration-black underline-offset-4 decoration-2">{c.name}</a>
+                          {c.team && <p class="mt-1 font-medium">Constructors: {c.team}</p>}
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
                 </div>
-              </li>
-            ))}
-          </ol>
-        </div>
+              )}
+              {!sc.champions && <p class="mt-24 text-xl font-medium max-w-[44ch]">No League 2 champion yet. Season 5 is its first season.</p>}
+            </div>
+          ))}
+        </>
       )}
     </div>
   </section>
 </Layout>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-trophies]').forEach((root) => {
+    const select = root.querySelector<HTMLSelectElement>('[data-league-select]');
+    const panels = root.querySelectorAll<HTMLElement>('[data-league-panel]');
+    const show = (key: string) => panels.forEach((p) => { p.hidden = p.dataset.leaguePanel !== key; });
+    select?.addEventListener('change', () => { show(select.value); history.replaceState(null, '', `#${select.value}`); });
+    // Deep link: /trophy-room#L2 opens the League 2 view.
+    const want = location.hash.slice(1);
+    if (select && ['all', 'L1', 'L2'].includes(want)) { select.value = want; show(want); }
+  });
+</script>

@@ -22,7 +22,8 @@ const GID = {
 } as const;
 type Tab = keyof typeof GID;
 
-export type RoundPts = { round: number; track: string; pts: number | null };
+/** `ran` is true when the driver started at least one race that round (a position or DNF in the Results tab; blank means did not start). */
+export type RoundPts = { round: number; track: string; pts: number | null; ran?: boolean };
 export type Row = { pos: number; name: string; team?: string; pts: number; color: string; rounds?: RoundPts[] };
 export type League = { drivers: Row[]; teams: Row[] };
 
@@ -112,13 +113,28 @@ async function league(standings: Tab, constructors: Tab, results: Tab): Promise<
   const rc = roundColumns(S.header, S.total);
   // A round counts as raced once any driver has a value in one of its columns.
   const played = new Set(rc.filter((g) => g.cols.some((i) => S.body.some((x) => x[i]?.trim()))).map((g) => g.round));
-  const rounds = (x: string[], cols: ReturnType<typeof roundColumns>): RoundPts[] =>
-    cols.map((g) => ({ round: g.round, track: g.track, pts: played.has(g.round) ? g.cols.reduce((t, i) => t + (parseFloat(x[i]) || 0), 0) : null }));
+  // Who actually started which round, from the Results tab (blank = did not start).
+  const ran = new Map<string, Set<number>>();
+  const RT = r ? resultTable(r) : null;
+  RT?.body.forEach((row) => {
+    RT.groups.forEach((g) => {
+      if (g.cols.some((i) => row[i]?.trim())) {
+        const k = norm(row[0]);
+        ran.set(k, (ran.get(k) ?? new Set()).add(g.round));
+      }
+    });
+  });
+  const rounds = (x: string[], cols: ReturnType<typeof roundColumns>, name?: string): RoundPts[] =>
+    cols.map((g) => ({
+      round: g.round, track: g.track,
+      pts: played.has(g.round) ? g.cols.reduce((t, i) => t + (parseFloat(x[i]) || 0), 0) : null,
+      ...(name ? { ran: ran.get(norm(name))?.has(g.round) ?? false } : {}),
+    }));
   const rcC = roundColumns(C.header, C.total);
   return {
     drivers: S.body.map((x) => {
       const name = x[1].trim(), team = teamOf.get(name);
-      return { pos: +x[0], name, team, pts: num(x[S.total]), color: teamColor(team), rounds: rounds(x, rc) };
+      return { pos: +x[0], name, team, pts: num(x[S.total]), color: teamColor(team), rounds: rounds(x, rc, name) };
     }),
     teams: C.body.map((x) => ({ pos: +x[0], name: x[1].trim(), pts: num(x[C.total]), color: teamColor(x[1].trim()), rounds: rounds(x, rcC) })),
   };
@@ -322,15 +338,20 @@ export async function pointsScale() {
   return feature.length ? { feature, sprint } : fail('"points" has no scale rows');
 }
 
-function resultsFor(rows: string[][], scale: { feature: number[]; sprint: number[] }): RoundResult[] {
+/** Results-tab layout: header row, round column groups (end where the session row goes blank), driver rows. */
+export function resultTable(rows: string[][]) {
   const h = rows.findIndex((r) => r[0]?.trim() === 'DRIVER');
-  if (h < 0) { fail('results tab has no DRIVER header row'); return []; }
-  const header = rows[h], sessions = rows[h + 1] ?? [];
-  // Round columns end where the session row goes blank (junk columns follow).
+  if (h < 0) return null;
+  const sessions = rows[h + 1] ?? [];
   let end = 2;
   while (sessions[end]?.trim()) end++;
-  const groups = roundColumns(header, end);
-  const body = rows.slice(h + 2).filter((r) => r[0]?.trim());
+  return { sessions, groups: roundColumns(rows[h], end), body: rows.slice(h + 2).filter((r) => r[0]?.trim()) };
+}
+
+function resultsFor(rows: string[][], scale: { feature: number[]; sprint: number[] }): RoundResult[] {
+  const RT = resultTable(rows);
+  if (!RT) { fail('results tab has no DRIVER header row'); return []; }
+  const { sessions, groups, body } = RT;
   const out: RoundResult[] = [];
   for (const g of groups) {
     const sess: SessionResult[] = [];
@@ -365,4 +386,44 @@ export async function getResults(): Promise<{ L1: RoundResult[]; L2: RoundResult
   const [l1, l2, scale] = await Promise.all([tab('l1Results'), tab('l2Results'), pointsScale()]);
   if (!l1 || !l2 || !scale) return null;
   return { L1: resultsFor(l1, scale), L2: resultsFor(l2, scale) };
+}
+
+// ---------- Records split by league (for the Trophy Room) ----------
+export type DriverRecord = { name: string; races: number; wins: number; podiums: number };
+
+/** Starts, wins and podiums per driver from one Results tab (every race column counts, sprints included). */
+export function resultCounts(rows: string[][]): Map<string, DriverRecord> {
+  const out = new Map<string, DriverRecord>();
+  const RT = resultTable(rows);
+  RT?.body.forEach((row) => {
+    const key = norm(row[0]);
+    const rec = out.get(key) ?? { name: row[0].trim(), races: 0, wins: 0, podiums: 0 };
+    RT.groups.forEach((g) => g.cols.forEach((i) => {
+      const raw = row[i]?.trim().toUpperCase();
+      if (!raw) return;
+      const pos = parseInt(raw);
+      if (pos >= 1 || raw === 'DNF') rec.races++;
+      if (pos === 1) rec.wins++;
+      if (pos >= 1 && pos <= 3) rec.podiums++;
+    }));
+    out.set(key, rec);
+  });
+  return out;
+}
+
+/**
+ * All-time records overall (the ELO tab, which merges both leagues), for League 2 (the League 2 Results tab,
+ * which only exists from Season 5) and for League 1 (overall minus League 2).
+ */
+export async function getLeagueRecords(): Promise<{ all: DriverRecord[]; L1: DriverRecord[]; L2: DriverRecord[] } | null> {
+  const [elo, l2] = await Promise.all([getEloTable(), tab('l2Results')]);
+  if (!elo || !l2) return null;
+  const l2Counts = resultCounts(l2);
+  const all = elo.map((e) => ({ name: e.name, races: e.races, wins: e.wins, podiums: e.podiums }));
+  const L1 = all.map((e) => {
+    const sub = l2Counts.get(norm(e.name));
+    return sub ? { ...e, races: Math.max(0, e.races - sub.races), wins: Math.max(0, e.wins - sub.wins), podiums: Math.max(0, e.podiums - sub.podiums) } : e;
+  });
+  const L2 = [...l2Counts.values()].filter((r) => r.races > 0);
+  return { all, L1, L2 };
 }

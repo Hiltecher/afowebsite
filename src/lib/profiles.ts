@@ -99,4 +99,20 @@ async function build() {
   return { drivers: driverList, teams: teamList };
 }
 
+/**
+ * Teammate comparison over the rounds BOTH drivers started this season (blank in Results = did not start).
+ * Null when they never raced the same round, e.g. a driver on the roster who isn't racing.
+ */
+export function headToHead(a: SeasonEntry, b: SeasonEntry) {
+  let aPts = 0, bPts = 0, ahead = 0, behind = 0, level = 0;
+  a.rounds.forEach((r, i) => {
+    const o = b.rounds[i];
+    if (!r.ran || !o?.ran || r.pts === null || o.pts === null) return;
+    aPts += r.pts; bPts += o.pts;
+    if (r.pts > o.pts) ahead++; else if (r.pts < o.pts) behind++; else level++;
+  });
+  const played = ahead + behind + level;
+  return played > 0 ? { aPts, bPts, ahead, behind, level, played } : null;
+}
+
 export const ordinal = (n: number) => `${n}${['th', 'st', 'nd', 'rd'][(n % 100 > 10 && n % 100 < 14) ? 0 : n % 10 < 4 ? n % 10 : 0]}`;
