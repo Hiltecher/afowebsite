@@ -11,6 +11,7 @@ const links = [
   { href: '/trophy-room', label: 'Trophy Room' },
   { href: '/news', label: 'News' },
   { href: '/history', label: 'History' },
+  ...(season.liveUrl ? [{ href: '/live', label: 'Live' }] : []),
 ];
 const here = Astro.url.pathname.replace(/\/$/, '');
 const current = (href: string) => (here === href || here.startsWith(href + '/'));

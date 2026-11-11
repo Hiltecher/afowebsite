@@ -54,6 +54,20 @@ DISCORD_MEDIA_ROLE_ID=    # only posts by this role are published
 
 The bot needs View Channel and Read Message History on the news channel, and the **Message Content Intent** switched on in the Discord Developer Portal. To try the feature without Discord, run with `NEWS_MOCK=1` (it serves `tests/fixtures/discord.json`).
 
+## Live timing
+
+`/live` shows the running order for both leagues while a session is on. The browser cannot call the Emperor servers directly (no CORS headers, a tight rate limit, and the raw data carries Steam IDs), so a small Cloudflare Worker in `worker/` sits in between: it fetches each league's `leaderboard.json` at most once every 10 seconds, strips it down (`worker/src/normalise.ts`, tested), and serves `/live` as JSON. The page (`src/components/LiveBoard.astro`) refreshes every 15 seconds while a session is live, every 60 seconds otherwise, and pauses while the tab is hidden. The home page badge checks once on load, only in the race window.
+
+League 2's timing page is public. League 1's needs the shared read-only login, which only the Worker holds (as secrets).
+
+Switching it on:
+
+1. `cd worker && npx wrangler deploy`
+2. `npx wrangler secret put L1_USERNAME` and `npx wrangler secret put L1_PASSWORD` (never put these in a file)
+3. Put the Worker's URL, ending `/live`, in `liveUrl` in `src/data/season5.json` and deploy the site. While `liveUrl` is empty the page, nav link and badge are hidden.
+
+The Worker does not redeploy with the site; run step 1 again after changing `worker/`. Timing is not official: results and points still come from the sheet.
+
 ## Commands
 
 | Command | What it does |

@@ -63,6 +63,12 @@ const lastPhoto = teamPhoto(podium[0]?.team ?? '') ?? trackPhoto(podiumInfo.trac
           </p>
         )}
 
+        {!finished && (season as any).liveUrl && (
+          <a id="live-badge" href="/live" data-url={(season as any).liveUrl} class="mt-6 hidden items-center gap-3 bg-flag-red text-white font-bold px-4 py-2 hover:bg-white hover:text-black transition-colors">
+            <span class="inline-block w-3 h-3 bg-white animate-pulse" aria-hidden="true"></span><span data-live-text>Live now</span><span aria-hidden="true">&rarr;</span>
+          </a>
+        )}
+
         <div class="mt-9 flex flex-wrap gap-3">
           <a href={season.discord} target="_blank" rel="noopener noreferrer" class="btn btn-red">Join the league</a>
           <a href="/standings" class="btn btn-line text-white" style="--invert:#000"><span>See the standings</span></a>
@@ -127,6 +133,20 @@ const lastPhoto = teamPhoto(podium[0]?.team ?? '') ?? trackPhoto(podiumInfo.trac
     };
     tick();
     setInterval(tick, 30000);
+  }
+  // "Live now" badge: one check on load, and only inside the race window, so the home page never polls.
+  const badge = document.getElementById('live-badge');
+  if (badge && cd) {
+    const now = Date.now(), from = Number(cd.dataset.quali) - 30 * 60000, to = Number(cd.dataset.end);
+    if (now >= from && now <= to) {
+      fetch(badge.dataset.url!, { cache: 'no-store' }).then((r) => r.json()).then((d) => {
+        const on = ['l1', 'l2'].filter((k) => d[k]?.status === 'ok' && d[k].live);
+        if (on.length) {
+          badge.querySelector('[data-live-text]')!.textContent = `Live now: ${on.map((k) => (k === 'l1' ? 'League 1' : 'League 2')).join(' and ')}`;
+          badge.classList.remove('hidden'); badge.classList.add('inline-flex');
+        }
+      }).catch(() => {});
+    }
   }
   const root = document.getElementById('race-lights');
   const date = root?.dataset.raceDate;
