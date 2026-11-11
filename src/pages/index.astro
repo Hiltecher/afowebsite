@@ -1,5 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import { getNews } from '../lib/news';
 import Hero from '../components/home/Hero.astro';
 import Standings from '../components/home/Standings.astro';
 import Passport from '../components/home/Passport.astro';
@@ -8,9 +9,8 @@ import NewDriver from '../components/home/NewDriver.astro';
 import Ratings from '../components/home/Ratings.astro';
 import Seasons from '../components/home/Seasons.astro';
 
-// Newest stories first, straight from src/pages/news/*.md
-const posts = Object.values(import.meta.glob('./news/*.md', { eager: true }) as Record<string, any>)
-  .sort((a, b) => new Date(b.frontmatter.pubDate).valueOf() - new Date(a.frontmatter.pubDate).valueOf());
+// Newest stories first, from the Discord news channel (see src/lib/news.ts)
+const posts = await getNews();
 const headlines = posts.slice(0, 3).map((p) => p.frontmatter.title);
 ---
 
