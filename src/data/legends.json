@@ -1,41 +1,42 @@
 {
   "teams": {
     "SRT": [
-      "SRT won the Season 2 constructors' championship with 156 points, 20 clear of Sonny GP. Auge Rimkūnas finished 2nd in the drivers' standings with four wins in eight starts, and Petar Prentic was 3rd.",
-      "It was a short story: eight races, four wins and eight podiums, and SRT were not on the grid in Season 3."
+      "SRT lasted one season and made it count. In Season 2 Auge Rimkūnas won four of his eight starts and finished 2nd in the drivers' standings, with Petar Prentic 3rd, and the team beat Sonny GP to the constructors' title by 20 points.",
+      "Then they were gone. Eight races, four wins, eight podiums and a trophy: not a bad way to leave a mark."
     ],
     "Blue Ridge Racing": [
-      "Blue Ridge went from 4th in Season 2 on 71 points to the Season 3 title on 355, finishing 54 points clear of Sonny GP. Jorge Caro was 2nd in the drivers' standings with six wins and Evan Pardy was 4th.",
-      "They took seven wins and 16 podiums from 21 races, and were not on the Season 4 grid."
+      "Blue Ridge spent Season 2 in the middle of the pack, 4th overall on 71 points. A year later they were champions.",
+      "Jorge Caro won six races and finished 2nd in the drivers' standings, Evan Pardy was 4th, and together they took the title on 355 points, 54 clear of Sonny GP. It was the high point and the end of the story: Blue Ridge were not on the grid in Season 4."
     ],
     "Sonny GP": [
-      "Sonny GP never won a constructors' championship, but through Season 4 no team had won more races. They finished 2nd in both Season 2 and Season 3, each time with the drivers' champion, Jaap Wagenvoort, in the car: three wins in Season 2 and eight in Season 3.",
-      "In Season 3 they lost the constructors' title to Blue Ridge by 54 points. Sonny GP's 12 race wins came in only 23 races, and the team was not on the Season 4 grid."
+      "Sonny GP had the best driver in the league, and it still was not enough. Jaap Wagenvoort won the drivers' championship in both of the team's seasons, and 11 of Sonny's 12 race wins were his, the most of any team through Season 4.",
+      "But the constructors' trophy slipped away twice. They finished 2nd in Season 2 behind SRT, and again in Season 3, 54 points behind Blue Ridge. By Season 4 Jaap had moved to Inforward, and Sonny GP were off the grid."
     ]
   },
   "drivers": {
     "Jaap Wagenvoort": [
-      "Jaap Wagenvoort has won every drivers' championship since Season 1: Season 2 and Season 3 with Sonny GP, then Season 4 with Inforward Racing. So far he is the only driver with more than one title.",
-      "His 17 wins came in 38 races. The Season 3 title was the biggest: eight wins in 16 races and 268 points, 25 clear of Jorge Caro."
+      "Three seasons, three championships. Jaap Wagenvoort won the drivers' title with Sonny GP in Season 2, won it again in Season 3, then moved to Inforward Racing and won it a third time. So far nobody else has won it more than once.",
+      "Season 3 was the dominant one: eight wins in 16 races and 25 points clear of Jorge Caro. Over his career he has won 17 races from 38 starts, and everyone else on the grid is measured against that."
     ],
     "Linc Lloyd": [
-      "Linc Lloyd won the first drivers' championship, with Brawn Jordan in Season 1: 99 points from five starts, with two wins and five podiums. Callum Morton of Camber was 2nd on 87.",
-      "He does not appear in the archives for any later season."
+      "Linc Lloyd's name is the first one on the drivers' trophy. In Season 1, driving for Brawn Jordan, he stood on the podium in all five races he started, won two of them, and finished on 99 points, 12 clear of Camber's Callum Morton.",
+      "He never appears in the records again. One season, one championship, and then silence."
     ],
     "Jorge Caro": [
-      "Jorge Caro arrived in Season 2 with RalliArt Mitsubishi Marlboro, won a race on his third start and finished 7th in the standings.",
-      "A year later, at Blue Ridge, he won six races and finished 2nd to Jaap Wagenvoort on 243 points, and the team took the constructors' title. Seven wins from 19 races is more than one in three."
+      "Jorge Caro's rise was fast. In Season 2, at RalliArt Mitsubishi Marlboro, he started three races, won one of them and finished 7th in the standings.",
+      "A season later he was at Blue Ridge, winning six races, finishing 2nd to Jaap Wagenvoort and taking the team to the constructors' title. Seven wins from 19 races, all inside two seasons."
     ],
     "Alex Tudorie": [
-      "Alex Tudorie's career is a single season. Racing for Banked GP in Season 4 he started nine of the 15 races, won five and took seven podiums, finishing 2nd in the drivers' standings, 63 points behind Jaap Wagenvoort."
+      "Alex Tudorie's career is one season long, and it was a good one. In Season 4, racing for Banked GP, he started nine of the 15 races, won five of them and took seven podiums.",
+      "It was enough for 2nd in the drivers' championship, 63 points behind Jaap Wagenvoort, who started six more races."
     ],
     "Simon Wagenvoort": [
-      "Simon Wagenvoort finished 3rd in the drivers' standings in both Season 3 and Season 4, scoring 172 and 99 points for Vega Sport GP.",
-      "Most of his results were podiums rather than wins: 13 podiums and two wins from 30 races."
+      "Simon Wagenvoort has a habit of finishing third. He did it in the drivers' championship in Season 3 and again in Season 4, both times in a Vega Sport GP.",
+      "Thirteen podiums, two of them wins: the record of a driver who is always in the fight and does not always get the last word."
     ],
     "Ryan Hawk": [
-      "Ryan Hawk has raced every season since Season 2, all of it with KV, and finished 4th, 6th and 4th in the drivers' standings.",
-      "In 35 races he has 10 podiums and one win, which came in Season 4."
+      "Ryan Hawk has driven for KV in every season since Season 2, finishing 4th in the drivers' championship that year, 6th in Season 3 and 4th again in Season 4.",
+      "The podiums have come steadily, ten across 35 races, but the first win took until Season 4. It is a career built on turning up and being there at the end."
     ]
   }
 }
