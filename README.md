@@ -1,25 +1,58 @@
 # Assetto Formula Open (AFO) website
 
-The league site for Assetto Formula Open: standings, calendar, results, drivers, teams, ELO ratings and the trophy room.
+The league site for Assetto Formula Open: standings, calendar, results, drivers, teams, ELO ratings, the trophy room, league history and the Pit Wall news.
 Built with [Astro](https://astro.build) and Tailwind, deployed on Cloudflare Pages at https://afoleague.uk.
 
-## How the data works
+## How it works
 
-The site is **static**. At build time it reads two Google Sheets as CSV (no API key; both must stay shared so "anyone with the link can view") and turns them into pages. Nothing updates until the site is rebuilt.
+The site is **static**. Nothing is fetched while a visitor browses (apart from the race countdown, which runs in their browser). At **build time** it reads three sources and turns them into pages. New data appears when the site is rebuilt.
 
 | Source | Used for | Code |
 |---|---|---|
-| Standings + Library workbook (`1OW82UbQovJ-DF8Gfc730uNKFx8AicFDFJ4iBG5gQqXE`) | Standings, constructors, results, points scale, ELO, rosters, past champions | `src/lib/sheet.ts` (tab ids in the `GID` map) |
-| Season 5 entry-list workbook (`1Y8FivjMrGyKsdcXpnfoearUAtoFw2CF16WQkkzLlt0w`) | Car numbers, flags, team nationality (matched to drivers by Steam ID) | `getEntries()` in `src/lib/sheet.ts` |
-| `src/data/season5.json` | Calendar, session times, team colours, Discord and YouTube links, sample fallback data | `src/lib/season.ts` |
+| Standings + Library workbook (Google Sheet `1OW82UbQovJ-DF8Gfc730uNKFx8AicFDFJ4iBG5gQqXE`) | Standings, constructors, results, points scale, ELO, rosters, past champions, the Season 1-4 archives | `src/lib/sheet.ts` (tab ids in the `GID` map) |
+| Season 5 entry-list workbook (Google Sheet `1Y8FivjMrGyKsdcXpnfoearUAtoFw2CF16WQkkzLlt0w`) | Car numbers, flags, team nationality (matched to drivers by Steam ID) | `getEntries()` in `src/lib/sheet.ts` |
+| Discord news channel | The Pit Wall (news list, articles, home page strip) | `src/lib/news.ts`, `src/lib/discordmd.ts` |
+| Files in `src/data/` | Calendar, session times, team colours, renames, logos, written stories | see "Editing content" |
 
-Loaders (`src/lib/sheet.ts`) return `null` when a tab cannot be read; pages then fall back to sample data or an "not available" message. `src/lib/live.ts` builds the homepage data, `src/lib/profiles.ts` builds driver and team profiles.
+Both sheets must stay shared as "anyone with the link can view": the site reads them as CSV with no API key.
 
-### When the sheet layout changes
+Code map: `src/lib/live.ts` builds the home page data, `src/lib/profiles.ts` the driver and team profiles, `src/lib/history.ts` the History section.
 
-Loaders find tables by their header row (`POS`, `DRIVER`, `RANK`, ...), not by position, so adding rows or columns is fine. Renaming or removing a header is what breaks things.
+### What is automatic
 
-Set the build variable **`SHEET_STRICT=1`** (done on the Cloudflare Pages production build) so any failed or malformed tab fails the build instead of quietly publishing sample data. Cloudflare keeps serving the last good deploy when a build fails. Local builds stay lenient so you can work offline.
+- Standings, results, ELO, champions, trophies, driver pages and team pages all update from the sheet.
+- **Team stories** (`/teams/<team>`): a written story for teams with more than 8 races on record, plus a live "After round N..." line and a season-by-season finishes strip. Teams below the threshold get a generated one-line intro.
+- **History** (`/history`): season records, former teams and legends. Legends are chosen by rule (`LEGEND` in `src/lib/history.ts`): a driver with a title, 5+ wins or 10+ podiums; a team with a constructors' title, 5+ wins or 2+ top-three seasons. Anyone who qualifies appears automatically.
+- **Line-ups**: once two of a team's drivers have started a race this season, drivers who haven't started are hidden until they do.
+- **Renamed teams** keep their history through `teamAliases` in `src/data/season5.json`.
+
+### What is still manual
+
+- A written story for a team that has just passed 8 races (`src/data/teamBios.json`), and stories for new legends (`src/data/legends.json`; legends without one get a generated summary).
+- The calendar, team colours, renames and aliases (`src/data/season5.json`), and team logos.
+- Season rollover: see the checklist below.
+
+## News from Discord
+
+Stories come from the news channel. The loader (`getNews()` in `src/lib/news.ts`) calls Discord's REST API with a read-only bot at build time, so there is no bot to keep running.
+
+- Only posts written by members with the **Media** role are published. The role is checked per author.
+- Custom and standard emoji, pings (`@user`, `@role`, `#channel`, `@everyone`) and credit lines that were only a ping are removed from the title and the text. Bold, lists, links and images are kept. The first line is the headline.
+- Images are downloaded into the build (Discord's image links expire), saved under `public/news-media/` (git-ignored) and copied into the site at the end of the build.
+- Edits and deletions in Discord show up on the next build.
+- The loader reads the 50 most recent messages. Older posts drop off once more than that have been posted.
+- If the Discord variables are missing, news is simply switched off and the build still succeeds. If Discord is configured but the call fails, `SHEET_STRICT=1` fails the build.
+
+Variables (a local `.env` file, and Cloudflare Pages build variables for production; the token is a secret):
+
+```
+DISCORD_TOKEN=            # bot token. Never commit it.
+DISCORD_GUILD_ID=         # the AFO server
+DISCORD_NEWS_CHANNEL_ID=  # channel to read
+DISCORD_MEDIA_ROLE_ID=    # only posts by this role are published
+```
+
+The bot needs View Channel and Read Message History on the news channel, and the **Message Content Intent** switched on in the Discord Developer Portal. To try the feature without Discord, run with `NEWS_MOCK=1` (it serves `tests/fixtures/discord.json`).
 
 ## Commands
 
@@ -28,19 +61,35 @@ Set the build variable **`SHEET_STRICT=1`** (done on the Cloudflare Pages produc
 | `npm install` | Install dependencies (Node 22, see `.node-version`) |
 | `npm run dev` | Dev server at http://localhost:4321 |
 | `npm run build` | Production build to `dist/` |
-| `npm test` | Unit tests for the sheet parsers and helpers (`tests/`) |
+| `npm test` | Unit tests: sheet parsers, records, history rules, news loader (`tests/`) |
 
-## Deploying
+## Deploying and rebuilding
 
-Pushing to `main` deploys to Cloudflare Pages (build command `npm run build`, output `dist`). Other branches get preview URLs. Because data is read at build time, new results appear after the next deploy; a scheduled rebuild (Pages deploy hook called from a GitHub Action) is the intended way to keep it current.
+- Pushing to `main` deploys to Cloudflare Pages (build command `npm run build`, output `dist`). Other branches get preview URLs.
+- **Weekly rebuild:** `.github/workflows/weekly-rebuild.yml` calls a Cloudflare Pages deploy hook every Sunday at 21:00 UTC, so the week's race results and news go live. It can also be run any time from the repo's Actions tab ("Run workflow"). It needs the GitHub secret **`CF_DEPLOY_HOOK`**: create a deploy hook for `main` in Cloudflare (Pages project, Settings, Builds) and save its URL as that secret.
+- Set **`SHEET_STRICT=1`** as a Cloudflare Pages build variable. A tab that cannot be read, or a missing header, then fails the build instead of quietly publishing sample data, and Cloudflare keeps serving the last good deploy. Local builds stay lenient so you can work offline.
+
+### When the sheet layout changes
+
+Loaders find tables by their header row (`POS`, `DRIVER`, `RANK`, ...), not by position, so adding rows or columns is fine. Renaming or removing a header, or a tab, is what breaks things; with `SHEET_STRICT=1` the build fails and names the tab.
 
 ## Editing content
 
-- **Calendar, session times, team colours:** `src/data/season5.json`.
-- **News articles:** Markdown files in `src/pages/news/` (title, pubDate, author, summary in the front matter). The folder is empty on purpose: the Pit Wall, the news page and the hero's race-control list all show an empty state until articles exist, and a Discord bot integration is planned to fill it.
-- **Team logos:** drop the PNG in `src/assets/logos/` and add the team to `src/data/logos.json` (the tile colour is picked automatically; add `"colour": true` to keep the logo's own artwork).
+- **Calendar, session times, team colours, renames, aliases:** `src/data/season5.json` (`calendar`, `sessions`, `teamColors`, `displayNames`, `teamAliases`).
+- **Team stories:** `src/data/teamBios.json`, keyed by team name, a list of paragraphs. Shown only once a team has more than 8 races (`MIN_BIO_RACES` in `src/lib/profiles.ts`).
+- **Legend stories:** `src/data/legends.json` (`teams` and `drivers`, keyed by name).
+- **Team logos:** drop the PNG in `src/assets/logos/` and add the team to `src/data/logos.json`. Logos render as a flat white (or black, on light team colours) silhouette on the team colour; add `"colour": true` to keep the logo's own artwork.
 - **Drivers, teams, numbers, flags:** edit the workbooks, not the repo.
+- **News:** post in the Discord news channel as a Media-role member.
+
+## Starting a new season
+
+1. In `src/data/season5.json`: new calendar and session times, team colours, `displayNames` and `teamAliases` for renamed teams. Add logos for new teams.
+2. Check the workbook tabs still match (new season tab ids go in the `GID` map in `src/lib/sheet.ts`) and that the entry-list workbook id in `ENTRY_SHEET` points at the new season.
+3. Season number: the code and copy refer to "Season 5" in places (for example the "After round N of Season 5" line in `src/lib/profiles.ts` and the sample data). Search for `Season 5` and `season5` and update them.
+4. Add team stories for teams that have just passed 8 races, and legend stories for new legends.
+5. Run `npm test` and a `SHEET_STRICT=1 npm run build` before pushing.
 
 ## Brand
 
-Red, white and black. League 1 is red, League 2 is `#00ffb7`, gold is reserved for trophies. Tokens live in `src/styles/global.css`.
+Red, white and black. League 1 is red, League 2 is `#00ffb7`, gold is reserved for trophies. Fonts are Big Shoulders Display and Barlow. Tokens live in `src/styles/global.css`.
