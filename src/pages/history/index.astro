@@ -1,0 +1,109 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import { photos } from '../../lib/photos';
+import { getHistory, LEGEND } from '../../lib/history';
+import { getProfiles, ordinal } from '../../lib/profiles';
+
+const [history, profiles] = await Promise.all([getHistory(), getProfiles()]);
+const hasDriver = new Set((profiles?.drivers ?? []).map((d) => d.id));
+const legendDrivers = (history?.drivers ?? []).filter((d) => d.legend).sort((a, b) => b.titles - a.titles || b.wins - a.wins || b.podiums - a.podiums);
+const legendTeams = (history?.teams ?? []).filter((t) => t.legend).sort((a, b) => b.titles - a.titles || b.wins - a.wins);
+const former = (history?.teams ?? []).filter((t) => t.former);
+const span = (t: { seasons: { season: number }[] }) => t.seasons.length === 1 ? `Season ${t.seasons[0].season}` : `Seasons ${t.seasons[0].season} to ${t.seasons[t.seasons.length - 1].season}`;
+---
+
+<Layout title="History" description="Every Assetto Formula Open season on the record: champions, legends and the teams that have left the grid.">
+  <PageHeader photo={photos.lola} intro="Every season on the record, the legends, and the teams that have left the grid." title="History" tone="red" />
+
+  {!history && (
+    <section class="bg-white text-ink"><div class="max-w-6xl mx-auto px-5 py-16"><p class="text-xl font-semibold">History is not available right now. Check back soon.</p></div></section>
+  )}
+
+  {history && (
+    <section class="bg-white text-ink">
+      <div class="max-w-6xl mx-auto px-5 py-14 md:py-20 space-y-24">
+
+        <div>
+          <h2 class="display text-5xl md:text-6xl mb-8">Season by season</h2>
+          <ol class="border-t-2 border-black">
+            {history.seasons.map((s) => (
+              <li class="grid grid-cols-12 gap-x-6 gap-y-3 py-6 border-b border-black/20 items-start">
+                <p class="col-span-3 md:col-span-2 display text-6xl md:text-7xl leading-[0.85]">S{s.season}</p>
+                <div class="col-span-9 md:col-span-5">
+                  <p class="text-[15px] font-semibold text-black/70">Drivers' champion</p>
+                  <p class="display text-4xl md:text-5xl leading-[0.9]">{s.drivers[0]?.name}</p>
+                  <p class="mt-1.5 text-[16px] font-medium">{s.drivers[0]?.team}, {s.drivers[0]?.pts} pts</p>
+                </div>
+                <div class="col-span-12 md:col-span-5">
+                  <p class="text-[15px] font-semibold text-black/70">Constructors' champion</p>
+                  <p class="display text-4xl md:text-5xl leading-[0.9]">{s.teams[0]?.name}</p>
+                  <p class="mt-1.5 text-[16px] font-medium">{s.teams[0]?.pts} pts{s.teams[1] ? `, ${s.teams[0].pts - s.teams[1].pts} ahead of ${s.teams[1].name}` : ''}</p>
+                </div>
+                <p class="col-span-12 md:col-start-3 md:col-span-10 text-[16px] font-medium text-black/70">
+                  Drivers' runners-up: {s.drivers.slice(1).map((d) => `${ordinal(d.pos)} ${d.name}`).join(', ')}. {s.driverCount} drivers, {s.teamCount} teams.
+                </p>
+              </li>
+            ))}
+          </ol>
+        </div>
+
+        <div>
+          <h2 class="display text-5xl md:text-6xl mb-4">The legends</h2>
+          <p class="text-lg font-medium max-w-[62ch] text-black/80">
+            A driver is a legend if they have won a drivers' championship, or have {LEGEND.driver.wins}+ race wins, or {LEGEND.driver.podiums}+ podiums.
+            A team is a legend if it has won a constructors' championship, or has {LEGEND.team.wins}+ race wins, or finished in the top three in {LEGEND.team.top3}+ seasons.
+            The list updates itself: anyone who crosses the line joins it.
+          </p>
+
+          <h3 class="display text-3xl mt-12 mb-4 pb-2 border-b-[6px] border-gold">Drivers</h3>
+          <ul class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {legendDrivers.map((d) => (
+              <li>
+                <a href={`/history/drivers/${d.id}`} class="block bg-chalk p-5 hover:bg-black hover:text-white transition-colors">
+                  <p class="display text-4xl leading-[0.9]">{d.name}</p>
+                  <p class="mt-2 text-[16px] font-semibold">{d.why.join(', ')}</p>
+                  <p class="text-[15px] font-medium opacity-75">{d.wins} wins, {d.podiums} podiums, {d.races} races</p>
+                </a>
+              </li>
+            ))}
+          </ul>
+
+          <h3 class="display text-3xl mt-12 mb-4 pb-2 border-b-[6px] border-gold">Teams</h3>
+          <ul class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {legendTeams.map((t) => (
+              <li>
+                <a href={t.former ? `/history/teams/${t.id}` : `/teams/${t.id}`} class="block bg-chalk p-5 hover:bg-black hover:text-white transition-colors">
+                  <p class="display text-4xl leading-[0.9]">{t.name}</p>
+                  <p class="mt-2 text-[16px] font-semibold">{t.why.join(', ')}</p>
+                  <p class="text-[15px] font-medium opacity-75">{t.former ? `Former team, ${span(t)}` : 'Still racing'}: {t.wins} wins, {t.podiums} podiums</p>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div>
+          <h2 class="display text-5xl md:text-6xl mb-4">Former teams</h2>
+          <p class="text-lg font-medium max-w-[62ch] text-black/80 mb-8">Every team that has raced in the archives and is not on the Season 5 grid. Teams renamed along the way are counted under their current name.</p>
+          <div class="overflow-x-auto">
+            <table class="tower tower-light">
+              <thead><tr><th>Team</th><th>Raced</th><th class="r">Best</th><th class="r">Titles</th><th class="r">Wins</th></tr></thead>
+              <tbody>
+                {former.map((t) => (
+                  <tr>
+                    <td class="font-bold">{t.legend ? <a href={`/history/teams/${t.id}`} class="underline underline-offset-4 decoration-2">{t.name}</a> : t.name}</td>
+                    <td>{span(t)}</td>
+                    <td class="r num">{ordinal(Math.min(...t.seasons.map((s) => s.pos)))}</td>
+                    <td class="r num">{t.titles}</td>
+                    <td class="r num">{t.wins}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  )}
+</Layout>

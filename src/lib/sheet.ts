@@ -566,3 +566,53 @@ export async function getTeamHistory(): Promise<{ races: Map<string, Set<string>
   if (l2) resultsTeamRaces(l2, 's5b', races);
   return { races, seasons };
 }
+
+// ---------- Archive: every driver and constructor line from seasons 1 to 4 ----------
+export type DriverSeason = { season: number; pos: number; name: string; team: string; pts: number; wins: number; podiums: number; starts: number; races: number };
+export type TeamRow = { season: number; pos: number; name: string; pts: number; top: number; of: number };
+
+/** One archived drivers tab: finish, team, points and race-by-race wins/podiums/starts. */
+export function archiveDriverSeasons(rows: string[][], season: number): DriverSeason[] {
+  const h = rows.findIndex((r) => r[0]?.trim() === 'POS');
+  if (h < 0) return [];
+  const head = rows[h].map((c) => c.trim());
+  const [nameI, teamI, ptsI, difI] = ['DRIVER', 'TEAM', 'POINTS', 'DIF'].map((k) => head.indexOf(k));
+  if ([nameI, teamI, ptsI, difI].some((i) => i < 0)) return [];
+  let last = head.length - 1;
+  while (last > difI && !head[last]) last--;
+  const out: DriverSeason[] = [];
+  for (const row of rows.slice(h + 1)) {
+    if (!/^\d+$/.test(row[0]?.trim() ?? '') || !row[nameI]?.trim()) continue;
+    let wins = 0, podiums = 0, starts = 0;
+    for (let c = difI + 1; c <= last; c++) {
+      const v = row[c]?.trim().toUpperCase();
+      const pos = parseInt(v);
+      if (pos >= 1 || v === 'OUT') starts++;
+      if (pos === 1) wins++;
+      if (pos >= 1 && pos <= 3) podiums++;
+    }
+    out.push({ season, pos: +row[0], name: row[nameI].trim(), team: row[teamI]?.trim() ?? '', pts: parseFloat(row[ptsI]) || 0, wins, podiums, starts, races: last - difI });
+  }
+  return out;
+}
+
+/** One archived constructors tab. */
+export function archiveTeamRows(rows: string[][], season: number): TeamRow[] {
+  const h = rows.findIndex((r) => r[0]?.trim() === 'POS');
+  if (h < 0) return [];
+  const head = rows[h].map((c) => c.trim());
+  const teamI = head.indexOf('TEAM'), ptsI = head.indexOf('POINTS');
+  if (teamI < 0 || ptsI < 0) return [];
+  const body = rows.slice(h + 1).filter((r) => /^\d+$/.test(r[0]?.trim() ?? '') && r[teamI]?.trim());
+  const top = Math.max(0, ...body.map((r) => parseFloat(r[ptsI]) || 0));
+  return body.map((r) => ({ season, pos: +r[0], name: r[teamI].trim(), pts: parseFloat(r[ptsI]) || 0, top, of: body.length }));
+}
+
+export async function getArchive(): Promise<{ drivers: DriverSeason[]; teams: TeamRow[] } | null> {
+  const ds: Tab[] = ['s1Drivers', 's2Drivers', 's3Drivers', 's4Drivers'];
+  const ts: Tab[] = ['s1Teams', 's2Teams', 's3Teams', 's4Teams'];
+  const [d, t] = await Promise.all([Promise.all(ds.map(tab)), Promise.all(ts.map(tab))]);
+  const drivers = d.flatMap((rows, i) => (rows ? archiveDriverSeasons(rows, i + 1) : []));
+  const teams = t.flatMap((rows, i) => (rows ? archiveTeamRows(rows, i + 1) : []));
+  return drivers.length && teams.length ? { drivers, teams } : null;
+}

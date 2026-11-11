@@ -116,3 +116,32 @@ POS,TEAM,POINTS
     expect(m.get('blue team')).toEqual([{ season: 4, pos: 2, of: 2, pts: 142.5, top: 200 }]);
   });
 });
+
+import { archiveDriverSeasons, archiveTeamRows } from '../src/lib/sheet';
+import { driverLegendReasons, teamLegendReasons } from '../src/lib/history';
+
+describe('history', () => {
+  const rows = parseCsv(`TITLE,,,,,,,
+,,,,,,,
+POS,DRIVER,TEAM,POINTS,DIF,R1 AUS,R2 UK,R3 ITA
+1,Ann Alpha,Red Team,50,0,1,2,--
+2,Bob Beta,Red Team,40,-10,3,OUT,1
+`);
+  it('reads each archived driver line with wins, podiums and starts', () => {
+    const d = archiveDriverSeasons(rows, 3);
+    expect(d[0]).toEqual({ season: 3, pos: 1, name: 'Ann Alpha', team: 'Red Team', pts: 50, wins: 1, podiums: 2, starts: 2, races: 3 });
+    expect(d[1]).toMatchObject({ wins: 1, podiums: 2, starts: 3 });
+  });
+  it('reads constructors rows with the champion\'s points', () => {
+    expect(archiveTeamRows(parseCsv(`T,,\n,,\nPOS,TEAM,POINTS\n1,A,10\n2,B,4\n`), 2)).toEqual([
+      { season: 2, pos: 1, name: 'A', pts: 10, top: 10, of: 2 }, { season: 2, pos: 2, name: 'B', pts: 4, top: 10, of: 2 },
+    ]);
+  });
+  it('applies the legend rules', () => {
+    expect(driverLegendReasons({ titles: 0, wins: 4, podiums: 9 })).toEqual([]);
+    expect(driverLegendReasons({ titles: 0, wins: 5, podiums: 10 })).toEqual(['5 race wins', '10 podiums']);
+    expect(driverLegendReasons({ titles: 3, wins: 0, podiums: 0 })).toEqual(['3× drivers’ champion']);
+    expect(teamLegendReasons({ titles: 0, wins: 0, top3: 1 })).toEqual([]);
+    expect(teamLegendReasons({ titles: 1, wins: 0, top3: 2 })).toEqual(['Constructors’ champion', '2 top-three finishes']);
+  });
+});

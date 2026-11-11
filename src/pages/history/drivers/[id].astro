@@ -1,0 +1,62 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import PageHeader from '../../../components/PageHeader.astro';
+import Stats from '../../../components/Stats.astro';
+import { photos } from '../../../lib/photos';
+import { getHistory } from '../../../lib/history';
+import { getProfiles, ordinal } from '../../../lib/profiles';
+
+export async function getStaticPaths() {
+  const [h, profiles] = await Promise.all([getHistory(), getProfiles()]);
+  const have = new Set((profiles?.drivers ?? []).map((d) => d.id));
+  return (h?.drivers ?? []).filter((d) => d.legend).map((driver) => ({ params: { id: driver.id }, props: { driver, profile: have.has(driver.id) } }));
+}
+const { driver, profile } = Astro.props;
+---
+
+<Layout title={`${driver.name} | History`} description={`${driver.name}: an Assetto Formula Open legend. ${driver.why.join(', ')}.`}>
+  <PageHeader photo={photos.night} title={driver.name} intro={`Legend. ${driver.why.join(', ')}.`} tone="gold" />
+  <section class="bg-white text-ink">
+    <div class="max-w-6xl mx-auto px-5 py-14 md:py-20 space-y-16">
+      <div class="flex flex-wrap gap-x-8 gap-y-2">
+        <a href="/history" class="font-semibold underline underline-offset-4 decoration-2">History</a>
+        {profile && <a href={`/drivers/${driver.id}`} class="font-semibold underline underline-offset-4 decoration-2">Season 5 profile</a>}
+      </div>
+
+      <div>
+        <h2 class="display text-5xl md:text-6xl mb-8">The story</h2>
+        <div class="max-w-[62ch] text-[1.2rem] leading-[1.6] space-y-5">{driver.story.map((p) => <p>{p}</p>)}</div>
+      </div>
+
+      <div>
+        <h2 class="display text-5xl md:text-6xl mb-8">Career</h2>
+        <Stats size="lg" items={[
+          { label: 'Titles', value: driver.titles, tone: driver.titles > 0 ? 'gold' : undefined },
+          { label: 'Wins', value: driver.wins },
+          { label: 'Podiums', value: driver.podiums },
+          { label: 'Races', value: driver.races },
+          { label: 'Peak ELO', value: driver.peak },
+        ]} />
+      </div>
+
+      {driver.seasons.length > 0 && (
+        <div>
+          <h2 class="display text-5xl md:text-6xl mb-8">Season by season</h2>
+          <div class="overflow-x-auto">
+            <table class="tower tower-light">
+              <thead><tr><th>Season</th><th>Team</th><th class="r">Finish</th><th class="r">Points</th><th class="r">Wins</th><th class="r">Podiums</th><th class="r">Starts</th></tr></thead>
+              <tbody>
+                {driver.seasons.map((s) => (
+                  <tr>
+                    <td>S{s.season}</td><td class="font-bold">{s.team}</td>
+                    <td class="r num">{ordinal(s.pos)}</td><td class="r num">{s.pts}</td><td class="r num">{s.wins}</td><td class="r num">{s.podiums}</td><td class="r num">{s.starts}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </div>
+  </section>
+</Layout>
