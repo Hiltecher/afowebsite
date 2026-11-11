@@ -489,3 +489,74 @@ export async function getTeamRecords(): Promise<Map<string, TeamRecord> | null> 
   if (l2) resultsTeamCounts(l2, out);
   return out;
 }
+
+// ---------- Team history: distinct races contested and constructors finish per season ----------
+export type TeamSeason = { season: number; pos: number; of: number; pts: number; top: number };
+
+/** Distinct races (columns) in which at least one car of each team started, per archived season. */
+export function archiveTeamRaces(rows: string[][], tag: string, into: Map<string, Set<string>>) {
+  const h = rows.findIndex((r) => r[0]?.trim() === 'POS');
+  if (h < 0) return;
+  const head = rows[h].map((c) => c.trim());
+  const teamI = head.indexOf('TEAM'), difI = head.indexOf('DIF');
+  if (teamI < 0 || difI < 0) return;
+  let last = head.length - 1;
+  while (last > difI && !head[last]) last--;
+  for (const row of rows.slice(h + 1)) {
+    if (!/^\d+$/.test(row[0]?.trim() ?? '') || !row[teamI]?.trim()) continue;
+    const key = norm(row[teamI]);
+    const set = into.get(key) ?? new Set<string>();
+    for (let c = difI + 1; c <= last; c++) {
+      const v = row[c]?.trim().toUpperCase();
+      if (parseInt(v) >= 1 || v === 'OUT') set.add(`${tag}:${c}`);
+    }
+    into.set(key, set);
+  }
+}
+
+/** Same for the current season's Results tab (team is column B). */
+export function resultsTeamRaces(rows: string[][], tag: string, into: Map<string, Set<string>>) {
+  const RT = resultTable(rows);
+  RT?.body.forEach((row) => {
+    if (!row[1]?.trim()) return;
+    const key = norm(row[1]);
+    const set = into.get(key) ?? new Set<string>();
+    RT.groups.forEach((g) => g.cols.forEach((i) => {
+      const raw = row[i]?.trim().toUpperCase();
+      if (raw && (parseInt(raw) >= 1 || raw === 'DNF')) set.add(`${tag}:${i}`);
+    }));
+    into.set(key, set);
+  });
+}
+
+/** Constructors table of one archived season: finish, points and the champion's points. */
+export function archiveTeamSeason(rows: string[][], season: number, into: Map<string, TeamSeason[]>) {
+  const h = rows.findIndex((r) => r[0]?.trim() === 'POS');
+  if (h < 0) return;
+  const head = rows[h].map((c) => c.trim());
+  const teamI = head.indexOf('TEAM'), ptsI = head.indexOf('POINTS');
+  if (teamI < 0 || ptsI < 0) return;
+  const body = rows.slice(h + 1).filter((r) => /^\d+$/.test(r[0]?.trim() ?? '') && r[teamI]?.trim());
+  const top = Math.max(0, ...body.map((r) => parseFloat(r[ptsI]) || 0));
+  body.forEach((r) => {
+    const key = norm(r[teamI]);
+    into.set(key, [...(into.get(key) ?? []), { season, pos: +r[0], of: body.length, pts: parseFloat(r[ptsI]) || 0, top }]);
+  });
+}
+
+/**
+ * What each team has done before: races contested (all seasons incl. this one) and constructors finish
+ * in seasons 1 to 4, keyed by normalised team name. Null if nothing could be read.
+ */
+export async function getTeamHistory(): Promise<{ races: Map<string, Set<string>>; seasons: Map<string, TeamSeason[]> } | null> {
+  const drivers: Tab[] = ['s1Drivers', 's2Drivers', 's3Drivers', 's4Drivers'];
+  const teams: Tab[] = ['s1Teams', 's2Teams', 's3Teams', 's4Teams'];
+  const [dr, tm, l1, l2] = await Promise.all([Promise.all(drivers.map(tab)), Promise.all(teams.map(tab)), tab('l1Results'), tab('l2Results')]);
+  if (dr.every((x) => !x) && tm.every((x) => !x)) return null;
+  const races = new Map<string, Set<string>>(), seasons = new Map<string, TeamSeason[]>();
+  dr.forEach((rows, i) => rows && archiveTeamRaces(rows, `s${i + 1}`, races));
+  tm.forEach((rows, i) => rows && archiveTeamSeason(rows, i + 1, seasons));
+  if (l1) resultsTeamRaces(l1, 's5a', races);
+  if (l2) resultsTeamRaces(l2, 's5b', races);
+  return { races, seasons };
+}

@@ -59,6 +59,32 @@ const photo = teamPhoto(team.name);
           : <p class="text-xl font-medium">Line-up to be announced.</p>}
       </div>
 
+      <div>
+        <h2 class="display text-5xl md:text-6xl mb-8">The story</h2>
+        <div class="max-w-[62ch] text-[1.2rem] leading-[1.6] space-y-5">
+          {team.bio ? team.bio.map((p) => <p>{p}</p>) : <p>{team.intro}</p>}
+          {team.now && <p class="font-semibold">{team.now}</p>}
+        </div>
+        {team.seasons.length > 0 && (
+          <ul class="mt-10 grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-3xl">
+            {team.seasons.map((s) => (
+              <li class="border-t-4 border-black pt-2">
+                <p class="text-[15px] font-semibold text-black/70">Season {s.season}</p>
+                <p class="num text-5xl leading-none">{ordinal(s.pos)}</p>
+                <p class="text-[15px] font-medium text-black/70">of {s.of}, {s.pts} pts</p>
+              </li>
+            ))}
+            {team.pos && team.rounds.some((r) => r.pts !== null) && (
+              <li class="border-t-4 pt-2" style={`border-color:${l1 ? '#ff0000' : '#00ffb7'}`}>
+                <p class="text-[15px] font-semibold text-black/70">Season 5 so far</p>
+                <p class="num text-5xl leading-none">{ordinal(team.pos)}</p>
+                <p class="text-[15px] font-medium text-black/70">{team.pts ?? 0} pts</p>
+              </li>
+            )}
+          </ul>
+        )}
+      </div>
+
       {team.rounds.length > 0 && (
         <div>
           <h2 class="display text-5xl md:text-6xl mb-8">Season 5 results</h2>

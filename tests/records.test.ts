@@ -80,3 +80,39 @@ Dee Delta,Blue Team,,,,
     expect(m.get('blue team')).toEqual({ wins: 0, podiums: 1, starts: 2 });
   });
 });
+
+import { archiveTeamRaces, archiveTeamSeason, resultsTeamRaces, type TeamSeason } from '../src/lib/sheet';
+
+describe('team history', () => {
+  it('counts distinct races a team started, across both cars and seasons', () => {
+    const rows = parseCsv(`TITLE,,,,,,,
+,,,,,,,
+POS,DRIVER,TEAM,POINTS,DIF,R1 AUS,R2 UK,R3 ITA
+1,Ann Alpha,Red Team,50,0,1,--,--
+2,Bob Beta,Red Team,40,-10,--,OUT,--
+3,Cy Gamma,Blue Team,30,-20,--,--,--
+`);
+    const m = new Map<string, Set<string>>();
+    archiveTeamRaces(rows, 's1', m);
+    archiveTeamRaces(rows, 's2', m);
+    expect(m.get('red team')!.size).toBe(4); // R1 and R2 in each of two seasons; the two cars never double count
+    expect(m.get('blue team')!.size).toBe(0);
+    resultsTeamRaces(parseCsv(`DRIVER,TEAM,R1 Bahrain,R2 Miami,,junk
+,,FEATURE,SPRINT 1,SPRINT 2,
+Ann Alpha,Red Team,1,2,DNF,
+Bob Beta,Red Team,3,,,
+`), 's5', m);
+    expect(m.get('red team')!.size).toBe(7); // plus a feature, sprint 1 and a DNF sprint 2
+  });
+
+  it('reads constructors finishes with the champion\'s points', () => {
+    const m = new Map<string, TeamSeason[]>();
+    archiveTeamSeason(parseCsv(`TITLE,,
+,,
+POS,TEAM,POINTS
+1,Red Team,200
+2,Blue Team,142.5
+`), 4, m);
+    expect(m.get('blue team')).toEqual([{ season: 4, pos: 2, of: 2, pts: 142.5, top: 200 }]);
+  });
+});

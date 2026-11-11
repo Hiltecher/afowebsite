@@ -1,9 +1,10 @@
 // Driver and team profiles, built from the live workbooks at build time.
 // Team logos come from src/assets/logos (see src/lib/logos.ts).
 import season from '../data/season5.json';
+import bios from '../data/teamBios.json';
 import { teamLogo, type TeamLogo } from './logos';
 import {
-  getDriverRoster, getTeamRoster, getEloTable, getLeague1, getLeague2, getChampions, getEntries, getTeamRecords,
+  getDriverRoster, getTeamRoster, getEloTable, getLeague1, getLeague2, getChampions, getEntries, getTeamRecords, getTeamHistory, type TeamSeason,
   teamColors as colors, teamColor, norm, slug, type RoundPts,
 } from './sheet';
 
@@ -19,7 +20,8 @@ export type DriverProfile = {
 };
 export type TeamProfile = {
   id: string; name: string; league: 'L1' | 'L2'; principal: string; flag: string; color: string; textOn: 'ink' | 'white';
-  logo?: TeamLogo; titles: number; wins: number; podiums: number; pos?: number; pts?: number; rounds: RoundPts[]; drivers: DriverProfile[];
+  logo?: TeamLogo; races: number; seasons: TeamSeason[]; bio: string[] | null; intro: string; now: string | null;
+  titles: number; wins: number; podiums: number; pos?: number; pts?: number; rounds: RoundPts[]; drivers: DriverProfile[];
 };
 
 /** Readable text colour on a given background hex. */
@@ -30,14 +32,37 @@ export function textOn(hex: string): 'ink' | 'white' {
 }
 
 
+/** A team needs more than this many races on record before it gets its own written story (src/data/teamBios.json). */
+export const MIN_BIO_RACES = 8;
+
+/** One sentence for teams without a written story, built from their constructors finishes. */
+function teamIntro(name: string, seasons: TeamSeason[]) {
+  if (seasons.length === 0) return `${name} are new to AFO in Season 5.`;
+  const best = seasons.reduce((a, b) => (b.pos < a.pos ? b : a));
+  const first = seasons[0];
+  return seasons.length === 1
+    ? `${name} first raced in Season ${first.season}, finishing ${ordinal(first.pos)} of ${first.of} in the constructors' championship.`
+    : `${name} first raced in Season ${first.season} and have contested ${seasons.length} seasons before this one. Their best constructors finish is ${ordinal(best.pos)}, in Season ${best.season}.`;
+}
+
+/** Live Season 5 line: where the team sits now, and how that compares with their previous season. */
+function liveLine(pos: number | undefined, field: number, pts: number | undefined, done: number, seasons: TeamSeason[]) {
+  if (!pos || done === 0) return null;
+  const last = seasons[seasons.length - 1];
+  const vs = !last ? '' : last.season === 4
+    ? (pos < last.pos ? `, up from ${ordinal(last.pos)} last season` : pos > last.pos ? `, down from ${ordinal(last.pos)} last season` : `, the same as last season`)
+    : `. They last raced in Season ${last.season}, finishing ${ordinal(last.pos)}`;
+  return `After round ${done} of Season 5 they sit ${ordinal(pos)}${field ? ` of ${field}` : ''} with ${pts ?? 0} points${vs}.`;
+}
+
 let cached: Promise<{ drivers: DriverProfile[]; teams: TeamProfile[] } | null> | undefined;
 export function getProfiles() {
   return (cached ??= build());
 }
 
 async function build() {
-  const [roster, teamRoster, elo, l1, l2, champs, entries, teamRecords] = await Promise.all([
-    getDriverRoster(), getTeamRoster(), getEloTable(), getLeague1(), getLeague2(), getChampions(), getEntries(), getTeamRecords(),
+  const [roster, teamRoster, elo, l1, l2, champs, entries, teamRecords, history] = await Promise.all([
+    getDriverRoster(), getTeamRoster(), getEloTable(), getLeague1(), getLeague2(), getChampions(), getEntries(), getTeamRecords(), getTeamHistory(),
   ]);
   if (!roster || !teamRoster) return null;
 
@@ -89,7 +114,16 @@ async function build() {
     const standing = (t.league === 'L1' ? l1 : l2)?.teams.find((s) => norm(s.name) === norm(t.name));
     const color = colorFor(t.name);
     const et = entryTeam.get(norm(t.name));
+    const raceIds = new Set<string>();
+    names(t.name).forEach((k) => history?.races.get(k)?.forEach((r) => raceIds.add(r)));
+    const seasons = names(t.name).flatMap((k) => history?.seasons.get(k) ?? []).sort((a, b) => a.season - b.season);
+    const done = (standing?.rounds ?? []).filter((r) => r.pts !== null).length;
+    const field = (t.league === 'L1' ? l1 : l2)?.teams.length ?? 0;
     return {
+      races: raceIds.size, seasons,
+      bio: raceIds.size > MIN_BIO_RACES ? ((bios as Record<string, string[]>)[t.name] ?? null) : null,
+      intro: teamIntro(t.name, seasons),
+      now: liveLine(standing?.pos, field, standing?.pts, done, seasons),
       id: slug(t.name), name: t.name, league: t.league, principal: t.principal || et?.principal || '', flag: et?.flag ?? '',
       color, textOn: textOn(color), logo: teamLogo(t.name),
       titles: names(t.name).reduce((n, k) => n + (teamTitles.get(k) ?? 0), 0),
