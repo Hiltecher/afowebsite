@@ -1,0 +1,26 @@
+# Rebuilds the site once a week so new race results (Google Sheet) and news (Discord) go live.
+# It only asks Cloudflare Pages to run a normal build of `main`, using the deploy hook stored as the
+# CF_DEPLOY_HOOK secret (Cloudflare: Pages project > Settings > Builds > Deploy hooks).
+name: Weekly rebuild
+
+on:
+  schedule:
+    - cron: '0 21 * * 0' # Sunday 21:00 UTC (21:00 GMT in winter, 22:00 BST in summer)
+  workflow_dispatch: {} # "Run workflow" button, for a rebuild any other time
+
+permissions: {}
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Cloudflare Pages build
+        env:
+          CF_DEPLOY_HOOK: ${{ secrets.CF_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$CF_DEPLOY_HOOK" ]; then
+            echo "CF_DEPLOY_HOOK secret is not set, so there is nothing to call." >&2
+            exit 1
+          fi
+          curl --fail --silent --show-error --request POST "$CF_DEPLOY_HOOK" > /dev/null
+          echo "Build triggered."
