@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import fixture from './fixtures/discord.json';
-import { buildPost, fixtureFetch, getNewsWith, loadNews, type Deps, type Fixture, type Message, type NewsConfig } from '../src/lib/news';
+import { cleanContent, buildPost, fixtureFetch, getNewsWith, loadNews, type Deps, type Fixture, type Message, type NewsConfig } from '../src/lib/news';
 
 const F = fixture as unknown as Fixture;
 const cfg: NewsConfig = { token: 'SECRET-TOKEN', channelId: 'c', guildId: 'g', roleId: 'mock-media-role' };
@@ -56,11 +56,12 @@ describe('post content', () => {
     expect(p.html).toContain('<strong>tight</strong>');
     expect(p.html).toContain('<li>Qualifying 19:00</li>');
   });
-  it('resolves mentions, using fetched role and channel names', async () => {
+  it('removes pings from the article text, keeping the sentence around them', async () => {
     const [p] = await loadNews(cfg, deps());
-    expect(p.html).toContain('#results');
-    expect(p.html).toContain('@Marshals');
-    expect(p.html).toContain('@Plain User');
+    expect(p.html).not.toContain('mention');
+    expect(p.html).not.toContain('@Marshals');
+    expect(p.html).not.toContain('<#');
+    expect(p.html).toContain('Results are in');
   });
   it('uses the server nickname, then display name', async () => {
     const posts = await loadNews(cfg, deps());
@@ -84,7 +85,8 @@ describe('post content', () => {
     const posts = await loadNews(cfg, deps());
     expect(posts[1].title).toBe('Round 2 report: Miami');
     expect(posts[1].html).toContain('<blockquote>The gap is eight points now.</blockquote>');
-    expect(posts[1].html).toContain('class="emoji"');
+    expect(posts[1].html).not.toContain('class="emoji"');
+    expect(posts[1].html).not.toMatch(/<@|&lt;@|:\w+:/);
   });
   it('drops custom emoji and pings from the headline, and skips ping-only messages', () => {
     const mk = (content: string) => ({ id: '123456', type: 0, content, timestamp: '2026-11-01T00:00:00Z', author: { id: 'u', username: 'x' } }) as Message;
@@ -148,6 +150,13 @@ describe('failure handling', () => {
     const posts = await loadNews(cfg, deps({ fetch: limited, sleep }));
     expect(sleep).toHaveBeenCalledOnce();
     expect(posts.length).toBe(3);
+  });
+});
+
+describe('cleanContent', () => {
+  it('strips custom and unicode emoji, pings and credit lines', () => {
+    const out = cleanContent('# <:logo:1397173299259379843> TITLE \ud83c\udfce\ufe0f\n\nGood news <@123> and <@&456> today \ud83d\ude80 for everyone.\n*poster by <@1> * <@&2>*\n@everyone');
+    expect(out).toBe('# TITLE\n\nGood news and today for everyone.');
   });
 });
 

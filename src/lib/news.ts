@@ -79,8 +79,27 @@ const displayName = (u: DiscordUser) => u.global_name || u.username;
 const fmtDate = (iso: string) =>
   new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/London' });
 
+/**
+ * The article text without Discord furniture: custom and unicode emoji, user/role/channel pings and
+ * @everyone are removed, and a line that was little more than a ping ("poster by @x") is dropped.
+ */
+export function cleanContent(raw: string): string {
+  const PING = /<@[!&]?\d+>|<#\d+>|@(?:everyone|here)\b/g;
+  const EMOJI = /<a?:\w{2,32}:\d+>|[\p{Extended_Pictographic}\u{FE0F}\u{200D}\u{20E3}\u{1F1E6}-\u{1F1FF}]/gu;
+  return (raw ?? '').replace(/\r\n?/g, '\n').split('\n').flatMap((line) => {
+    const hadPing = PING.test(line);
+    PING.lastIndex = 0;
+    let l = line.replace(PING, '').replace(EMOJI, '');
+    l = l.replace(/(^|\s)[*_~|]+(?=\s|$)/g, '$1');          // markers left on their own, e.g. "poster by * *"
+    if ((l.match(/\*/g) ?? []).length % 2) l = l.replace(/\*/g, '');   // an unbalanced italic/bold marker
+    l = l.replace(/[ \t]+/g, ' ').replace(/^(#{1,3}) +$/, '').trimEnd();
+    if (hadPing && l.replace(/[^\p{L}\p{N}]/gu, '').length < 15) return [];
+    return [l];
+  }).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
 export function buildPost(m: Message, author: string, resolver: Resolver, images: NewsImage[]): Post | null {
-  const content = (m.content ?? '').trim();
+  const content = cleanContent(m.content ?? '');
   const lines = content.split('\n');
   const firstIdx = lines.findIndex((l) => l.trim());
   if (firstIdx < 0) return null; // images with no text have no title
