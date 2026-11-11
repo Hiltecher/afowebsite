@@ -35,6 +35,18 @@ export function textOn(hex: string): 'ink' | 'white' {
 /** A team needs more than this many races on record before it gets its own written story (src/data/teamBios.json). */
 export const MIN_BIO_RACES = 8;
 
+/** Has the driver made a race start this season (a position or DNF in the Results tab)? */
+export const hasStarted = (d: DriverProfile) => d.entries.some((e) => e.rounds.some((r) => r.ran));
+
+/**
+ * A team's public line-up. Once two of its drivers have started a race, drivers who haven't started
+ * are left out until they do. Before that (or with fewer than two starters) everyone on the roster shows.
+ */
+export function lineup(drivers: DriverProfile[]) {
+  const started = drivers.filter(hasStarted);
+  return started.length >= 2 ? started : drivers;
+}
+
 /** One sentence for teams without a written story, built from their constructors finishes. */
 function teamIntro(name: string, seasons: TeamSeason[]) {
   if (seasons.length === 0) return `${name} are new to AFO in Season 5.`;
@@ -130,7 +142,7 @@ async function build() {
       wins: names(t.name).reduce((n, k) => n + (teamRecords?.get(k)?.wins ?? 0), 0),
       podiums: names(t.name).reduce((n, k) => n + (teamRecords?.get(k)?.podiums ?? 0), 0),
       pos: standing?.pos, pts: standing?.pts, rounds: standing?.rounds ?? [],
-      drivers: driverList.filter((d) => (d.team === t.name && d.league === t.league) || d.entries.some((x) => x.league === t.league && x.team === t.name)),
+      drivers: lineup(driverList.filter((d) => (d.team === t.name && d.league === t.league) || d.entries.some((x) => x.league === t.league && x.team === t.name))),
     };
   });
   const colorOf = new Map(teamList.map((t) => [t.name, t.color]));

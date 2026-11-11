@@ -10,7 +10,7 @@ export async function getStaticPaths() {
   const data = await getProfiles();
   return (data?.drivers ?? []).map((driver) => ({
     params: { id: driver.id },
-    props: { driver, mates: (data?.drivers ?? []).filter((d) => d.teamId === driver.teamId && d.league === driver.league && d.id !== driver.id) },
+    props: { driver, mates: ((data?.teams ?? []).find((t) => t.id === driver.teamId && t.league === driver.league)?.drivers ?? []).filter((d) => d.id !== driver.id) },
   }));
 }
 const { driver, mates } = Astro.props;
