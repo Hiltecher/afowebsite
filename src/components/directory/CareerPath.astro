@@ -1,0 +1,42 @@
+---
+// A driver's teams in order: logo, name, the seasons they raced there and their best finish. Renamed teams count as one stint.
+import TeamLogo from '../TeamLogo.astro';
+import { teamLogo } from '../../lib/logos';
+import { ordinal, type Stint } from '../../lib/profiles';
+const { career } = Astro.props as { career: Stint[] };
+
+// [3,4,5] -> "S3-S5", [2,4] -> "S2, S4"
+const span = (n: number[]) => {
+  const out: string[] = [];
+  for (let i = 0; i < n.length; ) {
+    let j = i;
+    while (j + 1 < n.length && n[j + 1] === n[j] + 1) j++;
+    out.push(j > i ? `S${n[i]}–S${n[j]}` : `S${n[i]}`);
+    i = j + 1;
+  }
+  return out.join(', ');
+};
+const note = (s: Stint) => [span(s.seasons) + (s.current ? ', now' : ''), s.best !== null && s.best <= 3 ? `best ${ordinal(s.best)}` : ''].filter(Boolean).join(', ');
+const initials = (t: string) => t.split(/[\s-]+/).filter(Boolean).slice(0, 3).map((w) => w[0].toUpperCase()).join('');
+---
+<ol class="flex flex-wrap gap-3">
+  {career.map((s, i) => {
+    const Tag = s.teamId ? 'a' : 'div';
+    return (
+      <li class="flex items-center gap-3">
+        <Tag href={s.teamId ? `/teams/${s.teamId}` : undefined} class:list={['flex items-center gap-4 border-2 border-black p-3 pr-6 min-w-[15rem]', s.teamId && 'hover:bg-chalk', s.current && 'bg-black text-white hover:bg-black']}>
+          {teamLogo(s.team)
+            ? <TeamLogo team={s.team} size="sm" alt="" />
+            : <span class:list={['w-12 h-12 shrink-0 grid place-items-center num text-xl', s.current ? 'bg-white/15' : 'bg-black/10']} aria-hidden="true">{initials(s.team)}</span>}
+          <span>
+            <span class="block display text-2xl leading-none">{s.team}</span>
+            <span class:list={['block mt-1 text-[16px] font-medium', s.current ? 'text-white/80' : 'text-black/70']}>
+              {note(s)}
+            </span>
+          </span>
+        </Tag>
+        {i < career.length - 1 && <span class="num text-3xl text-black/40" aria-hidden="true">&rarr;</span>}
+      </li>
+    );
+  })}
+</ol>

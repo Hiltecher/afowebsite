@@ -4,17 +4,21 @@ import season from '../data/season5.json';
 import bios from '../data/teamBios.json';
 import { teamLogo, type TeamLogo } from './logos';
 import {
-  getDriverRoster, getTeamRoster, getEloTable, getLeague1, getLeague2, getChampions, getEntries, getTeamRecords, getTeamHistory, type TeamSeason,
+  getDriverRoster, getTeamRoster, getEloTable, getLeague1, getLeague2, getChampions, getEntries, getTeamRecords, getTeamHistory, getArchive, type TeamSeason,
   teamColors as colors, teamColor, norm, slug, type RoundPts,
 } from './sheet';
 
 export type SeasonEntry = { league: 'L1' | 'L2'; pos: number; pts: number; team?: string; rounds: RoundPts[] };
+/** A run of consecutive seasons with one team. `team` is the current name where the team was renamed. */
+export type Stint = { team: string; teamId?: string; seasons: number[]; best: number | null; current: boolean };
 export type DriverProfile = {
   id: string; name: string; number: string; flag: string; team: string; teamId: string; league: 'L1' | 'L2';
   status: string; rookie: boolean; notes: string; color: string; textOn: 'ink' | 'white';
   titles: number; wins: number; podiums: number; starts: number; dnfs: number;
   rating?: number; peak?: number; rank?: number; first?: string;
   entries: SeasonEntry[];
+  /** Teams driven for, oldest first, from the Season 1-4 archives plus this season. */
+  career: Stint[];
   /** Position/points in the driver's home league this season, if on the table. */
   pos?: number; pts?: number;
 };
@@ -73,8 +77,8 @@ export function getProfiles() {
 }
 
 async function build() {
-  const [roster, teamRoster, elo, l1, l2, champs, entries, teamRecords, history] = await Promise.all([
-    getDriverRoster(), getTeamRoster(), getEloTable(), getLeague1(), getLeague2(), getChampions(), getEntries(), getTeamRecords(), getTeamHistory(),
+  const [roster, teamRoster, elo, l1, l2, champs, entries, teamRecords, history, archive] = await Promise.all([
+    getDriverRoster(), getTeamRoster(), getEloTable(), getLeague1(), getLeague2(), getChampions(), getEntries(), getTeamRecords(), getTeamHistory(), getArchive(),
   ]);
   if (!roster || !teamRoster) return null;
 
@@ -94,6 +98,28 @@ async function build() {
       const r = data?.drivers.find((d) => norm(d.name) === norm(name));
       return r ? [{ league, pos: r.pos, pts: r.pts, team: r.team, rounds: r.rounds ?? [] }] : [];
     });
+
+  // Past team names resolve to the team they became (teamAliases), so a renamed team is one stint.
+  const aliasMap = (season as any).teamAliases as Record<string, string[]> | undefined ?? {};
+  const canon = new Map<string, string>();
+  for (const t of teamRoster) { canon.set(norm(t.name), t.name); (aliasMap[t.name] ?? []).forEach((a) => canon.set(norm(a), t.name)); }
+  for (const [t, as] of Object.entries(aliasMap)) { canon.set(norm(t), t); as.forEach((a) => canon.set(norm(a), t)); }
+  const teamIds = new Set(teamRoster.map((t) => slug(t.name)));
+  const careerFor = (name: string, now: string): Stint[] => {
+    const rows = (archive?.drivers ?? []).filter((d) => norm(d.name) === norm(name) && d.team).sort((a, b) => a.season - b.season);
+    const seasons: { season: number; team: string; pos: number | null }[] = rows.map((d) => ({ season: d.season, team: canon.get(norm(d.team)) ?? d.team, pos: d.pos }));
+    if (now) seasons.push({ season: 5, team: canon.get(norm(now)) ?? now, pos: null });
+    const out: Stint[] = [];
+    for (const x of seasons) {
+      const last = out[out.length - 1];
+      if (last && norm(last.team) === norm(x.team)) {
+        last.seasons.push(x.season);
+        if (x.pos !== null) last.best = last.best === null ? x.pos : Math.min(last.best, x.pos);
+      } else out.push({ team: x.team, teamId: teamIds.has(slug(x.team)) ? slug(x.team) : undefined, seasons: [x.season], best: x.pos, current: false });
+    }
+    if (now && out.length) out[out.length - 1].current = true;
+    return out;
+  };
 
   const colorFor = (team: string) => colors[team] ?? teamColor(team);
   const seen = new Set<string>();
@@ -115,7 +141,7 @@ async function build() {
       titles: driverTitles.get(norm(r.name)) ?? 0,
       wins: e?.wins ?? 0, podiums: e?.podiums ?? 0, starts: e?.races ?? 0, dnfs: e?.dnfs ?? 0,
       rating: e?.rating, peak: e?.peak, rank: e?.rank, first: e?.first,
-      entries: own, pos: home?.pos, pts: home?.pts,
+      entries: own, career: careerFor(r.name, r.team), pos: home?.pos, pts: home?.pts,
     });
   }
 
