@@ -1,0 +1,124 @@
+{
+  "ServerName": "AFO Second Server - League 2 Round 2 - AFO",
+  "Track": "miami_f1",
+  "Name": "Practice",
+  "Type": 1,
+  "Laps": 0,
+  "ConnectedDrivers": null,
+  "DisconnectedDrivers": [
+    {
+      "CarInfo": {
+        "DriverName": "Martijn van't Land",
+        "DriverGUID": "76561198000000000",
+        "CarModel": "rss_formula_rss_4_2024",
+        "TeamName": "Insideways Racing",
+        "RaceNumber": 5
+      },
+      "Position": 1,
+      "TotalNumLaps": 25,
+      "IsInPits": false,
+      "HasCompletedSession": false,
+      "Cars": {
+        "rss_formula_rss_4_2024": {
+          "BestLap": 117528000000,
+          "LastLap": 117742000000
+        }
+      }
+    },
+    {
+      "CarInfo": {
+        "DriverName": "Chuch Ortiz",
+        "DriverGUID": "76561198000000001",
+        "CarModel": "rss_formula_rss_4_2024",
+        "TeamName": "Mandelbaum Motorsport",
+        "RaceNumber": 0
+      },
+      "Position": 2,
+      "TotalNumLaps": 15,
+      "IsInPits": false,
+      "HasCompletedSession": false,
+      "Cars": {
+        "rss_formula_rss_4_2024": {
+          "BestLap": 117720000000,
+          "LastLap": 117720000000
+        }
+      }
+    },
+    {
+      "CarInfo": {
+        "DriverName": "Piotr Syldatk",
+        "DriverGUID": "76561198000000002",
+        "CarModel": "rss_formula_rss_4_2024",
+        "TeamName": "Aeron CF",
+        "RaceNumber": 21
+      },
+      "Position": 3,
+      "TotalNumLaps": 32,
+      "IsInPits": false,
+      "HasCompletedSession": false,
+      "Cars": {
+        "rss_formula_rss_4_2024": {
+          "BestLap": 118002000000,
+          "LastLap": 132466000000
+        }
+      }
+    },
+    {
+      "CarInfo": {
+        "DriverName": "Mike van Doorn",
+        "DriverGUID": "76561198000000003",
+        "CarModel": "rss_formula_rss_4_2024",
+        "TeamName": "VSDDA",
+        "RaceNumber": 29
+      },
+      "Position": 4,
+      "TotalNumLaps": 8,
+      "IsInPits": false,
+      "HasCompletedSession": false,
+      "Cars": {
+        "rss_formula_rss_4_2024": {
+          "BestLap": 118457000000,
+          "LastLap": 273841000000
+        }
+      }
+    },
+    {
+      "CarInfo": {
+        "DriverName": "Yuichi Katagiri",
+        "DriverGUID": "76561198000000004",
+        "CarModel": "rss_formula_rss_4_2024",
+        "TeamName": "VSDDA",
+        "RaceNumber": 92
+      },
+      "Position": 5,
+      "TotalNumLaps": 2,
+      "IsInPits": false,
+      "HasCompletedSession": false,
+      "Cars": {
+        "rss_formula_rss_4_2024": {
+          "BestLap": 199641000000,
+          "LastLap": 199641000000
+        }
+      }
+    },
+    {
+      "CarInfo": {
+        "DriverName": "Antoine Capon",
+        "DriverGUID": "76561198000000005",
+        "CarModel": "rss_formula_rss_4_2024",
+        "TeamName": "K2 Vortex",
+        "RaceNumber": 89
+      },
+      "Position": 6,
+      "TotalNumLaps": 3,
+      "IsInPits": false,
+      "HasCompletedSession": false,
+      "Cars": {
+        "rss_formula_rss_4_2024": {
+          "BestLap": 0,
+          "LastLap": 251904000000
+        }
+      }
+    }
+  ]
+}
