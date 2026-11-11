@@ -1,13 +1,13 @@
 {
   "Kuiper-Darkstar Racing": {
-    "file": "kdr.png"
+    "file": "kdr.png",
+    "colour": true
   },
   "Aeron Maserati CF": {
     "file": "aeron.png"
   },
   "Banked GP": {
-    "file": "banked.png",
-    "bg": "light"
+    "file": "banked.png"
   },
   "Camber Powerhouse": {
     "file": "camber.png"
@@ -22,7 +22,8 @@
     "file": "kv.png"
   },
   "Manthex": {
-    "file": "manthex.png"
+    "file": "manthex.png",
+    "colour": true
   },
   "Maryland Simsport": {
     "file": "maryland.png"
@@ -43,27 +44,22 @@
     "file": "insideways.png"
   },
   "K2 Vortex": {
-    "file": "k2.png",
-    "bg": "light"
+    "file": "k2.png"
   },
   "Maier GP": {
-    "file": "maier.png",
-    "bg": "light"
+    "file": "maier.png"
   },
   "Mandelbaum Motorsport": {
     "file": "mandelbaum.png"
   },
   "Northstar Racing": {
-    "file": "northstar.png",
-    "bg": "light"
+    "file": "northstar.png"
   },
   "Redline Motorsports": {
-    "file": "redline.png",
-    "bg": "light"
+    "file": "redline.png"
   },
   "Redwing Racing": {
-    "file": "redwing.png",
-    "bg": "light"
+    "file": "redwing.png"
   },
   "VSDDA": {
     "file": "vgsdda.png"
