@@ -2,7 +2,7 @@
 // Each logo sits on a square tile. At build time we measure the mark's pixels and pick the tile:
 // the team colour when the mark stays legible on it, otherwise black or white, whichever reads best.
 // Most logos are shown as flat white (or black, on light team colours) silhouettes straight on the team colour;
-// "colour": true keeps a logo's own artwork on the tile chosen here. Optional tile override: "bg": "#hex" | "light" | "dark".
+// "colour": true keeps a logo's own artwork (still on the team colour). Optional tile override: "bg": "#hex" | "light" | "dark".
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import sharp from 'sharp';
