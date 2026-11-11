@@ -39,6 +39,12 @@ export function fail(what: string, detail?: unknown): null {
   return null;
 }
 
+/** Teams the league has renamed: any cell that is exactly an old name is shown (and matched) under the new one. */
+const displayNames = ((data as any).displayNames ?? {}) as Record<string, string>;
+export function renameTeams(rows: string[][]): string[][] {
+  return rows.map((r) => r.map((c) => displayNames[c.trim()] ?? c));
+}
+
 const colors = (data as any).teamColors as Record<string, string>;
 export { colors as teamColors };
 const FALLBACK_COLOR = '#6b7280';
@@ -71,7 +77,7 @@ function tab(name: Tab) {
       try {
         const res = await fetch(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${GID[name]}`);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return parseCsv(await res.text());
+        return renameTeams(parseCsv(await res.text()));
       } catch (e) {
         return fail(`could not load tab "${name}" (gid ${GID[name]})`, e);
       }
@@ -293,7 +299,7 @@ async function entryTab(gid: number): Promise<string[][] | null> {
   try {
     const res = await fetch(`https://docs.google.com/spreadsheets/d/${ENTRY_SHEET}/export?format=csv&gid=${gid}`);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return parseCsv(await res.text());
+    return renameTeams(parseCsv(await res.text()));
   } catch (e) {
     return fail(`could not load entry-list tab (gid ${gid})`, e);
   }

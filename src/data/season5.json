@@ -24,7 +24,7 @@
     "Kuiper-Darkstar Racing": "#000014",
     "Manthex": "#d41515",
     "Maryland Simsport": "#9d2235",
-    "SKY CLAN SIM eSPORTS": "#06c1fa",
+    "SKY CLAN eSPORTS": "#06c1fa",
     "Vega Sport GP": "#05684c",
     "Clark 7 Motorsport": "#c0ec00",
     "Hawk GP": "#28dd53",
@@ -37,6 +37,9 @@
     "Redline Motorsports": "#ffffff",
     "Redwing Racing": "#ffa607",
     "VSDDA": "#05684c"
+  },
+  "displayNames": {
+    "SKY CLAN SIM eSPORTS": "SKY CLAN eSPORTS"
   },
   "teamAliases": {
     "KV Group": [
@@ -58,7 +61,8 @@
     "Maryland Simsport": [
       "Maryland"
     ],
-    "SKY CLAN SIM eSPORTS": [
+    "SKY CLAN eSPORTS": [
+      "SKY CLAN SIM eSPORTS",
       "Sky Clan",
       "SkyClan eSports",
       "SkyClan SIM eSPORTS"
