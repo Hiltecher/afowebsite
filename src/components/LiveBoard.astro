@@ -13,8 +13,8 @@ const map = await getLiveMap();
         <p class="text-[17px] font-medium flex items-center gap-3" data-status>Loading…</p>
       </div>
       <div class="overflow-x-auto">
-        <table class:list={['tower', cls, 'hidden']} data-table>
-          <thead><tr><th>Pos</th><th>Driver</th><th class="r">Laps</th><th class="r">Best</th><th class="r">Last</th></tr></thead>
+        <table class:list={['tower live-tower', cls, 'hidden']} data-table>
+          <thead><tr><th>Pos</th><th>Driver</th><th class="r">Laps</th><th class="r">Best</th><th class="r hidden sm:table-cell">Last</th></tr></thead>
           <tbody></tbody>
         </table>
       </div>
@@ -22,6 +22,10 @@ const map = await getLiveMap();
   ))}
   <script type="application/json" id="live-map" set:html={JSON.stringify(map).replace(/</g, '\\u003c')} />
 </div>
+
+<style is:global>
+  @media (max-width: 639px) { .live-tower th, .live-tower td { padding-left: 0.4rem; padding-right: 0.4rem; } .live-tower .pos { width: 2.75rem; } }
+</style>
 
 <script>
   type Driver = { pos: number; name: string; team: string; number: number | null; laps: number; best: number | null; last: number | null; pits: boolean; finished: boolean };
@@ -31,6 +35,7 @@ const map = await getLiveMap();
   const root = document.getElementById('live-board')!;
   const url = root.dataset.url!;
   const map = JSON.parse(document.getElementById('live-map')!.textContent || '{}') as { drivers: Record<string, { number: string; team: string }>; teams: Record<string, Team> };
+  const taken = new Set(Object.values(map.drivers).map((x) => x.number).filter(Boolean));
   const key = (n: string) => n.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   const lapTime = (ms: number | null) => {
     if (!ms) return '–';
@@ -66,7 +71,8 @@ const map = await getLiveMap();
     for (const d of data.drivers) {
       const known = map.drivers[key(d.name)];
       const team = map.teams[key(known?.team || d.team)] ?? map.teams[key(d.team)];
-      const number = known?.number || (d.number ? String(d.number) : '');
+      // Sheet number first. The server's own number is only used when no other known driver has it (guests and reserves).
+      const number = known?.number || (d.number && !taken.has(String(d.number)) ? String(d.number) : '');
       const tr = el('tr');
       tr.append(el('td', 'pos', d.pos ? String(d.pos) : '–'));
       const name = el('td', 'name');
@@ -77,7 +83,7 @@ const map = await getLiveMap();
       if (d.pits) name.append(el('span', 'ml-3 text-[13px] font-bold tracking-wider uppercase bg-white text-black px-1.5 py-0.5', 'Pit'));
       if (d.finished) name.append(el('span', 'ml-3 text-[13px] font-bold tracking-wider uppercase opacity-70', 'Finished'));
       name.append(el('span', 'sub ml-10', team?.name ?? d.team));
-      tr.append(name, el('td', 'r', String(d.laps)), el('td', d.best && d.best === fastest ? 'r font-bold' : 'r', lapTime(d.best)), el('td', 'r', lapTime(d.last)));
+      tr.append(name, el('td', 'r', String(d.laps)), el('td', d.best && d.best === fastest ? 'r font-bold' : 'r', lapTime(d.best)), el('td', 'r hidden sm:table-cell', lapTime(d.last)));
       body.append(tr);
     }
   }
