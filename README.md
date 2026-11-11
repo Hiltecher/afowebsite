@@ -66,6 +66,8 @@ Switching it on:
 2. `npx wrangler secret put L1_USERNAME` and `npx wrangler secret put L1_PASSWORD` (never put these in a file)
 3. Put the Worker's URL, ending `/live`, in `liveUrl` in `src/data/season5.json` and deploy the site. While `liveUrl` is empty the page, nav link and badge are hidden.
 
+To preview the page without deploying or waiting for a race: run `node worker/mock-server.mjs` in one terminal and `LIVE_URL=http://127.0.0.1:8788/live npm run dev` in another, then open `/live`. (`LIVE_URL` overrides `liveUrl` for that run only.) To preview with the real servers instead, run `node worker/local-server.mjs` (League 2 is public; add `L1_USERNAME=... L1_PASSWORD=...` in front to include League 1, typed by you, never saved).
+
 The Worker does not redeploy with the site; run step 1 again after changing `worker/`. Timing is not official: results and points still come from the sheet.
 
 ## Commands

@@ -1,7 +1,8 @@
 import data from '../data/season5.json';
 import { londonDate } from './racelights';
 
-export const season = data;
+// LIVE_URL (build/dev environment variable) overrides liveUrl, so the live timing page can be previewed against a local Worker or mock without editing season5.json.
+export const season = { ...data, liveUrl: process.env.LIVE_URL || data.liveUrl };
 export const races = data.calendar.filter((c: any) => c.type === 'race') as any[];
 
 export function longDate(ymd: string): string {
