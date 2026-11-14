@@ -5,20 +5,20 @@ import data from '../data/season5.json';
 
 const SHEET_ID = '1OW82UbQovJ-DF8Gfc730uNKFx8AicFDFJ4iBG5gQqXE';
 const GID = {
-  l1Standings: 840377272,
-  l1Constructors: 62948804,
-  l1Results: 1426255369,
-  l2Standings: 1221699330,
-  l2Constructors: 1357503574,
-  l2Results: 1668982131,
-  elo: 440643626,
-  driverRoster: 944820901,
-  teamRoster: 352343803,
-  points: 999619080,
-  s1Drivers: 1985827824, s1Teams: 591090920,
-  s2Drivers: 992892675, s2Teams: 1718398222,
-  s3Drivers: 263450446, s3Teams: 1113462875,
-  s4Drivers: 802938586, s4Teams: 1556328202,
+  l1Standings: 2128815431,
+  l1Constructors: 894809751,
+  l1Results: 1486581905,
+  l2Standings: 2000933781,
+  l2Constructors: 476994458,
+  l2Results: 1397963805,
+  elo: 2052088130,
+  driverRoster: 490115060,
+  teamRoster: 1205686192,
+  points: 679258126,
+  s1Drivers: 1268735795, s1Teams: 1904608900,
+  s2Drivers: 1033883253, s2Teams: 875194679,
+  s3Drivers: 1035427539, s3Teams: 2103738502,
+  s4Drivers: 1525061830, s4Teams: 1124630410,
 } as const;
 type Tab = keyof typeof GID;
 

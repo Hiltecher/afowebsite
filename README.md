@@ -85,6 +85,10 @@ The Worker does not redeploy with the site; run step 1 again after changing `wor
 - **Weekly rebuild:** `.github/workflows/weekly-rebuild.yml` calls a Cloudflare Pages deploy hook every Sunday at 21:00 UTC, so the week's race results and news go live. It can also be run any time from the repo's Actions tab ("Run workflow"). It needs the GitHub secret **`CF_DEPLOY_HOOK`**: create a deploy hook for `main` in Cloudflare (Pages project, Settings, Builds) and save its URL as that secret.
 - Builds on Cloudflare Pages are strict automatically (it sets `CF_PAGES=1`); `SHEET_STRICT=1` does the same for any other build. A tab that cannot be read, or a missing header, then fails the build instead of quietly publishing sample data, and Cloudflare keeps serving the last good deploy. Local builds stay lenient so you can work offline.
 
+### When tabs are recreated
+
+The loaders address tabs by their numeric id (`gid`) in the `GID` map in `src/lib/sheet.ts`. If someone copies, re-imports or recreates the workbook, every tab gets a new id and every read fails with HTTP 400 ("unable to open the file"). To get the current ids, open `https://docs.google.com/spreadsheets/d/<workbook id>/htmlview` and read each tab's name and `gid` from the page, then update the map. Builds on Cloudflare fail rather than publish blanks, so the last good site stays up in the meantime.
+
 ### When the sheet layout changes
 
 Loaders find tables by their header row (`POS`, `DRIVER`, `RANK`, ...), not by position, so adding rows or columns is fine. Renaming or removing a header, or a tab, is what breaks things; with `SHEET_STRICT=1` the build fails and names the tab.
