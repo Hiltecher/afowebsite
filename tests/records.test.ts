@@ -145,3 +145,19 @@ POS,DRIVER,TEAM,POINTS,DIF,R1 AUS,R2 UK,R3 ITA
     expect(teamLegendReasons({ titles: 1, wins: 0, top3: 2 })).toEqual(['Constructors’ champion', '2 top-three finishes']);
   });
 });
+
+import { eloFromRows } from '../src/lib/sheet';
+describe('ELO table', () => {
+  const head = ['RANK', 'DRIVER', 'LAST TEAM', 'STATUS', 'RATING', 'PEAK', 'RACES', 'WINS', 'PODIUMS', 'DNFS', 'FIRST SEASON', 'LAST SEASON'];
+  const row = (rank: string, name: string, rating: string, prev?: string) => [rank, name, 'T', 'Active', rating, rating, '10', '1', '2', '0', 'S1', 'S5', ...(prev === undefined ? [] : [prev])];
+  it('reads PREV RANK when the sheet has it, and leaves it null when the driver is new', () => {
+    const rows = [['AFO ALL-TIME DRIVER ELO'], [], [...head, 'PREV RANK'], row('1', 'A', '1700', '3'), row('2', 'B', '1650', '1'), row('3', 'C', '1600', '')];
+    const out = eloFromRows(rows)!;
+    expect(out.map((d) => d.prevRank)).toEqual([3, 1, null]);
+  });
+  it('works without a PREV RANK column', () => {
+    const out = eloFromRows([head, row('1', 'A', '1700'), row('2', 'B', '1650')])!;
+    expect(out.every((d) => d.prevRank === null)).toBe(true);
+    expect(out[0].rating).toBe(1700);
+  });
+});

@@ -251,7 +251,9 @@ export const slug = (n: string) => norm(n).replace(/ /g, '-');
 
 export type RosterDriver = { guid: string; name: string; league: 'L1' | 'L2'; team: string; number: string; status: string; notes: string };
 export type RosterTeam = { name: string; league: 'L1' | 'L2'; principal: string };
-export type EloDriver = { rank: number; name: string; lastTeam: string; status: string; rating: number; peak: number; races: number; wins: number; podiums: number; dnfs: number; first: string; last: string };
+export type EloDriver = { rank: number; name: string; lastTeam: string; status: string; rating: number; peak: number; races: number; wins: number; podiums: number; dnfs: number; first: string; last: string;
+  /** Rank before the most recent round, from the optional PREV RANK column. Null when the sheet doesn't have it (or the driver is new). */
+  prevRank: number | null };
 
 export function table(rows: string[][] | null, firstCol: string, name = firstCol) {
   if (!rows) return null; // fetch failure already reported by tab()
@@ -277,16 +279,25 @@ export async function getTeamRoster(): Promise<RosterTeam[] | null> {
   return out.length ? out : null;
 }
 
-export async function getEloTable(): Promise<EloDriver[] | null> {
-  const t = table(await tab('elo'), 'RANK', 'elo');
+/** The ELO tab as rows. An optional PREV RANK column (rank before the latest round) powers the movement arrows. */
+export function eloFromRows(rows: string[][] | null): EloDriver[] | null {
+  const t = table(rows, 'RANK', 'elo');
   if (!t) return null;
   const n = (v: string) => parseFloat(v) || 0;
-  const out = t.filter((g) => /^\d+$/.test(g('RANK'))).map((g) => ({
-    rank: +g('RANK'), name: g('DRIVER'), lastTeam: g('LAST TEAM'), status: g('STATUS'), rating: Math.round(n(g('RATING'))),
-    peak: Math.round(n(g('PEAK'))), races: n(g('RACES')), wins: n(g('WINS')), podiums: n(g('PODIUMS')), dnfs: n(g('DNFS')),
-    first: g('FIRST SEASON'), last: g('LAST SEASON'),
-  }));
+  const out = t.filter((g) => /^\d+$/.test(g('RANK'))).map((g) => {
+    const prev = g('PREV RANK') || g('PREVIOUS RANK');
+    return {
+      rank: +g('RANK'), name: g('DRIVER'), lastTeam: g('LAST TEAM'), status: g('STATUS'), rating: Math.round(n(g('RATING'))),
+      peak: Math.round(n(g('PEAK'))), races: n(g('RACES')), wins: n(g('WINS')), podiums: n(g('PODIUMS')), dnfs: n(g('DNFS')),
+      first: g('FIRST SEASON'), last: g('LAST SEASON'),
+      prevRank: /^\d+$/.test(prev) ? +prev : null,
+    };
+  });
   return out.length ? out : null;
+}
+
+export async function getEloTable(): Promise<EloDriver[] | null> {
+  return eloFromRows(await tab('elo'));
 }
 
 // ---------- Season 5 entry lists (separate workbook): car numbers, flags, team nationality ----------

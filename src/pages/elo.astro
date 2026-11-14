@@ -8,6 +8,15 @@ import { getProfiles } from '../lib/profiles';
 
 const [elo, profiles] = await Promise.all([getEloTable(), getProfiles()]);
 const has = new Set((profiles?.drivers ?? []).map((d) => d.id));
+// Movement since the previous round, only when the sheet's ELO tab carries a PREV RANK column.
+const moves = (elo ?? []).some((d) => d.prevRank !== null);
+const move = (d: { rank: number; prevRank: number | null }) => {
+  if (d.prevRank === null) return { text: 'New', label: 'New in the table', cls: 'font-bold' };
+  const diff = d.prevRank - d.rank; // positive: climbed
+  if (diff > 0) return { text: `\u25B2 ${diff}`, label: `Up ${diff} ${diff === 1 ? 'place' : 'places'}`, cls: 'font-bold' };
+  if (diff < 0) return { text: `\u25BC ${-diff}`, label: `Down ${-diff} ${diff === -1 ? 'place' : 'places'}`, cls: 'font-bold text-flag-red' };
+  return { text: '\u2013', label: 'No change', cls: 'opacity-50' };
+};
 ---
 
 <Layout title="ELO" description="All-time Assetto Formula Open driver ELO ratings across every season and both leagues.">
@@ -18,11 +27,12 @@ const has = new Set((profiles?.drivers ?? []).map((d) => d.id));
       {elo && (
         <div class="overflow-x-auto">
           <table class="tower tower-light lg1">
-            <thead><tr><th>Rank</th><th>Driver</th><th class="r hidden md:table-cell">Last team</th><th class="r">Rating</th><th class="r hidden sm:table-cell">Peak</th><th class="r hidden sm:table-cell">Races</th><th class="r hidden sm:table-cell">Wins</th><th class="r hidden sm:table-cell">Podiums</th></tr></thead>
+            <thead><tr><th>Rank</th>{moves && <th class="r" title="Change in rank since the last round">Move</th>}<th>Driver</th><th class="r hidden md:table-cell">Last team</th><th class="r">Rating</th><th class="r hidden sm:table-cell">Peak</th><th class="r hidden sm:table-cell">Races</th><th class="r hidden sm:table-cell">Wins</th><th class="r hidden sm:table-cell">Podiums</th></tr></thead>
             <tbody>
               {elo.map((d) => (
                 <tr>
                   <td class="pos">{d.rank}</td>
+                  {moves && <td class="gap whitespace-nowrap"><span class={move(d).cls} aria-label={move(d).label}>{move(d).text}</span></td>}
                   <td class="name">{has.has(slug(d.name)) ? <a href={`/drivers/${slug(d.name)}`}>{d.name}</a> : d.name}<span class="sub">{d.status}</span></td>
                   <td class="gap hidden md:table-cell">{d.lastTeam}</td>
                   <td class="pts">{d.rating}</td>
