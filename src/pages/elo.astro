@@ -5,17 +5,22 @@ import { photos } from '../lib/photos';
 import { getEloTable } from '../lib/sheet';
 import { slug } from '../lib/sheet';
 import { getProfiles } from '../lib/profiles';
+import { getEloMovement } from '../lib/eloMove';
+import { canon } from '../lib/elo';
 
 const [elo, profiles] = await Promise.all([getEloTable(), getProfiles()]);
 const has = new Set((profiles?.drivers ?? []).map((d) => d.id));
-// Movement since the previous round, only when the sheet's ELO tab carries a PREV RANK column.
-const moves = (elo ?? []).some((d) => d.prevRank !== null);
-const move = (d: { rank: number; prevRank: number | null }) => {
-  if (d.prevRank === null) return { text: 'New', label: 'New in the table', cls: 'font-bold' };
-  const diff = d.prevRank - d.rank; // positive: climbed
+// Movement in rank since before the latest round, rebuilt from the race results (src/lib/eloMove.ts). Null when it can't be trusted.
+const movement = elo ? await getEloMovement() : null;
+const moves = !!movement;
+const move = (d: { rank: number; name: string }) => {
+  const m = movement?.get(canon(d.name));
+  if (!m?.raced) return { text: '\u2013', label: 'Did not race last round', cls: 'opacity-40' }; // their rank only moved because others did
+  if (m.prev === null) return { text: 'New', label: 'Debut last round', cls: 'font-bold' };
+  const diff = m.prev - d.rank; // positive: climbed
   if (diff > 0) return { text: `\u25B2 ${diff}`, label: `Up ${diff} ${diff === 1 ? 'place' : 'places'}`, cls: 'font-bold' };
   if (diff < 0) return { text: `\u25BC ${-diff}`, label: `Down ${-diff} ${diff === -1 ? 'place' : 'places'}`, cls: 'font-bold text-flag-red' };
-  return { text: '\u2013', label: 'No change', cls: 'opacity-50' };
+  return { text: '=', label: 'No change', cls: 'opacity-60' };
 };
 ---
 
@@ -27,7 +32,7 @@ const move = (d: { rank: number; prevRank: number | null }) => {
       {elo && (
         <div class="overflow-x-auto">
           <table class="tower tower-light lg1">
-            <thead><tr><th>Rank</th>{moves && <th class="r" title="Change in rank since the last round">Move</th>}<th>Driver</th><th class="r hidden md:table-cell">Last team</th><th class="r">Rating</th><th class="r hidden sm:table-cell">Peak</th><th class="r hidden sm:table-cell">Races</th><th class="r hidden sm:table-cell">Wins</th><th class="r hidden sm:table-cell">Podiums</th></tr></thead>
+            <thead><tr><th>Rank</th>{moves && <th class="r" title="Change in rank over the latest round">Move</th>}<th>Driver</th><th class="r hidden md:table-cell">Last team</th><th class="r">Rating</th><th class="r hidden sm:table-cell">Peak</th><th class="r hidden sm:table-cell">Races</th><th class="r hidden sm:table-cell">Wins</th><th class="r hidden sm:table-cell">Podiums</th></tr></thead>
             <tbody>
               {elo.map((d) => (
                 <tr>

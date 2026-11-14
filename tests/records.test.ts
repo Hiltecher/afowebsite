@@ -146,18 +146,81 @@ POS,DRIVER,TEAM,POINTS,DIF,R1 AUS,R2 UK,R3 ITA
   });
 });
 
-import { eloFromRows } from '../src/lib/sheet';
+import { eloFromRows, archiveRaces } from '../src/lib/sheet';
+import { replay, canon, type EloRace } from '../src/lib/elo';
+import { computeMovement } from '../src/lib/eloMove';
+import raceFixture from './fixtures/elo-races.json';
+import tabFixture from './fixtures/elo-tab.json';
+
 describe('ELO table', () => {
   const head = ['RANK', 'DRIVER', 'LAST TEAM', 'STATUS', 'RATING', 'PEAK', 'RACES', 'WINS', 'PODIUMS', 'DNFS', 'FIRST SEASON', 'LAST SEASON'];
-  const row = (rank: string, name: string, rating: string, prev?: string) => [rank, name, 'T', 'Active', rating, rating, '10', '1', '2', '0', 'S1', 'S5', ...(prev === undefined ? [] : [prev])];
-  it('reads PREV RANK when the sheet has it, and leaves it null when the driver is new', () => {
-    const rows = [['AFO ALL-TIME DRIVER ELO'], [], [...head, 'PREV RANK'], row('1', 'A', '1700', '3'), row('2', 'B', '1650', '1'), row('3', 'C', '1600', '')];
-    const out = eloFromRows(rows)!;
-    expect(out.map((d) => d.prevRank)).toEqual([3, 1, null]);
-  });
-  it('works without a PREV RANK column', () => {
-    const out = eloFromRows([head, row('1', 'A', '1700'), row('2', 'B', '1650')])!;
-    expect(out.every((d) => d.prevRank === null)).toBe(true);
+  it('reads ratings both rounded and raw', () => {
+    const out = eloFromRows([head, ['1', 'A', 'T', 'Active', '1700.4', '1710', '10', '1', '2', '0', 'S1', 'S5']])!;
     expect(out[0].rating).toBe(1700);
+    expect(out[0].rawRating).toBe(1700.4);
+  });
+});
+
+describe('ELO replay', () => {
+  const races = raceFixture as unknown as EloRace[];
+  const tab = tabFixture as { name: string; rank: number; rawRating: number }[];
+  it('reproduces the sheet ELO tab for every driver (the real race history, to the sheet rounding)', () => {
+    const now = replay(races);
+    for (const d of tab) expect(Math.abs(now.get(canon(d.name))!.rating - d.rawRating), d.name).toBeLessThan(0.15);
+  });
+  it('is zero-sum for equal-K races and starts new drivers at 1500', () => {
+    const r = replay([{ round: null, league: 'L1', results: { a: 1, b: 2, c: 3 } }]);
+    expect([...r.values()].reduce((n, x) => n + x.rating, 0)).toBeCloseTo(4500, 6);
+    expect(r.get('a')!.rating).toBeGreaterThan(1500);
+    expect(r.get('c')!.rating).toBeLessThan(1500);
+  });
+  it('scales League 2 losses to 75% but not gains', () => {
+    const l1 = replay([{ round: null, league: 'L1', results: { a: 1, b: 2 } }]);
+    const l2 = replay([{ round: null, league: 'L2', results: { a: 1, b: 2 } }]);
+    expect(l2.get('a')!.rating).toBeCloseTo(l1.get('a')!.rating, 9);
+    expect(1500 - l2.get('b')!.rating).toBeCloseTo((1500 - l1.get('b')!.rating) * 0.75, 9);
+  });
+  it('leaves DNS out and ties DNFs behind every classified driver', () => {
+    const r = replay([{ round: null, league: 'L1', results: { a: 1, b: 'DNF', c: 'DNF' } }]);
+    expect(r.get('b')!.rating).toBeCloseTo(r.get('c')!.rating, 9);
+    expect(r.has('d')).toBe(false);
+  });
+  it('merges the same-person aliases the sheet merges', () => {
+    expect(canon('Frederick Nichols')).toBe(canon('Frederick Nicholls'));
+    expect(canon('Christobel Redel')).toBe(canon('Andy Park'));
+    expect(canon('Auge Rimkūnas')).toBe(canon('Auge Rimkunas'));
+  });
+});
+
+describe('ELO movement', () => {
+  const races = raceFixture as unknown as EloRace[];
+  const elo = tabFixture as any[];
+  it('puts Simon Wagenvoort 4th before Miami and 2nd after (the site showed 4th before Miami)', () => {
+    const m = computeMovement(elo, races)!;
+    const simon = m.get(canon('Simon Wagenvoort'))!;
+    expect(simon.raced).toBe(true);
+    expect(simon.prev).toBe(4);
+    expect(elo.find((d) => d.name === 'Simon Wagenvoort').rank).toBe(2);
+  });
+  it('marks Miami debutants as new and drivers who sat out as not racing', () => {
+    const m = computeMovement(elo, races)!;
+    expect(m.get(canon('Mike van Doorn'))).toEqual({ raced: true, prev: null });
+    expect(m.get(canon('Linc Lloyd'))!.raced).toBe(false);
+  });
+  it('hides the arrows when the replay cannot reproduce the sheet (a stale tab)', () => {
+    const stale = elo.map((d, i) => (i === 0 ? { ...d, rawRating: d.rawRating + 25 } : d));
+    expect(computeMovement(stale, races)).toBeNull();
+  });
+  it('has no movement before there is a Season 5 round', () => {
+    expect(computeMovement(elo, races.filter((r) => r.round === null))).toBeNull();
+  });
+});
+
+describe('archive races', () => {
+  it('reads one race per column, with -- and blanks as DNS and OUT as DNF', () => {
+    const rows = [['POS', 'CAR#', 'DRIVER', 'TEAM', 'POINTS', 'DIF', 'R1', 'R2'], ['1', '1', 'A One', 'T', '10', '0', '1', '--'], ['2', '2', 'B Two', 'T', '5', '-5', 'OUT', '2*']];
+    const [r1, r2] = archiveRaces(rows);
+    expect(r1.results).toEqual({ 'a one': 1, 'b two': 'DNF' });
+    expect(r2.results).toEqual({ 'b two': 2 });
   });
 });

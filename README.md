@@ -24,6 +24,7 @@ Code map: `src/lib/live.ts` builds the home page data, `src/lib/profiles.ts` the
 - **Team stories** (`/teams/<team>`): a written story for teams with more than 8 races on record, plus a live "After round N..." line and a season-by-season finishes strip. Teams below the threshold get a generated one-line intro.
 - **History** (`/history`): season records, former teams and legends. Legends are chosen by rule (`LEGEND` in `src/lib/history.ts`): a driver with a title, 5+ wins or 10+ podiums; a team with a constructors' title, 5+ wins or 2+ top-three seasons. Anyone who qualifies appears automatically.
 - **Line-ups**: once two of a team's drivers have started a race this season, drivers who haven't started are hidden until they do.
+- **ELO movement** (`/elo`): the arrows show each driver's rank change over the latest round, for drivers who raced in it. The sheet keeps no rank history, so `src/lib/elo.ts` replays every race from the sheet's own tabs using the method described on the ELO tab, and `src/lib/eloMove.ts` only uses the result if the replay first reproduces the sheet's ratings for every driver. If the ELO tab is stale, a new same-person alias isn't in `ALIAS` in `src/lib/elo.ts`, or the method changes, the arrows are hidden and the build log says `[elo] movement hidden`.
 - **Renamed teams** keep their history through `teamAliases` in `src/data/season5.json`.
 
 ### What is still manual

@@ -2,6 +2,7 @@
 // via Google's CSV export; every loader returns null on failure so callers can
 // fall back to the sample data in season5.json.
 import data from '../data/season5.json';
+import { canon, type EloRace } from './elo';
 
 const SHEET_ID = '1OW82UbQovJ-DF8Gfc730uNKFx8AicFDFJ4iBG5gQqXE';
 const GID = {
@@ -251,9 +252,7 @@ export const slug = (n: string) => norm(n).replace(/ /g, '-');
 
 export type RosterDriver = { guid: string; name: string; league: 'L1' | 'L2'; team: string; number: string; status: string; notes: string };
 export type RosterTeam = { name: string; league: 'L1' | 'L2'; principal: string };
-export type EloDriver = { rank: number; name: string; lastTeam: string; status: string; rating: number; peak: number; races: number; wins: number; podiums: number; dnfs: number; first: string; last: string;
-  /** Rank before the most recent round, from the optional PREV RANK column. Null when the sheet doesn't have it (or the driver is new). */
-  prevRank: number | null };
+export type EloDriver = { rank: number; name: string; lastTeam: string; status: string; rating: number; rawRating: number; peak: number; races: number; wins: number; podiums: number; dnfs: number; first: string; last: string };
 
 export function table(rows: string[][] | null, firstCol: string, name = firstCol) {
   if (!rows) return null; // fetch failure already reported by tab()
@@ -279,20 +278,17 @@ export async function getTeamRoster(): Promise<RosterTeam[] | null> {
   return out.length ? out : null;
 }
 
-/** The ELO tab as rows. An optional PREV RANK column (rank before the latest round) powers the movement arrows. */
+/** The ELO tab as rows. */
 export function eloFromRows(rows: string[][] | null): EloDriver[] | null {
   const t = table(rows, 'RANK', 'elo');
   if (!t) return null;
   const n = (v: string) => parseFloat(v) || 0;
-  const out = t.filter((g) => /^\d+$/.test(g('RANK'))).map((g) => {
-    const prev = g('PREV RANK') || g('PREVIOUS RANK');
-    return {
-      rank: +g('RANK'), name: g('DRIVER'), lastTeam: g('LAST TEAM'), status: g('STATUS'), rating: Math.round(n(g('RATING'))),
-      peak: Math.round(n(g('PEAK'))), races: n(g('RACES')), wins: n(g('WINS')), podiums: n(g('PODIUMS')), dnfs: n(g('DNFS')),
-      first: g('FIRST SEASON'), last: g('LAST SEASON'),
-      prevRank: /^\d+$/.test(prev) ? +prev : null,
-    };
-  });
+  const out = t.filter((g) => /^\d+$/.test(g('RANK'))).map((g) => ({
+    rank: +g('RANK'), name: g('DRIVER'), lastTeam: g('LAST TEAM'), status: g('STATUS'), rating: Math.round(n(g('RATING'))),
+    rawRating: n(g('RATING')),
+    peak: Math.round(n(g('PEAK'))), races: n(g('RACES')), wins: n(g('WINS')), podiums: n(g('PODIUMS')), dnfs: n(g('DNFS')),
+    first: g('FIRST SEASON'), last: g('LAST SEASON'),
+  }));
   return out.length ? out : null;
 }
 
@@ -617,6 +613,43 @@ export function archiveTeamRows(rows: string[][], season: number): TeamRow[] {
   const body = rows.slice(h + 1).filter((r) => /^\d+$/.test(r[0]?.trim() ?? '') && r[teamI]?.trim());
   const top = Math.max(0, ...body.map((r) => parseFloat(r[ptsI]) || 0));
   return body.map((r) => ({ season, pos: +r[0], name: r[teamI].trim(), pts: parseFloat(r[ptsI]) || 0, top, of: body.length }));
+}
+
+/** One archived drivers tab as individual races, one per results column: position, 'DNF' (OUT/DNF), and absent for DNS (-- or blank). */
+export function archiveRaces(rows: string[][]): EloRace[] {
+  const h = rows.findIndex((r) => r[0]?.trim() === 'POS');
+  if (h < 0) return [];
+  const head = rows[h].map((c) => c.trim());
+  const nameI = head.indexOf('DRIVER'), difI = head.indexOf('DIF');
+  if (nameI < 0 || difI < 0) return [];
+  let last = head.length - 1;
+  while (last > difI && !head[last]) last--;
+  const races: EloRace[] = Array.from({ length: last - difI }, () => ({ round: null, league: 'L1' as const, results: {} }));
+  for (const row of rows.slice(h + 1)) {
+    if (!/^\d+$/.test(row[0]?.trim() ?? '') || !row[nameI]?.trim()) continue;
+    const name = canon(row[nameI]);
+    for (let c = difI + 1; c <= last; c++) {
+      const v = (row[c] ?? '').trim().toUpperCase().replace(/\*+$/, '').trim();
+      if (v === 'OUT' || v === 'DNF') races[c - difI - 1].results[name] = 'DNF';
+      else if (/^\d+$/.test(v)) races[c - difI - 1].results[name] = +v;
+    }
+  }
+  return races;
+}
+
+/** Every race the ELO covers, in order: Seasons 1-4 from the archives, then each Season 5 round (League 1 sessions, then League 2). */
+export async function getEloRaces(): Promise<EloRace[] | null> {
+  const ds: Tab[] = ['s1Drivers', 's2Drivers', 's3Drivers', 's4Drivers'];
+  const [archives, results] = await Promise.all([Promise.all(ds.map(tab)), getResults()]);
+  if (!results || archives.some((a) => !a)) return null;
+  const races: EloRace[] = archives.flatMap((a) => archiveRaces(a!));
+  const asRaces = (rounds: RoundResult[], league: 'L1' | 'L2') => rounds.flatMap((r) => r.sessions.map((s) => ({
+    round: r.round, league, results: Object.fromEntries(s.rows.map((x) => [canon(x.name), x.pos ?? 'DNF'])) as EloRace['results'],
+  })));
+  const l1 = asRaces(results.L1, 'L1'), l2 = asRaces(results.L2, 'L2');
+  const rounds = [...new Set([...l1, ...l2].map((r) => r.round as number))].sort((a, b) => a - b);
+  for (const round of rounds) races.push(...l1.filter((r) => r.round === round), ...l2.filter((r) => r.round === round));
+  return races;
 }
 
 export async function getArchive(): Promise<{ drivers: DriverSeason[]; teams: TeamRow[] } | null> {
