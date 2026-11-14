@@ -83,7 +83,7 @@ The Worker does not redeploy with the site; run step 1 again after changing `wor
 
 - Pushing to `main` deploys to Cloudflare Pages (build command `npm run build`, output `dist`). Other branches get preview URLs.
 - **Weekly rebuild:** `.github/workflows/weekly-rebuild.yml` calls a Cloudflare Pages deploy hook every Sunday at 21:00 UTC, so the week's race results and news go live. It can also be run any time from the repo's Actions tab ("Run workflow"). It needs the GitHub secret **`CF_DEPLOY_HOOK`**: create a deploy hook for `main` in Cloudflare (Pages project, Settings, Builds) and save its URL as that secret.
-- Set **`SHEET_STRICT=1`** as a Cloudflare Pages build variable. A tab that cannot be read, or a missing header, then fails the build instead of quietly publishing sample data, and Cloudflare keeps serving the last good deploy. Local builds stay lenient so you can work offline.
+- Builds on Cloudflare Pages are strict automatically (it sets `CF_PAGES=1`); `SHEET_STRICT=1` does the same for any other build. A tab that cannot be read, or a missing header, then fails the build instead of quietly publishing sample data, and Cloudflare keeps serving the last good deploy. Local builds stay lenient so you can work offline.
 
 ### When the sheet layout changes
 

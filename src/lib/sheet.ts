@@ -28,14 +28,14 @@ export type Row = { pos: number; name: string; team?: string; pts: number; color
 export type League = { drivers: Row[]; teams: Row[] };
 
 /**
- * Something went wrong reading the workbook. Always logged; with SHEET_STRICT=1 (set on the
- * production build) it throws so the deploy fails and the last good site stays up, instead of
- * quietly publishing sample data.
+ * Something went wrong reading the workbook. Always logged. It throws, so the deploy fails and the last
+ * good site stays up instead of quietly publishing sample data, when SHEET_STRICT=1 or when the build runs on
+ * Cloudflare Pages (which sets CF_PAGES=1), so production is protected even if the variable is never set.
  */
 export function fail(what: string, detail?: unknown): null {
   const msg = `[sheet] ${what}${detail ? `: ${detail instanceof Error ? detail.message : detail}` : ''}`;
   console.error(msg);
-  if (process.env.SHEET_STRICT === '1') throw new Error(msg);
+  if (process.env.SHEET_STRICT === '1' || process.env.CF_PAGES === '1') throw new Error(msg);
   return null;
 }
 
