@@ -2,7 +2,8 @@
 import Layout from '../../layouts/Layout.astro';
 import PageHeader from '../../components/PageHeader.astro';
 import { photos } from '../../lib/photos';
-import { season, longDate, getNextRace } from '../../lib/season';
+import { season, longDate, getNextRace, isProvisional } from '../../lib/season';
+import Provisional from '../../components/Provisional.astro';
 import { getResults } from '../../lib/sheet';
 
 const results = await getResults();
@@ -29,6 +30,7 @@ const { race: next, finished } = getNextRace();
                 <span class="num text-5xl">{n}</span>
                 <div>
                   <h2 class="display text-5xl sm:text-6xl group-hover:underline decoration-4 underline-offset-4">{c?.track ?? `Round ${n}`}</h2>
+                  {isProvisional(n) && <p class="mt-2"><Provisional variant="tag" /></p>}
                   {c && <p class="mt-1 text-[17px] font-medium text-black/70">{longDate(c.date)}</p>}
                 </div>
                 <dl class="col-start-2 md:col-start-auto grid gap-2 text-[17px]">

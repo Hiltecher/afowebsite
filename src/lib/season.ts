@@ -3,6 +3,9 @@ import { londonDate } from './racelights';
 
 // LIVE_URL (build/dev environment variable) overrides liveUrl, so the live timing page can be previewed against a local Worker or mock without editing season5.json.
 export const season = { ...data, liveUrl: process.env.LIVE_URL || data.liveUrl };
+/** The round whose results are still provisional (season5.json: provisionalRound). Remove the setting once they are confirmed. */
+export const provisionalRound: number | null = (data as any).provisionalRound ?? null;
+export const isProvisional = (round: number | null | undefined) => provisionalRound !== null && round === provisionalRound;
 export const races = data.calendar.filter((c: any) => c.type === 'race') as any[];
 
 export function longDate(ymd: string): string {

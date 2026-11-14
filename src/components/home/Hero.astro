@@ -1,6 +1,7 @@
 ---
 // Hero: a start gantry (one pod of four lamps per day of race week), the next race, last race result, race control messages.
-import { season, getNextRace, longDate } from '../../lib/season';
+import { season, getNextRace, longDate, isProvisional } from '../../lib/season';
+import Provisional from '../Provisional.astro';
 import { litCount, londonToUtc } from '../../lib/racelights';
 import { getHomeData } from '../../lib/live';
 import Photo from '../Photo.astro';
@@ -80,6 +81,7 @@ const lastPhoto = teamPhoto(podium[0]?.team ?? '') ?? trackPhoto(podiumInfo.trac
           <div class="flex items-baseline justify-between gap-3 mb-2">
             <h2 class="text-2xl font-bold">Last race: {podiumInfo.track}</h2>
             {!home.podiumLive && <span class="sample-tag">Sample data</span>}
+            {home.podiumLive && isProvisional(podiumInfo.round) && <Provisional variant="tag" tone="dark" />}
           </div>
           {lastPhoto && (
             <div class="mb-3 aspect-[16/9] overflow-hidden bg-tarmac">

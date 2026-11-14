@@ -3,6 +3,7 @@
 import season from '../data/season5.json';
 import bios from '../data/teamBios.json';
 import { teamLogo, type TeamLogo } from './logos';
+import { isProvisional } from './season';
 import {
   getDriverRoster, getTeamRoster, getEloTable, getLeague1, getLeague2, getChampions, getEntries, getTeamRecords, getTeamHistory, getArchive, type TeamSeason,
   teamColors as colors, teamColor, norm, slug, type RoundPts,
@@ -68,7 +69,7 @@ function liveLine(pos: number | undefined, field: number, pts: number | undefine
   const vs = !last ? '' : last.season === 4
     ? (pos < last.pos ? `, up from ${ordinal(last.pos)} last season` : pos > last.pos ? `, down from ${ordinal(last.pos)} last season` : `, the same as last season`)
     : `. They last raced in Season ${last.season}, finishing ${ordinal(last.pos)}`;
-  return `After round ${done} of Season 5 they sit ${ordinal(pos)}${field ? ` of ${field}` : ''} with ${pts ?? 0} points${vs}.`;
+  return `After round ${done} of Season 5 they sit ${ordinal(pos)}${field ? ` of ${field}` : ''} with ${pts ?? 0} points${vs}.${isProvisional(done) ? ' These standings are provisional.' : ''}`;
 }
 
 let cached: Promise<{ drivers: DriverProfile[]; teams: TeamProfile[] } | null> | undefined;

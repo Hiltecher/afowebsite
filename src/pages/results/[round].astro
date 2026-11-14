@@ -2,7 +2,8 @@
 import Layout from '../../layouts/Layout.astro';
 import PageHeader from '../../components/PageHeader.astro';
 import { trackPhoto } from '../../lib/photos';
-import { season, longDate } from '../../lib/season';
+import { season, longDate, isProvisional } from '../../lib/season';
+import Provisional from '../../components/Provisional.astro';
 import { getResults, slug } from '../../lib/sheet';
 import { getProfiles } from '../../lib/profiles';
 
@@ -30,6 +31,7 @@ const leagues = [
   <section class="bg-white text-ink">
     <div class="max-w-6xl mx-auto px-5 py-14 md:py-20 space-y-24">
       <a href="/results" class="block w-fit font-semibold underline underline-offset-4 decoration-2">All results</a>
+      {isProvisional(round) && <Provisional />}
       {leagues.map((lg) => (
         <div class={lg.key}>
           <h2 class="display text-[clamp(3.5rem,9vw,7rem)] pb-3 border-b-[8px]" style={`border-color:${lg.edge}`}>{lg.title}</h2>

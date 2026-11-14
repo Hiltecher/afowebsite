@@ -2,10 +2,15 @@
 import Layout from '../layouts/Layout.astro';
 import PageHeader from '../components/PageHeader.astro';
 import { photos } from '../lib/photos';
-import { getLeague1, getLeague2 } from '../lib/sheet';
+import { getLeague1, getLeague2, getResults } from '../lib/sheet';
+import { season, isProvisional } from '../lib/season';
+import Provisional from '../components/Provisional.astro';
 import TeamLogo from '../components/TeamLogo.astro';
 
-const [l1, l2] = await Promise.all([getLeague1(), getLeague2()]);
+const [l1, l2, results] = await Promise.all([getLeague1(), getLeague2(), getResults()]);
+// Standings include the latest round with results; say so when that round is still provisional.
+const latest = Math.max(0, ...[...(results?.L1 ?? []), ...(results?.L2 ?? [])].map((r) => r.round));
+const latestTrack = (season.calendar as any[]).find((c) => c.type === 'race' && c.round === latest)?.track;
 const leagues = [
   { key: 'lg1', title: 'League 1', data: l1, edge: '#ff0000' },
   { key: 'lg2', title: 'League 2', data: l2, edge: '#00ffb7' },
@@ -18,6 +23,7 @@ const gap = (rows: any[], r: any) => (r.pos === rows[0]?.pos ? '' : `−${rows[0
 
   <section class="bg-white text-ink">
     <div class="max-w-6xl mx-auto px-5 py-14 md:py-20 space-y-24">
+      {isProvisional(latest) && <Provisional>These standings include provisional results from round {latest}{latestTrack ? `, ${latestTrack}` : ''}. They may change once the results are confirmed.</Provisional>}
       {leagues.length === 0 && <p class="text-xl font-semibold">Standings are not available right now. Check back after the next race.</p>}
 
       {leagues.map(({ key, title, data, edge }) => (
