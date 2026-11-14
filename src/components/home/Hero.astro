@@ -15,6 +15,8 @@ const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
 const lit = finished ? 0 : litCount(race.date);
 const qualiAt = finished ? 0 : londonToUtc(race.date, s.league1.quali);
 const endAt = finished ? 0 : londonToUtc(race.date, s.league2.race) + 40 * 60000;
+// The headline is sized so its longest word fits the column it sits in (see .hero-title), whatever the track is called.
+const heroWord = Math.max(...(finished ? "That's a wrap." : race.track).split(/\s+/).map((w: string) => w.length));
 const home = await getHomeData();
 const podiumInfo = home.podium;
 const podium = [...podiumInfo.results].sort((a: any, b: any) => a.pos - b.pos);
@@ -40,7 +42,7 @@ const lastPhoto = teamPhoto(podium[0]?.team ?? '') ?? trackPhoto(podiumInfo.trac
 
     <div class="mt-14 grid grid-cols-1 lg:grid-cols-12 gap-x-12 gap-y-14 items-start">
       <div class="lg:col-span-7">
-        <h1 class="display text-[clamp(6rem,21vw,15rem)] leading-[0.78]">
+        <h1 class="display hero-title leading-[0.78]" style={`--k:${(heroWord * 0.46).toFixed(2)}`}>
           {finished ? <>That's a wrap.</> : race.track}
         </h1>
         <p class="mt-5 text-2xl md:text-[1.75rem] font-medium leading-snug max-w-[30ch]">
@@ -115,6 +117,12 @@ const lastPhoto = teamPhoto(podium[0]?.team ?? '') ?? trackPhoto(podiumInfo.trac
     </div>
   </div>
 </section>
+
+<style>
+  /* Width of the headline column: full width on small screens, 7 of 12 grid columns (3rem gaps) from lg up. */
+  .hero-title { --col: calc(min(100vw, 72rem) - 2.5rem); font-size: min(clamp(6rem, 21vw, 15rem), calc(var(--col) / var(--k))); }
+  @media (min-width: 1024px) { .hero-title { --col: calc((7 * (min(100vw, 72rem) - 2.5rem) - 15rem) / 12); font-size: min(15rem, calc(var(--col) / var(--k))); } }
+</style>
 
 <script>
   import { litCount } from '../../lib/racelights';
