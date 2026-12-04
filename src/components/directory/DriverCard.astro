@@ -1,0 +1,29 @@
+---
+import { ordinal, type DriverProfile } from '../../lib/profiles';
+const { d: base, listed = false, as } = Astro.props as { d: DriverProfile; listed?: boolean; as?: 'L1' | 'L2' };
+// For drivers who race in both leagues, show the entry for the league being viewed.
+const e = as ? base.entries.find((x) => x.league === as) : undefined;
+const d = e ? { ...base, league: e.league, pos: e.pos, pts: e.pts, team: e.team ?? base.team } : base;
+const reserve = d.status === 'Reserve';
+const data = listed ? {
+  'data-card': '', 'data-league': d.league, 'data-reserve': reserve ? '1' : '0', 'data-team': d.team,
+  'data-name': `${d.name} ${d.team} ${d.number}`.toLowerCase(), 'data-sortname': d.name,
+  'data-pos': String(d.pos ? (d.league === 'L1' ? 0 : 1000) + d.pos : 9999), 'data-elo': String(d.rating ?? 0),
+} : {};
+const edge = d.league === 'L1' ? '#ff0000' : '#00ffb7';
+---
+<a href={`/drivers/${d.id}`} {...data} class="group flex items-stretch bg-chalk text-black hover:bg-black hover:text-white transition-colors" style={`border-left:6px solid ${edge}`}>
+  <div class:list={['w-24 shrink-0 grid place-items-center num text-5xl', d.textOn === 'ink' ? 'text-black' : 'text-white']} style={`background:${d.color}`}>{d.number || '–'}</div>
+  <div class="flex-1 min-w-0 px-4 py-3 flex items-center justify-between gap-4">
+    <div class="min-w-0">
+      <h3 class="text-xl font-bold leading-tight flex items-center gap-2">{d.name}{d.flag && <span class="text-xl leading-none" aria-hidden="true">{d.flag}</span>}</h3>
+      <p class="text-[15px] font-medium opacity-75 truncate">{d.team}{reserve ? ', reserve' : ''}{d.rookie ? ', rookie' : ''}</p>
+    </div>
+    <dl class="hidden sm:flex gap-5 text-right shrink-0">
+      <div><dd class="num text-2xl">{d.pos && d.pts ? ordinal(d.pos) : '–'}</dd><dt class="text-[13px] font-medium opacity-70">Position</dt></div>
+      <div><dd class="num text-2xl">{d.pts ?? '–'}</dd><dt class="text-[13px] font-medium opacity-70">Points</dt></div>
+      <div><dd class="num text-2xl">{d.rating ?? '–'}</dd><dt class="text-[13px] font-medium opacity-70">ELO</dt></div>
+    </dl>
+    <p class="sm:hidden num text-2xl shrink-0">{d.pos && d.pts ? ordinal(d.pos) : '–'}</p>
+  </div>
+</a>

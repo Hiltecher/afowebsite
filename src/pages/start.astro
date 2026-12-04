@@ -1,0 +1,63 @@
+---
+import Layout from '../layouts/Layout.astro';
+import PageHeader from '../components/PageHeader.astro';
+import LocalTimes from '../components/LocalTimes.astro';
+import { photos } from '../lib/photos';
+import { season } from '../lib/season';
+import { pointsScale } from '../lib/sheet';
+
+const scale = await pointsScale();
+const s = season.sessions;
+const places = scale ? Array.from({ length: Math.min(10, scale.feature.length - 1) }, (_, i) => i + 1) : [];
+const ord = (n: number) => `${n}${['th', 'st', 'nd', 'rd'][(n % 100 > 10 && n % 100 < 14) ? 0 : n % 10 < 4 ? n % 10 : 0]}`;
+const blocks = [
+  { t: 'Two leagues, one calendar', d: `Assetto Formula Open runs League 1 and League 2 on the same race weekends, every Saturday. There are ${season.calendar.filter((c: any) => c.type === 'race').length} rounds in Season ${season.season}, with breaks for Thanksgiving and winter.` },
+  { t: 'A race weekend', d: `League 1 qualifies at ${s.league1.quali} and races at ${s.league1.race}. League 2 qualifies at ${s.league2.quali} and races at ${s.league2.race}. All times are UK time.` },
+  { t: 'Feature and sprint rounds', d: 'A feature round is one race. A sprint round is two separate sprint races, each scored on its own.' },
+  { t: 'Retiring and not starting', d: 'Not starting a race is never a penalty. If you start and retire, you count as finishing behind every classified driver.' },
+  { t: 'Ratings', d: 'Every driver has one ELO rating across both leagues and every season. New drivers start at 1500.' },
+  { t: 'Promotion and relegation', d: 'The top two teams in League 2 move up to League 1, and the bottom two teams in League 1 drop to League 2.' },
+];
+---
+
+<Layout title="Start here" description="How Assetto Formula Open works: two leagues, race weekends, points, ratings and how to join.">
+  <PageHeader photo={photos.vega} intro="What you need to know before your first race." title="Start here" tone="red" />
+  <section class="bg-white text-ink">
+    <div class="max-w-6xl mx-auto px-5 py-14 md:py-20 space-y-24">
+      <dl class="border-t-2 border-black">
+        {blocks.map((b) => (
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-x-10 gap-y-2 py-7 border-b border-black/20">
+            <dt class="md:col-span-5 display text-4xl md:text-5xl">{b.t}</dt>
+            <dd class="md:col-span-7 text-xl leading-snug max-w-[52ch]">{b.d}</dd>
+          </div>
+        ))}
+      </dl>
+      <LocalTimes class="-mt-14 text-xl font-medium leading-snug max-w-[60ch]" />
+
+      {scale && (
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-x-10 gap-y-6">
+          <h2 class="md:col-span-5 display text-[clamp(3.5rem,9vw,7rem)]">Points</h2>
+          <div class="md:col-span-7 max-w-lg">
+            <table class="tower tower-light">
+              <thead><tr><th>Position</th><th class="r">Feature</th><th class="r">Sprint</th></tr></thead>
+              <tbody>
+                {places.map((p) => (
+                  <tr><td class="name">{ord(p)}</td><td class="pts">{scale.feature[p]}</td><td class="pts">{scale.sprint[p]}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      <div>
+        <h2 class="display text-[clamp(3.5rem,9vw,7rem)]">Ready to race?</h2>
+        <div class="mt-8 flex flex-wrap gap-3">
+          <a href={season.discord} target="_blank" rel="noopener noreferrer" class="btn btn-black">Join the Discord</a>
+          <a href={season.rulebook} target="_blank" rel="noopener noreferrer" class="btn btn-line text-black" style="--invert:#fff"><span>Read the rulebook</span></a>
+          <a href="/calendar" class="btn btn-line text-black" style="--invert:#fff"><span>See the calendar</span></a>
+        </div>
+      </div>
+    </div>
+  </section>
+</Layout>

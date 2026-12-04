@@ -1,0 +1,64 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import PageHeader from '../../../components/PageHeader.astro';
+import Stats from '../../../components/Stats.astro';
+import { photos } from '../../../lib/photos';
+import { getHistory } from '../../../lib/history';
+import { ordinal } from '../../../lib/profiles';
+
+export async function getStaticPaths() {
+  const h = await getHistory();
+  return (h?.teams ?? []).filter((t) => t.legend && t.former).map((team) => ({ params: { id: team.id }, props: { team } }));
+}
+const { team } = Astro.props;
+const first = team.seasons[0].season, last = team.seasons[team.seasons.length - 1].season;
+const span = first === last ? `Season ${first}` : `Seasons ${first} to ${last}`;
+---
+
+<Layout title={`${team.name} | History`} description={`${team.name}: a former Assetto Formula Open team. ${team.why.join(', ')}.`}>
+  <PageHeader photo={photos.night} title={team.name} intro={`Former team, ${span}. ${team.why.join(', ')}.`} tone="black" />
+  <section class="bg-white text-ink">
+    <div class="max-w-6xl mx-auto px-5 py-14 md:py-20 space-y-16">
+      <a href="/history" class="font-semibold underline underline-offset-4 decoration-2">History</a>
+
+      <div>
+        <h2 class="display text-5xl md:text-6xl mb-8">The story</h2>
+        <div class="max-w-[62ch] text-[1.2rem] leading-[1.6] space-y-5">{team.story.map((p) => <p>{p}</p>)}</div>
+      </div>
+
+      <div>
+        <h2 class="display text-5xl md:text-6xl mb-8">Record</h2>
+        <Stats size="lg" items={[
+          { label: 'Titles', value: team.titles, tone: team.titles > 0 ? 'gold' : undefined },
+          { label: 'Wins', value: team.wins },
+          { label: 'Podiums', value: team.podiums },
+          { label: 'Races', value: team.races },
+        ]} />
+        <ul class="mt-10 grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-3xl">
+          {team.seasons.map((s) => (
+            <li class="border-t-4 border-black pt-2">
+              <p class="text-[15px] font-semibold text-black/70">Season {s.season}</p>
+              <p class="num text-5xl leading-none">{ordinal(s.pos)}</p>
+              <p class="text-[15px] font-medium text-black/70">of {s.of}, {s.pts} pts</p>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      {team.drivers.length > 0 && (
+        <div>
+          <h2 class="display text-5xl md:text-6xl mb-8">Drivers</h2>
+          <table class="tower tower-light">
+            <thead><tr><th>Season</th><th>Driver</th><th class="r">Drivers' finish</th><th class="r">Points</th></tr></thead>
+            <tbody>
+              {team.drivers.map((d) => (
+                <tr><td>S{d.season}</td><td class="font-bold">{d.name}</td><td class="r num">{ordinal(d.pos)}</td><td class="r num">{d.pts}</td></tr>
+              ))}
+            </tbody>
+          </table>
+          <p class="mt-4 text-[16px] font-medium text-black/70 max-w-[60ch]">The two highest-scoring drivers listed under the team each season, with their finish in the drivers' standings.</p>
+        </div>
+      )}
+    </div>
+  </section>
+</Layout>

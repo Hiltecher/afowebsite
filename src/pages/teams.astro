@@ -1,0 +1,36 @@
+---
+import Layout from '../layouts/Layout.astro';
+import PageHeader from '../components/PageHeader.astro';
+import { photos } from '../lib/photos';
+import Controls from '../components/directory/Controls.astro';
+import TeamCard from '../components/directory/TeamCard.astro';
+import { getProfiles } from '../lib/profiles';
+
+const data = await getProfiles();
+const all = data?.teams ?? [];
+const l = (k: string) => all.filter((t) => t.league === k);
+const ordered = [...l('L1'), ...l('L2')].sort((a, b) => (a.league === b.league ? (a.pos ?? 999) - (b.pos ?? 999) : a.league < b.league ? -1 : 1));
+const tabs = [
+  { key: 'L1', label: 'League 1', count: l('L1').length },
+  { key: 'L2', label: 'League 2', count: l('L2').length },
+  { key: 'ALL', label: 'All', count: all.length },
+];
+---
+
+<Layout title="The Teams" description="Every Season 5 team in both AFO leagues: line-ups, standings and titles.">
+  <PageHeader photo={photos.valencia} intro="Line-ups and constructors points for every team." title="The Teams" tone="red" />
+  <section class="bg-paper text-ink">
+    <div class="max-w-6xl mx-auto px-5 py-14 md:py-16" data-directory>
+      {!data && <p class="font-bold">The team list is not available right now. Check back soon.</p>}
+      {data && (
+        <>
+          <Controls tabs={tabs} noun="teams" sorts={[{ key: 'pos', label: 'Championship' }, { key: 'name', label: 'Name' }]} />
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-start" data-grid>
+            {ordered.map((t) => <TeamCard t={t} listed />)}
+          </div>
+          <p class="mt-10 font-bold" data-empty hidden>No teams match that search.</p>
+        </>
+      )}
+    </div>
+  </section>
+</Layout>

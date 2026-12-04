@@ -1,0 +1,115 @@
+---
+import { season } from '../../lib/season';
+import { getHomeData } from '../../lib/live';
+import TeamLogo from '../TeamLogo.astro';
+const home = await getHomeData();
+const { afterRound } = home;
+const s = season.sessions;
+const leagues = [
+  { key: 'lg1', title: 'League 1', data: home.league1, foot: `Qualifying ${s.league1.quali}, race ${s.league1.race}` },
+  { key: 'lg2', title: 'League 2', data: home.league2, foot: `Qualifying ${s.league2.quali}, race ${s.league2.race}` },
+];
+const gap = (rows: any[], r: any) => (r.pos === rows[0].pos || !rows[0] ? '' : `−${rows[0].pts - r.pts}`);
+---
+
+<section class="bg-white text-ink" id="standings" data-standings>
+  <div class="max-w-6xl mx-auto px-5 py-16 md:py-24">
+    <div class="flex flex-wrap items-end justify-between gap-x-8 gap-y-6">
+      <h2 class="display text-[clamp(3.5rem,9vw,7rem)]">{afterRound > 0 ? `Standings after round ${afterRound}` : `Season ${season.season} standings`}</h2>
+      <div class="flex gap-6" role="tablist" aria-label="Standings view">
+        <button role="tab" data-view="drivers" aria-selected="true" class="tab-btn">Drivers</button>
+        <button role="tab" data-view="teams" aria-selected="false" class="tab-btn">Teams</button>
+      </div>
+    </div>
+    {!home.standingsLive && <p class="mt-4"><span class="sample-tag !bg-black !text-white">Sample data</span></p>}
+
+    <div class="mt-12 grid grid-cols-1 lg:grid-cols-2 gap-x-14 gap-y-16">
+      {leagues.map((lg) => (
+        <div class={lg.key}>
+          <div class="flex items-baseline justify-between gap-3 pb-3 border-b-[6px]" style={`border-color:${lg.key === 'lg1' ? '#ff0000' : '#00ffb7'}`}>
+            <h3 class="display text-5xl">{lg.title}</h3>
+            <p class="text-[15px] font-medium text-black/65">{lg.data.label}</p>
+          </div>
+
+          {(['drivers', 'teams'] as const).map((view) => {
+            const rows: any[] = view === 'drivers' ? lg.data.drivers : lg.data.teams;
+            const more = view === 'drivers' ? lg.data.more : lg.data.moreTeams;
+            const bottom: any[] | undefined = view === 'teams' ? (lg.data as any).bottomTeams : undefined;
+            // League 2: the top two teams are promoted, so they sit under their own banner above the rest.
+            const promo: any[] = lg.key === 'lg2' && view === 'teams' ? rows.slice(0, 2) : [];
+            const rest: any[] = promo.length ? rows.slice(2) : rows;
+            return (
+              <div data-panel={view} hidden={view === 'teams'}>
+                {promo.length > 0 && (
+                  <>
+                    <p class="bg-l2 text-ink font-bold px-3.5 py-2">Promotion zone: the top two teams move up to League 1</p>
+                    <table class="tower tower-light">
+                      <tbody>
+                        {promo.map((r) => (
+                          <tr>
+                            <td class="pos">{r.pos}</td>
+                            <td class="name"><span class="tab" style={`background:${r.color}`}></span><TeamLogo team={r.name} size="xs" alt="" class="mr-2" />{r.name}</td>
+                            <td class="gap">{gap(rows, r)}</td>
+                            <td class="pts">{r.pts}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </>
+                )}
+                <table class="tower tower-light">
+                  <thead class="sr-only"><tr><th>Position</th><th>{view === 'drivers' ? 'Driver' : 'Team'}</th><th>Gap to leader</th><th>Points</th></tr></thead>
+                  <tbody>
+                    {rest.map((r) => (
+                      <tr>
+                        <td class="pos">{r.pos}</td>
+                        <td class="name"><span class="tab" style={`background:${r.color}`}></span>{view === 'teams' && <TeamLogo team={r.name} size="xs" alt="" class="mr-2" />}{r.name}{view === 'drivers' && <span class="sub ml-[0.9rem]">{r.team}</span>}</td>
+                        <td class="gap">{gap(rows, r)}</td>
+                        <td class="pts">{r.pts}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <p class="py-3 text-[15px] font-medium text-black/65 border-t border-black/15">and {more} more {view === 'drivers' ? 'drivers' : 'teams'}</p>
+                {bottom && bottom.length > 0 && (
+                  <>
+                    <p class="bg-flag-red text-ink font-bold px-3.5 py-2">Relegation zone: the bottom two teams drop to League 2</p>
+                    <table class="tower tower-light">
+                      <tbody>
+                        {bottom.map((r) => (
+                          <tr>
+                            <td class="pos">{r.pos}</td>
+                            <td class="name"><span class="tab" style={`background:${r.color}`}></span><TeamLogo team={r.name} size="xs" alt="" class="mr-2" />{r.name}</td>
+                            <td class="gap">{gap(rows, r)}</td>
+                            <td class="pts">{r.pts}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </>
+                )}
+              </div>
+            );
+          })}
+          <p class="mt-4 text-[15px] font-medium text-black/65">{lg.foot}</p>
+        </div>
+      ))}
+    </div>
+    <p class="mt-12 text-lg font-semibold"><a href="/standings" class="underline decoration-flag-red decoration-4 underline-offset-[6px] hover:decoration-black">Full championship tables</a></p>
+  </div>
+</section>
+
+
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-standings]').forEach((root) => {
+    const tabs = root.querySelectorAll<HTMLButtonElement>('[data-view]');
+    tabs.forEach((tab) =>
+      tab.addEventListener('click', () => {
+        const view = tab.dataset.view;
+        tabs.forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
+        root.querySelectorAll<HTMLElement>('[data-panel]').forEach((p) => { p.hidden = p.dataset.panel !== view; });
+      })
+    );
+  });
+</script>

@@ -1,0 +1,13 @@
+---
+// accent/ink: fill finished rounds with a team colour instead of black.
+const { rounds, accent, ink = 'white' } = Astro.props as { rounds: { round: number; track: string; pts: number | null }[]; accent?: string; ink?: 'ink' | 'white' };
+const light = accent?.toLowerCase() === '#ffffff';
+---
+<ol class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+  {rounds.map((r) => (
+    <li class:list={['p-4 min-h-28 flex flex-col justify-between', r.pts === null ? 'border-2 border-black/35 text-black/65' : !accent && 'bg-black text-white', accent && r.pts !== null && (ink === 'ink' ? 'text-black' : 'text-white'), light && r.pts !== null && 'ring-1 ring-inset ring-black/20']} style={r.pts !== null && accent ? `background:${accent}` : undefined}>
+      <p class="text-[15px] font-medium leading-tight"><span class="num text-2xl mr-2">{r.round}</span>{r.track}</p>
+      <p class="num text-5xl">{r.pts === null ? '–' : r.pts}{r.pts !== null && <span class="text-[15px] font-medium ml-1 font-sans">pts</span>}</p>
+    </li>
+  ))}
+</ol>

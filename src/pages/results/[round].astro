@@ -1,0 +1,61 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import { trackPhoto } from '../../lib/photos';
+import { season, longDate, isProvisional } from '../../lib/season';
+import Provisional from '../../components/Provisional.astro';
+import { getResults, slug } from '../../lib/sheet';
+import { getProfiles } from '../../lib/profiles';
+
+export async function getStaticPaths() {
+  const results = await getResults();
+  const rounds = [...new Set([...(results?.L1 ?? []), ...(results?.L2 ?? [])].map((r) => r.round))];
+  return rounds.map((n) => ({
+    params: { round: String(n) },
+    props: { round: n, l1: results!.L1.find((r) => r.round === n), l2: results!.L2.find((r) => r.round === n) },
+  }));
+}
+const { round, l1, l2 } = Astro.props;
+const info = (season.calendar as any[]).find((c) => c.type === 'race' && c.round === round);
+const profiles = await getProfiles();
+const has = new Set((profiles?.drivers ?? []).map((d) => d.id));
+const sessionName = (s: string) => (/^feature/i.test(s) ? 'Feature race' : s.replace(/^sprint\s*/i, 'Sprint '));
+const leagues = [
+  { key: 'lg1', title: 'League 1', data: l1, edge: '#ff0000' },
+  { key: 'lg2', title: 'League 2', data: l2, edge: '#00ffb7' },
+].filter((l) => l.data);
+---
+
+<Layout title={`${info?.track ?? `Round ${round}`} results`} description={`Round ${round} results from ${info?.track ?? 'Assetto Formula Open'}, both leagues.`}>
+  <PageHeader photo={trackPhoto(info?.track ?? '')} intro={`Round ${round}${info ? `, ${longDate(info.date)}` : ''}`} title={info?.track ?? `Round ${round}`} tone="black" />
+  <section class="bg-white text-ink">
+    <div class="max-w-6xl mx-auto px-5 py-14 md:py-20 space-y-24">
+      <a href="/results" class="block w-fit font-semibold underline underline-offset-4 decoration-2">All results</a>
+      {isProvisional(round) && <Provisional />}
+      {leagues.map((lg) => (
+        <div class={lg.key}>
+          <h2 class="display text-[clamp(3.5rem,9vw,7rem)] pb-3 border-b-[8px]" style={`border-color:${lg.edge}`}>{lg.title}</h2>
+          <div class="mt-10 grid grid-cols-1 lg:grid-cols-2 gap-x-14 gap-y-14">
+            {lg.data!.sessions.map((s) => (
+              <div>
+                <h3 class="text-3xl font-bold mb-2">{sessionName(s.session)}</h3>
+                <table class="tower tower-light">
+                  <thead><tr><th>Pos</th><th>Driver</th><th class="r">Points</th></tr></thead>
+                  <tbody>
+                    {s.rows.map((r) => (
+                      <tr>
+                        <td class="pos">{r.pos ?? 'DNF'}</td>
+                        <td class="name"><span class="tab" style={`background:${r.color}`}></span>{has.has(slug(r.name)) ? <a href={`/drivers/${slug(r.name)}`}>{r.name}</a> : r.name}<span class="sub ml-[0.9rem]">{r.team}</span></td>
+                        <td class="pts">{r.points}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  </section>
+</Layout>

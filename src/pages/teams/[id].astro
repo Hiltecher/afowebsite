@@ -1,0 +1,111 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Stats from '../../components/Stats.astro';
+import DriverCard from '../../components/directory/DriverCard.astro';
+import RoundStrip from '../../components/directory/RoundStrip.astro';
+import { getProfiles, ordinal } from '../../lib/profiles';
+import Photo from '../../components/Photo.astro';
+import TeamLogo from '../../components/TeamLogo.astro';
+import { teamPhoto } from '../../lib/photos';
+
+export async function getStaticPaths() {
+  const data = await getProfiles();
+  return (data?.teams ?? []).map((team) => ({ params: { id: team.id }, props: { team } }));
+}
+const { team } = Astro.props;
+const l1 = team.league === 'L1';
+const ink = team.textOn === 'ink';
+const photo = teamPhoto(team.name);
+// On wide screens the name shares a row with the standings panel, so shrink it to fit its longest word.
+const longest = Math.max(...team.name.split(/[\s-]+/).map((w) => w.length));
+const fit = `--fs:min(10rem, calc(min(100vw - 2.5rem, 69.5rem) * 0.5 / ${(longest * 0.46).toFixed(2)}))`;
+---
+
+<Layout title={`${team.name} | Team`} description={`${team.name}: Season 5 line-up, constructors' standing and results in Assetto Formula Open.`}>
+  <section class:list={[l1 ? 'bg-flag-red' : 'bg-l2', 'text-black']}>
+    <div class="max-w-6xl mx-auto px-5 pt-8 pb-14 md:pb-20">
+      <a href="/teams" class="font-semibold underline underline-offset-4 decoration-2">The Teams</a>
+      <div class="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-x-12 gap-y-10 items-end">
+        <div class="lg:col-span-7">
+          <h1 class="display text-[clamp(4.5rem,13vw,10rem)] lg:text-[length:var(--fs)] leading-[0.8]" style={fit}>{team.name}</h1>
+          <p class="mt-6 text-xl font-medium flex flex-wrap items-center gap-x-3">
+            {team.flag && <span class="text-3xl leading-none" aria-hidden="true">{team.flag}</span>}
+            <span>{l1 ? 'League 1' : 'League 2'}{team.principal ? `, principal ${team.principal}` : ''}</span>
+          </p>
+        </div>
+        <div class="lg:col-span-5 bg-black text-white flex min-h-52" style={`border-left:10px solid ${team.color}`}>
+          <div class="p-6 flex items-end justify-between gap-6 flex-1">
+            <div>
+              <p class="text-[17px] font-medium text-white/75">Constructors</p>
+              <p class="num text-8xl mt-1">{team.pos ? ordinal(team.pos) : '–'}</p>
+              <p class="num text-3xl mt-1">{team.pts ?? 0}<span class="font-sans font-medium text-[17px] ml-1 text-white/75">pts</span></p>
+            </div>
+            {team.logo && <TeamLogo team={team.name} size="xl" eager class="hidden sm:inline-grid" />}
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {photo && (
+    <section class="bg-black">
+      <Photo photo={photo} eager widths={[768, 1280, 1920, 2560]} sizes="100vw" class="w-full aspect-[16/9] md:aspect-[21/9] max-h-[38rem] object-cover" />
+    </section>
+  )}
+
+  <section class="bg-white text-black">
+    <div class="max-w-6xl mx-auto px-5 py-16 md:py-24 space-y-20">
+      <div>
+        <h2 class="display text-5xl md:text-6xl mb-8">Driver line-up</h2>
+        {team.drivers.length > 0
+          ? <div class="grid grid-cols-1 xl:grid-cols-2 gap-3">{team.drivers.map((d) => <DriverCard d={d} as={team.league} />)}</div>
+          : <p class="text-xl font-medium">Line-up to be announced.</p>}
+      </div>
+
+      <div>
+        <h2 class="display text-5xl md:text-6xl mb-8">The story</h2>
+        <div class="max-w-[62ch] text-[1.2rem] leading-[1.6] space-y-5">
+          {team.bio ? team.bio.map((p) => <p>{p}</p>) : <p>{team.intro}</p>}
+          {team.now && <p class="font-semibold">{team.now}</p>}
+        </div>
+        {team.seasons.length > 0 && (
+          <ul class="mt-10 grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-3xl">
+            {team.seasons.map((s) => (
+              <li class="border-t-4 border-black pt-2">
+                <p class="text-[15px] font-semibold text-black/70">Season {s.season}</p>
+                <p class="num text-5xl leading-none">{ordinal(s.pos)}</p>
+                <p class="text-[15px] font-medium text-black/70">of {s.of}, {s.pts} pts</p>
+              </li>
+            ))}
+            {team.pos && team.rounds.some((r) => r.pts !== null) && (
+              <li class="border-t-4 pt-2" style={`border-color:${l1 ? '#ff0000' : '#00ffb7'}`}>
+                <p class="text-[15px] font-semibold text-black/70">Season 5 so far</p>
+                <p class="num text-5xl leading-none">{ordinal(team.pos)}</p>
+                <p class="text-[15px] font-medium text-black/70">{team.pts ?? 0} pts</p>
+              </li>
+            )}
+          </ul>
+        )}
+      </div>
+
+      {team.rounds.length > 0 && (
+        <div>
+          <h2 class="display text-5xl md:text-6xl mb-8">Season 5 results</h2>
+          <RoundStrip rounds={team.rounds} />
+        </div>
+      )}
+
+      <div>
+        <h2 class="display text-5xl md:text-6xl mb-8">Record</h2>
+        <Stats size="lg" items={[
+          { label: 'Titles', value: team.titles, tone: team.titles > 0 ? 'gold' : undefined },
+          { label: 'Wins', value: team.wins },
+          { label: 'Podiums', value: team.podiums },
+          { label: 'Position', value: team.pos ?? '–' },
+          { label: 'Points', value: team.pts ?? 0 },
+        ]} />
+        <p class="mt-6 text-[17px] font-medium text-black/70 max-w-[60ch]">Wins and podiums count every race finish by the team's cars across all seasons, under the team's current name. A race with two podium finishes counts as two.</p>
+      </div>
+    </div>
+  </section>
+</Layout>

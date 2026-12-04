@@ -1,0 +1,56 @@
+---
+import Layout from '../layouts/Layout.astro';
+import PageHeader from '../components/PageHeader.astro';
+import { photos } from '../lib/photos';
+import { getEloTable } from '../lib/sheet';
+import { slug } from '../lib/sheet';
+import { getProfiles } from '../lib/profiles';
+import { getEloMovement } from '../lib/eloMove';
+import { canon } from '../lib/elo';
+
+const [elo, profiles] = await Promise.all([getEloTable(), getProfiles()]);
+const has = new Set((profiles?.drivers ?? []).map((d) => d.id));
+// Movement in rank since before the latest round, rebuilt from the race results (src/lib/eloMove.ts). Null when it can't be trusted.
+const movement = elo ? await getEloMovement() : null;
+const moves = !!movement;
+const move = (d: { rank: number; name: string }) => {
+  const m = movement?.get(canon(d.name));
+  if (!m?.raced) return { text: '\u2013', label: 'Did not race last round', cls: 'opacity-40' }; // their rank only moved because others did
+  if (m.prev === null) return { text: 'New', label: 'Debut last round', cls: 'font-bold' };
+  const diff = m.prev - d.rank; // positive: climbed
+  if (diff > 0) return { text: `\u25B2 ${diff}`, label: `Up ${diff} ${diff === 1 ? 'place' : 'places'}`, cls: 'font-bold' };
+  if (diff < 0) return { text: `\u25BC ${-diff}`, label: `Down ${-diff} ${diff === -1 ? 'place' : 'places'}`, cls: 'font-bold text-flag-red' };
+  return { text: '=', label: 'No change', cls: 'opacity-60' };
+};
+---
+
+<Layout title="ELO" description="All-time Assetto Formula Open driver ELO ratings across every season and both leagues.">
+  <PageHeader photo={photos.lola} intro="One rating per driver across every season. New drivers start at 1500." title="Driver ELO" tone="black" />
+  <section class="bg-white text-ink">
+    <div class="max-w-6xl mx-auto px-5 py-14 md:py-20">
+      {!elo && <p class="text-xl font-semibold">Ratings are not available right now. Check back soon.</p>}
+      {elo && (
+        <div class="overflow-x-auto">
+          <table class="tower tower-light lg1">
+            <thead><tr><th>Rank</th>{moves && <th class="r" title="Change in rank over the latest round">Move</th>}<th>Driver</th><th class="r hidden md:table-cell">Last team</th><th class="r">Rating</th><th class="r hidden sm:table-cell">Peak</th><th class="r hidden sm:table-cell">Races</th><th class="r hidden sm:table-cell">Wins</th><th class="r hidden sm:table-cell">Podiums</th></tr></thead>
+            <tbody>
+              {elo.map((d) => (
+                <tr>
+                  <td class="pos">{d.rank}</td>
+                  {moves && <td class="gap whitespace-nowrap"><span class={move(d).cls} aria-label={move(d).label}>{move(d).text}</span></td>}
+                  <td class="name">{has.has(slug(d.name)) ? <a href={`/drivers/${slug(d.name)}`}>{d.name}</a> : d.name}<span class="sub">{d.status}</span></td>
+                  <td class="gap hidden md:table-cell">{d.lastTeam}</td>
+                  <td class="pts">{d.rating}</td>
+                  <td class="gap hidden sm:table-cell">{d.peak}</td>
+                  <td class="gap hidden sm:table-cell">{d.races}</td>
+                  <td class="gap hidden sm:table-cell">{d.wins}</td>
+                  <td class="gap hidden sm:table-cell">{d.podiums}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  </section>
+</Layout>

@@ -1,0 +1,382 @@
+{
+  "season": 5,
+  "discord": "https://discord.gg/5qSnFtQsdq",
+  "youtube": "https://www.youtube.com/@aforacing",
+  "liveUrl": "",
+  "rulebook": "https://discord.gg/5qSnFtQsdq",
+  "sessions": {
+    "league1": {
+      "quali": "19:00",
+      "race": "19:20"
+    },
+    "league2": {
+      "quali": "20:30",
+      "race": "20:45"
+    }
+  },
+  "teamColors": {
+    "888 Vauxhall": "#ff5454",
+    "Aeron Maserati CF": "#ff007e",
+    "Banked GP": "#002531",
+    "Camber Powerhouse": "#0062bd",
+    "FOX eSports": "#ff9600",
+    "Inforward Racing": "#ff0000",
+    "KV Group": "#ffd800",
+    "Kuiper-Darkstar Racing": "#000014",
+    "Manthex": "#d41515",
+    "Maryland Simsport": "#9d2235",
+    "SKY CLAN eSPORTS": "#06c1fa",
+    "Vega Sport GP": "#05684c",
+    "Clark 7 Motorsport": "#c0ec00",
+    "Hawk GP": "#28dd53",
+    "Insideways Racing": "#004eff",
+    "K2 Vortex": "#ff0000",
+    "Maier GP": "#77ef82",
+    "Mandelbaum Motorsport": "#0a2b23",
+    "Mantis GP": "#ff4200",
+    "Northstar Racing": "#01367a",
+    "Redline Motorsports": "#ffffff",
+    "Redwing Racing": "#ffa607",
+    "VSDDA": "#05684c"
+  },
+  "displayNames": {
+    "SKY CLAN SIM eSPORTS": "SKY CLAN eSPORTS"
+  },
+  "teamAliases": {
+    "KV Group": [
+      "KV Motorsports"
+    ],
+    "888 Vauxhall": [
+      "Triple 8"
+    ],
+    "Aeron Maserati CF": [
+      "Aeron CF",
+      "DiniAir DongGroup Aeron"
+    ],
+    "Camber Powerhouse": [
+      "Camber"
+    ],
+    "Kuiper-Darkstar Racing": [
+      "Kuiper Darkstar"
+    ],
+    "Maryland Simsport": [
+      "Maryland"
+    ],
+    "SKY CLAN eSPORTS": [
+      "SKY CLAN SIM eSPORTS",
+      "Sky Clan",
+      "SkyClan eSports",
+      "SkyClan SIM eSPORTS"
+    ]
+  },
+  "calendar": [
+    {
+      "type": "race",
+      "round": 1,
+      "track": "Bahrain",
+      "date": "2026-10-31"
+    },
+    {
+      "type": "race",
+      "round": 2,
+      "track": "Miami",
+      "date": "2026-11-14"
+    },
+    {
+      "type": "race",
+      "round": 3,
+      "track": "Istanbul",
+      "date": "2026-11-21"
+    },
+    {
+      "type": "break",
+      "label": "Thanksgiving break"
+    },
+    {
+      "type": "race",
+      "round": 4,
+      "track": "Jeddah",
+      "date": "2026-12-05"
+    },
+    {
+      "type": "race",
+      "round": 5,
+      "track": "Sepang",
+      "date": "2026-12-12"
+    },
+    {
+      "type": "race",
+      "round": 6,
+      "track": "Silverstone",
+      "date": "2026-12-19"
+    },
+    {
+      "type": "break",
+      "label": "Winter break"
+    },
+    {
+      "type": "race",
+      "round": 7,
+      "track": "Indianapolis",
+      "date": "2027-01-09"
+    },
+    {
+      "type": "race",
+      "round": 8,
+      "track": "Abu Dhabi",
+      "date": "2027-01-16"
+    },
+    {
+      "type": "race",
+      "round": 9,
+      "track": "Interlagos",
+      "date": "2027-01-23"
+    },
+    {
+      "type": "race",
+      "round": 10,
+      "track": "Spa",
+      "date": "2027-01-30"
+    }
+  ],
+  "sample": {
+    "afterRound": 2,
+    "podium": {
+      "round": 2,
+      "track": "Miami",
+      "results": [
+        {
+          "pos": 1,
+          "name": "B. Driver",
+          "team": "Team B"
+        },
+        {
+          "pos": 2,
+          "name": "A. Driver",
+          "team": "Team A"
+        },
+        {
+          "pos": 3,
+          "name": "C. Driver",
+          "team": "Team C"
+        }
+      ]
+    },
+    "standings": {
+      "league1": {
+        "drivers": [
+          {
+            "pos": 1,
+            "name": "A. Driver",
+            "team": "Team Alpha",
+            "pts": 38,
+            "color": "#7c3aed"
+          },
+          {
+            "pos": 2,
+            "name": "B. Driver",
+            "team": "Team Bravo",
+            "pts": 34,
+            "color": "#ff7a00"
+          },
+          {
+            "pos": 3,
+            "name": "C. Driver",
+            "team": "Team Charlie",
+            "pts": 31,
+            "color": "#00c75a"
+          },
+          {
+            "pos": 4,
+            "name": "D. Driver",
+            "team": "Team Alpha",
+            "pts": 27,
+            "color": "#7c3aed"
+          }
+        ],
+        "more": 16,
+        "dropNote": "Bottom two teams drop to League 2",
+        "bottom": [
+          {
+            "pos": 21,
+            "name": "E. Driver",
+            "team": "Team Echo",
+            "pts": 2,
+            "color": "#2342ff"
+          },
+          {
+            "pos": 22,
+            "name": "F. Driver",
+            "team": "Team Foxtrot",
+            "pts": 1,
+            "color": "#ff2d9a"
+          }
+        ],
+        "teams": [
+          {
+            "pos": 1,
+            "name": "Team Alpha",
+            "pts": 65,
+            "color": "#7c3aed"
+          },
+          {
+            "pos": 2,
+            "name": "Team Bravo",
+            "pts": 49,
+            "color": "#ff7a00"
+          },
+          {
+            "pos": 3,
+            "name": "Team Charlie",
+            "pts": 41,
+            "color": "#00c75a"
+          },
+          {
+            "pos": 4,
+            "name": "Team Delta",
+            "pts": 33,
+            "color": "#ffd500"
+          }
+        ],
+        "moreTeams": 8,
+        "label": "22 drivers, 12 teams"
+      },
+      "league2": {
+        "drivers": [
+          {
+            "pos": 1,
+            "name": "G. Driver",
+            "team": "Team Golf",
+            "pts": 36,
+            "color": "#00c75a"
+          },
+          {
+            "pos": 2,
+            "name": "H. Driver",
+            "team": "Team Hotel",
+            "pts": 33,
+            "color": "#ef4444"
+          },
+          {
+            "pos": 3,
+            "name": "I. Driver",
+            "team": "Team India",
+            "pts": 29,
+            "color": "#7c3aed"
+          },
+          {
+            "pos": 4,
+            "name": "J. Driver",
+            "team": "Team Juliet",
+            "pts": 26,
+            "color": "#ff7a00"
+          },
+          {
+            "pos": 5,
+            "name": "K. Driver",
+            "team": "Team Kilo",
+            "pts": 22,
+            "color": "#2342ff"
+          }
+        ],
+        "more": 9,
+        "teams": [
+          {
+            "pos": 1,
+            "name": "Team Golf",
+            "pts": 36,
+            "color": "#00c75a"
+          },
+          {
+            "pos": 2,
+            "name": "Team Hotel",
+            "pts": 33,
+            "color": "#ef4444"
+          },
+          {
+            "pos": 3,
+            "name": "Team India",
+            "pts": 29,
+            "color": "#7c3aed"
+          },
+          {
+            "pos": 4,
+            "name": "Team Juliet",
+            "pts": 26,
+            "color": "#ff7a00"
+          },
+          {
+            "pos": 5,
+            "name": "Team Kilo",
+            "pts": 22,
+            "color": "#2342ff"
+          }
+        ],
+        "moreTeams": 6,
+        "label": "14 drivers, 11 teams",
+        "footer": "The proving grounds."
+      }
+    },
+    "elo": [
+      {
+        "name": "A. Driver",
+        "rating": 1742
+      },
+      {
+        "name": "B. Driver",
+        "rating": 1688
+      },
+      {
+        "name": "C. Driver",
+        "rating": 1651
+      },
+      {
+        "name": "D. Driver",
+        "rating": 1609
+      },
+      {
+        "name": "E. Driver",
+        "rating": 1574
+      },
+      {
+        "name": "F. Driver",
+        "rating": 1531
+      }
+    ],
+    "trophies": [
+      {
+        "label": "Most wins",
+        "value": "14",
+        "who": "A. Driver"
+      },
+      {
+        "label": "Most podiums",
+        "value": "22",
+        "who": "B. Driver"
+      },
+      {
+        "label": "Best win rate",
+        "value": "41%",
+        "who": "C. Driver"
+      }
+    ],
+    "champions": [
+      {
+        "season": 1,
+        "name": "Champion: Driver Name"
+      },
+      {
+        "season": 2,
+        "name": "Champion: Driver Name"
+      },
+      {
+        "season": 3,
+        "name": "Champion: Driver Name"
+      },
+      {
+        "season": 4,
+        "name": "Champion: Driver Name"
+      }
+    ]
+  }
+}

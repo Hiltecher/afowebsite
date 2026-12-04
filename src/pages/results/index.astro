@@ -1,0 +1,51 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import { photos } from '../../lib/photos';
+import { season, longDate, getNextRace, isProvisional } from '../../lib/season';
+import Provisional from '../../components/Provisional.astro';
+import { getResults } from '../../lib/sheet';
+
+const results = await getResults();
+const rounds = [...new Set([...(results?.L1 ?? []), ...(results?.L2 ?? [])].map((r) => r.round))].sort((a, b) => a - b);
+const info = (n: number) => (season.calendar as any[]).find((c) => c.type === 'race' && c.round === n);
+const winner = (league: 'L1' | 'L2', n: number) => results?.[league].find((r) => r.round === n)?.sessions[0]?.rows[0];
+const { race: next, finished } = getNextRace();
+---
+
+<Layout title="Results" description="Race results for every round of Assetto Formula Open Season 5, both leagues.">
+  <PageHeader photo={photos.inforward} intro="Finishing order and points for every race." title="Results" tone="black" />
+  <section class="bg-white text-ink">
+    <div class="max-w-6xl mx-auto px-5 py-14 md:py-20">
+      {!results && <p class="text-xl font-semibold">Results are not available right now. Check back soon.</p>}
+      {results && rounds.length === 0 && <p class="text-xl font-semibold">No results yet. The first race result appears here after race day.</p>}
+
+      <ol class="border-t-2 border-black">
+        {rounds.map((n) => {
+          const c = info(n);
+          const w1 = winner('L1', n), w2 = winner('L2', n);
+          return (
+            <li class="border-b border-black/20">
+              <a href={`/results/${n}`} class="group grid grid-cols-[4rem_1fr] md:grid-cols-[5rem_1fr_1fr] gap-x-5 gap-y-3 items-start px-3 py-6 hover:bg-chalk">
+                <span class="num text-5xl">{n}</span>
+                <div>
+                  <h2 class="display text-5xl sm:text-6xl group-hover:underline decoration-4 underline-offset-4">{c?.track ?? `Round ${n}`}</h2>
+                  {isProvisional(n) && <p class="mt-2"><Provisional variant="tag" /></p>}
+                  {c && <p class="mt-1 text-[17px] font-medium text-black/70">{longDate(c.date)}</p>}
+                </div>
+                <dl class="col-start-2 md:col-start-auto grid gap-2 text-[17px]">
+                  {w1 && <div class="lg1 flex gap-3 items-baseline" style="border-left:6px solid var(--lg);padding-left:.75rem"><dt class="font-semibold w-20">League 1</dt><dd class="font-bold">{w1.name}</dd></div>}
+                  {w2 && <div class="lg2 flex gap-3 items-baseline" style="border-left:6px solid var(--lg);padding-left:.75rem"><dt class="font-semibold w-20">League 2</dt><dd class="font-bold">{w2.name}</dd></div>}
+                </dl>
+              </a>
+            </li>
+          );
+        })}
+      </ol>
+
+      {results && !finished && (
+        <p class="mt-10 text-xl font-medium">Next up: round {next.round}, {next.track}, {longDate(next.date)}.</p>
+      )}
+    </div>
+  </section>
+</Layout>

@@ -1,0 +1,13 @@
+---
+// A short run of big numbers with plain labels. Inherits text colour from the plane it sits on.
+const { items, size = 'sm' } = Astro.props; // items: [{label, value, tone?}]
+const big = size === 'lg';
+---
+<dl class="flex flex-wrap gap-x-10 gap-y-4">
+  {items.map((it: any) => (
+    <div>
+      <dd class:list={['num', big ? 'text-7xl' : 'text-4xl', it.tone === 'gold' && 'bg-gold text-black px-2 -mx-2']}>{it.value}</dd>
+      <dt class:list={['font-medium opacity-75 mt-1', big ? 'text-[17px]' : 'text-[15px]']}>{it.label}</dt>
+    </div>
+  ))}
+</dl>

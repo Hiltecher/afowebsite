@@ -1,0 +1,70 @@
+{
+  "Kuiper-Darkstar Racing": {
+    "file": "kdr.png",
+    "colour": true
+  },
+  "Aeron Maserati CF": {
+    "file": "aeron.png"
+  },
+  "Banked GP": {
+    "file": "banked.png"
+  },
+  "Camber Powerhouse": {
+    "file": "camber.png"
+  },
+  "FOX eSports": {
+    "file": "fox.png"
+  },
+  "Inforward Racing": {
+    "file": "inforward.png"
+  },
+  "KV Group": {
+    "file": "kv.png"
+  },
+  "Manthex": {
+    "file": "manthex.png",
+    "colour": true
+  },
+  "Maryland Simsport": {
+    "file": "maryland.png"
+  },
+  "SKY CLAN eSPORTS": {
+    "file": "skyclan.png"
+  },
+  "Vega Sport GP": {
+    "file": "vegasport.png"
+  },
+  "Clark 7 Motorsport": {
+    "file": "clark.png"
+  },
+  "Hawk GP": {
+    "file": "hawkgp.png"
+  },
+  "Insideways Racing": {
+    "file": "insideways.png"
+  },
+  "K2 Vortex": {
+    "file": "k2.png"
+  },
+  "Maier GP": {
+    "file": "maier.png"
+  },
+  "Mandelbaum Motorsport": {
+    "file": "mandelbaum.png"
+  },
+  "Northstar Racing": {
+    "file": "northstar.png"
+  },
+  "Redline Motorsports": {
+    "file": "redline.png"
+  },
+  "Redwing Racing": {
+    "file": "redwing.png"
+  },
+  "VSDDA": {
+    "file": "vgsdda.png"
+  },
+  "Mantis GP": {
+    "file": "mantis.png"
+  }
+}

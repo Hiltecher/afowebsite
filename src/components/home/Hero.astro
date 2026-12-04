@@ -1,0 +1,169 @@
+---
+// Hero: a start gantry (one pod of four lamps per day of race week), the next race, last race result, race control messages.
+import { season, getNextRace, longDate, isProvisional } from '../../lib/season';
+import Provisional from '../Provisional.astro';
+import { litCount, londonToUtc } from '../../lib/racelights';
+import { getHomeData } from '../../lib/live';
+import Photo from '../Photo.astro';
+import LocalTimes from '../LocalTimes.astro';
+import { photos, teamPhoto, trackPhoto } from '../../lib/photos';
+
+const { headlines = [] } = Astro.props;
+const { race, finished } = getNextRace();
+const s = season.sessions;
+const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+const lit = finished ? 0 : litCount(race.date);
+const qualiAt = finished ? 0 : londonToUtc(race.date, s.league1.quali);
+const endAt = finished ? 0 : londonToUtc(race.date, s.league2.race) + 40 * 60000;
+// The headline is sized so its longest word fits the column it sits in (see .hero-title), whatever the track is called.
+const heroWord = Math.max(...(finished ? "That's a wrap." : race.track).split(/\s+/).map((w: string) => w.length));
+const home = await getHomeData();
+const podiumInfo = home.podium;
+const podium = [...podiumInfo.results].sort((a: any, b: any) => a.pos - b.pos);
+const teamColors = (season as any).teamColors as Record<string, string>;
+// Last race photo: the winning team's car if we have one, otherwise the circuit.
+const lastPhoto = teamPhoto(podium[0]?.team ?? '') ?? trackPhoto(podiumInfo.track);
+---
+
+<section class="relative isolate overflow-hidden bg-ink text-white">
+  <Photo photo={photos.night} alt="" eager widths={[768, 1280, 1920]} sizes="100vw" class="absolute inset-0 -z-20 h-full w-full object-cover opacity-55" />
+  <div class="absolute inset-0 -z-10 bg-gradient-to-b from-black/70 via-black/35 to-black" aria-hidden="true"></div>
+  <div class="max-w-6xl mx-auto px-5 pt-6 pb-16 md:pb-24">
+    <div id="race-lights" class="gantry" data-race-date={race.date} role="img"
+         aria-label={finished ? 'Start lights, all out' : `Start lights: ${lit} of 5 lit for race week`}>
+      {days.map((d, i) => (
+        <div class:list={['pod', i < lit && 'on']} data-light={i} style={`--i:${i}`}>
+          <span class="lamp"></span><span class="lamp"></span><span class="lamp"></span><span class="lamp"></span>
+          <span class="pod-day">{d}</span>
+        </div>
+      ))}
+    </div>
+    <p class="mt-4 text-[17px] text-white/70 max-w-[52ch]">Each pod is a day of race week. Lights out on Saturday at {s.league1.quali}, UK time.</p>
+
+    <div class="mt-14 grid grid-cols-1 lg:grid-cols-12 gap-x-12 gap-y-14 items-start">
+      <div class="lg:col-span-7">
+        <h1 class="display hero-title leading-[0.78]" style={`--k:${(heroWord * 0.46).toFixed(2)}`}>
+          {finished ? <>That's a wrap.</> : race.track}
+        </h1>
+        <p class="mt-5 text-2xl md:text-[1.75rem] font-medium leading-snug max-w-[30ch]">
+          {finished
+            ? `Season ${season.season} is done. Thanks for racing, see you next season.`
+            : `is next. Round ${race.round} of Season ${season.season}, ${longDate(race.date)}.`}
+        </p>
+
+        {!finished && (
+          <div class="mt-9 grid gap-2 max-w-xl">
+            <div class="slot lg1"><span class="font-semibold">League 1</span><span>Qualifying<b>{s.league1.quali}</b></span><span>Race<b>{s.league1.race}</b></span></div>
+            <div class="slot lg2"><span class="font-semibold">League 2</span><span>Qualifying<b>{s.league2.quali}</b></span><span>Race<b>{s.league2.race}</b></span></div>
+            <LocalTimes class="mt-1 text-[16px] leading-snug text-white/80" />
+          </div>
+        )}
+
+        {!finished && (
+          <p id="countdown" class="mt-6 hidden items-baseline gap-4" data-quali={qualiAt} data-end={endAt}>
+            <span class="text-[17px] text-white/70" data-cd-label>League 1 qualifying in</span>
+            <span class="num text-5xl" data-cd-value></span>
+          </p>
+        )}
+
+        {!finished && (season as any).liveUrl && (
+          <a id="live-badge" href="/live" data-url={(season as any).liveUrl} class="mt-6 hidden items-center gap-3 bg-flag-red text-white font-bold px-4 py-2 hover:bg-white hover:text-black transition-colors">
+            <span class="inline-block w-3 h-3 bg-white animate-pulse" aria-hidden="true"></span><span data-live-text>Live now</span><span aria-hidden="true">&rarr;</span>
+          </a>
+        )}
+
+        <div class="mt-9 flex flex-wrap gap-3">
+          <a href={season.discord} target="_blank" rel="noopener noreferrer" class="btn btn-red">Join the league</a>
+          <a href="/standings" class="btn btn-line text-white" style="--invert:#000"><span>See the standings</span></a>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 space-y-12">
+        <div>
+          <div class="flex items-baseline justify-between gap-3 mb-2">
+            <h2 class="text-2xl font-bold">Last race: {podiumInfo.track}</h2>
+            {!home.podiumLive && <span class="sample-tag">Sample data</span>}
+            {home.podiumLive && isProvisional(podiumInfo.round) && <Provisional variant="tag" tone="dark" />}
+          </div>
+          {lastPhoto && (
+            <div class="mb-3 aspect-[16/9] overflow-hidden bg-tarmac">
+              <Photo photo={lastPhoto} widths={[480, 800, 1200]} sizes="(min-width: 1024px) 40vw, 100vw" class="h-full w-full object-cover" />
+            </div>
+          )}
+          <table class="tower lg1">
+            <tbody>
+              {podium.map((p: any) => (
+                <tr>
+                  <td class="pos">{p.pos}</td>
+                  <td class="name"><span class="tab" style={`background:${teamColors[p.team] ?? '#6b7280'}`}></span>{p.name}<span class="sub ml-[0.9rem]">{p.team}</span></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p class="mt-3"><a href="/results" class="underline underline-offset-4 decoration-2 font-semibold hover:text-flag-red">Full results</a></p>
+        </div>
+
+        {headlines.length > 0 && (
+          <div>
+            <h2 class="text-2xl font-bold mb-2">Race control</h2>
+            <ul class="divide-y divide-white/15 border-y border-white/15">
+              {headlines.map((h: string) => (
+                <li class="flex gap-3 py-3"><span class="mt-[0.55rem] w-3 h-3 shrink-0 bg-flag-red" aria-hidden="true"></span><a href="/news" class="font-semibold leading-snug hover:underline underline-offset-4 decoration-2">{h}</a></li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  /* Width of the headline column: full width on small screens, 7 of 12 grid columns (3rem gaps) from lg up. */
+  .hero-title { --col: calc(min(100vw, 72rem) - 2.5rem); font-size: min(clamp(6rem, 21vw, 15rem), calc(var(--col) / var(--k))); }
+  @media (min-width: 1024px) { .hero-title { --col: calc((7 * (min(100vw, 72rem) - 2.5rem) - 15rem) / 12); font-size: min(15rem, calc(var(--col) / var(--k))); } }
+</style>
+
+<script>
+  import { litCount } from '../../lib/racelights';
+  // Recompute in the visitor's browser so a day-old build still shows today's lights.
+  const cd = document.getElementById('countdown');
+  if (cd) {
+    const quali = Number(cd.dataset.quali), end = Number(cd.dataset.end);
+    const label = cd.querySelector<HTMLElement>('[data-cd-label]')!, value = cd.querySelector<HTMLElement>('[data-cd-value]')!;
+    const tick = () => {
+      const now = Date.now();
+      if (now >= end) { cd.classList.add('hidden'); cd.classList.remove('flex'); return; }
+      cd.classList.remove('hidden'); cd.classList.add('flex');
+      if (now >= quali) { label.textContent = 'Live now'; value.textContent = 'Racing'; return; }
+      const t = Math.floor((quali - now) / 1000);
+      const d = Math.floor(t / 86400), h = Math.floor((t % 86400) / 3600), m = Math.floor((t % 3600) / 60);
+      label.textContent = 'League 1 qualifying in';
+      value.textContent = d > 0 ? `${d}d ${h}h ${m}m` : `${h}h ${m}m`;
+    };
+    tick();
+    setInterval(tick, 30000);
+  }
+  // "Live now" badge: one check on load, and only inside the race window, so the home page never polls.
+  const badge = document.getElementById('live-badge');
+  if (badge && cd) {
+    const now = Date.now(), from = Number(cd.dataset.quali) - 30 * 60000, to = Number(cd.dataset.end);
+    if (now >= from && now <= to) {
+      fetch(badge.dataset.url!, { cache: 'no-store' }).then((r) => r.json()).then((d) => {
+        const on = ['l1', 'l2'].filter((k) => d[k]?.status === 'ok' && d[k].live);
+        if (on.length) {
+          badge.querySelector('[data-live-text]')!.textContent = `Live now: ${on.map((k) => (k === 'l1' ? 'League 1' : 'League 2')).join(' and ')}`;
+          badge.classList.remove('hidden'); badge.classList.add('inline-flex');
+        }
+      }).catch(() => {});
+    }
+  }
+  const root = document.getElementById('race-lights');
+  const date = root?.dataset.raceDate;
+  if (root && date) {
+    const n = litCount(date);
+    root.querySelectorAll<HTMLElement>('[data-light]').forEach((el) => {
+      el.classList.toggle('on', Number(el.dataset.light) < n);
+    });
+  }
+</script>

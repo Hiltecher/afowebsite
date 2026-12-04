@@ -1,0 +1,39 @@
+---
+const { posts = [] } = Astro.props;
+const [lead, ...rest] = posts;
+const side = rest.slice(0, 3);
+---
+
+<section class="bg-ink text-white" id="news">
+  <div class="max-w-6xl mx-auto px-5 py-16 md:py-24">
+    <h2 class="display text-[clamp(3.5rem,9vw,7rem)]">The Pit Wall</h2>
+
+    {lead ? (
+      <div class="mt-12 grid grid-cols-1 lg:grid-cols-12 gap-x-14 gap-y-12">
+        <a href={lead.url} class="group lg:col-span-7 block">
+          <p class="text-[15px] font-medium text-white/70">Latest report, {lead.frontmatter.pubDate}</p>
+          <h3 class="display text-[clamp(2.75rem,6vw,5rem)] mt-3 group-hover:underline decoration-flag-red decoration-[6px] underline-offset-[8px]">{lead.frontmatter.title}</h3>
+          {lead.frontmatter.summary && <p class="mt-5 text-xl leading-snug max-w-[44ch]">{lead.frontmatter.summary}</p>}
+          <p class="mt-4 text-[15px] font-medium text-white/70">By {lead.frontmatter.author}</p>
+        </a>
+
+        <div class="lg:col-span-5">
+          <ul class="divide-y divide-white/15 border-y border-white/15">
+            {side.map((p: any) => (
+              <li>
+                <a href={p.url} class="group block py-5">
+                  <p class="text-[15px] font-medium text-white/70">{p.frontmatter.pubDate}</p>
+                  <h3 class="text-2xl font-bold leading-tight mt-1 group-hover:underline underline-offset-4 decoration-2">{p.frontmatter.title}</h3>
+                  {p.frontmatter.summary && <p class="mt-2 text-[16px] text-white/80 leading-snug">{p.frontmatter.summary}</p>}
+                </a>
+              </li>
+            ))}
+          </ul>
+          <p class="mt-6"><a href="/news" class="btn btn-red">All stories</a></p>
+        </div>
+      </div>
+    ) : (
+      <p class="mt-8 text-xl">No stories yet. The first race report lands after race day.</p>
+    )}
+  </div>
+</section>

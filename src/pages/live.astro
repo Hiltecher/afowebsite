@@ -1,0 +1,27 @@
+---
+import Layout from '../layouts/Layout.astro';
+import PageHeader from '../components/PageHeader.astro';
+import LiveBoard from '../components/LiveBoard.astro';
+import LocalTimes from '../components/LocalTimes.astro';
+import { season, getNextRace, longDate } from '../lib/season';
+import { photos } from '../lib/photos';
+const url = (season as any).liveUrl as string;
+const { race, finished } = getNextRace();
+const s = season.sessions;
+---
+<Layout title="Live timing" description="The running order for League 1 and League 2 while a session is on.">
+  <PageHeader photo={photos.night} title="Live timing" tone="black" intro="The running order from the race servers while a session is on." />
+  <section class="bg-ink text-white">
+    <div class="max-w-6xl mx-auto px-5 pb-20 md:pb-28 pt-4">
+      {url ? <LiveBoard url={url} /> : <p class="text-xl font-semibold">Live timing is not switched on yet.</p>}
+      {!finished && (
+        <div class="mt-16 border-t border-white/20 pt-8 max-w-xl">
+          <h2 class="text-2xl font-bold">Next up: {race.track}</h2>
+          <p class="mt-2 text-lg">Round {race.round}, {longDate(race.date)}. League 1 qualifying {s.league1.quali} and race {s.league1.race}. League 2 qualifying {s.league2.quali} and race {s.league2.race}, UK time.</p>
+          <LocalTimes class="mt-2 text-[16px] leading-snug text-white/80" />
+        </div>
+      )}
+      <p class="mt-10 text-[16px] text-white/70 max-w-[60ch]">Timing is read from the race servers and runs a few seconds behind the track. It is not official: points and results come from the league sheet after the race.</p>
+    </div>
+  </section>
+</Layout>

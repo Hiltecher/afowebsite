@@ -1,0 +1,21 @@
+---
+import Layout from '../layouts/Layout.astro';
+import PageHeader from '../components/PageHeader.astro';
+import { photos } from '../lib/photos';
+const links = [
+  ['Standings', '/standings'], ['Calendar', '/calendar'], ['Results', '/results'], ['The Grid', '/drivers'], ['Teams', '/teams'], ['Start here', '/start'],
+];
+---
+
+<Layout title="Page not found" description="That page does not exist on the Assetto Formula Open site.">
+  <PageHeader photo={photos.lola} intro="That page does not exist. Try one of these instead." title="Off the track" tone="red" />
+  <section class="bg-white text-ink">
+    <div class="max-w-6xl mx-auto px-5 py-14 md:py-20">
+      <ul class="flex flex-wrap gap-3">
+        {links.map(([label, href]) => (
+          <li><a href={href} class="btn btn-line text-black" style="--invert:#fff"><span>{label}</span></a></li>
+        ))}
+      </ul>
+    </div>
+  </section>
+</Layout>
