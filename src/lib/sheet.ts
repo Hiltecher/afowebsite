@@ -6,20 +6,20 @@ import { canon, type EloRace } from './elo';
 
 const SHEET_ID = '1OW82UbQovJ-DF8Gfc730uNKFx8AicFDFJ4iBG5gQqXE';
 const GID = {
-  l1Standings: 1124323159,
-  l1Constructors: 1900778402,
-  l1Results: 322806851,
-  l2Standings: 1616006248,
-  l2Constructors: 1740094710,
-  l2Results: 375679430,
-  elo: 895159777,
-  driverRoster: 1751651212,
-  teamRoster: 830482187,
-  points: 218502623,
-  s1Drivers: 1187742767, s1Teams: 762229184,
-  s2Drivers: 1991198550, s2Teams: 299334773,
-  s3Drivers: 1230210614, s3Teams: 646656791,
-  s4Drivers: 508704163, s4Teams: 932722894,
+  l1Standings: 847483630,
+  l1Constructors: 308936771,
+  l1Results: 1662067983,
+  l2Standings: 727342772,
+  l2Constructors: 1083891380,
+  l2Results: 1161786173,
+  elo: 1761444978,
+  driverRoster: 1566658288,
+  teamRoster: 1073942847,
+  points: 1581838550,
+  s1Drivers: 1729426225, s1Teams: 883976980,
+  s2Drivers: 568208161, s2Teams: 347672263,
+  s3Drivers: 201079334, s3Teams: 1029412450,
+  s4Drivers: 797109406, s4Teams: 277342202,
 } as const;
 type Tab = keyof typeof GID;
 
