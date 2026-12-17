@@ -299,6 +299,12 @@ export async function getEloTable(): Promise<EloDriver[] | null> {
 // ---------- Season 5 entry lists (separate workbook): car numbers, flags, team nationality ----------
 const ENTRY_SHEET = '1Y8FivjMrGyKsdcXpnfoearUAtoFw2CF16WQkkzLlt0w';
 const ENTRY_TABS = [482645064, 64158555]; // League 1 and League 2 entry tabs
+
+/** CSV export URL of every tab the site reads, for the sheet-change check (scripts/sheet-fingerprint.ts). */
+export const sheetUrls = () => [
+  ...Object.values(GID).map((g) => `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${g}`),
+  ...ENTRY_TABS.map((g) => `https://docs.google.com/spreadsheets/d/${ENTRY_SHEET}/export?format=csv&gid=${g}`),
+];
 export type Entry = { guid: string; name: string; number: string; flag: string };
 export type EntryTeam = { name: string; flag: string; principal: string };
 
