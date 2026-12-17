@@ -169,22 +169,6 @@ export function perspective(r: Rivalry, teamId: string) {
   return { opponent: r[other], verdict, mine };
 }
 
-/**
- * Each rivalry that met in a Season 5 round (for the home page): every race that round with both teams'
- * best finishes, who finished ahead, and the season's head-to-head so far.
- */
-export function roundResults(rivalries: Rivalry[], round: number) {
-  return rivalries.flatMap((r) => {
-    const season = r.score.meetings.filter((m) => m.season === 5 && (m.round ?? 0) <= round);
-    const ms = season.filter((m) => m.round === round);
-    if (!ms.length) return [];
-    const races = ms.map((m) => ({ race: /SPRINT\s*(\d)/i.exec(m.session)?.[1] ? `Sprint ${/SPRINT\s*(\d)/i.exec(m.session)![1]}` : 'Feature', a: m.a, b: m.b, winner: m.winner }));
-    const a = ms.filter((m) => m.winner === 'a').length, b = ms.filter((m) => m.winner === 'b').length;
-    const sa = season.filter((m) => m.winner === 'a').length, sb = season.filter((m) => m.winner === 'b').length;
-    return [{ r, track: ms[0].track, races, a, b, season: { a: sa, b: sb } }];
-  });
-}
-
 let cached: Promise<Rivalry[] | null> | undefined;
 export const getRivalries = () => (cached ??= build());
 

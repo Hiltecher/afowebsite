@@ -8,7 +8,6 @@ import PitWall from '../components/home/PitWall.astro';
 import NewDriver from '../components/home/NewDriver.astro';
 import Ratings from '../components/home/Ratings.astro';
 import Seasons from '../components/home/Seasons.astro';
-import RivalryWatch from '../components/home/RivalryWatch.astro';
 
 // Newest stories first, from the Discord news channel (see src/lib/news.ts)
 const posts = await getNews();
@@ -18,7 +17,6 @@ const headlines = posts.slice(0, 3).map((p) => p.frontmatter.title);
 <Layout>
   <Hero headlines={headlines} />
   <Standings />
-  <RivalryWatch />
   <Passport />
   <PitWall posts={posts} />
   <NewDriver />
