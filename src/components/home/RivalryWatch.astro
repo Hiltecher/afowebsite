@@ -1,13 +1,14 @@
 ---
-// Home page: how each rivalry went in the latest round with results. Hidden when no rivalry met that round.
+// Home page: who finished ahead in each rivalry at the latest round with results, judged by each team's
+// best-placed car, with the actual finishes and the season's head-to-head so far. Hidden when no rivalry met.
 import { getRivalries, roundResults } from '../../lib/rivalries';
 import { getResults } from '../../lib/sheet';
 import { isProvisional } from '../../lib/season';
 import Provisional from '../Provisional.astro';
-import TeamLogo from '../TeamLogo.astro';
 const [rivalries, results] = await Promise.all([getRivalries(), getResults()]);
 const round = Math.max(0, ...[...(results?.L1 ?? []), ...(results?.L2 ?? [])].map((r) => r.round));
 const rows = rivalries && round ? roundResults(rivalries, round) : [];
+const fin = (v: number | 'DNF') => (v === 'DNF' ? 'DNF' : `P${v}`);
 ---
 {rows.length > 0 && (
   <section class="bg-ink text-white">
@@ -16,19 +17,38 @@ const rows = rivalries && round ? roundResults(rivalries, round) : [];
         <h2 class="display text-[clamp(3rem,8vw,6rem)]">Rivalry watch</h2>
         <a href="/rivalries" class="font-semibold underline underline-offset-4 decoration-2">All rivalries</a>
       </div>
-      <p class="mt-3 text-lg font-medium text-white/75">Round {round}, {rows[0].track}. {isProvisional(round) && <Provisional variant="tag" tone="dark" />}</p>
+      <p class="mt-3 text-lg font-medium text-white/75 max-w-[60ch]">
+        Who finished ahead in each rivalry at {rows[0].track}, round {round}. Each team counts its best-placed car.
+        {isProvisional(round) && <> <Provisional variant="tag" tone="dark" /></>}
+      </p>
       <ul class="mt-8 grid grid-cols-1 md:grid-cols-2 gap-3">
-        {rows.map(({ r, a, b, sessions }) => {
+        {rows.map(({ r, races, a, b, season }) => {
           const w = a > b ? r.a : b > a ? r.b : null;
+          const one = races.length === 1 ? races[0] : null;
+          const lead = season.a === season.b ? `This season: level at ${season.a} each` : `This season: ${season.a > season.b ? r.a.name : r.b.name} lead ${Math.max(season.a, season.b)}–${Math.min(season.a, season.b)}`;
           return (
             <li>
-              <a href={`/rivalries/${r.id}`} class="flex items-center gap-4 bg-tarmac p-4 hover:bg-white/10" style={`border-left:8px solid ${w?.color ?? '#555'}`}>
-                <TeamLogo team={r.a.name} size="xs" />
-                <span class="min-w-0 flex-1">
-                  <span class="block text-[13px] font-bold tracking-[0.14em] uppercase text-white/60">{r.title}</span>
-                  <span class="block text-lg font-semibold">{w ? `${w.name} won it ${Math.max(a, b)}–${Math.min(a, b)}` : `Honours even, ${a}–${b}`}{sessions.length > 1 ? ` (${sessions.join(', ')})` : ''}</span>
-                </span>
-                <TeamLogo team={r.b.name} size="xs" />
+              <a href={`/rivalries/${r.id}`} class="group block bg-tarmac p-4 md:p-5 h-full hover:bg-white/10" style={`border-left:8px solid ${w?.color ?? '#555'}`}>
+                <span class="block text-[13px] font-bold tracking-[0.14em] uppercase text-white/60 group-hover:text-white">{r.title}</span>
+                {one ? (
+                  <span class="mt-1 block text-lg leading-snug">
+                    {one.winner ? (
+                      <><strong class="font-bold">{`${r[one.winner].name} ${fin(one[one.winner])}`}</strong><span class="text-white/70">{' ahead of '}</span>{`${r[one.winner === 'a' ? 'b' : 'a'].name} ${fin(one[one.winner === 'a' ? 'b' : 'a'])}`}</>
+                    ) : (
+                      <>{`Level: ${r.a.name} ${fin(one.a)}, ${r.b.name} ${fin(one.b)}`}</>
+                    )}
+                  </span>
+                ) : (
+                  <span class="mt-1 block text-lg leading-snug">
+                    <strong class="font-bold">{w ? `${w.name} ahead ${Math.max(a, b)}–${Math.min(a, b)}` : `Split ${a}–${b}`}</strong>
+                    {races.map((x) => (
+                      <span class="block text-[16px] text-white/80">
+                        {`${x.race}: ${r.a.name} ${fin(x.a)}, ${r.b.name} ${fin(x.b)}`}
+                      </span>
+                    ))}
+                  </span>
+                )}
+                <span class="mt-2 block text-[15px] font-medium text-white/60">{lead}</span>
               </a>
             </li>
           );
