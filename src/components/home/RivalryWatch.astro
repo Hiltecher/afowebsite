@@ -1,0 +1,39 @@
+---
+// Home page: how each rivalry went in the latest round with results. Hidden when no rivalry met that round.
+import { getRivalries, roundResults } from '../../lib/rivalries';
+import { getResults } from '../../lib/sheet';
+import { isProvisional } from '../../lib/season';
+import Provisional from '../Provisional.astro';
+import TeamLogo from '../TeamLogo.astro';
+const [rivalries, results] = await Promise.all([getRivalries(), getResults()]);
+const round = Math.max(0, ...[...(results?.L1 ?? []), ...(results?.L2 ?? [])].map((r) => r.round));
+const rows = rivalries && round ? roundResults(rivalries, round) : [];
+---
+{rows.length > 0 && (
+  <section class="bg-ink text-white">
+    <div class="max-w-6xl mx-auto px-5 py-16 md:py-20">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <h2 class="display text-[clamp(3rem,8vw,6rem)]">Rivalry watch</h2>
+        <a href="/rivalries" class="font-semibold underline underline-offset-4 decoration-2">All rivalries</a>
+      </div>
+      <p class="mt-3 text-lg font-medium text-white/75">Round {round}, {rows[0].track}. {isProvisional(round) && <Provisional variant="tag" tone="dark" />}</p>
+      <ul class="mt-8 grid grid-cols-1 md:grid-cols-2 gap-3">
+        {rows.map(({ r, a, b, sessions }) => {
+          const w = a > b ? r.a : b > a ? r.b : null;
+          return (
+            <li>
+              <a href={`/rivalries/${r.id}`} class="flex items-center gap-4 bg-tarmac p-4 hover:bg-white/10" style={`border-left:8px solid ${w?.color ?? '#555'}`}>
+                <TeamLogo team={r.a.name} size="xs" />
+                <span class="min-w-0 flex-1">
+                  <span class="block text-[13px] font-bold tracking-[0.14em] uppercase text-white/60">{r.title}</span>
+                  <span class="block text-lg font-semibold">{w ? `${w.name} won it ${Math.max(a, b)}–${Math.min(a, b)}` : `Honours even, ${a}–${b}`}{sessions.length > 1 ? ` (${sessions.join(', ')})` : ''}</span>
+                </span>
+                <TeamLogo team={r.b.name} size="xs" />
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  </section>
+)}

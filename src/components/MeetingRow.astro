@@ -1,0 +1,13 @@
+---
+// One shared race in a rivalry: where, each team's best finish, and the winner's colour on the left edge.
+import type { Meeting, Side } from '../lib/rivalries';
+import { ordinal } from '../lib/profiles';
+const { m, a, b } = Astro.props as { m: Meeting; a: Side; b: Side };
+const fin = (v: number | 'DNF') => (v === 'DNF' ? 'DNF' : ordinal(v));
+const edge = m.winner === 'a' ? a.color : m.winner === 'b' ? b.color : 'transparent';
+---
+<li class="grid grid-cols-[1fr_4rem_4rem] sm:grid-cols-[1fr_6rem_6rem] gap-x-4 py-2.5 pl-3 border-b border-black/15 items-baseline" style={`border-left:6px solid ${edge}`}>
+  <span class="text-[16px] font-medium min-w-0"><span class="font-bold">S{m.season}</span> · {m.label}</span>
+  <span class:list={['num text-2xl text-right', m.winner !== 'a' && 'text-black/40']}>{fin(m.a)}</span>
+  <span class:list={['num text-2xl text-right', m.winner !== 'b' && 'text-black/40']}>{fin(m.b)}</span>
+</li>

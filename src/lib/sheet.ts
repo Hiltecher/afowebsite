@@ -637,6 +637,108 @@ export function archiveRaces(rows: string[][]): EloRace[] {
   return races;
 }
 
+// ---------- Team race log: each team's best-placed car in every race, all seasons ----------
+type Pos = number | 'DNF';
+/** One race: each team's best-placed car ('DNF' when every car it started retired) and every driver's finish. */
+export type TeamRace = {
+  season: number; race: number; round: number | null; track: string; session: string; league: 'L1' | 'L2';
+  /** Readable name, e.g. "Round 9 Spanish GP S1". */
+  label: string;
+  results: Record<string, Pos>;
+  drivers: Record<string, { name: string; team: string; pos: Pos }>;
+};
+
+const better = (a: Pos | undefined, b: Pos) => (a === undefined || a === 'DNF' ? b : b === 'DNF' ? a : Math.min(a, b));
+
+/** Grand Prix names, by the archive's country codes (Seasons 1-3) and by flag letters (Season 4). */
+const GP: Record<string, string> = {
+  GER: 'German', DE: 'German', UK: 'British', GB: 'British', SPA: 'Spanish', ES: 'Spanish', JPN: 'Japanese', JP: 'Japanese',
+  ITA: 'Italian', IT: 'Italian', TUR: 'Turkish', TR: 'Turkish', MAL: 'Malaysian', MY: 'Malaysian', AUS: 'Australian', AU: 'Australian',
+  NED: 'Dutch', NL: 'Dutch', HUN: 'Hungarian', HU: 'Hungarian', AUT: 'Austrian', AT: 'Austrian', BHR: 'Bahrain', BH: 'Bahrain',
+  KUW: 'Kuwait', KW: 'Kuwait', US: 'United States', CA: 'Canadian', FR: 'French',
+};
+/** FEATURE has no suffix; SPRINT 1 is S1. */
+const sessionTag = (s: string) => { const m = /SPRINT\s*(\d)/i.exec(s); return m ? `S${m[1]}` : ''; };
+const flagLetters = (f: string) => [...f].map((c) => c.codePointAt(0)! - 0x1f1e6).filter((n) => n >= 0 && n < 26).map((n) => String.fromCharCode(65 + n)).join('');
+const join = (...parts: string[]) => parts.filter(Boolean).join(' ');
+
+/**
+ * Readable labels for an archived season's race columns, e.g. "Round 9 Spanish GP S1" or "Round 3 Dutch GP R2".
+ * Season 4 headers carry round, flag and session ("R9 🇪🇸 SPRINT 1"). Seasons 1-3 use country codes, where
+ * consecutive columns of one country are a doubleheader (NED1, NED2), except Season 1's ITA1/ITA2,
+ * which the sheet notes were separate races. Anything unrecognised keeps its raw header.
+ */
+export function raceLabels(heads: string[], season: number): { round: number | null; label: string; session: string }[] {
+  let round = 0, prev = '';
+  return heads.map((raw) => {
+    const h = raw.trim();
+    const s4 = /^R(\d+)\s+(\S+)\s*(.*)$/u.exec(h);
+    if (s4) {
+      const gp = GP[flagLetters(s4[2])];
+      return { round: +s4[1], session: s4[3], label: gp ? join(`Round ${s4[1]}`, `${gp} GP`, sessionTag(s4[3])) : h };
+    }
+    const m = /^([A-Z]+)(?:(\d)|-(F))?\**$/.exec(h);
+    const gp = m && GP[m[1]];
+    if (!m || !gp) { prev = ''; return { round: null, session: '', label: h }; }
+    const pair = !!m[2] && m[1] === prev && !(season === 1 && m[1] === 'ITA');
+    if (!pair) round++;
+    prev = m[2] ? m[1] : '';
+    const tag = m[3] ? 'Final' : m[2] && !(season === 1 && m[1] === 'ITA') ? `R${m[2]}` : '';
+    return { round, session: tag, label: join(`Round ${round}`, `${gp} GP`, tag) };
+  });
+}
+
+/** One archived drivers tab as races keyed by TEAM (raw team names; callers merge aliases). */
+export function archiveTeamResults(rows: string[][], season: number): TeamRace[] {
+  const h = rows.findIndex((r) => r[0]?.trim() === 'POS');
+  if (h < 0) return [];
+  const head = rows[h].map((c) => c.trim());
+  const teamI = head.indexOf('TEAM'), difI = head.indexOf('DIF'), nameI = head.indexOf('DRIVER');
+  if (teamI < 0 || difI < 0) return [];
+  let last = head.length - 1;
+  while (last > difI && !head[last]) last--;
+  const labels = raceLabels(head.slice(difI + 1, last + 1), season);
+  const races: TeamRace[] = labels.map((l, i) => ({
+    season, race: i + 1, round: l.round, track: head[difI + 1 + i], session: l.session, label: l.label, league: 'L1' as const, results: {}, drivers: {},
+  }));
+  for (const row of rows.slice(h + 1)) {
+    if (!/^\d+$/.test(row[0]?.trim() ?? '') || !row[teamI]?.trim()) continue;
+    const team = row[teamI].trim();
+    const name = nameI >= 0 && row[nameI]?.trim() ? canon(row[nameI]) : '';
+    for (let c = difI + 1; c <= last; c++) {
+      const v = (row[c] ?? '').trim().toUpperCase().replace(/\*+$/, '').trim();
+      const race = races[c - difI - 1];
+      const pos: Pos | null = v === 'OUT' || v === 'DNF' ? 'DNF' : /^\d+$/.test(v) ? +v : null;
+      if (pos === null) continue;
+      race.results[team] = better(race.results[team], pos);
+      if (name) race.drivers[name] = { name: row[nameI].trim(), team, pos };
+    }
+  }
+  return races.filter((r) => Object.keys(r.results).length > 0);
+}
+
+/** Every race on record by team: Seasons 1-4 from the archives, then Season 5 sessions from the Results tabs. */
+export async function getTeamRaceLog(): Promise<TeamRace[] | null> {
+  const ds: Tab[] = ['s1Drivers', 's2Drivers', 's3Drivers', 's4Drivers'];
+  const [archives, results] = await Promise.all([Promise.all(ds.map(tab)), getResults()]);
+  if (!results || archives.some((a) => !a)) return null;
+  const out: TeamRace[] = archives.flatMap((a, i) => archiveTeamResults(a!, i + 1));
+  for (const league of ['L1', 'L2'] as const) {
+    let n = 0;
+    for (const r of results[league]) for (const s of r.sessions) {
+      const res: TeamRace['results'] = {}, drv: TeamRace['drivers'] = {};
+      s.rows.forEach((x) => {
+        const pos = x.pos ?? 'DNF';
+        if (x.team) res[x.team] = better(res[x.team], pos);
+        drv[canon(x.name)] = { name: x.name, team: x.team, pos };
+      });
+      out.push({ season: 5, race: ++n, round: r.round, track: r.track, session: s.session, league,
+        label: join(`Round ${r.round}`, r.track, sessionTag(s.session)), results: res, drivers: drv });
+    }
+  }
+  return out;
+}
+
 /** Every race the ELO covers, in order: Seasons 1-4 from the archives, then each Season 5 round (League 1 sessions, then League 2). */
 export async function getEloRaces(): Promise<EloRace[] | null> {
   const ds: Tab[] = ['s1Drivers', 's2Drivers', 's3Drivers', 's4Drivers'];
