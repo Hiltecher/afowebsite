@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseCsv, raceLabels, archiveTeamResults, type TeamRace } from '../src/lib/sheet';
-import { canonLog, scoreRivalry, duels, tierOf, perspective, relatedNews, type Rivalry } from '../src/lib/rivalries';
+import { canonLog, scoreRivalry, duels, tierOf, perspective, relatedNews, whereItStands, type Rivalry } from '../src/lib/rivalries';
 
 describe('raceLabels', () => {
   it('reads Season 4 round, flag and session', () => {
@@ -100,5 +100,18 @@ describe('relatedNews', () => {
   it('matches whole words only', () => {
     expect(relatedNews([post('x', 'KVX and Banked')], 'KV Group', 'Banked GP')).toHaveLength(0);
     expect(relatedNews([post('y', "KV's loss is Banked's gain")], 'KV Group', 'Banked GP')).toHaveLength(1);
+  });
+});
+
+describe('whereItStands', () => {
+  const w = (x: 'a' | 'b' | null) => ({ winner: x });
+  it('describes a same-league rivalry and who leads the season', () => {
+    expect(whereItStands('A', 'B', { league: 'L1', pos: 1, pts: 112, round: 5 }, { league: 'L1', pos: 2, pts: 63, round: 5 }, [w('a'), w('b'), w('a')]))
+      .toBe("After round 5, A are 1st on 112 points and B 2nd on 63. A lead this season's meetings 2–1.");
+  });
+  it('names each league when they differ, and handles no meetings or no results', () => {
+    expect(whereItStands('N', 'M', { league: 'L2', pos: 7, pts: 16, round: 5 }, { league: 'L1', pos: 11, pts: 1, round: 5 }, []))
+      .toBe('After round 5, N are 7th in League 2 on 16 points, and M are 11th in League 1 on 1 point.');
+    expect(whereItStands('A', 'B', null, null, [])).toBeNull();
   });
 });

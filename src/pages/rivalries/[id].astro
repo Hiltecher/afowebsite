@@ -90,7 +90,15 @@ const stats = [
 
       <div>
         <h2 class="display text-5xl md:text-6xl mb-8">The story</h2>
-        <div class="max-w-[62ch] text-[1.2rem] leading-[1.6] space-y-5">{r.story.map((p) => <p>{p}</p>)}</div>
+        <div class="max-w-[62ch] text-[1.2rem] leading-[1.6] space-y-5">
+          {r.story.map((p) => <p>{p}</p>)}
+          {r.now && (
+            <p class="font-semibold border-l-8 border-flag-red pl-4">
+              <span class="block text-[13px] font-bold tracking-[0.14em] uppercase text-black/60 mb-1">Where it stands</span>
+              {r.now}{isProvisional(latestRound) && ' These standings are provisional.'}
+            </p>
+          )}
+        </div>
       </div>
 
       {r.duels.length > 0 && (

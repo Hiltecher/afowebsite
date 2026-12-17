@@ -7,7 +7,7 @@ import {
   teamColor, norm, slug, type TeamRace, type TeamSeason,
 } from './sheet';
 import { teamLogo, type TeamLogo } from './logos';
-import { textOn } from './profiles';
+import { textOn, ordinal } from './profiles';
 
 type Result = number | 'DNF';
 export type Meeting = {
@@ -122,6 +122,8 @@ export type Rivalry = {
   /** The higher-placed team's constructors position this season (null before any results). */
   best: number | null;
   next: { round: number; track: string; date: string } | null;
+  /** One generated sentence on where the rivalry stands this season, rebuilt from the sheet every build. */
+  now: string | null;
   /** Slugs of hand-picked Pit Wall articles (rivalries.json `news`). */
   news: string[];
 };
@@ -198,7 +200,8 @@ async function build(): Promise<Rivalry[] | null> {
       const all = data?.teams ?? [];
       const row = all.find((t) => namesOf(team).includes(norm(t.name)));
       const done = (row?.rounds ?? []).some((r) => r.pts !== null);
-      if (row && done) return { league, pos: row.pos, pts: row.pts, of: all.length };
+      const round = Math.max(0, ...(row?.rounds ?? []).filter((r) => r.pts !== null).map((r) => r.round));
+      if (row && done) return { league, pos: row.pos, pts: row.pts, of: all.length, round };
     }
     return null;
   };
@@ -236,7 +239,33 @@ async function build(): Promise<Rivalry[] | null> {
       id: e.id, title: e.title, tagline: e.tagline, story: e.story, a, b,
       score: scoreRivalry(log, A, B), seasons, duels: duels(log, A, B), status,
       tier: e.tier ?? (e.kind === 'paper' ? 'paper' : tierOf(status, best)), best, news: e.news ?? [],
+      now: whereItStands(a.name, b.name, la, lb, scoreRivalry(log, A, B).meetings.filter((m) => m.season === 5)),
       next: status === 'active' && !finished ? { round: nextRace.round, track: nextRace.track, date: nextRace.date } : null,
     };
   });
+}
+
+type Standing = { league: 'L1' | 'L2'; pos: number; pts: number; round: number } | null;
+const leagueName = (l: 'L1' | 'L2') => (l === 'L1' ? 'League 1' : 'League 2');
+const pts = (n: number) => `${n} point${n === 1 ? '' : 's'}`;
+
+/**
+ * "After round 6, Inforward Racing are 1st on 130 points and Vega Sport GP 2nd on 81. Inforward Racing lead this season's meetings 6–3."
+ * Null before either team has a result this season.
+ */
+export function whereItStands(a: string, b: string, la: Standing, lb: Standing, meetings: Pick<Meeting, 'winner'>[]): string | null {
+  if (!la && !lb) return null;
+  const round = Math.max(la?.round ?? 0, lb?.round ?? 0);
+  let line: string;
+  if (la && lb && la.league === lb.league) {
+    line = `After round ${round}, ${a} are ${ordinal(la.pos)} on ${pts(la.pts)} and ${b} ${ordinal(lb.pos)} on ${la.pts === lb.pts ? 'the same' : lb.pts}.`;
+  } else {
+    const part = (t: string, s: Standing) => (s ? `${t} are ${ordinal(s.pos)} in ${leagueName(s.league)} on ${pts(s.pts)}` : `${t} are not racing this season`);
+    line = `After round ${round}, ${part(a, la)}, and ${part(b, lb)}.`;
+  }
+  const x = meetings.filter((m) => m.winner === 'a').length, y = meetings.filter((m) => m.winner === 'b').length;
+  if (meetings.length) {
+    line += x === y ? ` This season's meetings are level at ${x} each.` : ` ${x > y ? a : b} lead this season's meetings ${Math.max(x, y)}–${Math.min(x, y)}.`;
+  }
+  return line;
 }
