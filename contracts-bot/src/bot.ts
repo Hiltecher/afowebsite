@@ -3,7 +3,7 @@
 //
 // Flow for every move:  Manager proposes (/sign, /release, /move)  ->  driver accepts (signings only)  ->  board approves
 //   -> the bot re-checks the rules against the latest contracts.json, commits it to GitHub, and Cloudflare Pages rebuilds afoleague.uk.
-import { check, formatContract, inForce, norm, roleOn, samePerson, type Contract, type Proposal, type Race, type Role, type Rules } from '../../src/lib/contract-rules';
+import { check, cleanName, formatContract, inForce, norm, roleOn, samePerson, type Contract, type Proposal, type Race, type Role, type Rules } from '../../src/lib/contract-rules';
 import rulesJson from '../../src/data/contract-rules.json';
 import season from '../../src/data/season5.json';
 
@@ -62,7 +62,7 @@ const nameOf = (i: Interaction, userId: string, override?: string) => {
   if (override?.trim()) return override.trim();
   const m = i.data?.resolved?.members?.[userId];
   const u = i.data?.resolved?.users?.[userId];
-  return (m?.nick || u?.global_name || u?.username || 'Unknown driver').replace(/\s*\[[^\]]*\]\s*$/, '').trim();
+  return cleanName(m?.nick || u?.global_name || u?.username || '') || 'Unknown driver';
 };
 const newId = () => Math.random().toString(36).slice(2, 10);
 const termText = (c: Pick<Contract, 'rounds' | 'until'>) => c.rounds?.length ? `Round ${c.rounds.join(', ')}` : `End of Season ${c.until}`;

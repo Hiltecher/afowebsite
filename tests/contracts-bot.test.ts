@@ -125,7 +125,7 @@ describe('Joao Contracts bot', () => {
   it('only managers and the board can propose; anyone can look up a contract', async () => {
     const d = deps();
     expect((await handle(slash('sign', driver, { driver: 'drv', team: 'Hawk GP', role: 'main' }, { drv: 'X' }), d) as any).data.content).toMatch(/Only team managers/);
-    const look: any = await handle(slash('contract', driver, { driver: 'p' }, { p: 'Paul Meißner' }), d);
+    const look: any = await handle(slash('contract', driver, { driver: 'p' }, { p: 'Paul Meißner #71 🇩🇪' }), d);
     expect(look.data.content).toMatch(/SKY CLAN eSPORTS.*reserve/);
     expect(look.data.content).toMatch(/Prenticality.*rumoured/);
   });

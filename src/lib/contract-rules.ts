@@ -63,7 +63,24 @@ export function samePerson(a: { driver: string; discordId?: string }, b: { drive
     return out;
   };
   const A = names(a.driver);
-  return [...names(b.driver)].some((x) => A.has(x));
+  const B = names(b.driver);
+  if ([...B].some((x) => A.has(x))) return true;
+  // Discord nicknames carry extras ("Paul Meißner #71 🇩🇪", "Joshi [G*59]"): match when every word of the
+  // shorter name (at least two words) appears in the longer one.
+  const words = (n: string) => new Set(norm(n).split(' ').filter((w) => w && !/^\d+$/.test(w)));
+  const wa = words(a.driver), wb = words(b.driver);
+  const [small, big] = wa.size <= wb.size ? [wa, wb] : [wb, wa];
+  return small.size >= 2 && [...small].every((w) => big.has(w));
+}
+
+/** A display name for a driver from a Discord nickname: drops car numbers, flags, emoji and [tags]. */
+export function cleanName(n: string) {
+  return n
+    .replace(/\[[^\]]*\]/g, ' ')
+    .replace(/#\s*\d+/g, ' ')
+    .replace(/[\p{Extended_Pictographic}\p{Regional_Indicator}\u{FE0F}\u{200D}]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 /** The race on or after a date (a signing on race day counts for that day's race). */

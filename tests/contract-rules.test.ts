@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { check, formatContract, inForce, roleOn, type Contract, type Rules } from '../src/lib/contract-rules';
+import { check, cleanName, samePerson, formatContract, inForce, roleOn, type Contract, type Rules } from '../src/lib/contract-rules';
 import data from '../src/data/contracts.json';
 import rulesJson from '../src/data/contract-rules.json';
 import season from '../src/data/season5.json';
@@ -91,6 +91,15 @@ describe('contract rules (Season 5 cases from #signings)', () => {
     expect(roleOn(kordian, '2026-11-17')).toBe('main');
     expect(all.filter((c) => c.status === 'rumoured').some((c) => inForce(c, '2026-12-20', races, S))).toBe(false);
     expect(all.filter((c) => c.fromSeason === 6).some((c) => inForce(c, '2026-12-20', races, S))).toBe(false);
+  });
+
+  it('matches Discord nicknames with car numbers, flags and tags to names on record', () => {
+    expect(cleanName('Paul Meißner #71 🇩🇪')).toBe('Paul Meißner');
+    expect(cleanName('Simon Pavlik  [SSRP]')).toBe('Simon Pavlik');
+    expect(samePerson({ driver: 'Paul Meißner' }, { driver: 'Paul Meißner #71 🇩🇪' })).toBe(true);
+    expect(samePerson({ driver: 'Eliot Vega' }, { driver: 'Eliot "Sargoat" Vega' })).toBe(true);
+    expect(samePerson({ driver: 'Simon Pavlik' }, { driver: 'Simon Wagenvoort' })).toBe(false);
+    expect(samePerson({ driver: 'Tonio' }, { driver: 'Tonio Smith' })).toBe(false);
   });
 
   it('moves between main and reserve respect the seat limits', () => {
