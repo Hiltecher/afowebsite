@@ -2,17 +2,24 @@
 // A team's or driver's contracts as a simple list: who, role, how long, release clause. Rumoured ones are hatched.
 import { roleLabel, termLabel, teamName, shortDate, type Contract, type Role } from '../lib/contracts';
 const { rows = [], rumoured = [], showTeam = false } = Astro.props as {
-  rows?: { c: Contract; role: Role }[]; rumoured?: Contract[]; showTeam?: boolean;
+  rows?: { c: Contract; role: Role; ext?: Contract; joins?: boolean }[]; rumoured?: Contract[]; showTeam?: boolean;
+};
+const clauseText = (c: Contract, ext?: Contract) => {
+  const now = c.clause ? `Release clause: ${c.clause}` : 'No release clause';
+  if (!ext || (ext.clause ?? null) === (c.clause ?? null)) return now;
+  return `${now} (Season ${ext.fromSeason}: ${ext.clause ?? 'none'})`;
 };
 ---
 <ul class="divide-y divide-black/15 border-y-2 border-black max-w-4xl">
-  {rows.map(({ c, role }) => (
+  {rows.map(({ c, role, ext, joins }) => (
     <li class="grid grid-cols-1 sm:grid-cols-12 gap-x-6 gap-y-1 py-3">
       <p class="sm:col-span-4 font-bold text-lg leading-tight">{showTeam ? teamName(c.team) : c.driver}
+        {ext && <span class="ml-2 text-[12px] font-bold bg-black text-white px-1.5 uppercase tracking-[0.1em] align-middle" title={`Extension signed ${shortDate(ext.signed)}`}>Extended</span>}
+        {joins && <span class="ml-2 text-[12px] font-bold bg-black text-white px-1.5 uppercase tracking-[0.1em] align-middle">Joins for Season {c.fromSeason}</span>}
         {c.gardeningLeave?.length ? <span class="ml-2 text-[12px] font-bold bg-flag-red text-ink px-1.5 align-middle">Sparks Law: sits out R{c.gardeningLeave.join(', R')}</span> : null}
       </p>
       <p class="sm:col-span-3 text-[16px] font-semibold">{roleLabel(role)}{c.loanFrom ? `, from ${teamName(c.loanFrom)}` : ''}</p>
-      <p class="sm:col-span-5 text-[16px] font-medium text-black/70">{termLabel(c)} · {c.clause ? `Release clause: ${c.clause}` : 'No release clause'}</p>
+      <p class="sm:col-span-5 text-[16px] font-medium text-black/70">{termLabel(c, ext)} · {clauseText(c, ext)}</p>
     </li>
   ))}
   {rumoured.map((c) => (

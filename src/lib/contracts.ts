@@ -23,7 +23,21 @@ export const nextRace = (date = today()) => races.find((r) => r.date >= date) ??
 export const leagueName = (l: string) => (l === 'L1' ? 'League 1' : 'League 2');
 export const roleLabel = (r: Role) => (r === 'one-off' ? 'One-off' : r === 'loan' ? 'Loan' : r === 'main' ? 'Main driver' : 'Reserve');
 
-export function termLabel(c: Contract) {
+/** True for a contract that starts in a later season. */
+export const isFuture = (c: Contract) => c.status !== 'rumoured' && (c.fromSeason ?? SEASON) > SEASON;
+
+/** The current-season contract a future one carries on from (same driver, same team): that makes it an extension. */
+export function extends_(f: Contract) {
+  if (!isFuture(f)) return undefined;
+  return contracts.find((c) => c !== f && c.team === f.team && c.status !== 'rumoured' && !c.rounds?.length
+    && (c.fromSeason ?? SEASON) <= SEASON && (c.until ?? SEASON) < (f.fromSeason ?? SEASON) && samePerson(c, f, aliases));
+}
+
+/** The extension signed for a current contract, if any. */
+export const extensionOf = (c: Contract) => contracts.find((f) => f !== c && extends_(f) === c);
+
+export function termLabel(c: Contract, ext?: Contract) {
+  if (ext) return `End of Season ${ext.until ?? ext.fromSeason}`;
   if (c.rounds?.length) {
     const rs = c.rounds.map((n) => races.find((r) => r.round === n));
     return rs.map((r, i) => (r ? `R${r.round} ${r.track}` : `Round ${c.rounds![i]}`)).join(', ');
@@ -52,6 +66,11 @@ export function moves(): Move[] {
       continue;
     }
     const ahead = (c.fromSeason ?? SEASON) > SEASON ? ` for Season ${c.fromSeason}` : '';
+    if (extends_(c)) {
+      const to = c.until && c.until !== c.fromSeason ? `the end of Season ${c.until}` : `Season ${c.fromSeason}`;
+      out.push({ date: c.signed, kind: 'signed', contract: c, text: `${team} extend ${who}'s contract to ${to}` });
+      continue;
+    }
     const as = c.role === 'loan' ? `on loan from ${teamName(c.loanFrom ?? '')}` : c.role === 'one-off' ? `as a one-off for ${termLabel(c)}` : `as ${c.role === 'main' ? 'a main driver' : 'a reserve'}`;
     out.push({ date: c.signed, kind: 'signed', contract: c, text: `${team} sign ${who} ${as}${ahead}` });
     for (const m of c.moves ?? []) {
@@ -68,13 +87,14 @@ export function moves(): Move[] {
 export function teamSheet(team: string, date = today()) {
   const mine = contracts.filter((c) => c.team === team || teamName(c.team) === team);
   const live = mine.filter((c) => inForce(c, date, races, SEASON));
-  const withRole = live.map((c) => ({ c, role: roleOn(c, date) }));
+  const withRole = live.map((c) => ({ c, role: roleOn(c, date), ext: extensionOf(c) }));
   return {
     mains: withRole.filter((x) => x.role === 'main'),
     reserves: withRole.filter((x) => x.role === 'reserve'),
     short: withRole.filter((x) => x.role === 'one-off' || x.role === 'loan'),
     rumoured: mine.filter((c) => c.status === 'rumoured'),
-    future: mine.filter((c) => c.status !== 'rumoured' && (c.fromSeason ?? SEASON) > SEASON),
+    /** Signed for a later season and not an extension of a current deal here: new arrivals. */
+    future: mine.filter((c) => isFuture(c) && !extends_(c)),
   };
 }
 

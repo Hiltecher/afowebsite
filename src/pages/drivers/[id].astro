@@ -9,7 +9,7 @@ import { Image } from 'astro:assets';
 import { teamLogo } from '../../lib/logos';
 import { getProfiles, ordinal, headToHead } from '../../lib/profiles';
 import Contracts from '../../components/Contracts.astro';
-import { driverContracts, races, SEASON } from '../../lib/contracts';
+import { driverContracts, extends_, extensionOf, isFuture, races, SEASON } from '../../lib/contracts';
 import { inForce, roleOn } from '../../lib/contract-rules';
 import { londonDate } from '../../lib/racelights';
 
@@ -39,7 +39,11 @@ const leagueName = (l: string) => (l === 'L1' ? 'League 1' : 'League 2');
 // Contracts in force today, plus rumoured moves (src/data/contracts.json).
 const day = londonDate(new Date());
 const mine = driverContracts(driver.name);
-const current = mine.filter((c) => inForce(c, day, races, SEASON)).map((c) => ({ c, role: roleOn(c, day) }));
+const current = [
+  ...mine.filter((c) => inForce(c, day, races, SEASON)).map((c) => ({ c, role: roleOn(c, day), ext: extensionOf(c) })),
+  // Signed for a later season at a new team (extensions are folded into the current row above).
+  ...mine.filter((c) => isFuture(c) && !extends_(c)).map((c) => ({ c, role: c.role, joins: true })),
+];
 const linked = mine.filter((c) => c.status === 'rumoured');
 // Head to head against teammates in the same league, from per-round points already on each entry.
 const home = driver.entries.find((e) => e.league === driver.league);

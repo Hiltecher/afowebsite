@@ -127,22 +127,23 @@ const line = (c: Contract) => [roleLabel(c.role), termLabel(c), c.clause ? `Rele
               </header>
               {rows.length === 0 && <p class="px-4 py-3 font-semibold">No drivers under contract.</p>}
               <ul class="divide-y divide-black/15">
-                {rows.map(({ c, role }) => {
+                {rows.map(({ c, role, ext }) => {
                   const dh = driverHref(c.driver);
                   return (
                     <li class="px-4 py-2.5">
                       <p class="font-bold text-[17px] flex flex-wrap items-center gap-x-2">
                         {dh ? <a href={dh} class="hover:underline underline-offset-4">{c.driver}</a> : c.driver}
                         <span class="text-[13px] font-bold uppercase tracking-[0.1em] text-black/60">{roleLabel(role)}</span>
+                        {ext && <span class="text-[12px] font-bold bg-black text-white px-1.5 uppercase tracking-[0.1em]" title={`Extension signed ${shortDate(ext.signed)}`}>Extended</span>}
                         {c.gardeningLeave?.some((r) => next && r >= next.round) && <span class="text-[12px] font-bold bg-flag-red text-ink px-1.5">Sits out R{c.gardeningLeave.join(', R')}</span>}
                       </p>
-                      <p class="text-[15px] font-medium text-black/70">{termLabel(c)}{c.loanFrom ? ` · from ${teamName(c.loanFrom)}` : ''} · {c.clause ? `Release clause: ${c.clause}` : 'No release clause'}</p>
+                      <p class="text-[15px] font-medium text-black/70">{termLabel(c, ext)}{c.loanFrom ? ` · from ${teamName(c.loanFrom)}` : ''} · {c.clause ? `Release clause: ${c.clause}` : 'No release clause'}{ext && (ext.clause ?? null) !== (c.clause ?? null) ? ` (Season ${ext.fromSeason}: ${ext.clause ?? 'none'})` : ''}</p>
                     </li>
                   );
                 })}
                 {t.sheet.future.map((c) => (
                   <li class="px-4 py-2.5">
-                    <p class="font-bold text-[17px] flex flex-wrap items-center gap-x-2">{c.driver}<span class="text-[13px] font-bold uppercase tracking-[0.1em] text-black/60">Signed for Season {c.fromSeason}</span></p>
+                    <p class="font-bold text-[17px] flex flex-wrap items-center gap-x-2">{c.driver}<span class="text-[12px] font-bold bg-black text-white px-1.5 uppercase tracking-[0.1em]">Joins for Season {c.fromSeason}</span></p>
                     <p class="text-[15px] font-medium text-black/70">{roleLabel(c.role)} · {termLabel(c)} · {c.clause ? `Release clause: ${c.clause}` : 'No release clause'}</p>
                   </li>
                 ))}
