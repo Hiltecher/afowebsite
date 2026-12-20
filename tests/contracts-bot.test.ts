@@ -314,3 +314,22 @@ describe('Joao Contracts: /squad', () => {
     expect(res.data.content).toMatch(/Reserves \d\/3/);
   });
 });
+
+describe('Joao Contracts: transfer round-up', () => {
+  it('lists one day of moves without rumours, and posts once', async () => {
+    const { roundupLines, roundupMessages, postRoundup } = await import('../contracts-bot/src/bot');
+    const day = (seed as any).contracts.find((c: any) => c.status === 'active' && c.signed).signed;
+    const lines = roundupLines(doc as any, day);
+    expect(lines.length).toBeGreaterThan(0);
+    expect(lines.join('\n')).not.toMatch(/rumour/i);
+    const msgs = roundupMessages(doc as any, day, 'https://afoleague.uk');
+    expect(msgs[0]).toMatch(/^\*\*Transfer round-up: /);
+    expect(msgs.every((m) => m.length <= 2000)).toBe(true);
+    const posts: any[] = [];
+    const d = { ...deps(), discord: { post: async (_c: string, b: any) => void posts.push(b) } } as any;
+    expect(await postRoundup(d, day)).toMatch(/Posted/);
+    expect(await postRoundup(d, day)).toMatch(/already posted/);
+    expect(posts[0].allowed_mentions).toEqual({ parse: [] });
+    expect(await postRoundup(d, '2001-01-01')).toMatch(/nothing was posted/);
+  });
+});

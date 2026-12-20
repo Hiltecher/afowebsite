@@ -4,6 +4,8 @@
 import Layout from '../layouts/Layout.astro';
 import PageHeader from '../components/PageHeader.astro';
 import TeamLogo from '../components/TeamLogo.astro';
+import LogoMark from '../components/LogoMark.astro';
+import { textOn } from '../lib/profiles';
 import { photos } from '../lib/photos';
 import { getProfiles } from '../lib/profiles';
 import { norm } from '../lib/contract-rules';
@@ -41,6 +43,7 @@ for (const m of confirmed) {
   if (last && last.date === m.date) last.items.push(m); else days.push({ date: m.date, items: [m] });
 }
 const kindLabel = { signed: 'Signed', released: 'Left', promoted: 'Promoted', demoted: 'To reserve', rumour: 'Rumour' } as const;
+const on = (team: string) => textOn(teamColor(team));
 const edge = (l: string) => (l === 'L1' ? '#ff0000' : '#00ffb7');
 const line = (c: Contract) => [roleLabel(c.role), termLabel(c), c.clause ? `Release clause: ${c.clause}` : 'No release clause'].join(' · ');
 ---
@@ -171,14 +174,15 @@ const line = (c: Contract) => [roleLabel(c.role), termLabel(c), c.clause ? `Rele
           const href = teamHref(t.name);
           const rows = [...t.sheet.mains, ...t.sheet.reserves, ...t.sheet.short];
           return (
-            <article class="bg-chalk" style={`border-left:6px solid ${edge(t.league)}`} data-league={t.league}>
-              <header class="flex items-center gap-3 px-4 py-3 bg-black text-white">
-                <span class="w-2 self-stretch" style={`background:${teamColor(t.name)}`} aria-hidden="true"></span>
-                <TeamLogo team={teamName(t.name)} size="sm" alt="" />
-                <div class="min-w-0">
+            <article class="bg-chalk" data-league={t.league}>
+              <header class="relative overflow-hidden flex items-center gap-4 px-4 py-4 min-h-[76px]" style={`background:${teamColor(t.name)};color:${on(t.name) === 'ink' ? '#0a0a0a' : '#ffffff'}`}>
+                {/* The logo again, oversized and faint, as a livery mark bleeding off the right edge. */}
+                <LogoMark team={teamName(t.name)} on={teamColor(t.name)} height={120} class="absolute -right-6 top-1/2 pointer-events-none max-w-[40%]" style="transform:translateY(-50%) rotate(-12deg);opacity:.14" />
+                <span class="relative shrink-0 w-[72px] flex justify-center"><LogoMark team={teamName(t.name)} on={teamColor(t.name)} height={44} class="max-w-[72px] drop-shadow-[0_2px_6px_rgba(0,0,0,0.25)]" /></span>
+                <div class="relative min-w-0">
                   <h3 class="text-xl font-bold leading-tight">{href ? <a href={href} class="hover:underline underline-offset-4">{teamName(t.name)}</a> : teamName(t.name)}</h3>
-                  <p class="text-[14px] font-medium text-white/70">{leagueName(t.league)} · Mains {t.sheet.mains.length}/{MAX.main} · Reserves {t.sheet.reserves.length}/{MAX.reserve}
-                    {t.sheet.mains.length < MAX.main && <span class="ml-1 text-[12px] font-bold uppercase tracking-[0.1em] text-[#00ffb7]">Main seat open</span>}
+                  <p class="text-[14px] font-semibold opacity-80">{leagueName(t.league)} · Mains {t.sheet.mains.length}/{MAX.main} · Reserves {t.sheet.reserves.length}/{MAX.reserve}
+                    {t.sheet.mains.length < MAX.main && <span class="ml-1 text-[11px] font-bold uppercase tracking-[0.1em] px-1.5 py-0.5 bg-black text-white align-middle">Main seat open</span>}
                   </p>
                 </div>
               </header>

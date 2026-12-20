@@ -25,7 +25,7 @@ export type Post = {
   frontmatter: { title: string; summary: string; author: string; pubDate: string };
 };
 
-export type NewsConfig = { token: string; channelId: string; guildId: string; roleId: string; limit?: number };
+export type NewsConfig = { token: string; channelId: string; guildId: string; roleId: string; limit?: number; /** Bots whose posts are news too (the Joao Contracts transfer round-up). */ trustedBots?: string[] };
 
 export type Attachment = {
   id: string; filename: string; url: string; content_type?: string;
@@ -145,7 +145,7 @@ export async function loadNews(cfg: NewsConfig, deps: Deps): Promise<Post[]> {
   };
 
   const candidates = messages.filter(
-    (m) => m.type === 0 && !m.author.bot && ((m.content ?? '').trim() || m.attachments?.length),
+    (m) => m.type === 0 && (!m.author.bot || (cfg.trustedBots ?? []).includes(m.author.id)) && ((m.content ?? '').trim() || m.attachments?.length),
   );
 
   // Role and channel names are only fetched when a message actually mentions one.
@@ -163,8 +163,9 @@ export async function loadNews(cfg: NewsConfig, deps: Deps): Promise<Post[]> {
 
   const posts: Post[] = [];
   for (const m of candidates) {
-    const member = await memberOf(m.author.id);
-    if (!member?.roles.includes(cfg.roleId)) continue;
+    const trusted = m.author.bot && (cfg.trustedBots ?? []).includes(m.author.id);
+    const member = trusted ? { roles: [], nick: null } : await memberOf(m.author.id);
+    if (!trusted && !member?.roles.includes(cfg.roleId)) continue;
 
     const people = new Map((m.mentions ?? []).map((u) => [u.id, displayName(u)]));
     const resolver: Resolver = {
@@ -180,7 +181,7 @@ export async function loadNews(cfg: NewsConfig, deps: Deps): Promise<Post[]> {
       if (src) images.push({ src, width: a.width, height: a.height, alt: a.description || '' });
     }
 
-    const post = buildPost(m, member.nick || displayName(m.author), resolver, images);
+    const post = buildPost(m, member!.nick || displayName(m.author), resolver, images);
     if (post) posts.push(post);
   }
   return posts.sort((a, b) => b.date.localeCompare(a.date));
@@ -272,6 +273,8 @@ export async function getNewsWith(env: Env, deps?: Partial<Deps>): Promise<Post[
   const cfg = {
     token: env.DISCORD_TOKEN, channelId: env.DISCORD_NEWS_CHANNEL_ID,
     guildId: env.DISCORD_GUILD_ID, roleId: env.DISCORD_MEDIA_ROLE_ID,
+    // Joao Contracts (the contracts bot) posts a daily transfer round-up in the news channel.
+    trustedBots: (env.DISCORD_NEWS_BOT_IDS ?? '1584245816187682858').split(',').map((s: string) => s.trim()).filter(Boolean),
   };
   if (!cfg.token || !cfg.channelId || !cfg.guildId || !cfg.roleId) {
     // Not configured is "feature off", not a failure: it must not break a SHEET_STRICT production build.

@@ -33,7 +33,7 @@ export type Deps = {
   defer(work: Promise<unknown>): void;
   now(): Date;
   /** managerRoleIds: roles allowed to propose moves. boardRoleIds: extra board roles; members with Administrator or Manage Server are always board. */
-  config: { managerRoleIds: string[]; boardRoleIds: string[]; siteUrl: string; signingsChannel?: string };
+  config: { managerRoleIds: string[]; boardRoleIds: string[]; siteUrl: string; signingsChannel?: string; newsChannel?: string };
   /** Server access for role housekeeping. Optional so tests and older setups still run without it. */
   discord?: {
     roles(): Promise<{ id: string; name: string }[]>;
@@ -41,6 +41,8 @@ export type Deps = {
     member(userId: string): Promise<GuildMember | null>;
     setRoles(userId: string, roles: string[], reason: string): Promise<void>;
     followup(token: string, body: unknown): Promise<void>;
+    /** Post a message in the channel with this name (no pings). */
+    post(channelName: string, body: unknown): Promise<void>;
   };
 };
 const roleNames = (rulesJson as any).discordRoles as Record<RoleKey, string>;
@@ -267,6 +269,17 @@ async function command(i: Interaction, d: Deps) {
   if (name === 'roles') {
     if (!isBoard(i.member, d)) return reply('Only the board can run role housekeeping.');
     d.defer(rolesCommand(i, d, String(o.action ?? 'check')).catch((e) => d.editOriginal(i.token, { content: `Role check failed: ${String(e?.message ?? e).slice(0, 500)}` })));
+    return { type: 5, data: { flags: EPHEMERAL } };
+  }
+
+  if (name === 'roundup') {
+    if (!isBoard(i.member, d)) return reply('Only the board can post the transfer round-up.');
+    const day = String(o.date ?? date);
+    if (o.action !== 'post') {
+      const msgs = roundupMessages(await d.github.read().then((x) => x.doc), day, d.config.siteUrl);
+      return reply(msgs.length ? `Preview (not posted):\n\n${msgs[0]}`.slice(0, 1990) : `No moves on ${day}, so there is nothing to post.`);
+    }
+    d.defer(postRoundup(d, day, true).then((r) => d.editOriginal(i.token, { content: r })).catch((e) => d.editOriginal(i.token, { content: `Round-up failed: ${String(e?.message ?? e).slice(0, 300)}` })));
     return { type: 5, data: { flags: EPHEMERAL } };
   }
 
@@ -520,3 +533,59 @@ async function rolesCommand(i: Interaction, d: Deps, action: string) {
   }
   throw new Error(`Unknown action "${action}".`);
 }
+
+// ---------- Daily transfer round-up (posted in #news, which the website shows on its News page) ----------
+const longDate = (ymd: string) => new Date(ymd + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+
+/** One line per move on a date: signings, extensions, role changes and departures. Rumours are left out. */
+export function roundupLines(doc: ContractsDoc, day: string): string[] {
+  const out: string[] = [];
+  const season = doc.season;
+  for (const c of doc.contracts) {
+    if (c.status === 'rumoured') continue;
+    const team = `**${teamName(c.team)}**`, who = `**${c.driver}**`;
+    if (c.signed === day) {
+      const from = c.fromSeason ?? season;
+      const ext = from > season && doc.contracts.some((x) => x !== c && x.team === c.team && x.status !== 'rumoured' && (x.fromSeason ?? season) <= season && (x.until ?? season) < from && samePerson(x, c, doc.aliases));
+      if (ext) out.push(`${team} extend ${who}'s contract to ${c.until && c.until !== from ? `the end of Season ${c.until}` : `Season ${from}`}`);
+      else {
+        const as = c.role === 'loan' ? `on loan from ${teamName(c.loanFrom ?? '')}` : c.role === 'one-off' ? `as a one-off for Round ${(c.rounds ?? []).join(', ')}` : `as ${c.role === 'main' ? 'a main driver' : 'a reserve'}`;
+        out.push(`${team} sign ${who} ${as}${from > season ? ` for Season ${from}` : ''}`);
+      }
+    }
+    for (const m of c.moves ?? []) if (m.date === day) out.push(`${team} move ${who} to ${m.role === 'main' ? 'a main seat' : 'reserve'}`);
+    if (c.status === 'ended' && c.ended === day && !c.rounds?.length) out.push(`${who} leaves ${team}`);
+  }
+  return out;
+}
+
+/** The round-up as Discord messages (split if it runs past Discord's 2000-character limit). */
+export function roundupMessages(doc: ContractsDoc, day: string, siteUrl: string): string[] {
+  const lines = roundupLines(doc, day);
+  if (!lines.length) return [];
+  const head = `**Transfer round-up: ${longDate(day)}**\n`;
+  const foot = `\nEvery contract: <${siteUrl}/transfers>`;
+  const msgs: string[] = [];
+  let cur = head;
+  for (const l of lines) {
+    if ((cur + `\n• ${l}` + foot).length > 1900) { msgs.push(cur); cur = `**Transfer round-up: ${longDate(day)} (continued)**\n`; }
+    cur += `\n• ${l}`;
+  }
+  msgs.push(cur + '\n' + foot);
+  return msgs;
+}
+
+/** Post the round-up for a day once (KV remembers it). `force` posts again even if already posted. */
+export async function postRoundup(d: Deps, day: string, force = false): Promise<string> {
+  if (!d.discord) return 'Discord is not set up on this Worker.';
+  const key = `roundup:${day}`;
+  if (!force && (await d.kv.get(key))) return `The round-up for ${day} was already posted.`;
+  const { doc } = await d.github.read();
+  const msgs = roundupMessages(doc, day, d.config.siteUrl);
+  if (!msgs.length) return `No moves on ${day}, so nothing was posted.`;
+  for (const content of msgs) await d.discord.post(d.config.newsChannel ?? 'news', { content, allowed_mentions: { parse: [] }, flags: 4 /* no link previews */ });
+  await d.kv.put(key, new Date().toISOString(), { expirationTtl: 60 * 60 * 24 * 30 });
+  return `Posted the round-up for ${day} in #${d.config.newsChannel ?? 'news'} (${roundupLines(doc, day).length} moves).`;
+}
+
+export const londonToday = (now: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(now);

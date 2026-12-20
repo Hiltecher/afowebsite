@@ -19,6 +19,11 @@ BOARD_ROLE_IDS = ""
 GITHUB_REPO = "Hiltecher/afowebsite"
 GITHUB_BRANCH = "main"
 SITE_URL = "https://afoleague.uk"
+NEWS_CHANNEL_NAME = "news"
+
+# Daily transfer round-up in #news (22:45 UTC, after the evening's moves).
+[triggers]
+crons = ["45 22 * * *"]
 
 # Secrets, never in this file. Set them in the Cloudflare dashboard (Worker, Settings, Variables and Secrets):
 #   DISCORD_PUBLIC_KEY, DISCORD_BOT_TOKEN, GITHUB_TOKEN

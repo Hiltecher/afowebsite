@@ -5,7 +5,8 @@
 //   DISCORD_PUBLIC_KEY, DISCORD_BOT_TOKEN, GITHUB_TOKEN.
 // Vars (wrangler.toml): DISCORD_APP_ID, GUILD_ID, MANAGER_ROLE_NAME, BOARD_ROLE_IDS, GITHUB_REPO, GITHUB_BRANCH, SITE_URL.
 // Visit /setup once (and after changing commands.json) to register the slash commands on the server.
-import { handle, type ContractsDoc, type Deps, type Interaction } from './bot';
+import { handle, postRoundup, londonToday, type ContractsDoc, type Deps, type Interaction } from './bot';
+import { norm } from '../../src/lib/contract-rules';
 import commands from '../commands.json';
 
 export interface Env {
@@ -19,6 +20,7 @@ export interface Env {
   GITHUB_BRANCH: string;    // main
   BOARD_ROLE_IDS: string;   // comma-separated, optional: server admins and Manage Server members are always board
   SITE_URL: string;
+  NEWS_CHANNEL_NAME?: string; // channel the daily transfer round-up goes to (default "news")
   PENDING: KVNamespace;
 }
 
@@ -111,6 +113,15 @@ function discordDeps(env: Env): NonNullable<Deps['discord']> {
       });
       if (!res.ok) throw new Error(`Discord refused the role change for ${userId} (${res.status}): ${(await res.text()).slice(0, 200)}`);
     },
+    async post(channelName, body) {
+      const res = await discordRetry(env, `${g}/channels`);
+      if (!res.ok) throw new Error(`Discord channel list failed (${res.status}).`);
+      const want = norm(channelName);
+      const ch = ((await res.json()) as { id: string; name: string; type: number }[]).find((c) => (c.type === 0 || c.type === 5) && norm(c.name) === want);
+      if (!ch) throw new Error(`No text channel named "${channelName}".`);
+      const sent = await discordRetry(env, `/channels/${ch.id}/messages`, { method: 'POST', body: JSON.stringify(body) });
+      if (!sent.ok) throw new Error(`Discord refused the post (${sent.status}): ${(await sent.text()).slice(0, 200)}`);
+    },
     async followup(token, body) {
       await fetch(`https://discord.com/api/v10/webhooks/${env.DISCORD_APP_ID}/${token}`, {
         method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
@@ -131,7 +142,34 @@ async function managerRoleIds(env: Env): Promise<string[]> {
   return ids;
 }
 
+function deps(env: Env, ctx: ExecutionContext, managerRoleIds: string[]): Deps {
+  return {
+    kv: env.PENDING,
+    github: github(env),
+    now: () => new Date(),
+    defer: (p) => ctx.waitUntil(p.catch((e) => console.error('deferred work failed', e))),
+    editOriginal: async (token, payload) => {
+      await fetch(`https://discord.com/api/v10/webhooks/${env.DISCORD_APP_ID}/${token}/messages/@original`, {
+        method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload),
+      });
+    },
+    config: {
+      managerRoleIds,
+      boardRoleIds: env.BOARD_ROLE_IDS.split(',').map((s) => s.trim()).filter(Boolean),
+      siteUrl: env.SITE_URL,
+      newsChannel: env.NEWS_CHANNEL_NAME || 'news',
+    },
+    discord: discordDeps(env),
+  };
+}
+
 export default {
+  // Daily at 22:45 UTC (wrangler.toml): post that day's transfer round-up in #news if anything happened.
+  async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext) {
+    const d = deps(env, ctx, []);
+    ctx.waitUntil(postRoundup(d, londonToday(new Date())).then((r) => console.log(r)).catch((e) => console.error('round-up failed', e)));
+  },
+
   async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(req.url);
     if (req.method === 'GET' && url.pathname === '/setup') {
@@ -147,25 +185,9 @@ export default {
     const body = await req.text();
     if (!(await verify(req, body, env.DISCORD_PUBLIC_KEY))) return new Response('Bad signature', { status: 401 });
 
-    const deps: Deps = {
-      kv: env.PENDING,
-      github: github(env),
-      now: () => new Date(),
-      defer: (p) => ctx.waitUntil(p.catch((e) => console.error('deferred work failed', e))),
-      editOriginal: async (token, payload) => {
-        await fetch(`https://discord.com/api/v10/webhooks/${env.DISCORD_APP_ID}/${token}/messages/@original`, {
-          method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload),
-        });
-      },
-      config: {
-        managerRoleIds: await managerRoleIds(env),
-        boardRoleIds: env.BOARD_ROLE_IDS.split(',').map((s) => s.trim()).filter(Boolean),
-        siteUrl: env.SITE_URL,
-      },
-      discord: discordDeps(env),
-    };
+    const d = deps(env, ctx, await managerRoleIds(env));
     try {
-      const out = await handle(JSON.parse(body) as Interaction, deps);
+      const out = await handle(JSON.parse(body) as Interaction, d);
       return Response.json(out);
     } catch (e: any) {
       console.error(e);
