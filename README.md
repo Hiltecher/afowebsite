@@ -12,7 +12,7 @@ The site is **static**. Nothing is fetched while a visitor browses (apart from t
 | Standings + Library workbook (Google Sheet `1OW82UbQovJ-DF8Gfc730uNKFx8AicFDFJ4iBG5gQqXE`) | Standings, constructors, results, points scale, ELO, rosters, past champions, the Season 1-4 archives | `src/lib/sheet.ts` (tab ids in the `GID` map) |
 | Season 5 entry-list workbook (Google Sheet `1Y8FivjMrGyKsdcXpnfoearUAtoFw2CF16WQkkzLlt0w`) | Car numbers, flags, team nationality (matched to drivers by Steam ID) | `getEntries()` in `src/lib/sheet.ts` |
 | Discord news channel | The Pit Wall (news list, articles, home page strip) | `src/lib/news.ts`, `src/lib/discordmd.ts` |
-| Files in `src/data/` | Calendar, session times, team colours, renames, logos, written stories | see "Editing content" |
+| Files in `src/data/` | Calendar, session times, team colours, renames, logos, written stories, contracts | see "Editing content" |
 
 Both sheets must stay shared as "anyone with the link can view": the site reads them as CSV with no API key.
 
@@ -70,6 +70,46 @@ Switching it on:
 To preview the page without deploying or waiting for a race: run `node worker/mock-server.mjs` in one terminal and `LIVE_URL=http://127.0.0.1:8788/live npm run dev` in another, then open `/live`. (`LIVE_URL` overrides `liveUrl` for that run only.) To preview with the real servers instead, run `node worker/local-server.mjs` (League 2 is public; add `L1_USERNAME=... L1_PASSWORD=...` in front to include League 1, typed by you, never saved).
 
 The Worker does not redeploy with the site; run step 1 again after changing `worker/`. Timing is not official: results and points still come from the sheet.
+
+## Contracts and transfers
+
+`/transfers` lists every signing, release and role change this season, the rumour mill (moves the board hasn't ruled on), and every team's contracts. Team and driver pages show the same contracts. It all comes from **`src/data/contracts.json`**. The rules that both the site and the bot use are in `src/lib/contract-rules.ts`, and the numbers you can change (seat limits, Sparks Law settings, the team list) are in `src/data/contract-rules.json`.
+
+The file is written by **Joao Contracts**, a Discord bot that runs as a Cloudflare Worker in `contracts-bot/`. Discord calls it over HTTP, so there is no bot process to keep online. Every approved move is a commit to `main`, so the site rebuilds itself and the git history is the audit trail.
+
+### How a move works
+
+1. A member with the **Manager** role runs `/sign` (or `/release`, `/move`) in Discord. The bot checks the rules first and refuses on the spot if the driver is still under contract elsewhere, the team's seats are full, the round has passed, and so on.
+2. For a signing, the driver presses **Accept**. That is the proof of consent (rulebook 9.1) and the signing date (3.7.3).
+3. A **board** member presses **Approve**. The bot checks the rules again against the latest file, adds Sparks Law gardening leave where it applies, and commits `contracts.json`. The site shows the move within a few minutes.
+
+`/contract @driver` shows anyone a driver's contracts and their ids. `/ruling` (board only) confirms or voids a rumoured contract.
+
+### Setting up the bot (once)
+
+You need Node 22 and the Cloudflare account that hosts the site. Type every token or key into your terminal or the Cloudflare/Discord pages only; never put one in a file or in chat.
+
+1. **Discord application.** In the Discord Developer Portal, create an application called *Joao Contracts* and add a bot to it. Under OAuth2, generate an invite URL with the scopes `bot` and `applications.commands` (no bot permissions are needed) and add it to the AFO server. Copy the **Application ID** and the **Public Key**.
+2. **GitHub token.** Create a fine-grained personal access token with access to **only** `Hiltecher/afowebsite` and **Contents: Read and write**.
+3. **Worker.** In `contracts-bot/`:
+   ```
+   npm install
+   npx wrangler kv namespace create PENDING      # paste the id into wrangler.toml
+   ```
+   In `wrangler.toml`, fill in `DISCORD_APP_ID`, `MANAGER_ROLE_ID` (the Manager role) and `BOARD_ROLE_IDS` (admin roles, comma-separated). In Discord, turn on Developer Mode, then right-click a role and choose *Copy Role ID*. Then:
+   ```
+   npx wrangler secret put DISCORD_PUBLIC_KEY
+   npx wrangler secret put GITHUB_TOKEN
+   npx wrangler deploy
+   ```
+4. **Connect Discord to the Worker.** Paste the Worker URL (`https://joao-contracts.<your-subdomain>.workers.dev`) into *Interactions Endpoint URL* on the application's General Information page and save. Discord checks it straight away.
+5. **Commands.** `DISCORD_BOT_TOKEN=... DISCORD_APP_ID=... DISCORD_GUILD_ID=... npm run register` (the bot token is only needed for this step). `/ruling` is hidden from non-admins; to let other board roles see it, use Server Settings, Integrations, Joao Contracts.
+
+After changing `contract-rules.json` or anything in `contracts-bot/`, run `npx wrangler deploy` again (the Worker bundles its own copy). After changing `commands.json`, run `npm run register` again.
+
+### Editing by hand
+
+Fix mistakes directly in `contracts.json` and push. Each contract has an `id`, `driver`, `team`, `league`, `role` (`main`, `reserve`, `one-off`, `loan`), `signed`, either `until` (last season) or `rounds`, `clause`, and `status` (`active`, `ended`, `rumoured`). Optional: `ended` and `endReason`, `moves` (role changes), `gardeningLeave` (rounds), `loanFrom`, `fromSeason` (deals signed ahead for a later season), `note` (shown for rumours), `discordId`. Rumoured contracts never count towards seats or conflicts.
 
 ## Commands
 

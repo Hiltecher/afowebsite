@@ -8,6 +8,10 @@ import CareerPath from '../../components/directory/CareerPath.astro';
 import { Image } from 'astro:assets';
 import { teamLogo } from '../../lib/logos';
 import { getProfiles, ordinal, headToHead } from '../../lib/profiles';
+import Contracts from '../../components/Contracts.astro';
+import { driverContracts, races, SEASON } from '../../lib/contracts';
+import { inForce, roleOn } from '../../lib/contract-rules';
+import { londonDate } from '../../lib/racelights';
 
 export async function getStaticPaths() {
   const data = await getProfiles();
@@ -32,6 +36,11 @@ const markFilter = mark?.colour ? 'none' : dark ? 'brightness(0) invert(1)' : 'b
 const accent = driver.team ? heroBg : undefined;
 const pastTeams = driver.career.some((s) => !s.current || s.seasons.length > 1);
 const leagueName = (l: string) => (l === 'L1' ? 'League 1' : 'League 2');
+// Contracts in force today, plus rumoured moves (src/data/contracts.json).
+const day = londonDate(new Date());
+const mine = driverContracts(driver.name);
+const current = mine.filter((c) => inForce(c, day, races, SEASON)).map((c) => ({ c, role: roleOn(c, day) }));
+const linked = mine.filter((c) => c.status === 'rumoured');
 // Head to head against teammates in the same league, from per-round points already on each entry.
 const home = driver.entries.find((e) => e.league === driver.league);
 const h2h = mates.flatMap((m) => {
@@ -90,6 +99,16 @@ const h2h = mates.flatMap((m) => {
           <RoundStrip rounds={e.rounds} accent={accent} ink={driver.textOn} />
         </div>
       ))}
+
+      {(current.length > 0 || linked.length > 0) && (
+        <div>
+          <div class="flex flex-wrap items-end justify-between gap-4 mb-8">
+            <h2 class="display text-5xl md:text-6xl">{current.length === 1 && linked.length === 0 ? 'Contract' : 'Contracts'}</h2>
+            <a href="/transfers" class="font-semibold underline underline-offset-4 decoration-2">All transfers</a>
+          </div>
+          <Contracts rows={current} rumoured={linked} showTeam />
+        </div>
+      )}
 
       <div>
         <h2 class="display text-5xl md:text-6xl mb-8">Career</h2>

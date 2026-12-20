@@ -1,0 +1,185 @@
+---
+// Transfers: every signing, release and role change this season, the rumour mill, and every team's contracts.
+// Data: src/data/contracts.json, written by the Joao Contracts bot once the board approves a move.
+import Layout from '../layouts/Layout.astro';
+import PageHeader from '../components/PageHeader.astro';
+import TeamLogo from '../components/TeamLogo.astro';
+import { photos } from '../lib/photos';
+import { getProfiles } from '../lib/profiles';
+import { norm } from '../lib/contract-rules';
+import {
+  moves, teamSheet, teamsWithContracts, onLeave, teamName, teamColor, termLabel, roleLabel, leagueName, shortDate, nextRace, SEASON, updated,
+  type Contract,
+} from '../lib/contracts';
+
+const profiles = await getProfiles();
+const driverIds = new Map((profiles?.drivers ?? []).map((d) => [norm(d.name), d.id]));
+const teamIds = new Map((profiles?.teams ?? []).map((t) => [norm(t.name), t.id]));
+const driverHref = (name: string) => {
+  const id = driverIds.get(norm(name)) ?? (norm(name) === 'church ortiz' ? driverIds.get('chuch ortiz') : undefined);
+  return id ? `/drivers/${id}` : undefined;
+};
+const teamHref = (name: string) => { const id = teamIds.get(norm(name)) ?? teamIds.get(norm(teamName(name))); return id ? `/teams/${id}` : undefined; };
+
+const all = moves();
+const confirmed = all.filter((m) => m.kind !== 'rumour');
+const rumours = all.filter((m) => m.kind === 'rumour');
+const leave = onLeave();
+const next = nextRace();
+const teams = teamsWithContracts().map((t) => ({ ...t, sheet: teamSheet(t.name) }));
+
+// Group confirmed moves by date.
+const days: { date: string; items: typeof confirmed }[] = [];
+for (const m of confirmed) {
+  const last = days[days.length - 1];
+  if (last && last.date === m.date) last.items.push(m); else days.push({ date: m.date, items: [m] });
+}
+const kindLabel = { signed: 'Signed', released: 'Left', promoted: 'Promoted', demoted: 'To reserve', rumour: 'Rumour' } as const;
+const edge = (l: string) => (l === 'L1' ? '#ff0000' : '#00ffb7');
+const line = (c: Contract) => [roleLabel(c.role), termLabel(c), c.clause ? `Release clause: ${c.clause}` : 'No release clause'].join(' · ');
+---
+
+<Layout title="Transfers" description={`Every Season ${SEASON} signing, release and loan in Assetto Formula Open, and every team's contracts.`}>
+  <PageHeader photo={photos.valencia} title="Transfers" intro="Every signing, release and loan this season, and who is under contract where." tone="black" />
+
+  {leave.length > 0 && next && (
+    <section class="bg-flag-red text-ink">
+      <div class="max-w-6xl mx-auto px-5 py-6 flex flex-wrap items-baseline gap-x-6 gap-y-2">
+        <p class="display text-3xl">Gardening leave, Round {next.round} {next.track}</p>
+        <p class="text-lg font-semibold">{leave.map(({ c }) => `${c.driver} (${teamName(c.team)})`).join(', ')} cannot race this round under Sparks Law.</p>
+      </div>
+    </section>
+  )}
+
+  <section class="plane bg-white text-ink">
+    <div class="max-w-6xl mx-auto px-5 py-14 md:py-20" data-transfers>
+      <div class="flex flex-wrap items-end justify-between gap-6 mb-8">
+        <h2 class="display text-5xl md:text-7xl">Latest moves</h2>
+        <div class="flex gap-6" role="tablist" aria-label="League">
+          {[['ALL', 'Both leagues'], ['L1', 'League 1'], ['L2', 'League 2']].map(([k, label], i) => (
+            <button type="button" role="tab" class="tab-btn" data-filter={k} aria-selected={i === 0 ? 'true' : 'false'}>{label}</button>
+          ))}
+        </div>
+      </div>
+
+      {days.length === 0 && <p class="text-xl font-semibold">No moves yet this season.</p>}
+      <ol class="border-t-2 border-black">
+        {days.map((d, i) => (
+          <li class="grid grid-cols-1 md:grid-cols-12 gap-x-8 border-b border-black/20 py-5" data-day data-older={i >= 10 ? '1' : undefined} hidden={i >= 10 ? true : undefined}>
+            <p class="md:col-span-2 num text-3xl pt-1">{shortDate(d.date)}</p>
+            <ul class="md:col-span-10 space-y-2">
+              {d.items.map((m) => (
+                <li class="flex items-center gap-3 bg-chalk pr-4" style={`border-left:6px solid ${edge(m.contract.league)}`} data-league={m.contract.league}>
+                  <span class="w-2 self-stretch shrink-0" style={`background:${teamColor(m.contract.team)}`} aria-hidden="true"></span>
+                  <span class="w-7 shrink-0 my-2"><TeamLogo team={teamName(m.contract.team)} size="xs" alt="" /></span>
+                  <span class="hidden sm:block text-[13px] font-bold uppercase tracking-[0.12em] w-24 shrink-0 text-black/70">{kindLabel[m.kind]}</span>
+                  <span class="py-2.5 text-[17px] font-semibold leading-snug">{m.text}</span>
+                  {m.contract.gardeningLeave?.length && m.kind === 'signed' ? <span class="ml-auto shrink-0 text-[13px] font-bold bg-flag-red text-ink px-2 py-0.5">Sits out R{m.contract.gardeningLeave.join(', R')}</span> : null}
+                </li>
+              ))}
+            </ul>
+          </li>
+        ))}
+      </ol>
+      {days.length > 10 && <button type="button" class="btn btn-black mt-8" data-more>Show all {confirmed.length} moves</button>}
+      <p class="mt-6 text-[15px] font-medium text-black/70">Updated {shortDate(updated)}. Moves appear here once the board has approved them in #signings.</p>
+    </div>
+  </section>
+
+  {rumours.length > 0 && (
+    <section class="bg-ink text-white">
+      <div class="max-w-6xl mx-auto px-5 py-14 md:py-20">
+        <h2 class="display text-5xl md:text-7xl">The rumour mill</h2>
+        <p class="mt-4 text-xl font-medium max-w-[52ch] text-white/80">Moves the board has not ruled on yet. Until they do, none of these count.</p>
+        <ul class="mt-10 grid grid-cols-1 md:grid-cols-2 gap-4" data-transfers-rumours>
+          {rumours.map((m) => (
+            <li class="bg-tarmac p-5" style={`border-left:6px solid ${edge(m.contract.league)}`} data-league={m.contract.league}>
+              <p class="flex items-center gap-3">
+                <TeamLogo team={teamName(m.contract.team)} size="xs" alt="" />
+                <span class="text-[13px] font-bold uppercase tracking-[0.12em] text-white/60">{leagueName(m.contract.league)} · {shortDate(m.date)}</span>
+              </p>
+              <p class="mt-3 text-2xl font-bold leading-tight">{m.contract.driver} <span class="font-medium text-white/70">to</span> {teamName(m.contract.team)}</p>
+              {m.contract.note && <p class="mt-2 text-[17px] text-white/80">{m.contract.note}</p>}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )}
+
+  <section class="plane bg-white text-ink">
+    <div class="max-w-6xl mx-auto px-5 py-14 md:py-20">
+      <h2 class="display text-5xl md:text-7xl mb-3">Every contract</h2>
+      <p class="text-xl font-medium mb-10 max-w-[52ch]">Who is signed where right now, until when, and on what release clause.</p>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+        {teams.map((t) => {
+          const href = teamHref(t.name);
+          const rows = [...t.sheet.mains, ...t.sheet.reserves, ...t.sheet.short];
+          return (
+            <article class="bg-chalk" style={`border-left:6px solid ${edge(t.league)}`} data-league={t.league}>
+              <header class="flex items-center gap-3 px-4 py-3 bg-black text-white">
+                <span class="w-2 self-stretch" style={`background:${teamColor(t.name)}`} aria-hidden="true"></span>
+                <TeamLogo team={teamName(t.name)} size="sm" alt="" />
+                <div class="min-w-0">
+                  <h3 class="text-xl font-bold leading-tight">{href ? <a href={href} class="hover:underline underline-offset-4">{teamName(t.name)}</a> : teamName(t.name)}</h3>
+                  <p class="text-[14px] font-medium text-white/70">{leagueName(t.league)} · {t.sheet.mains.length} main, {t.sheet.reserves.length} reserve</p>
+                </div>
+              </header>
+              {rows.length === 0 && <p class="px-4 py-3 font-semibold">No drivers under contract.</p>}
+              <ul class="divide-y divide-black/15">
+                {rows.map(({ c, role }) => {
+                  const dh = driverHref(c.driver);
+                  return (
+                    <li class="px-4 py-2.5">
+                      <p class="font-bold text-[17px] flex flex-wrap items-center gap-x-2">
+                        {dh ? <a href={dh} class="hover:underline underline-offset-4">{c.driver}</a> : c.driver}
+                        <span class="text-[13px] font-bold uppercase tracking-[0.1em] text-black/60">{roleLabel(role)}</span>
+                        {c.gardeningLeave?.some((r) => next && r >= next.round) && <span class="text-[12px] font-bold bg-flag-red text-ink px-1.5">Sits out R{c.gardeningLeave.join(', R')}</span>}
+                      </p>
+                      <p class="text-[15px] font-medium text-black/70">{termLabel(c)}{c.loanFrom ? ` · from ${teamName(c.loanFrom)}` : ''} · {c.clause ? `Release clause: ${c.clause}` : 'No release clause'}</p>
+                    </li>
+                  );
+                })}
+                {t.sheet.future.map((c) => (
+                  <li class="px-4 py-2.5">
+                    <p class="font-bold text-[17px] flex flex-wrap items-center gap-x-2">{c.driver}<span class="text-[13px] font-bold uppercase tracking-[0.1em] text-black/60">Signed for Season {c.fromSeason}</span></p>
+                    <p class="text-[15px] font-medium text-black/70">{roleLabel(c.role)} · {termLabel(c)} · {c.clause ? `Release clause: ${c.clause}` : 'No release clause'}</p>
+                  </li>
+                ))}
+                {t.sheet.rumoured.map((c) => (
+                  <li class="px-4 py-2.5 hatch">
+                    <p class="font-bold text-[17px] flex flex-wrap items-center gap-x-2">{c.driver}<span class="text-[12px] font-bold bg-black text-white px-1.5 uppercase tracking-[0.1em]">Rumoured</span></p>
+                    <p class="text-[15px] font-medium text-black/70">{line(c)}</p>
+                  </li>
+                ))}
+              </ul>
+            </article>
+          );
+        })}
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<script>
+  const root = document.querySelector('[data-transfers]');
+  let all = false;
+  root?.querySelector<HTMLButtonElement>('[data-more]')?.addEventListener('click', (e) => {
+    all = true; (e.currentTarget as HTMLElement).remove();
+    root.querySelectorAll<HTMLElement>('[data-older]').forEach((d) => { d.dataset.older = ''; });
+    (root.querySelector<HTMLButtonElement>('[data-filter][aria-selected="true"]'))?.click();
+  });
+  const tabs = root?.querySelectorAll<HTMLButtonElement>('[data-filter]') ?? [];
+  tabs.forEach((tab) => tab.addEventListener('click', () => {
+    const f = tab.dataset.filter;
+    tabs.forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
+    root?.querySelectorAll<HTMLElement>('[data-day]').forEach((day) => {
+      let shown = 0;
+      day.querySelectorAll<HTMLElement>('[data-league]').forEach((row) => {
+        const on = f === 'ALL' || row.dataset.league === f;
+        row.hidden = !on; if (on) shown++;
+      });
+      day.hidden = shown === 0 || (!all && day.dataset.older === '1');
+    });
+  }));
+</script>

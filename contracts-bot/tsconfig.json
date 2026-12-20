@@ -1,0 +1,7 @@
+{
+  "compilerOptions": {
+    "target": "es2022", "lib": ["es2022"], "module": "es2022", "moduleResolution": "bundler", "strict": true,
+    "resolveJsonModule": true, "noEmit": true, "types": ["@cloudflare/workers-types"]
+  },
+  "include": ["src", "../src/lib/contract-rules.ts"]
+}

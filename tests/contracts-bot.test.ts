@@ -1,0 +1,123 @@
+// Drives the Joao Contracts bot through whole moves with fake Discord, KV and GitHub.
+import { describe, it, expect, beforeEach } from 'vitest';
+import { handle, type Deps, type ContractsDoc, type Interaction } from '../contracts-bot/src/bot';
+import seed from '../src/data/contracts.json';
+
+const MANAGER = 'role-manager', BOARD = 'role-board';
+let store: Map<string, string>, doc: ContractsDoc, commits: string[], edits: unknown[], work: Promise<unknown>[];
+
+function deps(day = '2026-12-21T12:00:00Z'): Deps {
+  return {
+    kv: { get: async (k) => store.get(k) ?? null, put: async (k, v) => void store.set(k, v), delete: async (k) => void store.delete(k) },
+    github: {
+      read: async () => ({ doc: structuredClone(doc), sha: String(commits.length) }),
+      write: async (d, sha, msg) => { if (sha !== String(commits.length)) throw new Error('409 conflict'); doc = structuredClone(d); commits.push(msg); },
+    },
+    editOriginal: async (_t, body) => void edits.push(body),
+    defer: (p) => void work.push(p),
+    now: () => new Date(day),
+    config: { managerRoleId: MANAGER, boardRoleIds: [BOARD], siteUrl: 'https://afoleague.uk' },
+  };
+}
+const member = (id: string, roles: string[]) => ({ user: { id, username: id }, roles });
+const slash = (name: string, by: ReturnType<typeof member>, options: Record<string, unknown>, users: Record<string, string> = {}): Interaction => ({
+  type: 2, token: 'tok', member: by,
+  data: {
+    name, options: Object.entries(options).map(([k, v]) => ({ name: k, type: 3, value: v as any })),
+    resolved: { users: Object.fromEntries(Object.entries(users).map(([id, n]) => [id, { id, username: n, global_name: n }])) },
+  },
+});
+const press = (custom_id: string, by: ReturnType<typeof member>): Interaction => ({ type: 3, token: 'tok2', member: by, data: { custom_id } });
+const pidOf = (res: any) => res.data.components[0].components[0].custom_id.split(':')[1];
+
+beforeEach(() => { store = new Map(); doc = structuredClone(seed) as any; commits = []; edits = []; work = []; });
+
+describe('Joao Contracts bot', () => {
+  const manager = member('mgr', [MANAGER]);
+  const board = member('mano', [BOARD]);
+  const driver = member('drv', []);
+
+  it('runs a signing end to end: propose, driver accepts, board approves, commit', async () => {
+    const d = deps();
+    const res: any = await handle(slash('sign', manager, { driver: 'drv', team: 'Hawk GP', role: 'reserve', until: 5, clause: 'Mutual agreement' }, { drv: 'New Kid' }), d);
+    expect(res.type).toBe(4);
+    expect(res.data.embeds[0].description).toBe('Hawk GP signs New Kid as a reserve driver (League 2) for the rest of Season 5. Release clause is Mutual agreement.');
+    const pid = pidOf(res);
+
+    // Someone else can't accept for the driver, and the board can't approve before the driver has.
+    expect((await handle(press(`acc:${pid}`, manager), d) as any).data.content).toMatch(/Only the driver/);
+    expect((await handle(press(`app:${pid}`, board), d) as any).data.content).toMatch(/not accepted yet/);
+
+    const accepted: any = await handle(press(`acc:${pid}`, driver), d);
+    expect(accepted.type).toBe(7);
+    expect(accepted.data.components[0].components[0].custom_id).toBe(`app:${pid}`);
+
+    // A manager can't approve; the board can.
+    expect((await handle(press(`app:${pid}`, manager), d) as any).data.content).toMatch(/Only the board/);
+    expect((await handle(press(`app:${pid}`, board), d) as any).type).toBe(6);
+    await Promise.all(work);
+
+    expect(commits).toEqual(['Contracts: Hawk GP sign New Kid (reserve), approved by mano']);
+    const added = doc.contracts.at(-1)!;
+    expect(added).toMatchObject({ driver: 'New Kid', discordId: 'drv', team: 'Hawk GP', role: 'reserve', signed: '2026-12-21', status: 'active', approvedBy: 'mano' });
+    expect(added.id).toBe('s5-128');
+    expect((edits.at(-1) as any).embeds[0].title).toBe('✅ Official');
+    expect(store.size).toBe(0);
+  });
+
+  it('refuses a double contract straight away, before anything is posted', async () => {
+    const res: any = await handle(slash('sign', manager, { driver: 'x', team: 'Kuiper-Darkstar Racing', role: 'reserve', until: 5 }, { x: 'Beckham Littleton' }), deps());
+    expect(res.data.flags).toBe(64);
+    expect(res.data.content).toMatch(/still under contract with Manthex/);
+    expect(store.size).toBe(0);
+  });
+
+  it('re-checks at approval time and blocks if the seat was filled meanwhile', async () => {
+    const d = deps();
+    const a: any = await handle(slash('sign', manager, { driver: 'a', team: 'Mantis GP', role: 'reserve', until: 5 }, { a: 'Driver A' }), d);
+    const b: any = await handle(slash('sign', manager, { driver: 'b', team: 'Mantis GP', role: 'reserve', until: 5 }, { b: 'Driver B' }), d);
+    const c: any = await handle(slash('sign', manager, { driver: 'c', team: 'Mantis GP', role: 'reserve', until: 5 }, { c: 'Driver C' }), d);
+    const e: any = await handle(slash('sign', manager, { driver: 'e', team: 'Mantis GP', role: 'reserve', until: 5 }, { e: 'Driver E' }), d);
+    for (const [res, who] of [[a, 'a'], [b, 'b'], [c, 'c'], [e, 'e']] as const) {
+      await handle(press(`acc:${pidOf(res)}`, member(who, [])), d);
+    }
+    for (const res of [a, b, c, e]) await handle(press(`app:${pidOf(res)}`, board), d);
+    await Promise.all(work);
+    expect(commits).toHaveLength(3);
+    expect(JSON.stringify(edits.at(-1))).toMatch(/Blocked when approving.*the most allowed/);
+  });
+
+  it('records Sparks Law gardening leave on approval', async () => {
+    const d = deps('2026-12-21T12:00:00Z');
+    // Release Matt Gringo from Mantis, then sign him to Hawk GP mid-season.
+    const rel: any = await handle(slash('release', manager, { driver: 'mg', team: 'Mantis GP', reason: 'Mutual agreement', by: 'mutual' }, { mg: 'Matt Gringo' }), d);
+    await handle(press(`app:${pidOf(rel)}`, board), d);
+    await Promise.all(work);
+    expect(doc.contracts.find((c) => c.driver === 'Matt Gringo')).toMatchObject({ status: 'ended', ended: '2026-12-21' });
+
+    const d2 = deps('2026-12-22T12:00:00Z');
+    const s: any = await handle(slash('sign', manager, { driver: 'mg', team: 'Maier GP', role: 'reserve', until: 5 }, { mg: 'Matt Gringo' }), d2);
+    expect(JSON.stringify(s.data.embeds)).toMatch(/Sparks Law.*Round 7/);
+    await handle(press(`acc:${pidOf(s)}`, member('mg', [])), d2);
+    await handle(press(`app:${pidOf(s)}`, board), d2);
+    await Promise.all(work);
+    expect(doc.contracts.at(-1)).toMatchObject({ driver: 'Matt Gringo', team: 'Maier GP', gardeningLeave: [7] });
+  });
+
+  it('lets the board confirm or void a rumoured contract', async () => {
+    const d = deps();
+    const id = doc.contracts.find((c) => c.status === 'rumoured' && c.driver === 'Gabriel Jones')!.id;
+    expect((await handle(slash('ruling', manager, { contract_id: id, decision: 'void' }), d) as any).data.content).toMatch(/Only the board/);
+    await handle(slash('ruling', board, { contract_id: id, decision: 'void', note: 'No signing posted' }), d);
+    await Promise.all(work);
+    expect(doc.contracts.find((c) => c.id === id)).toMatchObject({ status: 'ended', endReason: 'No signing posted' });
+  });
+
+  it('only managers and the board can propose; anyone can look up a contract', async () => {
+    const d = deps();
+    expect((await handle(slash('sign', driver, { driver: 'drv', team: 'Hawk GP', role: 'main' }, { drv: 'X' }), d) as any).data.content).toMatch(/Only team managers/);
+    const look: any = await handle(slash('contract', driver, { driver: 'p' }, { p: 'Paul Meißner' }), d);
+    expect(look.data.content).toMatch(/SKY CLAN eSPORTS.*reserve/);
+    expect(look.data.content).toMatch(/Prenticality.*rumoured/);
+  });
+});

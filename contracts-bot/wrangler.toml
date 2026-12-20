@@ -1,0 +1,21 @@
+name = "joao-contracts"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+
+# Pending proposals (waiting for the driver or the board) live here for up to 14 days.
+# Create it once with `npx wrangler kv namespace create PENDING` and paste the id below.
+kv_namespaces = [
+  { binding = "PENDING", id = "PASTE_KV_NAMESPACE_ID" }
+]
+
+[vars]
+DISCORD_APP_ID = "PASTE_APPLICATION_ID"
+MANAGER_ROLE_ID = "PASTE_MANAGER_ROLE_ID"
+BOARD_ROLE_IDS = "PASTE_ADMIN_ROLE_ID"
+GITHUB_REPO = "Hiltecher/afowebsite"
+GITHUB_BRANCH = "main"
+SITE_URL = "https://afoleague.uk"
+
+# Secrets, never in this file:
+#   npx wrangler secret put DISCORD_PUBLIC_KEY
+#   npx wrangler secret put GITHUB_TOKEN

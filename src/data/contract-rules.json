@@ -1,0 +1,38 @@
+{
+  "_readme": "Rules the Joao Contracts bot enforces before a signing can go to the board. Change a value here, push, and redeploy the bot (cd contracts-bot && npx wrangler deploy).",
+  "maxMains": 2,
+  "maxReserves": 3,
+  "sparksLaw": {
+    "afterRound": 3,
+    "crossLeague": false,
+    "teamReleaseCounts": true,
+    "exempt": ["one-off", "loan"]
+  },
+  "oneOffMaxRounds": 1,
+  "teams": [
+    { "name": "888 Vauxhall", "league": "L1" },
+    { "name": "Aeron Maserati CF", "league": "L1" },
+    { "name": "Banked GP", "league": "L1" },
+    { "name": "Camber Powerhouse", "league": "L1" },
+    { "name": "FOX eSports", "league": "L1" },
+    { "name": "Inforward Racing", "league": "L1" },
+    { "name": "KV Group", "league": "L1" },
+    { "name": "Kuiper-Darkstar Racing", "league": "L1" },
+    { "name": "Manthex", "league": "L1" },
+    { "name": "Maryland Simsport", "league": "L1" },
+    { "name": "SKY CLAN SIM eSPORTS", "league": "L1" },
+    { "name": "Vega Sport GP", "league": "L1" },
+    { "name": "Clark 7 Motorsport", "league": "L2" },
+    { "name": "Hawk GP", "league": "L2" },
+    { "name": "Insideways Racing", "league": "L2" },
+    { "name": "K2 Vortex", "league": "L2" },
+    { "name": "Maier GP", "league": "L2" },
+    { "name": "Mandelbaum Motorsport", "league": "L2" },
+    { "name": "Mantis GP", "league": "L2" },
+    { "name": "Northstar Racing", "league": "L2" },
+    { "name": "Prenticality", "league": "L2" },
+    { "name": "Redline Motorsports", "league": "L2" },
+    { "name": "Redwing Racing", "league": "L2" },
+    { "name": "VSDDA", "league": "L2" }
+  ]
+}
