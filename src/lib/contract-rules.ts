@@ -111,6 +111,16 @@ export function inForce(c: Contract, date: string, races: Race[], season: number
   return (c.until ?? season) >= season;
 }
 
+/** Is the contract held for (some of) a whole future season? Ignores dates: used for signings made ahead of time. */
+export function heldIn(c: Contract, target: number, season: number) {
+  if (c.status === 'rumoured' || c.rounds?.length) return false;
+  if (c.status === 'ended') return false;
+  return (c.fromSeason ?? season) <= target && (c.until ?? season) >= target;
+}
+
+/** Role a contract ends up with (after every recorded move). */
+const lastRole = (c: Contract) => roleOn(c, '9999-12-31');
+
 export type Proposal =
   | { kind: 'sign'; contract: Omit<Contract, 'id' | 'status'> }
   | { kind: 'release'; contractId: string; date: string; reason: string; byTeam: boolean }
@@ -156,6 +166,7 @@ export function check(p: Proposal, contracts: Contract[], rules: Rules, races: R
 
   const n = p.contract;
   const date = n.signed;
+  if ((n.fromSeason ?? season) > season) return checkFuture(n, contracts, rules, season, aliases);
   const team = rules.teams.find((t) => t.name === n.team);
   if (!team) errors.push(`"${n.team}" is not a registered team.`);
   else if (team.league !== n.league) errors.push(`${n.team} race in ${leagueName(team.league)}, not ${leagueName(n.league)}.`);
@@ -178,7 +189,9 @@ export function check(p: Proposal, contracts: Contract[], rules: Rules, races: R
 
   // Already at this team.
   const here = live.find((c) => c.team === n.team && !(c.rounds?.length));
-  if (here && !short) errors.push(`${n.driver} is already signed to ${n.team} as a ${roleOn(here, date)} driver. Use /move to change role.`);
+  if (here && !short) errors.push((n.until ?? season) > (here.until ?? season)
+    ? `${n.driver} is already signed to ${n.team} until the end of Season ${here.until ?? season}. To extend, sign him again with "starts" set to Season ${(here.until ?? season) + 1}.`
+    : `${n.driver} is already signed to ${n.team} as a ${roleOn(here, date)} driver. Use /move to change role.`);
 
   // Under contract elsewhere.
   for (const c of live) {
@@ -228,11 +241,45 @@ export function check(p: Proposal, contracts: Contract[], rules: Rules, races: R
   return { ok: errors.length === 0, errors, warnings, gardeningLeave };
 }
 
+/** A signing that starts in a later season (an extension or a pre-contract). Sparks Law doesn't apply across seasons. */
+function checkFuture(n: Omit<Contract, 'id' | 'status'>, contracts: Contract[], rules: Rules, season: number, aliases: Record<string, string[]>): Verdict {
+  const errors: string[] = [];
+  const warnings: string[] = [];
+  const from = n.fromSeason!;
+  const team = rules.teams.find((t) => t.name === n.team);
+  if (!team) errors.push(`"${n.team}" is not a registered team.`);
+  else if (team.league !== n.league) errors.push(`${n.team} race in ${leagueName(team.league)}, not ${leagueName(n.league)}.`);
+  if (n.role === 'one-off' || n.role === 'loan' || n.rounds?.length) errors.push('One-offs and loans can only be signed for the current season.');
+  if ((n.until ?? 0) < from) errors.push(`A contract starting in Season ${from} must run to at least the end of Season ${from}.`);
+
+  for (let s = from; s <= (n.until ?? from); s++) {
+    const held = contracts.filter((c) => samePerson(c, n, aliases) && heldIn(c, s, season));
+    for (const c of held) {
+      if (c.team === n.team) errors.push(`${n.driver} is already signed to ${n.team} for Season ${s}.`);
+      else if (c.league === n.league) errors.push(`${n.driver} is already signed to ${c.team} for Season ${s}. ${c.team} must release him first.`);
+      else if ((c.league === 'L1' ? lastRole(c) : n.role) === 'main') errors.push(`${n.driver} cannot be a League 1 main driver and also drive in League 2 in Season ${s} (${c.team}).`);
+    }
+    if (team) {
+      const live = contracts.filter((c) => c.team === n.team && heldIn(c, s, season) && !samePerson(c, n, aliases));
+      const mains = live.filter((c) => lastRole(c) === 'main'), reserves = live.filter((c) => lastRole(c) === 'reserve');
+      if (n.role === 'main' && mains.length >= rules.maxMains)
+        errors.push(`${n.team} already have ${mains.length} main drivers signed for Season ${s} (${mains.map((x) => x.driver).join(', ')}).`);
+      if (n.role === 'reserve' && reserves.length >= rules.maxReserves)
+        errors.push(`${n.team} already have ${reserves.length} reserves signed for Season ${s} (${reserves.map((x) => x.driver).join(', ')}), the most allowed (3.1.1).`);
+    }
+  }
+  if (!n.clause) warnings.push('No release clause given: it will be recorded as "Release clause is none" (9.1.2).');
+  return { ok: errors.length === 0, errors: [...new Set(errors)], warnings };
+}
+
 /** The rulebook 9.1 sentence for a contract. */
-export function formatContract(c: Pick<Contract, 'team' | 'driver' | 'role' | 'until' | 'rounds' | 'clause' | 'loanFrom' | 'league'>, season: number) {
+export function formatContract(c: Pick<Contract, 'team' | 'driver' | 'role' | 'until' | 'rounds' | 'clause' | 'loanFrom' | 'league' | 'fromSeason'>, season: number) {
+  const from = c.fromSeason ?? season;
+  const until = c.until ?? season;
   const term = c.rounds?.length
     ? (c.rounds.length === 1 ? `for Round ${c.rounds[0]}` : `for Rounds ${c.rounds.join(', ')}`)
-    : (c.until ?? season) === season ? `for the rest of Season ${season}` : `until the end of Season ${c.until}`;
+    : from > season ? (until === from ? `for Season ${from}` : `for Seasons ${from} to ${until}`)
+    : until === season ? `for the rest of Season ${season}` : `until the end of Season ${until}`;
   const as = c.role === 'loan' ? `on loan from ${c.loanFrom}` : `as ${c.role === 'one-off' ? 'a one-off driver' : `a ${c.role} driver`}`;
   return `${c.team} signs ${c.driver} ${as} (${leagueName(c.league)}) ${term}. Release clause is ${c.clause?.trim() || 'none'}.`;
 }

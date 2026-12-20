@@ -65,7 +65,9 @@ const nameOf = (i: Interaction, userId: string, override?: string) => {
   return cleanName(m?.nick || u?.global_name || u?.username || '') || 'Unknown driver';
 };
 const newId = () => Math.random().toString(36).slice(2, 10);
-const termText = (c: Pick<Contract, 'rounds' | 'until'>) => c.rounds?.length ? `Round ${c.rounds.join(', ')}` : `End of Season ${c.until}`;
+const termText = (c: Pick<Contract, 'rounds' | 'until' | 'fromSeason'>) => c.rounds?.length ? `Round ${c.rounds.join(', ')}`
+  : c.fromSeason && c.fromSeason !== c.until ? `Seasons ${c.fromSeason} to ${c.until}`
+  : c.fromSeason ? `Season ${c.fromSeason}` : `End of Season ${c.until}`;
 
 function card(p: Pending, title: string, footer: string, extra: { name: string; value: string }[] = []) {
   if (p.proposal.kind === 'sign') {
@@ -111,9 +113,25 @@ export async function handle(i: Interaction, d: Deps): Promise<unknown> {
   return reply('Unsupported interaction.');
 }
 
-function autocomplete(i: Interaction, _d: Deps) {
+async function autocomplete(i: Interaction, d: Deps) {
   const focused = (i.data?.options ?? []).find((o) => o.focused);
   const q = norm(String(focused?.value ?? ''));
+  if (focused?.name === 'name') {
+    // Drivers on record, so managers can pick someone who has left the server.
+    const team = String(opts(i).team ?? '');
+    const { doc } = await d.github.read();
+    const date = today(d);
+    const seen = new Set<string>();
+    const out: { name: string; value: string }[] = [];
+    for (const c of doc.contracts) {
+      if (team && c.team !== team) continue;
+      if (i.data?.name !== 'contract' && !inForce(c, date, races, doc.season)) continue;
+      if (!norm(c.driver).includes(q) || seen.has(c.driver)) continue;
+      seen.add(c.driver);
+      out.push({ name: `${c.driver} (${teamName(c.team)})`.slice(0, 100), value: c.driver });
+    }
+    return { type: 8, data: { choices: out.sort((a, b) => a.name.localeCompare(b.name)).slice(0, 25) } };
+  }
   const choices = rules.teams.filter((t) => norm(t.name).includes(q)).slice(0, 25).map((t) => ({ name: `${teamName(t.name)} (${t.league})`, value: t.name }));
   return { type: 8, data: { choices } };
 }
@@ -126,11 +144,12 @@ async function command(i: Interaction, d: Deps) {
   if (name === 'contract') {
     const { doc } = await d.github.read();
     const userId = o.driver as string | undefined;
+    if (!userId && !o.name) return reply('Pick a driver, or type their name in the name option.');
     const who = { driver: nameOf(i, userId ?? '', o.name), discordId: userId };
     const mine = doc.contracts.filter((c) => samePerson(c, who, doc.aliases) || (userId && c.discordId === userId));
     if (!mine.length) return reply(`No contracts on record for ${who.driver}.`);
     const lines = mine.sort((a, b) => (a.signed < b.signed ? 1 : -1)).map((c) => {
-      const state = c.status === 'rumoured' ? 'rumoured' : inForce(c, date, races, doc.season) ? 'in force' : c.status === 'ended' ? `ended ${c.ended}` : 'finished';
+      const state = c.status === 'rumoured' ? 'rumoured' : c.status !== 'ended' && (c.fromSeason ?? doc.season) > doc.season ? `signed for Season ${c.fromSeason}` : inForce(c, date, races, doc.season) ? 'in force' : c.status === 'ended' ? `ended ${c.ended}` : 'finished';
       return `• \`${c.id}\` **${teamName(c.team)}**, ${roleOn(c, date)}, ${termText(c)}, release clause: ${c.clause ?? 'none'} (${state})${c.gardeningLeave?.length ? `, sits out R${c.gardeningLeave.join(', R')}` : ''}`;
     });
     return reply(`**${who.driver}**\n${lines.join('\n')}\n${d.config.siteUrl}/transfers`);
@@ -145,6 +164,7 @@ async function command(i: Interaction, d: Deps) {
     if (!league) return reply(`"${team}" is not a registered team. Pick one from the list.`);
     const role = o.role as Role;
     const driverId = String(o.driver);
+    const starts = o.starts ? Number(o.starts) : undefined;
     const contract: Proposal & { kind: 'sign' } = {
       kind: 'sign',
       contract: {
@@ -155,14 +175,26 @@ async function command(i: Interaction, d: Deps) {
       },
     };
     const { doc } = await d.github.read();
+    const c0 = contract.contract;
+    let extension = false;
+    if (starts && starts > doc.season) {
+      c0.fromSeason = starts;
+      if (!o.until) c0.until = starts;
+    } else if (!c0.rounds) {
+      // Signing a driver you already have for longer = an extension: a new contract from the season after the current one ends.
+      const here = doc.contracts.find((c) => c.team === team && !c.rounds?.length && inForce(c, date, races, doc.season)
+        && (samePerson(c, c0, doc.aliases) || c.discordId === driverId));
+      const ends = here?.until ?? doc.season;
+      if (here && (c0.until ?? 0) > ends) { c0.fromSeason = ends + 1; extension = true; }
+    }
     const v = check(contract, doc.contracts, rules, races, doc.season, doc.aliases);
     if (!v.ok) return reply(`This signing can't go ahead:\n${verdictLines(v)}`);
     const p: Pending = { id: newId(), proposal: contract, by, driverId, stage: 'driver', created: date, summary: formatContract(contract.contract, doc.season) };
     await save(d, p);
     return {
       type: 4, data: {
-        content: `<@${driverId}>, ${teamName(team)} want to sign you. Press **Accept** to agree. Your acceptance is your proof of consent (9.1) and sets the signing date.`,
-        embeds: [card(p, 'Proposed signing', 'Step 1 of 2: waiting for the driver', v.warnings.length ? [{ name: 'Notes', value: verdictLines(v) }] : [])],
+        content: `<@${driverId}>, ${teamName(team)} want to ${extension ? 'extend your contract' : c0.fromSeason ? `sign you for Season ${c0.fromSeason}` : 'sign you'}. Press **Accept** to agree. Your acceptance is your proof of consent (9.1) and sets the signing date.`,
+        embeds: [card(p, extension ? 'Proposed extension' : 'Proposed signing', 'Step 1 of 2: waiting for the driver', v.warnings.length ? [{ name: 'Notes', value: verdictLines(v) }] : [])],
         components: buttons(p.id, 'driver'), allowed_mentions: { users: [driverId] },
       },
     };
@@ -170,9 +202,10 @@ async function command(i: Interaction, d: Deps) {
 
   if (name === 'release' || name === 'move') {
     const team = String(o.team ?? '');
-    const driverId = String(o.driver);
+    const driverId = o.driver ? String(o.driver) : undefined;
+    if (!driverId && !o.name) return reply('Pick the driver, or choose their name from the name option (for drivers who have left the server).');
     const { doc } = await d.github.read();
-    const who = { driver: nameOf(i, driverId, o.name), discordId: driverId };
+    const who = { driver: nameOf(i, driverId ?? '', o.name), discordId: driverId };
     const c = findContract(doc, team, who, date);
     if (!c) return reply(`${who.driver} has no contract in force with ${teamName(team)}. If the name on record differs, add it with the name option.`);
     const proposal: Proposal = name === 'release'

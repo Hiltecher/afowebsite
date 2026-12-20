@@ -3,59 +3,216 @@
     "name": "sign",
     "description": "Propose a signing. The driver accepts, then the board approves.",
     "options": [
-      { "type": 6, "name": "driver", "description": "The driver being signed", "required": true },
-      { "type": 3, "name": "team", "description": "Your team", "required": true, "autocomplete": true },
-      { "type": 3, "name": "role", "description": "Seat", "required": true, "choices": [
-        { "name": "Main driver", "value": "main" },
-        { "name": "Reserve", "value": "reserve" },
-        { "name": "One-off (one round)", "value": "one-off" },
-        { "name": "Loan", "value": "loan" }
-      ] },
-      { "type": 4, "name": "until", "description": "Contract runs to the end of this season (main, reserve, season loans)", "choices": [
-        { "name": "End of Season 5", "value": 5 },
-        { "name": "End of Season 6", "value": 6 },
-        { "name": "End of Season 7", "value": 7 }
-      ] },
-      { "type": 4, "name": "round", "description": "Round number, for a one-off or a one-round loan", "min_value": 1, "max_value": 10 },
-      { "type": 3, "name": "clause", "description": "Release clause, e.g. Mutual agreement. Leave empty for none.", "max_length": 200 },
-      { "type": 3, "name": "loan_from", "description": "For a loan: the team the driver is loaned from", "autocomplete": true },
-      { "type": 3, "name": "name", "description": "Driver's name as it appears in the standings, if different from Discord", "max_length": 60 }
+      {
+        "type": 6,
+        "name": "driver",
+        "description": "The driver being signed",
+        "required": true
+      },
+      {
+        "type": 3,
+        "name": "team",
+        "description": "Your team",
+        "required": true,
+        "autocomplete": true
+      },
+      {
+        "type": 3,
+        "name": "role",
+        "description": "Seat",
+        "required": true,
+        "choices": [
+          {
+            "name": "Main driver",
+            "value": "main"
+          },
+          {
+            "name": "Reserve",
+            "value": "reserve"
+          },
+          {
+            "name": "One-off (one round)",
+            "value": "one-off"
+          },
+          {
+            "name": "Loan",
+            "value": "loan"
+          }
+        ]
+      },
+      {
+        "type": 4,
+        "name": "starts",
+        "description": "When the contract starts. Leave empty for now; pick a later season for an extension or pre-contract",
+        "choices": [
+          {
+            "name": "Season 6",
+            "value": 6
+          },
+          {
+            "name": "Season 7",
+            "value": 7
+          }
+        ]
+      },
+      {
+        "type": 4,
+        "name": "until",
+        "description": "Contract runs to the end of this season (main, reserve, season loans)",
+        "choices": [
+          {
+            "name": "End of Season 5",
+            "value": 5
+          },
+          {
+            "name": "End of Season 6",
+            "value": 6
+          },
+          {
+            "name": "End of Season 7",
+            "value": 7
+          }
+        ]
+      },
+      {
+        "type": 4,
+        "name": "round",
+        "description": "Round number, for a one-off or a one-round loan",
+        "min_value": 1,
+        "max_value": 10
+      },
+      {
+        "type": 3,
+        "name": "clause",
+        "description": "Release clause, e.g. Mutual agreement. Leave empty for none.",
+        "max_length": 200
+      },
+      {
+        "type": 3,
+        "name": "loan_from",
+        "description": "For a loan: the team the driver is loaned from",
+        "autocomplete": true
+      },
+      {
+        "type": 3,
+        "name": "name",
+        "description": "Driver's name as it appears in the standings, if different from Discord",
+        "max_length": 60
+      }
     ]
   },
   {
     "name": "release",
     "description": "Propose ending a driver's contract with your team. The board approves.",
     "options": [
-      { "type": 6, "name": "driver", "description": "The driver", "required": true },
-      { "type": 3, "name": "team", "description": "Your team", "required": true, "autocomplete": true },
-      { "type": 3, "name": "reason", "description": "Reason, e.g. Mutual agreement or Release clause: inactivity", "required": true, "max_length": 200 },
-      { "type": 3, "name": "by", "description": "Who is ending it", "required": true, "choices": [
-        { "name": "The team", "value": "team" },
-        { "name": "The driver", "value": "driver" },
-        { "name": "Both (mutual)", "value": "mutual" }
-      ] },
-      { "type": 3, "name": "name", "description": "Driver's name on record, if different from Discord", "max_length": 60 }
+      {
+        "type": 3,
+        "name": "team",
+        "description": "Your team",
+        "required": true,
+        "autocomplete": true
+      },
+      {
+        "type": 3,
+        "name": "reason",
+        "description": "Reason, e.g. Mutual agreement or Release clause: inactivity",
+        "required": true,
+        "max_length": 200
+      },
+      {
+        "type": 3,
+        "name": "by",
+        "description": "Who is ending it",
+        "required": true,
+        "choices": [
+          {
+            "name": "The team",
+            "value": "team"
+          },
+          {
+            "name": "The driver",
+            "value": "driver"
+          },
+          {
+            "name": "Both (mutual)",
+            "value": "mutual"
+          }
+        ]
+      },
+      {
+        "type": 6,
+        "name": "driver",
+        "description": "The driver (if they are still in the server)",
+        "required": false
+      },
+      {
+        "type": 3,
+        "name": "name",
+        "description": "Driver's name on record. Use this for drivers who have left the server.",
+        "max_length": 60,
+        "autocomplete": true
+      }
     ]
   },
   {
     "name": "move",
     "description": "Propose moving a driver between main and reserve within your team. The board approves.",
     "options": [
-      { "type": 6, "name": "driver", "description": "The driver", "required": true },
-      { "type": 3, "name": "team", "description": "Your team", "required": true, "autocomplete": true },
-      { "type": 3, "name": "role", "description": "New seat", "required": true, "choices": [
-        { "name": "Main driver", "value": "main" },
-        { "name": "Reserve", "value": "reserve" }
-      ] },
-      { "type": 3, "name": "name", "description": "Driver's name on record, if different from Discord", "max_length": 60 }
+      {
+        "type": 3,
+        "name": "team",
+        "description": "Your team",
+        "required": true,
+        "autocomplete": true
+      },
+      {
+        "type": 3,
+        "name": "role",
+        "description": "New seat",
+        "required": true,
+        "choices": [
+          {
+            "name": "Main driver",
+            "value": "main"
+          },
+          {
+            "name": "Reserve",
+            "value": "reserve"
+          }
+        ]
+      },
+      {
+        "type": 6,
+        "name": "driver",
+        "description": "The driver (if they are still in the server)",
+        "required": false
+      },
+      {
+        "type": 3,
+        "name": "name",
+        "description": "Driver's name on record. Use this for drivers who have left the server.",
+        "max_length": 60,
+        "autocomplete": true
+      }
     ]
   },
   {
     "name": "contract",
     "description": "Look up a driver's contracts.",
     "options": [
-      { "type": 6, "name": "driver", "description": "The driver", "required": true },
-      { "type": 3, "name": "name", "description": "Name on record, if different from Discord", "max_length": 60 }
+      {
+        "type": 6,
+        "name": "driver",
+        "description": "The driver (if they are still in the server)",
+        "required": false
+      },
+      {
+        "type": 3,
+        "name": "name",
+        "description": "Driver's name on record. Use this for drivers who have left the server.",
+        "max_length": 60,
+        "autocomplete": true
+      }
     ]
   },
   {
@@ -63,12 +220,34 @@
     "description": "Board only: confirm or void a rumoured contract.",
     "default_member_permissions": "0",
     "options": [
-      { "type": 3, "name": "contract_id", "description": "Contract id, e.g. s5-045 (shown on /contract)", "required": true },
-      { "type": 3, "name": "decision", "description": "Ruling", "required": true, "choices": [
-        { "name": "Confirm: make it official", "value": "confirm" },
-        { "name": "Void: strike it off", "value": "void" }
-      ] },
-      { "type": 3, "name": "note", "description": "Reason, shown on the site when voided", "max_length": 200 }
+      {
+        "type": 3,
+        "name": "contract_id",
+        "description": "Contract id, e.g. s5-045 (shown on /contract)",
+        "required": true
+      },
+      {
+        "type": 3,
+        "name": "decision",
+        "description": "Ruling",
+        "required": true,
+        "choices": [
+          {
+            "name": "Confirm: make it official",
+            "value": "confirm"
+          },
+          {
+            "name": "Void: strike it off",
+            "value": "void"
+          }
+        ]
+      },
+      {
+        "type": 3,
+        "name": "note",
+        "description": "Reason, shown on the site when voided",
+        "max_length": 200
+      }
     ]
   }
 ]

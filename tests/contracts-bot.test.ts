@@ -130,3 +130,54 @@ describe('Joao Contracts bot', () => {
     expect(look.data.content).toMatch(/Prenticality.*rumoured/);
   });
 });
+
+describe('Joao Contracts: extensions and drivers who left the server', () => {
+  const manager = member('mgr', [MANAGER]);
+  const board = member('mano', [BOARD]);
+  const david = member('david', []);
+
+  it('extends a current driver into Season 6 instead of blocking it', async () => {
+    const d = deps();
+    const res: any = await handle(slash('sign', manager, { driver: 'david', team: 'Prenticality', role: 'main', until: 6, clause: 'Mutual agreement' }, { david: 'David Xiong' }), d);
+    expect(res.data.content).toContain('extend your contract');
+    expect(res.data.embeds[0].title).toBe('Proposed extension');
+    const pid = pidOf(res);
+    await handle(press(`acc:${pid}`, david), d);
+    await handle(press(`app:${pid}`, board), d);
+    await Promise.all(work);
+    const c = doc.contracts.at(-1)!;
+    expect(c).toMatchObject({ driver: 'David Xiong', team: 'Prenticality', fromSeason: 6, until: 6, status: 'active' });
+    // His Season 5 contract is untouched.
+    expect(doc.contracts.filter((x) => x.driver === 'David Xiong' && x.team === 'Prenticality' && !x.fromSeason && x.status === 'active').length).toBe(1);
+  });
+
+  it('signs a pre-contract for Season 6 with the starts option, and blocks a second team for the same season', async () => {
+    const d = deps();
+    const res: any = await handle(slash('sign', manager, { driver: 'david', team: 'Prenticality', role: 'main', starts: 6, clause: 'none' }, { david: 'David Xiong' }), d);
+    expect(res.data.embeds[0].description).toContain('for Season 6');
+    const pid = pidOf(res);
+    await handle(press(`acc:${pid}`, david), d);
+    await handle(press(`app:${pid}`, board), d);
+    await Promise.all(work);
+    const other = doc.contracts.find((c) => c.team !== 'Prenticality' && c.league === 'L2' && c.status === 'active')!.team;
+    const res2: any = await handle(slash('sign', manager, { driver: 'david', team: other, role: 'reserve', starts: 6 }, { david: 'David Xiong' }), d);
+    expect(res2.data.content).toContain('already signed to Prenticality for Season 6');
+  });
+
+  it('releases a driver who has left the server by name', async () => {
+    const d = deps();
+    const milo = doc.contracts.find((c) => c.driver === 'Milo Takahashi' && c.status === 'active' && !c.rounds?.length)!;
+    const ac: any = await handle({ type: 4, token: 't', member: manager, data: { name: 'release', options: [{ name: 'team', type: 3, value: milo.team }, { name: 'name', type: 3, value: 'milo', focused: true }] } }, d);
+    expect(ac.data.choices.map((c: any) => c.value)).toContain('Milo Takahashi');
+    const res: any = await handle(slash('release', manager, { team: milo.team, reason: 'Left the league', by: 'team', name: 'Milo Takahashi' }), d);
+    expect(res.data.embeds[0].title).toBe('Proposed release');
+    await handle(press(`app:${pidOf(res)}`, board), d);
+    await Promise.all(work);
+    expect(doc.contracts.find((c) => c.id === milo.id)!.status).toBe('ended');
+  });
+
+  it('asks for a driver or a name', async () => {
+    const res: any = await handle(slash('release', manager, { team: 'Prenticality', reason: 'x', by: 'team' }), deps());
+    expect(res.data.content).toContain('name option');
+  });
+});
