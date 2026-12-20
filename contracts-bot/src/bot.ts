@@ -5,6 +5,7 @@
 //   -> the bot re-checks the rules against the latest contracts.json, commits it to GitHub, and Cloudflare Pages rebuilds afoleague.uk.
 import { check, cleanName, formatContract, inForce, norm, roleOn, samePerson, type Contract, type Proposal, type Race, type Role, type Rules } from '../../src/lib/contract-rules';
 import rulesJson from '../../src/data/contract-rules.json';
+import { candidates, displayNames, earned, plan, roleIds, withManaged, ROLE_LABEL, type GuildMember, type RoleIds, type RoleKey } from './roles';
 import season from '../../src/data/season5.json';
 
 export const rules = rulesJson as unknown as Rules;
@@ -33,7 +34,16 @@ export type Deps = {
   now(): Date;
   /** managerRoleIds: roles allowed to propose moves. boardRoleIds: extra board roles; members with Administrator or Manage Server are always board. */
   config: { managerRoleIds: string[]; boardRoleIds: string[]; siteUrl: string };
+  /** Server access for role housekeeping. Optional so tests and older setups still run without it. */
+  discord?: {
+    roles(): Promise<{ id: string; name: string }[]>;
+    members(): Promise<GuildMember[]>;
+    member(userId: string): Promise<GuildMember | null>;
+    setRoles(userId: string, roles: string[], reason: string): Promise<void>;
+    followup(token: string, body: unknown): Promise<void>;
+  };
 };
+const roleNames = (rulesJson as any).discordRoles as Record<RoleKey, string>;
 
 // ---------- Discord shapes (only what we use) ----------
 type User = { id: string; username: string; global_name?: string | null };
@@ -221,6 +231,12 @@ async function command(i: Interaction, d: Deps) {
     return { type: 4, data: { embeds: [card(p, name === 'release' ? 'Proposed release' : 'Proposed role change', 'Waiting for the board')], components: buttons(p.id, 'board'), allowed_mentions: { parse: [] } } };
   }
 
+  if (name === 'roles') {
+    if (!isBoard(i.member, d)) return reply('Only the board can run role housekeeping.');
+    d.defer(rolesCommand(i, d, String(o.action ?? 'check')).catch((e) => d.editOriginal(i.token, { content: `Role check failed: ${String(e?.message ?? e).slice(0, 500)}` })));
+    return { type: 5, data: { flags: EPHEMERAL } };
+  }
+
   if (name === 'ruling') {
     if (!isBoard(i.member, d)) return reply('Only the board can make rulings.');
     const id = String(o.contract_id ?? '');
@@ -298,6 +314,8 @@ async function button(i: Interaction, d: Deps) {
         });
         await d.kv.delete(`p:${pid}`);
         const extra = leave ? [{ name: 'Sparks Law', value: `Gardening leave: must sit out Round ${leave.join(', ')}.` }] : [];
+        const roleNote = await syncAfter(d, p).catch((e) => `Couldn't update roles: ${String(e?.message ?? e).slice(0, 200)}`);
+        if (roleNote) extra.push({ name: 'Discord roles', value: roleNote });
         await d.editOriginal(i.token, { embeds: [card(p, '✅ Official', `Approved by ${approver}. On ${d.config.siteUrl.replace(/^https?:\/\//, '')}/transfers within a few minutes.`, extra)], components: [] });
       } catch (e: any) {
         await d.editOriginal(i.token, { embeds: [card(p, 'Blocked when approving', 'Nothing was recorded. Fix the problem and propose again.', [{ name: 'Why', value: String(e?.message ?? e).slice(0, 1000) }])], components: buttons(pid, 'board') });
@@ -322,4 +340,135 @@ async function commit(d: Deps, message: string, change: (doc: ContractsDoc) => s
       throw e;
     }
   }
+}
+
+// ---------- Discord roles ----------
+const MAX_CHANGES = 20; // per run, to stay inside Discord's rate limits and the Worker's time limit
+const labels = (ks: RoleKey[]) => ks.map((k) => ROLE_LABEL[k]).join(', ');
+
+async function managedIds(d: Deps): Promise<RoleIds> {
+  const ids = roleIds(await d.discord!.roles(), roleNames);
+  const lost = (Object.keys(roleNames) as RoleKey[]).filter((k) => !ids[k]);
+  if (lost.length) throw new Error(`No role named ${lost.map((k) => `"${roleNames[k]}"`).join(', ')} on the server. Check discordRoles in contract-rules.json.`);
+  return ids;
+}
+
+/** After an approved move: set the driver's managed roles to what their contracts now earn. Returns a line for the card. */
+async function syncAfter(d: Deps, p: Pending): Promise<string | null> {
+  if (!d.discord) return null;
+  const { doc } = await d.github.read();
+  const prop = p.proposal;
+  const c = prop.kind === 'sign'
+    ? doc.contracts.filter((x) => x.team === prop.contract.team && samePerson(x, prop.contract, doc.aliases)).at(-1)
+    : doc.contracts.find((x) => x.id === prop.contractId);
+  if (!c) return null;
+  const ids = await managedIds(d);
+  const id = p.driverId ?? c.discordId;
+  let m: GuildMember | null = id ? await d.discord.member(id) : null;
+  if (!m && !id) {
+    const found = candidates(c, (await d.discord.members()).filter((x) => !x.user.bot), doc.aliases);
+    m = found.length === 1 ? found[0] : null;
+  }
+  if (!m) return `${c.driver} isn't on the server, so no roles were changed.`;
+  const date = today(d);
+  const mine = doc.contracts.filter((x) => (m!.user.id === x.discordId) || samePerson(x, { driver: c.driver, discordId: c.discordId }, doc.aliases));
+  const want = [...earned(mine, date, races, doc.season)].filter((k) => ids[k]);
+  const before = (Object.keys(ids) as RoleKey[]).filter((k) => m!.roles.includes(ids[k]!));
+  const add = want.filter((k) => !before.includes(k)), drop = before.filter((k) => !want.includes(k));
+  if (!add.length && !drop.length) return 'Roles already correct.';
+  await d.discord.setRoles(m.user.id, withManaged(m, ids, want), `Contract update: ${p.summary}`.slice(0, 500));
+  return [add.length ? `Added ${labels(add)}` : '', drop.length ? `Removed ${labels(drop)}` : ''].filter(Boolean).join('. ') + '.';
+}
+
+function chunks(title: string, lines: string[]) {
+  if (!lines.length) return [];
+  const out: { title: string; description: string; color: number }[] = [];
+  let cur = '';
+  for (const l of lines) {
+    if ((cur + l).length > 3900) { out.push({ title: out.length ? `${title} (cont.)` : title, description: cur, color: 0xff0000 }); cur = ''; }
+    cur += l + '\n';
+  }
+  out.push({ title: out.length ? `${title} (cont.)` : title, description: cur, color: 0xff0000 });
+  return out;
+}
+
+async function rolesCommand(i: Interaction, d: Deps, action: string) {
+  if (!d.discord) throw new Error('Role housekeeping is not set up on this Worker.');
+  const date = today(d);
+  const { doc } = await d.github.read();
+  const ids = await managedIds(d);
+  const members = await d.discord.members();
+  const pl = plan(doc.contracts, members, ids, date, races, doc.season, doc.aliases);
+  const who = (m: GuildMember) => `${displayNames(m)[0] ?? m.user.username} (<@${m.user.id}>)`;
+  const teamsOf = (cids: string[]) => [...new Set(cids.map((id) => teamName(doc.contracts.find((c) => c.id === id)!.team)))].join(' + ');
+
+  const needAdd = pl.drivers.filter((x) => x.add.length);
+  const wrong = pl.drivers.filter((x) => x.extra.length);
+  const ok = pl.drivers.filter((x) => !x.add.length && !x.extra.length);
+
+  if (action === 'check') {
+    const summary = [
+      `**${pl.drivers.length}** contracted drivers found on the server: **${ok.length}** have exactly the right roles.`,
+      `**${needAdd.length}** are missing roles · **${wrong.length}** hold a role their contract doesn't give them.`,
+      `**${pl.uncontracted.length}** members hold a driver or league role with no contract.`,
+      `**${pl.missing.length}** contracts have no matching member · **${pl.ambiguous.length}** match more than one member.`,
+      '',
+      'Next: `/roles fix` adds the missing roles (and links Discord accounts to contracts). `/roles tidy` removes roles nobody\'s contract backs.',
+    ].join('\n');
+    const embeds = [
+      { title: 'Role check', description: summary, color: 0xff0000 },
+      ...chunks(`Missing roles (${needAdd.length})`, needAdd.map((x) => `• ${who(x.member)}, ${teamsOf(x.contractIds)}: needs **${labels(x.add)}**`)),
+      ...chunks(`Roles their contract doesn't give (${wrong.length})`, wrong.map((x) => `• ${who(x.member)}, ${teamsOf(x.contractIds)}: has **${labels(x.extra)}**`)),
+      ...chunks(`Roles with no contract (${pl.uncontracted.length})`, pl.uncontracted.map((x) => `• ${who(x.member)}: ${labels(x.roles)}`)),
+      ...chunks(`Contracts with no member found (${pl.missing.length})`, pl.missing.map((x) => `• \`${x.id}\` ${x.driver}, ${teamName(x.team)}`)),
+      ...chunks(`Contracts matching several members (${pl.ambiguous.length})`, pl.ambiguous.map((x) => `• ${x.driver}, ${teamName(x.team)}: ${x.members.join(' / ')}`)),
+    ];
+    await d.editOriginal(i.token, { embeds: embeds.slice(0, 10), allowed_mentions: { parse: [] } });
+    for (let k = 10; k < embeds.length; k += 10) await d.discord.followup(i.token, { embeds: embeds.slice(k, k + 10), flags: EPHEMERAL, allowed_mentions: { parse: [] } });
+    return;
+  }
+
+  if (action === 'fix') {
+    // Link Discord accounts found by name to their contracts, so future syncs go by id.
+    const links = pl.drivers.filter((x) => x.contractIds.some((id) => !doc.contracts.find((c) => c.id === id)!.discordId));
+    if (links.length) {
+      await commit(d, `Contracts: link ${links.length} Discord accounts (/roles fix by ${i.member!.user.username})`, (doc2) => {
+        for (const x of links) for (const c of doc2.contracts)
+          if (!c.discordId && samePerson(c, { driver: x.driver }, doc2.aliases)) c.discordId = x.member.user.id;
+        return '';
+      });
+    }
+    const todo = needAdd.slice(0, MAX_CHANGES);
+    const done: string[] = [];
+    for (const x of todo) {
+      const keep = (Object.keys(ids) as RoleKey[]).filter((k) => x.member.roles.includes(ids[k]!));
+      await d.discord.setRoles(x.member.user.id, withManaged(x.member, ids, [...new Set([...keep, ...x.want])]), 'Contract role sync (/roles fix)');
+      done.push(`• ${who(x.member)}: added ${labels(x.add)}`);
+    }
+    const left = needAdd.length - todo.length;
+    await d.editOriginal(i.token, {
+      content: `Added roles for **${todo.length}** drivers${links.length ? ` and linked ${links.length} Discord accounts to their contracts` : ''}.${left ? ` **${left}** still to do: run \`/roles fix\` again.` : ' Everyone under contract now has their roles.'}`,
+      embeds: chunks('Done', done).slice(0, 9), allowed_mentions: { parse: [] },
+    });
+    return;
+  }
+
+  if (action === 'tidy') {
+    const jobs = [
+      ...wrong.map((x) => ({ m: x.member, want: x.want, line: `${who(x.member)}: removed ${labels(x.extra)}` })),
+      ...pl.uncontracted.map((x) => ({ m: x.member, want: [] as RoleKey[], line: `${who(x.member)}: removed ${labels(x.roles)}` })),
+    ];
+    const todo = jobs.slice(0, MAX_CHANGES);
+    for (const j of todo) {
+      const keep = j.want.filter((k) => j.m.roles.includes(ids[k]!));
+      await d.discord.setRoles(j.m.user.id, withManaged(j.m, ids, keep), 'No contract backs this role (/roles tidy)');
+    }
+    const left = jobs.length - todo.length;
+    await d.editOriginal(i.token, {
+      content: `Removed unbacked roles from **${todo.length}** members.${left ? ` **${left}** still to do: run \`/roles tidy\` again.` : ' All done.'}`,
+      embeds: chunks('Done', todo.map((j) => `• ${j.line}`)).slice(0, 9), allowed_mentions: { parse: [] },
+    });
+    return;
+  }
+  throw new Error(`Unknown action "${action}".`);
 }

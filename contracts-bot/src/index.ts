@@ -66,6 +66,59 @@ function github(env: Env): Deps['github'] {
 const discordApi = (env: Env, path: string, init: RequestInit = {}) =>
   fetch(`https://discord.com/api/v10${path}`, { ...init, headers: { authorization: `Bot ${env.DISCORD_BOT_TOKEN}`, 'content-type': 'application/json', ...(init.headers ?? {}) } });
 
+/** Discord REST call that waits and retries once when rate limited. */
+async function discordRetry(env: Env, path: string, init: RequestInit = {}) {
+  for (let attempt = 0; ; attempt++) {
+    const res = await discordApi(env, path, init);
+    if (res.status !== 429 || attempt >= 3) return res;
+    const wait = Number(((await res.json().catch(() => ({}))) as any).retry_after ?? 1);
+    await new Promise((r) => setTimeout(r, Math.min(10, wait) * 1000 + 100));
+  }
+}
+
+function discordDeps(env: Env): NonNullable<Deps['discord']> {
+  const g = `/guilds/${env.GUILD_ID}`;
+  return {
+    async roles() {
+      const res = await discordRetry(env, `${g}/roles`);
+      if (!res.ok) throw new Error(`Discord roles lookup failed (${res.status}).`);
+      return res.json();
+    },
+    async members() {
+      // Needs "Server Members Intent" switched on for the bot in the Developer Portal.
+      const all: any[] = [];
+      let after = '0';
+      for (;;) {
+        const res = await discordRetry(env, `${g}/members?limit=1000&after=${after}`);
+        if (!res.ok) throw new Error(res.status === 403
+          ? 'Discord refused the member list. Switch on "Server Members Intent" on the Bot page of the Developer Portal.'
+          : `Discord member list failed (${res.status}).`);
+        const page = (await res.json()) as any[];
+        all.push(...page);
+        if (page.length < 1000) return all;
+        after = page[page.length - 1].user.id;
+      }
+    },
+    async member(userId) {
+      const res = await discordRetry(env, `${g}/members/${userId}`);
+      if (res.status === 404) return null;
+      if (!res.ok) throw new Error(`Discord member lookup failed (${res.status}).`);
+      return res.json();
+    },
+    async setRoles(userId, roles, reason) {
+      const res = await discordRetry(env, `${g}/members/${userId}`, {
+        method: 'PATCH', body: JSON.stringify({ roles }), headers: { 'x-audit-log-reason': encodeURIComponent(reason) },
+      });
+      if (!res.ok) throw new Error(`Discord refused the role change for ${userId} (${res.status}): ${(await res.text()).slice(0, 200)}`);
+    },
+    async followup(token, body) {
+      await fetch(`https://discord.com/api/v10/webhooks/${env.DISCORD_APP_ID}/${token}`, {
+        method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
+      });
+    },
+  };
+}
+
 /** Ids of the role(s) named MANAGER_ROLE_NAME, looked up once per Worker instance. */
 let managerRoles: { at: number; ids: string[] } | null = null;
 async function managerRoleIds(env: Env): Promise<string[]> {
@@ -109,6 +162,7 @@ export default {
         boardRoleIds: env.BOARD_ROLE_IDS.split(',').map((s) => s.trim()).filter(Boolean),
         siteUrl: env.SITE_URL,
       },
+      discord: discordDeps(env),
     };
     try {
       const out = await handle(JSON.parse(body) as Interaction, deps);

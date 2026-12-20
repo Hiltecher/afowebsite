@@ -9,6 +9,7 @@
     "exempt": ["one-off", "loan"]
   },
   "oneOffMaxRounds": 1,
+  "discordRoles": { "L1": "LEAGUE 1", "L2": "LEAGUE 2", "main": "Driver", "reserve": "Reserve" },
   "teams": [
     { "name": "888 Vauxhall", "league": "L1" },
     { "name": "Aeron Maserati CF", "league": "L1" },

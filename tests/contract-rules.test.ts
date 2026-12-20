@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { check, cleanName, samePerson, formatContract, inForce, roleOn, type Contract, type Rules } from '../src/lib/contract-rules';
-import data from '../src/data/contracts.json';
+import data from './fixtures/contracts-s5.json';
 import rulesJson from '../src/data/contract-rules.json';
 import season from '../src/data/season5.json';
 

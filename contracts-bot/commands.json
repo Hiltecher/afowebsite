@@ -249,5 +249,32 @@
         "max_length": 200
       }
     ]
+  },
+  {
+    "name": "roles",
+    "description": "Board only: check or fix driver and league roles against the contracts.",
+    "default_member_permissions": "0",
+    "options": [
+      {
+        "type": 3,
+        "name": "action",
+        "description": "What to do",
+        "required": true,
+        "choices": [
+          {
+            "name": "Check: report only, changes nothing",
+            "value": "check"
+          },
+          {
+            "name": "Fix: add missing roles for contracted drivers",
+            "value": "fix"
+          },
+          {
+            "name": "Tidy: remove driver/league roles no contract backs",
+            "value": "tidy"
+          }
+        ]
+      }
+    ]
   }
-]
+]

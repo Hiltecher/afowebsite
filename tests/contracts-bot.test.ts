@@ -1,7 +1,7 @@
 // Drives the Joao Contracts bot through whole moves with fake Discord, KV and GitHub.
 import { describe, it, expect, beforeEach } from 'vitest';
 import { handle, type Deps, type ContractsDoc, type Interaction } from '../contracts-bot/src/bot';
-import seed from '../src/data/contracts.json';
+import seed from './fixtures/contracts-s5.json';
 
 const MANAGER = 'role-manager', BOARD = 'role-board';
 let store: Map<string, string>, doc: ContractsDoc, commits: string[], edits: unknown[], work: Promise<unknown>[];
@@ -180,4 +180,87 @@ describe('Joao Contracts: extensions and drivers who left the server', () => {
     const res: any = await handle(slash('release', manager, { team: 'Prenticality', reason: 'x', by: 'team' }), deps());
     expect(res.data.content).toContain('name option');
   });
+});
+
+describe('Joao Contracts: Discord roles', () => {
+  const board = member('mano', [BOARD]);
+  const manager = member('mgr', [MANAGER]);
+  const ROLES = [{ id: 'r1', name: 'LEAGUE 1' }, { id: 'r2', name: 'LEAGUE 2' }, { id: 'rd', name: 'Driver' }, { id: 'rr', name: 'Reserve' }, { id: 'other', name: 'Member' }];
+  let guild: { user: { id: string; username: string; global_name?: string; bot?: boolean }; nick?: string | null; roles: string[] }[];
+  let followups: unknown[];
+  const withDiscord = (): Deps => ({
+    ...deps(),
+    discord: {
+      roles: async () => ROLES,
+      members: async () => structuredClone(guild),
+      member: async (id) => structuredClone(guild.find((m) => m.user.id === id) ?? null),
+      setRoles: async (id, roles) => { guild.find((m) => m.user.id === id)!.roles = roles; },
+      followup: async (_t, b) => void followups.push(b),
+    },
+  });
+  const active = () => doc.contracts.filter((c) => c.status === 'active' && !c.rounds?.length && !c.fromSeason && c.role === 'main');
+
+  beforeEach(() => { followups = []; });
+
+  it('checks, fixes and tidies roles against the contracts', async () => {
+    const [a, b] = active();
+    guild = [
+      { user: { id: 'ua', username: 'a', global_name: a.driver }, roles: ['other'] },                       // contracted, no roles
+      { user: { id: 'ub', username: 'b', global_name: `${b.driver} #12` }, roles: ['other', b.league === 'L1' ? 'r1' : 'r2', 'rd', 'rr'] }, // has an extra Reserve
+      { user: { id: 'ux', username: 'nobody', global_name: 'Not A Driver' }, roles: ['rd', 'r1'] },          // no contract
+      { user: { id: 'bot', username: 'joao', bot: true }, roles: ['rd'] },
+    ];
+    let d = withDiscord();
+    await handle(slash('roles', board, { action: 'check' }), d); await Promise.all(work);
+    const report = JSON.stringify(edits.at(-1));
+    expect(report).toContain('are missing roles');
+    expect(report).toContain('Not A Driver');
+    expect(guild[0].roles).toEqual(['other']); // check changes nothing
+
+    await handle(slash('roles', board, { action: 'fix' }), d); await Promise.all(work);
+    expect(guild[0].roles.sort()).toEqual(['other', a.league === 'L1' ? 'r1' : 'r2', 'rd'].sort());
+    expect(guild[1].roles).toContain('rr'); // fix never removes
+    expect(doc.contracts.find((c) => c.id === a.id)!.discordId).toBe('ua'); // account linked
+    expect(guild[2].roles).toEqual(['rd', 'r1']);
+
+    await handle(slash('roles', board, { action: 'tidy' }), d); await Promise.all(work);
+    expect(guild[1].roles).not.toContain('rr');
+    expect(guild[1].roles).toContain('rd');
+    expect(guild[2].roles).toEqual([]);
+    expect(guild[3].roles).toEqual(['rd']); // bots untouched
+  });
+
+  it('only the board can run it', async () => {
+    guild = [];
+    const res: any = await handle(slash('roles', manager, { action: 'tidy' }), withDiscord());
+    expect(res.data.content).toContain('Only the board');
+  });
+
+  it('gives a newly approved driver his roles, and takes them away on release', async () => {
+    guild = [{ user: { id: 'drv', username: 'New Kid' }, roles: ['other'] }];
+    const team = rulesTeams().find((t) => t.league === 'L2' && t.ok)!.name;
+    const d = withDiscord();
+    const res: any = await handle(slash('sign', manager, { driver: 'drv', team, role: 'reserve' }, { drv: 'New Kid' }), d);
+    if (!res.data.components) throw new Error(res.data.content);
+    const pid = pidOf(res);
+    await handle(press(`acc:${pid}`, member('drv', [])), d);
+    await handle(press(`app:${pid}`, board), d);
+    await Promise.all(work);
+    expect(guild[0].roles.sort()).toEqual(['other', 'r2', 'rr']);
+    expect(JSON.stringify(edits.at(-1))).toContain('Added League 2, Reserve');
+
+    work = [];
+    const rel: any = await handle(slash('release', manager, { team, reason: 'Mutual agreement', by: 'mutual', driver: 'drv' }, { drv: 'New Kid' }), d);
+    await handle(press(`app:${pidOf(rel)}`, board), d);
+    await Promise.all(work);
+    expect(guild[0].roles).toEqual(['other']);
+  });
+
+  function rulesTeams() {
+    const r = require('../src/data/contract-rules.json');
+    return r.teams.map((t: any) => {
+      const live = doc.contracts.filter((c) => c.team === t.name && c.status === 'active' && c.role === 'reserve' && !c.fromSeason);
+      return { ...t, ok: live.length < 3 };
+    });
+  }
 });
