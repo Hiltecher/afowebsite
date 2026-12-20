@@ -1,22 +1,36 @@
 ---
 // src/components/Header.astro
+// The nav is grouped so the bar stays short: Season, Paddock, Records, News (+ Live on race days).
+// Every page keeps its own address; the groups only change how the links are shown.
 import { season } from '../lib/season';
-const links = [
-  { href: '/standings', label: 'Standings' },
-  { href: '/calendar', label: 'Calendar' },
-  { href: '/results', label: 'Results' },
-  { href: '/drivers', label: 'Drivers' },
-  { href: '/teams', label: 'Teams' },
-  { href: '/transfers', label: 'Transfers' },
-  { href: '/elo', label: 'ELO' },
-  { href: '/trophy-room', label: 'Trophy Room' },
-  { href: '/news', label: 'News' },
-  { href: '/history', label: 'History' },
-  { href: '/rivalries', label: 'Rivalries' },
-  ...(season.liveUrl ? [{ href: '/live', label: 'Live' }] : []),
+
+type Link = { href: string; label: string; note?: string };
+type Group = { label: string; href?: string; items?: Link[] };
+
+const groups: Group[] = [
+  { label: 'Season', items: [
+    { href: '/standings', label: 'Standings', note: 'Drivers and constructors' },
+    { href: '/calendar', label: 'Calendar', note: 'Every round this season' },
+    { href: '/results', label: 'Results', note: 'Race by race' },
+  ] },
+  { label: 'Paddock', items: [
+    { href: '/drivers', label: 'Drivers', note: 'Everyone on the grid' },
+    { href: '/teams', label: 'Teams', note: 'Line-ups and stories' },
+    { href: '/transfers', label: 'Transfers', note: 'Signings, releases and contracts' },
+  ] },
+  { label: 'Records', items: [
+    { href: '/history', label: 'History', note: 'Every season so far' },
+    { href: '/rivalries', label: 'Rivalries', note: 'Head to head, all time' },
+    { href: '/trophy-room', label: 'Trophy Room', note: 'Champions and honours' },
+    { href: '/elo', label: 'ELO', note: 'All-time driver rating' },
+  ] },
+  { label: 'News', href: '/news' },
 ];
+
 const here = Astro.url.pathname.replace(/\/$/, '');
-const current = (href: string) => (here === href || here.startsWith(href + '/'));
+const current = (href: string) => here === href || here.startsWith(href + '/');
+const groupCurrent = (g: Group) => (g.href ? current(g.href) : (g.items ?? []).some((l) => current(l.href)));
+const topClass = (on: boolean) => ['text-[15px] font-semibold py-1 border-b-[3px] transition-colors', on ? 'text-white border-flag-red' : 'text-white/70 border-transparent hover:text-white'];
 ---
 
 <header class="bg-ink border-b border-white/15 sticky top-0 z-50">
@@ -26,16 +40,40 @@ const current = (href: string) => (here === href || here.startsWith(href + '/'))
       <span class="hidden sm:block text-[15px] font-semibold leading-[1.1] w-24">Assetto Formula Open</span>
     </a>
 
-    <nav id="site-nav" class="hidden xl:flex items-center gap-6" aria-label="Main">
-      {links.map((l) => (
-        <a href={l.href} aria-current={current(l.href) ? 'page' : undefined}
-           class:list={['text-[15px] font-semibold py-1 border-b-[3px] transition-colors', current(l.href) ? 'text-white border-flag-red' : 'text-white/70 border-transparent hover:text-white']}>{l.label}</a>
+    <nav id="site-nav" class="hidden lg:flex items-center gap-8" aria-label="Main">
+      {groups.map((g) => g.href ? (
+        <a href={g.href} aria-current={current(g.href) ? 'page' : undefined} class:list={topClass(current(g.href))}>{g.label}</a>
+      ) : (
+        <div class="nav-group relative group">
+          <button type="button" class:list={[...topClass(groupCurrent(g)), 'flex items-center gap-1.5 cursor-pointer']} aria-expanded="false" aria-haspopup="true">
+            {g.label}
+            <svg width="10" height="6" viewBox="0 0 10 6" aria-hidden="true" class="opacity-70 transition-transform group-hover:rotate-180"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.8" fill="none" /></svg>
+          </button>
+          <div class="nav-menu absolute left-1/2 -translate-x-1/2 top-full pt-3 hidden group-hover:block">
+            <ul class="bg-ink border border-white/15 shadow-2xl min-w-64 py-2">
+              {g.items!.map((l) => (
+                <li>
+                  <a href={l.href} aria-current={current(l.href) ? 'page' : undefined}
+                     class:list={['block px-5 py-2.5 border-l-[3px] transition-colors', current(l.href) ? 'border-flag-red bg-white/5' : 'border-transparent hover:bg-white/5 hover:border-white/30']}>
+                    <span class="block text-[15px] font-semibold text-white">{l.label}</span>
+                    {l.note && <span class="block text-[13px] text-white/55 mt-0.5">{l.note}</span>}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
       ))}
+      {season.liveUrl && (
+        <a href="/live" aria-current={current('/live') ? 'page' : undefined} class="flex items-center gap-2 text-[15px] font-semibold text-white bg-flag-red px-3 py-1">
+          <span class="w-2 h-2 rounded-full bg-white animate-pulse" aria-hidden="true"></span>Live
+        </a>
+      )}
     </nav>
 
     <div class="flex items-center gap-3">
       <a href={season.discord} target="_blank" rel="noopener noreferrer" class="btn btn-red !py-2 !px-4 !text-[15px]">Join the league</a>
-      <button id="menu-toggle" class="xl:hidden p-2 -mr-2" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobile-nav">
+      <button id="menu-toggle" class="lg:hidden p-2 -mr-2" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobile-nav">
         <span class="block w-6 h-0.5 bg-white mb-1.5"></span>
         <span class="block w-6 h-0.5 bg-white mb-1.5"></span>
         <span class="block w-6 h-0.5 bg-white"></span>
@@ -43,12 +81,24 @@ const current = (href: string) => (here === href || here.startsWith(href + '/'))
     </div>
   </div>
 
-  <nav id="mobile-nav" class="hidden xl:hidden bg-ink border-t border-white/15 px-5 py-5" aria-label="Mobile">
-    <ul class="grid grid-cols-2 gap-x-6 gap-y-4 max-w-6xl mx-auto">
-      {links.map((l) => (
-        <li><a href={l.href} class:list={['display text-4xl block', current(l.href) ? 'text-flag-red' : 'text-white']}>{l.label}</a></li>
+  <nav id="mobile-nav" class="hidden lg:hidden bg-ink border-t border-white/15 px-5 py-6 max-h-[calc(100vh-4rem)] overflow-y-auto" aria-label="Mobile">
+    <div class="max-w-6xl mx-auto grid gap-7">
+      {season.liveUrl && (
+        <a href="/live" class="display text-4xl text-flag-red flex items-center gap-3"><span class="w-3 h-3 rounded-full bg-flag-red animate-pulse" aria-hidden="true"></span>Live</a>
+      )}
+      {groups.map((g) => g.href ? (
+        <a href={g.href} class:list={['display text-4xl block', current(g.href) ? 'text-flag-red' : 'text-white']}>{g.label}</a>
+      ) : (
+        <section>
+          <p class="text-[13px] font-bold uppercase tracking-[0.14em] text-white/50 mb-2">{g.label}</p>
+          <ul class="grid grid-cols-2 gap-x-6 gap-y-3">
+            {g.items!.map((l) => (
+              <li><a href={l.href} class:list={['display text-3xl block', current(l.href) ? 'text-flag-red' : 'text-white']}>{l.label}</a></li>
+            ))}
+          </ul>
+        </section>
       ))}
-    </ul>
+    </div>
   </nav>
 </header>
 
@@ -62,4 +112,22 @@ const current = (href: string) => (here === href || here.startsWith(href + '/'))
   menu?.querySelectorAll('a').forEach((a) =>
     a.addEventListener('click', () => { menu.classList.add('hidden'); btn?.setAttribute('aria-expanded', 'false'); })
   );
+
+  // Desktop dropdowns open on hover and keyboard focus (CSS); a click toggles them for touch screens and keeps aria-expanded honest.
+  document.querySelectorAll<HTMLElement>('.nav-group').forEach((g) => {
+    const b = g.querySelector('button')!;
+    const m = g.querySelector<HTMLElement>('.nav-menu')!;
+    const set = (open: boolean) => { m.classList.toggle('!block', open); b.setAttribute('aria-expanded', String(open)); };
+    b.addEventListener('click', () => set(b.getAttribute('aria-expanded') !== 'true'));
+    g.addEventListener('mouseleave', () => set(false));
+    g.addEventListener('keydown', (e) => { if (e.key === 'Escape') { set(false); b.focus(); } });
+    // Keyboard users: tabbing into a menu link opens it, tabbing out closes it.
+    m.addEventListener('focusin', () => set(true));
+    g.addEventListener('focusout', (e) => { if (!g.contains(e.relatedTarget as Node)) set(false); });
+  });
+  document.addEventListener('click', (e) => {
+    document.querySelectorAll<HTMLElement>('.nav-group').forEach((g) => {
+      if (!g.contains(e.target as Node)) { g.querySelector<HTMLElement>('.nav-menu')!.classList.remove('!block'); g.querySelector('button')!.setAttribute('aria-expanded', 'false'); }
+    });
+  });
 </script>
