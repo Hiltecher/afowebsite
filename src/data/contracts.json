@@ -18,7 +18,8 @@
       "signed": "2026-09-06",
       "until": 5,
       "clause": "Mutual agreement or poor performance",
-      "status": "active"
+      "status": "active",
+      "discordId": "336834921144516608"
     },
     {
       "id": "s5-002",
@@ -29,7 +30,8 @@
       "signed": "2026-09-07",
       "until": 5,
       "clause": null,
-      "status": "active"
+      "status": "active",
+      "discordId": "722988952218238986"
     },
     {
       "id": "s5-003",
@@ -53,7 +55,8 @@
       "signed": "2026-10-01",
       "until": 5,
       "clause": null,
-      "status": "active"
+      "status": "active",
+      "discordId": "527192041906765845"
     },
     {
       "id": "s5-005",
@@ -200,7 +203,8 @@
           "date": "2026-12-20",
           "role": "main"
         }
-      ]
+      ],
+      "discordId": "422142417114890252"
     },
     {
       "id": "s5-017",
@@ -211,7 +215,8 @@
       "signed": "2026-09-19",
       "until": 6,
       "clause": "Mutual agreement",
-      "status": "active"
+      "status": "active",
+      "discordId": "1109212624970846334"
     },
     {
       "id": "s5-018",
@@ -222,7 +227,8 @@
       "signed": "2026-09-22",
       "until": 5,
       "clause": null,
-      "status": "active"
+      "status": "active",
+      "discordId": "1095838336221991032"
     },
     {
       "id": "s5-019",
@@ -259,7 +265,8 @@
       "signed": "2026-12-12",
       "until": 5,
       "clause": null,
-      "status": "active"
+      "status": "active",
+      "discordId": "500982554283868160"
     },
     {
       "id": "s5-022",
@@ -283,7 +290,8 @@
       "signed": "2026-12-19",
       "until": 5,
       "clause": null,
-      "status": "active"
+      "status": "active",
+      "discordId": "762690156011716618"
     },
     {
       "id": "s5-024",
@@ -294,7 +302,8 @@
       "signed": "2026-09-12",
       "until": 5,
       "clause": "Mutual agreement (option to extend two seasons)",
-      "status": "active"
+      "status": "active",
+      "discordId": "893934580204191754"
     },
     {
       "id": "s5-025",
@@ -305,7 +314,8 @@
       "signed": "2026-09-08",
       "until": 5,
       "clause": "Mutual agreement",
-      "status": "active"
+      "status": "active",
+      "discordId": "1012093096554668062"
     },
     {
       "id": "s5-026",
@@ -316,7 +326,8 @@
       "signed": "2026-09-27",
       "until": 5,
       "clause": "As set out in the signing screenshot",
-      "status": "active"
+      "status": "active",
+      "discordId": "995337317202010145"
     },
     {
       "id": "s5-027",
@@ -340,7 +351,8 @@
       "signed": "2026-12-19",
       "until": 5,
       "clause": "As set out in the signing screenshot",
-      "status": "active"
+      "status": "active",
+      "discordId": "1299918880638111784"
     },
     {
       "id": "s5-030",
@@ -351,7 +363,8 @@
       "signed": "2026-08-30",
       "until": 5,
       "clause": null,
-      "status": "active"
+      "status": "active",
+      "discordId": "490689202552569877"
     },
     {
       "id": "s5-031",
@@ -362,7 +375,8 @@
       "signed": "2026-09-08",
       "until": 5,
       "clause": null,
-      "status": "active"
+      "status": "active",
+      "discordId": "881931810769108992"
     },
     {
       "id": "s5-032",
@@ -397,7 +411,8 @@
       "signed": "2026-10-14",
       "until": 5,
       "clause": null,
-      "status": "active"
+      "status": "active",
+      "discordId": "1201509597366714479"
     },
     {
       "id": "s5-036",
@@ -408,7 +423,8 @@
       "signed": "2026-09-15",
       "until": 5,
       "clause": "Mutual agreement",
-      "status": "active"
+      "status": "active",
+      "discordId": "1259174659169976403"
     },
     {
       "id": "s5-037",
@@ -425,7 +441,8 @@
           "date": "2026-12-20",
           "role": "reserve"
         }
-      ]
+      ],
+      "discordId": "526768645834014762"
     },
     {
       "id": "s5-038",
@@ -436,7 +453,8 @@
       "signed": "2026-10-01",
       "until": 5,
       "clause": null,
-      "status": "active"
+      "status": "active",
+      "discordId": "662296091760394260"
     },
     {
       "id": "s5-039",
@@ -447,7 +465,8 @@
       "signed": "2026-10-05",
       "until": 5,
       "clause": null,
-      "status": "active"
+      "status": "active",
+      "discordId": "840198855785185292"
     },
     {
       "id": "s5-040",
@@ -470,7 +489,8 @@
       "signed": "2026-09-08",
       "until": 5,
       "clause": "Mutual agreement, with notice to the principal 5 days before Round 1",
-      "status": "active"
+      "status": "active",
+      "discordId": "718719442263212102"
     },
     {
       "id": "s5-042",
@@ -481,7 +501,8 @@
       "signed": "2026-10-01",
       "until": 5,
       "clause": "Mutual agreement",
-      "status": "active"
+      "status": "active",
+      "discordId": "1127675412521164830"
     },
     {
       "id": "s5-043",
@@ -492,7 +513,8 @@
       "signed": "2026-10-01",
       "until": 5,
       "clause": "Mutual agreement",
-      "status": "active"
+      "status": "active",
+      "discordId": "917816872534151208"
     },
     {
       "id": "s5-045",
@@ -522,7 +544,8 @@
           "date": "2026-11-17",
           "role": "reserve"
         }
-      ]
+      ],
+      "discordId": "705107749100585062"
     },
     {
       "id": "s5-047",
@@ -546,7 +569,8 @@
       "signed": "2026-10-16",
       "until": 5,
       "clause": null,
-      "status": "active"
+      "status": "active",
+      "discordId": "1095356471346204782"
     },
     {
       "id": "s5-049",
@@ -567,7 +591,8 @@
           "date": "2026-12-20",
           "role": "reserve"
         }
-      ]
+      ],
+      "discordId": "735422953147334726"
     },
     {
       "id": "s5-050",
@@ -584,7 +609,8 @@
           "date": "2026-12-20",
           "role": "main"
         }
-      ]
+      ],
+      "discordId": "710616886387408977"
     },
     {
       "id": "s5-051",
@@ -606,7 +632,8 @@
       "signed": "2026-09-18",
       "until": 5,
       "clause": null,
-      "status": "active"
+      "status": "active",
+      "discordId": "526743564328108032"
     },
     {
       "id": "s5-053",
@@ -617,7 +644,8 @@
       "signed": "2026-10-06",
       "until": 5,
       "clause": null,
-      "status": "active"
+      "status": "active",
+      "discordId": "972128283523182592"
     },
     {
       "id": "s5-054",
@@ -666,7 +694,8 @@
       "signed": "2026-09-15",
       "until": 5,
       "clause": null,
-      "status": "active"
+      "status": "active",
+      "discordId": "1317629193881915393"
     },
     {
       "id": "s5-058",
@@ -677,7 +706,8 @@
       "signed": "2026-10-01",
       "until": 5,
       "clause": null,
-      "status": "active"
+      "status": "active",
+      "discordId": "555471100213985311"
     },
     {
       "id": "s5-059",
@@ -740,7 +770,8 @@
       "signed": "2026-12-13",
       "until": 5,
       "clause": null,
-      "status": "active"
+      "status": "active",
+      "discordId": "823934125911965737"
     },
     {
       "id": "s5-064",
@@ -773,7 +804,8 @@
       "signed": "2026-10-15",
       "until": 5,
       "clause": "Mutual agreement",
-      "status": "active"
+      "status": "active",
+      "discordId": "501242322227560472"
     },
     {
       "id": "s5-067",
@@ -836,7 +868,8 @@
       "signed": "2026-10-01",
       "until": 5,
       "clause": null,
-      "status": "active"
+      "status": "active",
+      "discordId": "917816872534151208"
     },
     {
       "id": "s5-074",
@@ -847,7 +880,8 @@
       "signed": "2026-10-14",
       "until": 5,
       "clause": "Mutual agreement",
-      "status": "active"
+      "status": "active",
+      "discordId": "1012093096554668062"
     },
     {
       "id": "s5-075",
@@ -858,7 +892,8 @@
       "signed": "2026-11-10",
       "until": 5,
       "clause": null,
-      "status": "active"
+      "status": "active",
+      "discordId": "907271101103607819"
     },
     {
       "id": "s5-076",
@@ -869,7 +904,8 @@
       "signed": "2026-10-02",
       "until": 5,
       "clause": "Mutual agreement",
-      "status": "active"
+      "status": "active",
+      "discordId": "539898287021621268"
     },
     {
       "id": "s5-077",
@@ -880,7 +916,8 @@
       "signed": "2026-10-09",
       "until": 5,
       "clause": null,
-      "status": "active"
+      "status": "active",
+      "discordId": "1333075840287903817"
     },
     {
       "id": "s5-078",
@@ -891,7 +928,8 @@
       "signed": "2026-10-18",
       "until": 5,
       "clause": null,
-      "status": "active"
+      "status": "active",
+      "discordId": "1079146103674507505"
     },
     {
       "id": "s5-079",
@@ -902,7 +940,8 @@
       "signed": "2026-10-14",
       "until": 5,
       "clause": null,
-      "status": "active"
+      "status": "active",
+      "discordId": "324299526519259136"
     },
     {
       "id": "s5-080",
@@ -913,7 +952,8 @@
       "signed": "2026-10-14",
       "until": 5,
       "clause": null,
-      "status": "active"
+      "status": "active",
+      "discordId": "717640150879830128"
     },
     {
       "id": "s5-081",
@@ -924,7 +964,8 @@
       "signed": "2026-10-29",
       "until": 5,
       "clause": null,
-      "status": "active"
+      "status": "active",
+      "discordId": "823934125911965737"
     },
     {
       "id": "s5-082",
@@ -935,7 +976,8 @@
       "signed": "2026-10-05",
       "until": 5,
       "clause": null,
-      "status": "active"
+      "status": "active",
+      "discordId": "840198855785185292"
     },
     {
       "id": "s5-083",
@@ -952,7 +994,8 @@
           "date": "2026-11-22",
           "role": "reserve"
         }
-      ]
+      ],
+      "discordId": "578643128089837588"
     },
     {
       "id": "s5-084",
@@ -976,7 +1019,8 @@
       "signed": "2026-10-02",
       "until": 5,
       "clause": null,
-      "status": "active"
+      "status": "active",
+      "discordId": "972128283523182592"
     },
     {
       "id": "s5-086",
@@ -1000,7 +1044,8 @@
       "signed": "2026-10-13",
       "until": 5,
       "clause": null,
-      "status": "active"
+      "status": "active",
+      "discordId": "500982554283868160"
     },
     {
       "id": "s5-088",
@@ -1011,7 +1056,8 @@
       "signed": "2026-10-14",
       "until": 5,
       "clause": null,
-      "status": "active"
+      "status": "active",
+      "discordId": "1547344270455742596"
     },
     {
       "id": "s5-089",
@@ -1022,7 +1068,8 @@
       "signed": "2026-10-24",
       "until": 5,
       "clause": null,
-      "status": "active"
+      "status": "active",
+      "discordId": "992221197402112020"
     },
     {
       "id": "s5-090",
@@ -1033,7 +1080,8 @@
       "signed": "2026-11-08",
       "until": 5,
       "clause": null,
-      "status": "active"
+      "status": "active",
+      "discordId": "870774329254764594"
     },
     {
       "id": "s5-091",
@@ -1057,7 +1105,8 @@
       "signed": "2026-10-28",
       "until": 5,
       "clause": "Mutual agreement",
-      "status": "active"
+      "status": "active",
+      "discordId": "511940335161835540"
     },
     {
       "id": "s5-093",
@@ -1123,7 +1172,8 @@
       "signed": "2026-10-05",
       "until": 5,
       "clause": null,
-      "status": "active"
+      "status": "active",
+      "discordId": "610496919185260548"
     },
     {
       "id": "s5-098",
@@ -1134,7 +1184,8 @@
       "signed": "2026-12-13",
       "until": 5,
       "clause": "Poor performance",
-      "status": "active"
+      "status": "active",
+      "discordId": "726804294409519155"
     },
     {
       "id": "s5-099",
@@ -1156,7 +1207,8 @@
       "signed": "2026-10-03",
       "until": 5,
       "clause": null,
-      "status": "active"
+      "status": "active",
+      "discordId": "1206199943497252874"
     },
     {
       "id": "s5-101",
@@ -1243,7 +1295,8 @@
       "signed": "2026-11-16",
       "until": 5,
       "clause": null,
-      "status": "active"
+      "status": "active",
+      "discordId": "1071935408767778937"
     },
     {
       "id": "s5-109",
@@ -1282,7 +1335,8 @@
       "signed": "2026-10-02",
       "until": 5,
       "clause": null,
-      "status": "active"
+      "status": "active",
+      "discordId": "947782752978214912"
     },
     {
       "id": "s5-112",
@@ -1293,7 +1347,8 @@
       "signed": "2026-10-03",
       "until": 5,
       "clause": null,
-      "status": "active"
+      "status": "active",
+      "discordId": "1508533463836524816"
     },
     {
       "id": "s5-113",
@@ -1304,7 +1359,8 @@
       "signed": "2026-10-03",
       "until": 5,
       "clause": null,
-      "status": "active"
+      "status": "active",
+      "discordId": "1114477900041822270"
     },
     {
       "id": "s5-114",
@@ -1315,7 +1371,8 @@
       "signed": "2026-10-03",
       "until": 5,
       "clause": null,
-      "status": "active"
+      "status": "active",
+      "discordId": "1259174659169976403"
     },
     {
       "id": "s5-115",
@@ -1326,7 +1383,8 @@
       "signed": "2026-11-15",
       "until": 5,
       "clause": null,
-      "status": "active"
+      "status": "active",
+      "discordId": "1378787139319365712"
     },
     {
       "id": "s5-116",
@@ -1343,7 +1401,8 @@
           "date": "2026-10-28",
           "role": "reserve"
         }
-      ]
+      ],
+      "discordId": "519485911596007428"
     },
     {
       "id": "s5-117",
@@ -1367,7 +1426,8 @@
       "signed": "2026-10-16",
       "until": 5,
       "clause": "Mutual agreement",
-      "status": "active"
+      "status": "active",
+      "discordId": "444450460602990592"
     },
     {
       "id": "s5-119",
@@ -1378,7 +1438,8 @@
       "signed": "2026-10-28",
       "until": 5,
       "clause": "Mutual agreement",
-      "status": "active"
+      "status": "active",
+      "discordId": "295184880793550850"
     },
     {
       "id": "s5-120",
@@ -1389,7 +1450,8 @@
       "signed": "2026-10-28",
       "until": 5,
       "clause": "Mutual agreement",
-      "status": "active"
+      "status": "active",
+      "discordId": "403523399617609739"
     },
     {
       "id": "s5-121",
@@ -1413,7 +1475,8 @@
       "signed": "2026-11-02",
       "until": 5,
       "clause": "Mutual agreement",
-      "status": "active"
+      "status": "active",
+      "discordId": "1185871387957665835"
     },
     {
       "id": "s5-124",
@@ -1424,7 +1487,8 @@
       "signed": "2026-11-03",
       "until": 5,
       "clause": "Mutual agreement",
-      "status": "active"
+      "status": "active",
+      "discordId": "1507503477054767265"
     },
     {
       "id": "s5-126",
