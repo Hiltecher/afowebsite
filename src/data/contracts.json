@@ -373,7 +373,9 @@
       "signed": "2026-10-30",
       "until": 5,
       "clause": null,
-      "status": "active"
+      "status": "ended",
+      "ended": "2026-12-20",
+      "endReason": "inactive TP"
     },
     {
       "id": "s5-033",
