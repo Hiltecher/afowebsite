@@ -286,3 +286,13 @@ describe('Joao Contracts: role matching', () => {
     expect(performance.now() - t).toBeLessThan(150);
   });
 });
+
+describe('Joao Contracts: managers keep their league role', () => {
+  it('tidy leaves a manager\'s league role but takes Driver', async () => {
+    const { plan } = await import('../contracts-bot/src/roles');
+    const members = [{ user: { id: '9', username: 'boss', global_name: 'Team Boss Person' }, roles: ['r2', 'rd', 'mgr'] }];
+    const p = plan([], members, { L2: 'r2', main: 'rd' }, '2026-12-21', [], 5, {}, ['mgr']);
+    expect(p.uncontracted).toHaveLength(1);
+    expect(p.uncontracted[0].roles).toEqual(['main']);
+  });
+});

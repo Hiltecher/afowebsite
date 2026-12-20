@@ -90,7 +90,13 @@ export type Plan = {
 
 const held = (m: GuildMember, ids: RoleIds) => (Object.keys(ids) as RoleKey[]).filter((k) => m.roles.includes(ids[k]!));
 
-export function plan(contracts: Contract[], members: GuildMember[], ids: RoleIds, date: string, races: Race[], season: number, aliases: Record<string, string[]> = {}): Plan {
+/** League roles a member keeps regardless of contracts: team managers need them for their league's channels. */
+export function keptLeagues(m: GuildMember, ids: RoleIds, managerRoleIds: string[]): RoleKey[] {
+  if (!m.roles.some((r) => managerRoleIds.includes(r))) return [];
+  return (['L1', 'L2'] as RoleKey[]).filter((k) => ids[k] && m.roles.includes(ids[k]!));
+}
+
+export function plan(contracts: Contract[], members: GuildMember[], ids: RoleIds, date: string, races: Race[], season: number, aliases: Record<string, string[]> = {}, managerRoleIds: string[] = []): Plan {
   const people = members.filter((m) => !m.user.bot);
   const live = contracts.filter((c) => inForce(c, date, races, season));
   const byMember = new Map<string, Contract[]>();
@@ -110,13 +116,14 @@ export function plan(contracts: Contract[], members: GuildMember[], ids: RoleIds
 
   for (const m of people) {
     const mine = byMember.get(m.user.id);
-    const has = held(m, ids);
+    const kept = keptLeagues(m, ids, managerRoleIds);
+    const has = held(m, ids).filter((k) => !kept.includes(k));
     if (!mine) {
       // Never list someone as uncontracted while a contract might be theirs: /roles tidy would strip a real driver.
       if (has.length && !unsure.has(m.user.id)) out.uncontracted.push({ member: m, roles: has });
       continue;
     }
-    const want = [...earned(mine, date, races, season)].filter((k) => ids[k]);
+    const want = [...earned(mine, date, races, season)].filter((k) => ids[k] && !kept.includes(k));
     out.drivers.push({
       member: m, driver: mine[0].driver, want,
       add: want.filter((k) => !has.includes(k)),

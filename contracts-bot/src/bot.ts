@@ -5,7 +5,7 @@
 //   -> the bot re-checks the rules against the latest contracts.json, commits it to GitHub, and Cloudflare Pages rebuilds afoleague.uk.
 import { check, cleanName, formatContract, inForce, norm, roleOn, samePerson, type Contract, type Proposal, type Race, type Role, type Rules } from '../../src/lib/contract-rules';
 import rulesJson from '../../src/data/contract-rules.json';
-import { candidates, displayNames, earned, plan, roleIds, withManaged, ROLE_LABEL, type GuildMember, type RoleIds, type RoleKey } from './roles';
+import { candidates, displayNames, earned, keptLeagues, plan, roleIds, withManaged, ROLE_LABEL, type GuildMember, type RoleIds, type RoleKey } from './roles';
 import season from '../../src/data/season5.json';
 
 export const rules = rulesJson as unknown as Rules;
@@ -372,7 +372,8 @@ async function syncAfter(d: Deps, p: Pending): Promise<string | null> {
   if (!m) return `${c.driver} isn't on the server, so no roles were changed.`;
   const date = today(d);
   const mine = doc.contracts.filter((x) => (m!.user.id === x.discordId) || samePerson(x, { driver: c.driver, discordId: c.discordId }, doc.aliases));
-  const want = [...earned(mine, date, races, doc.season)].filter((k) => ids[k]);
+  const kept = keptLeagues(m, ids, d.config.managerRoleIds);
+  const want = [...new Set([...earned(mine, date, races, doc.season), ...kept])].filter((k) => ids[k]);
   const before = (Object.keys(ids) as RoleKey[]).filter((k) => m!.roles.includes(ids[k]!));
   const add = want.filter((k) => !before.includes(k)), drop = before.filter((k) => !want.includes(k));
   if (!add.length && !drop.length) return 'Roles already correct.';
@@ -398,7 +399,7 @@ async function rolesCommand(i: Interaction, d: Deps, action: string) {
   const { doc } = await d.github.read();
   const ids = await managedIds(d);
   const members = await d.discord.members();
-  const pl = plan(doc.contracts, members, ids, date, races, doc.season, doc.aliases);
+  const pl = plan(doc.contracts, members, ids, date, races, doc.season, doc.aliases, d.config.managerRoleIds);
   const who = (m: GuildMember) => `${displayNames(m)[0] ?? m.user.username} (<@${m.user.id}>)`;
   const teamsOf = (cids: string[]) => [...new Set(cids.map((id) => teamName(doc.contracts.find((c) => c.id === id)!.team)))].join(' + ');
 
@@ -462,7 +463,7 @@ async function rolesCommand(i: Interaction, d: Deps, action: string) {
     ];
     const todo = jobs.slice(0, MAX_CHANGES);
     for (const j of todo) {
-      const keep = j.want.filter((k) => j.m.roles.includes(ids[k]!));
+      const keep = [...j.want.filter((k) => j.m.roles.includes(ids[k]!)), ...keptLeagues(j.m, ids, d.config.managerRoleIds)];
       await d.discord.setRoles(j.m.user.id, withManaged(j.m, ids, keep), 'No contract backs this role (/roles tidy)');
     }
     const left = jobs.length - todo.length;
