@@ -208,7 +208,13 @@
       "signed": "2026-12-20",
       "until": 5,
       "clause": null,
-      "status": "active"
+      "status": "active",
+      "moves": [
+        {
+          "date": "2026-12-20",
+          "role": "main"
+        }
+      ]
     },
     {
       "id": "s5-017",
@@ -335,7 +341,9 @@
       "signed": "2026-10-05",
       "until": 5,
       "clause": null,
-      "status": "active"
+      "status": "ended",
+      "ended": "2026-12-20",
+      "endReason": "Team reshuffling"
     },
     {
       "id": "s5-028",
@@ -447,7 +455,13 @@
       "signed": "2026-09-15",
       "until": 5,
       "clause": "Mutual agreement (one-season extension option)",
-      "status": "active"
+      "status": "active",
+      "moves": [
+        {
+          "date": "2026-12-20",
+          "role": "reserve"
+        }
+      ]
     },
     {
       "id": "s5-038",
@@ -537,7 +551,9 @@
       "signed": "2026-10-01",
       "until": 5,
       "clause": null,
-      "status": "active"
+      "status": "ended",
+      "ended": "2026-12-20",
+      "endReason": "poor results"
     },
     {
       "id": "s5-046",
@@ -565,7 +581,9 @@
       "signed": "2026-10-01",
       "until": 5,
       "clause": null,
-      "status": "active"
+      "status": "ended",
+      "ended": "2026-12-20",
+      "endReason": "Released by the team: not mnathex reserve anymore"
     },
     {
       "id": "s5-048",
@@ -592,6 +610,10 @@
         {
           "date": "2026-11-17",
           "role": "main"
+        },
+        {
+          "date": "2026-12-20",
+          "role": "reserve"
         }
       ]
     },
@@ -604,7 +626,13 @@
       "signed": "2026-12-17",
       "until": 5,
       "clause": null,
-      "status": "active"
+      "status": "active",
+      "moves": [
+        {
+          "date": "2026-12-20",
+          "role": "main"
+        }
+      ]
     },
     {
       "id": "s5-051",
@@ -708,7 +736,9 @@
       "signed": "2026-10-01",
       "until": 5,
       "clause": null,
-      "status": "active"
+      "status": "ended",
+      "ended": "2026-12-20",
+      "endReason": "Mutual Agreement"
     },
     {
       "id": "s5-060",
@@ -743,7 +773,9 @@
       "signed": "2026-12-11",
       "until": 5,
       "clause": null,
-      "status": "active"
+      "status": "ended",
+      "ended": "2026-12-20",
+      "endReason": "Mutual Agreement"
     },
     {
       "id": "s5-063",
@@ -1003,7 +1035,9 @@
       "signed": "2026-11-22",
       "until": 5,
       "clause": "Mutual agreement",
-      "status": "active"
+      "status": "ended",
+      "ended": "2026-12-20",
+      "endReason": "Released by the team: promoted"
     },
     {
       "id": "s5-085",
@@ -1531,6 +1565,19 @@
       "gardeningLeave": [
         4
       ]
+    },
+    {
+      "id": "s5-128",
+      "driver": "Ben Hornby",
+      "discordId": "750321178207322123",
+      "team": "Manthex",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-12-20",
+      "until": 6,
+      "clause": null,
+      "status": "active",
+      "approvedBy": "manobhaga"
     }
   ]
 }
