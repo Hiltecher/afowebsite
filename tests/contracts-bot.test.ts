@@ -21,7 +21,7 @@ function deps(day = '2026-12-21T12:00:00Z'): Deps {
 }
 const member = (id: string, roles: string[]) => ({ user: { id, username: id }, roles });
 const slash = (name: string, by: ReturnType<typeof member>, options: Record<string, unknown>, users: Record<string, string> = {}): Interaction => ({
-  type: 2, token: 'tok', member: by,
+  type: 2, token: 'tok', member: by, channel: { id: 'c1', name: '📝・signings' },
   data: {
     name, options: Object.entries(options).map(([k, v]) => ({ name: k, type: 3, value: v as any })),
     resolved: { users: Object.fromEntries(Object.entries(users).map(([id, n]) => [id, { id, username: n, global_name: n }])) },
@@ -294,5 +294,14 @@ describe('Joao Contracts: managers keep their league role', () => {
     const p = plan([], members, { L2: 'r2', main: 'rd' }, '2026-12-21', [], 5, {}, ['mgr']);
     expect(p.uncontracted).toHaveLength(1);
     expect(p.uncontracted[0].roles).toEqual(['main']);
+  });
+});
+
+describe('Joao Contracts: signings channel only', () => {
+  it('refuses /sign outside the signings channel, even for the board', async () => {
+    const i = slash('sign', member('mano', [BOARD]), { driver: 'x', team: 'Hawk GP', role: 'reserve' }, { x: 'Someone' });
+    i.channel = { id: 'c2', name: 'moderator-only' };
+    const res: any = await handle(i, deps());
+    expect(res.data.content).toContain('only be made in the #signings channel');
   });
 });

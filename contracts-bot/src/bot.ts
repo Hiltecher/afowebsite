@@ -33,7 +33,7 @@ export type Deps = {
   defer(work: Promise<unknown>): void;
   now(): Date;
   /** managerRoleIds: roles allowed to propose moves. boardRoleIds: extra board roles; members with Administrator or Manage Server are always board. */
-  config: { managerRoleIds: string[]; boardRoleIds: string[]; siteUrl: string };
+  config: { managerRoleIds: string[]; boardRoleIds: string[]; siteUrl: string; signingsChannel?: string };
   /** Server access for role housekeeping. Optional so tests and older setups still run without it. */
   discord?: {
     roles(): Promise<{ id: string; name: string }[]>;
@@ -51,6 +51,7 @@ type Member = { user: User; nick?: string | null; roles: string[]; permissions?:
 type Option = { name: string; type: number; value?: string | number | boolean; focused?: boolean; options?: Option[] };
 export type Interaction = {
   type: number; token: string; guild_id?: string;
+  channel?: { id: string; name?: string };
   member?: Member;
   data?: { name?: string; options?: Option[]; custom_id?: string; resolved?: { users?: Record<string, User>; members?: Record<string, Omit<Member, 'user'>> } };
   message?: { id: string };
@@ -166,6 +167,10 @@ async function command(i: Interaction, d: Deps) {
   }
 
   if (!isManager(i.member, d)) return reply('Only team managers and the board can propose contract moves.');
+  // Moves only count when made in the signings channel (Discord's own command lock doesn't apply to admins).
+  const want = norm(d.config.signingsChannel ?? 'signings');
+  if (['sign', 'release', 'move'].includes(name ?? '') && !norm(i.channel?.name ?? '').includes(want))
+    return reply(`Contract moves can only be made in the #${d.config.signingsChannel ?? 'signings'} channel.`);
   const by = i.member!.user.id;
 
   if (name === 'sign') {
