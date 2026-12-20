@@ -575,7 +575,9 @@
       "signed": "2026-10-01",
       "until": 5,
       "clause": null,
-      "status": "active"
+      "status": "ended",
+      "ended": "2026-12-20",
+      "endReason": "Released by the team: not mnathex reserve anymore"
     },
     {
       "id": "s5-048",
