@@ -178,7 +178,7 @@ const line = (c: Contract) => [roleLabel(c.role), termLabel(c), c.clause ? `Rele
                 <div class="min-w-0">
                   <h3 class="text-xl font-bold leading-tight">{href ? <a href={href} class="hover:underline underline-offset-4">{teamName(t.name)}</a> : teamName(t.name)}</h3>
                   <p class="text-[14px] font-medium text-white/70">{leagueName(t.league)} · Mains {t.sheet.mains.length}/{MAX.main} · Reserves {t.sheet.reserves.length}/{MAX.reserve}
-                    {(t.sheet.mains.length < MAX.main || t.sheet.reserves.length < MAX.reserve) && <span class="ml-1 text-[12px] font-bold uppercase tracking-[0.1em] text-[#00ffb7]">{t.sheet.mains.length < MAX.main ? 'Main seat open' : 'Reserve seat open'}</span>}
+                    {t.sheet.mains.length < MAX.main && <span class="ml-1 text-[12px] font-bold uppercase tracking-[0.1em] text-[#00ffb7]">Main seat open</span>}
                   </p>
                 </div>
               </header>
