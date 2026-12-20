@@ -1035,7 +1035,9 @@
       "signed": "2026-11-22",
       "until": 5,
       "clause": "Mutual agreement",
-      "status": "active"
+      "status": "ended",
+      "ended": "2026-12-20",
+      "endReason": "Released by the team: promoted"
     },
     {
       "id": "s5-085",
