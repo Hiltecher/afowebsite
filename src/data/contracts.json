@@ -208,7 +208,13 @@
       "signed": "2026-12-20",
       "until": 5,
       "clause": null,
-      "status": "active"
+      "status": "active",
+      "moves": [
+        {
+          "date": "2026-12-20",
+          "role": "main"
+        }
+      ]
     },
     {
       "id": "s5-017",
