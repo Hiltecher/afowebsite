@@ -621,7 +621,8 @@
       "signed": "2026-09-08",
       "until": 5,
       "clause": null,
-      "status": "active"
+      "status": "active",
+      "discordId": "1292761114643402803"
     },
     {
       "id": "s5-052",
@@ -683,7 +684,8 @@
       "until": 6,
       "clause": null,
       "status": "active",
-      "fromSeason": 6
+      "fromSeason": 6,
+      "discordId": "1292761114643402803"
     },
     {
       "id": "s5-057",
@@ -1196,7 +1198,8 @@
       "signed": "2026-10-01",
       "until": 5,
       "clause": null,
-      "status": "active"
+      "status": "active",
+      "discordId": "333220215217192971"
     },
     {
       "id": "s5-100",
