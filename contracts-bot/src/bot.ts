@@ -31,15 +31,16 @@ export type Deps = {
   editOriginal(token: string, body: unknown): Promise<void>;
   defer(work: Promise<unknown>): void;
   now(): Date;
-  config: { managerRoleId: string; boardRoleIds: string[]; siteUrl: string };
+  /** managerRoleIds: roles allowed to propose moves. boardRoleIds: extra board roles; members with Administrator or Manage Server are always board. */
+  config: { managerRoleIds: string[]; boardRoleIds: string[]; siteUrl: string };
 };
 
 // ---------- Discord shapes (only what we use) ----------
 type User = { id: string; username: string; global_name?: string | null };
-type Member = { user: User; nick?: string | null; roles: string[] };
+type Member = { user: User; nick?: string | null; roles: string[]; permissions?: string };
 type Option = { name: string; type: number; value?: string | number | boolean; focused?: boolean; options?: Option[] };
 export type Interaction = {
-  type: number; token: string;
+  type: number; token: string; guild_id?: string;
   member?: Member;
   data?: { name?: string; options?: Option[]; custom_id?: string; resolved?: { users?: Record<string, User>; members?: Record<string, Omit<Member, 'user'>> } };
   message?: { id: string };
@@ -48,8 +49,13 @@ export type Interaction = {
 const EPHEMERAL = 64;
 const reply = (content: string, ephemeral = true) => ({ type: 4, data: { content, flags: ephemeral ? EPHEMERAL : 0, allowed_mentions: { parse: [] } } });
 const opts = (i: Interaction) => Object.fromEntries((i.data?.options ?? []).map((o) => [o.name, o.value])) as Record<string, any>;
-const isBoard = (m: Member | undefined, d: Deps) => !!m && m.roles.some((r) => d.config.boardRoleIds.includes(r));
-const isManager = (m: Member | undefined, d: Deps) => !!m && (m.roles.includes(d.config.managerRoleId) || isBoard(m, d));
+const ADMINISTRATOR = 1n << 3n, MANAGE_GUILD = 1n << 5n;
+const isBoard = (m: Member | undefined, d: Deps) => {
+  if (!m) return false;
+  const perms = BigInt(m.permissions ?? '0');
+  return (perms & ADMINISTRATOR) !== 0n || (perms & MANAGE_GUILD) !== 0n || m.roles.some((r) => d.config.boardRoleIds.includes(r));
+};
+const isManager = (m: Member | undefined, d: Deps) => !!m && (m.roles.some((r) => d.config.managerRoleIds.includes(r)) || isBoard(m, d));
 const today = (d: Deps) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(d.now());
 const leagueOf = (team: string) => rules.teams.find((t) => t.name === team)?.league;
 const nameOf = (i: Interaction, userId: string, override?: string) => {

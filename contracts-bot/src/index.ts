@@ -1,18 +1,23 @@
 // Cloudflare Worker entry for Joao Contracts. Discord sends every slash command and button press here over HTTP,
 // so there is no bot process to keep online. Set this Worker's URL as the "Interactions Endpoint URL" in the Discord Developer Portal.
 //
-// Secrets (npx wrangler secret put NAME): DISCORD_PUBLIC_KEY, GITHUB_TOKEN.
-// Vars (wrangler.toml): DISCORD_APP_ID, MANAGER_ROLE_ID, BOARD_ROLE_IDS, GITHUB_REPO, GITHUB_BRANCH, SITE_URL.
+// Secrets (Cloudflare dashboard, Worker settings, Variables and Secrets; or npx wrangler secret put NAME):
+//   DISCORD_PUBLIC_KEY, DISCORD_BOT_TOKEN, GITHUB_TOKEN.
+// Vars (wrangler.toml): DISCORD_APP_ID, GUILD_ID, MANAGER_ROLE_NAME, BOARD_ROLE_IDS, GITHUB_REPO, GITHUB_BRANCH, SITE_URL.
+// Visit /setup once (and after changing commands.json) to register the slash commands on the server.
 import { handle, type ContractsDoc, type Deps, type Interaction } from './bot';
+import commands from '../commands.json';
 
 export interface Env {
   DISCORD_PUBLIC_KEY: string;
   DISCORD_APP_ID: string;
+  DISCORD_BOT_TOKEN: string;
+  GUILD_ID: string;
+  MANAGER_ROLE_NAME: string;  // e.g. Manager
   GITHUB_TOKEN: string;
   GITHUB_REPO: string;      // e.g. Hiltecher/afowebsite
   GITHUB_BRANCH: string;    // main
-  MANAGER_ROLE_ID: string;
-  BOARD_ROLE_IDS: string;   // comma-separated
+  BOARD_ROLE_IDS: string;   // comma-separated, optional: server admins and Manage Server members are always board
   SITE_URL: string;
   PENDING: KVNamespace;
 }
@@ -58,8 +63,33 @@ function github(env: Env): Deps['github'] {
   };
 }
 
+const discordApi = (env: Env, path: string, init: RequestInit = {}) =>
+  fetch(`https://discord.com/api/v10${path}`, { ...init, headers: { authorization: `Bot ${env.DISCORD_BOT_TOKEN}`, 'content-type': 'application/json', ...(init.headers ?? {}) } });
+
+/** Ids of the role(s) named MANAGER_ROLE_NAME, looked up once per Worker instance. */
+let managerRoles: { at: number; ids: string[] } | null = null;
+async function managerRoleIds(env: Env): Promise<string[]> {
+  if (managerRoles && Date.now() - managerRoles.at < 10 * 60_000) return managerRoles.ids;
+  const res = await discordApi(env, `/guilds/${env.GUILD_ID}/roles`);
+  if (!res.ok) return managerRoles?.ids ?? [];
+  const want = env.MANAGER_ROLE_NAME.trim().toLowerCase();
+  const ids = ((await res.json()) as { id: string; name: string }[]).filter((r) => r.name.trim().toLowerCase() === want).map((r) => r.id);
+  managerRoles = { at: Date.now(), ids };
+  return ids;
+}
+
 export default {
   async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    const url = new URL(req.url);
+    if (req.method === 'GET' && url.pathname === '/setup') {
+      // Registers the slash commands on the AFO server. Safe to run again: it replaces them with commands.json.
+      if (!env.DISCORD_BOT_TOKEN) return new Response('Add the DISCORD_BOT_TOKEN secret first.', { status: 500 });
+      const res = await discordApi(env, `/applications/${env.DISCORD_APP_ID}/guilds/${env.GUILD_ID}/commands`, { method: 'PUT', body: JSON.stringify(commands) });
+      const roles = await managerRoleIds(env);
+      return new Response(res.ok
+        ? `Registered ${commands.length} commands on the server. Manager role found: ${roles.length ? 'yes' : `no (no role named "${env.MANAGER_ROLE_NAME}")`}.`
+        : `Discord refused (${res.status}): ${await res.text()}`, { status: res.ok ? 200 : 502 });
+    }
     if (req.method !== 'POST') return new Response('Joao Contracts is running.', { status: 200 });
     const body = await req.text();
     if (!(await verify(req, body, env.DISCORD_PUBLIC_KEY))) return new Response('Bad signature', { status: 401 });
@@ -75,7 +105,7 @@ export default {
         });
       },
       config: {
-        managerRoleId: env.MANAGER_ROLE_ID,
+        managerRoleIds: await managerRoleIds(env),
         boardRoleIds: env.BOARD_ROLE_IDS.split(',').map((s) => s.trim()).filter(Boolean),
         siteUrl: env.SITE_URL,
       },

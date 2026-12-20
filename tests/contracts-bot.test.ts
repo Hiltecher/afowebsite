@@ -16,7 +16,7 @@ function deps(day = '2026-12-21T12:00:00Z'): Deps {
     editOriginal: async (_t, body) => void edits.push(body),
     defer: (p) => void work.push(p),
     now: () => new Date(day),
-    config: { managerRoleId: MANAGER, boardRoleIds: [BOARD], siteUrl: 'https://afoleague.uk' },
+    config: { managerRoleIds: [MANAGER], boardRoleIds: [BOARD], siteUrl: 'https://afoleague.uk' },
   };
 }
 const member = (id: string, roles: string[]) => ({ user: { id, username: id }, roles });
@@ -111,6 +111,15 @@ describe('Joao Contracts bot', () => {
     await handle(slash('ruling', board, { contract_id: id, decision: 'void', note: 'No signing posted' }), d);
     await Promise.all(work);
     expect(doc.contracts.find((c) => c.id === id)).toMatchObject({ status: 'ended', endReason: 'No signing posted' });
+  });
+
+  it('treats server admins and Manage Server members as the board', async () => {
+    const d = deps();
+    const admin = { user: { id: 'adm', username: 'adm' }, roles: [], permissions: String(1 << 3) };
+    const id = doc.contracts.find((c) => c.status === 'rumoured')!.id;
+    await handle({ ...slash('ruling', admin as any, { contract_id: id, decision: 'confirm' }) }, d);
+    await Promise.all(work);
+    expect(doc.contracts.find((c) => c.id === id)!.status).toBe('active');
   });
 
   it('only managers and the board can propose; anyone can look up a contract', async () => {

@@ -3,19 +3,18 @@ main = "src/index.ts"
 compatibility_date = "2025-01-01"
 
 # Pending proposals (waiting for the driver or the board) live here for up to 14 days.
-# Create it once with `npx wrangler kv namespace create PENDING` and paste the id below.
 kv_namespaces = [
-  { binding = "PENDING", id = "PASTE_KV_NAMESPACE_ID" }
+  { binding = "PENDING", id = "a2fd4684152444239b03907fb0e75ba3" }
 ]
 
 [vars]
-DISCORD_APP_ID = "PASTE_APPLICATION_ID"
-MANAGER_ROLE_ID = "PASTE_MANAGER_ROLE_ID"
-BOARD_ROLE_IDS = "PASTE_ADMIN_ROLE_ID"
+DISCORD_APP_ID = "1584245816187682858"
+GUILD_ID = "1137517270466310204"
+MANAGER_ROLE_NAME = "Manager"
+BOARD_ROLE_IDS = ""
 GITHUB_REPO = "Hiltecher/afowebsite"
 GITHUB_BRANCH = "main"
 SITE_URL = "https://afoleague.uk"
 
-# Secrets, never in this file:
-#   npx wrangler secret put DISCORD_PUBLIC_KEY
-#   npx wrangler secret put GITHUB_TOKEN
+# Secrets, never in this file. Set them in the Cloudflare dashboard (Worker, Settings, Variables and Secrets):
+#   DISCORD_PUBLIC_KEY, DISCORD_BOT_TOKEN, GITHUB_TOKEN

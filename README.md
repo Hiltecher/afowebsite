@@ -85,27 +85,13 @@ The file is written by **Joao Contracts**, a Discord bot that runs as a Cloudfla
 
 `/contract @driver` shows anyone a driver's contracts and their ids. `/ruling` (board only) confirms or voids a rumoured contract.
 
-### Setting up the bot (once)
+### How the bot is set up
 
-You need Node 22 and the Cloudflare account that hosts the site. Type every token or key into your terminal or the Cloudflare/Discord pages only; never put one in a file or in chat.
-
-1. **Discord application.** In the Discord Developer Portal, create an application called *Joao Contracts* and add a bot to it. Under OAuth2, generate an invite URL with the scopes `bot` and `applications.commands` (no bot permissions are needed) and add it to the AFO server. Copy the **Application ID** and the **Public Key**.
-2. **GitHub token.** Create a fine-grained personal access token with access to **only** `Hiltecher/afowebsite` and **Contents: Read and write**.
-3. **Worker.** In `contracts-bot/`:
-   ```
-   npm install
-   npx wrangler kv namespace create PENDING      # paste the id into wrangler.toml
-   ```
-   In `wrangler.toml`, fill in `DISCORD_APP_ID`, `MANAGER_ROLE_ID` (the Manager role) and `BOARD_ROLE_IDS` (admin roles, comma-separated). In Discord, turn on Developer Mode, then right-click a role and choose *Copy Role ID*. Then:
-   ```
-   npx wrangler secret put DISCORD_PUBLIC_KEY
-   npx wrangler secret put GITHUB_TOKEN
-   npx wrangler deploy
-   ```
-4. **Connect Discord to the Worker.** Paste the Worker URL (`https://joao-contracts.<your-subdomain>.workers.dev`) into *Interactions Endpoint URL* on the application's General Information page and save. Discord checks it straight away.
-5. **Commands.** `DISCORD_BOT_TOKEN=... DISCORD_APP_ID=... DISCORD_GUILD_ID=... npm run register` (the bot token is only needed for this step). `/ruling` is hidden from non-admins; to let other board roles see it, use Server Settings, Integrations, Joao Contracts.
-
-After changing `contract-rules.json` or anything in `contracts-bot/`, run `npx wrangler deploy` again (the Worker bundles its own copy). After changing `commands.json`, run `npm run register` again.
+- **Discord:** the *Joao Contracts* application (id `1584245816187682858`) in the Discord Developer Portal. Its *Interactions Endpoint URL* points at the Worker.
+- **Cloudflare:** the `joao-contracts` Worker, built from `contracts-bot/` in this repo by Workers Builds (root directory `contracts-bot`, deploy command `npx wrangler deploy`), so a push to `main` redeploys it. Pending proposals live in the KV namespace `joao-contracts-pending`.
+- **Settings:** `contracts-bot/wrangler.toml` holds the app id, server id and `MANAGER_ROLE_NAME` (members with that role can propose moves). Members with **Administrator** or **Manage Server** are the board; add extra board roles in `BOARD_ROLE_IDS`.
+- **Secrets** (Cloudflare dashboard, the Worker's Settings, Variables and Secrets; never in a file): `DISCORD_PUBLIC_KEY`, `DISCORD_BOT_TOKEN`, and `GITHUB_TOKEN` (a fine-grained token for this repo only, with Contents: Read and write).
+- **Commands:** open `https://<worker url>/setup` once, and again after changing `commands.json`. It registers the slash commands on the server and says whether it found the Manager role. `/ruling` is hidden from non-admins; to show it to other board roles, use Server Settings, Integrations, Joao Contracts.
 
 ### Editing by hand
 
