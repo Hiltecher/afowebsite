@@ -3,7 +3,7 @@
 //   League role (LEAGUE 1 / LEAGUE 2) for every driver under contract in that league,
 //   Driver for main drivers, Reserve for reserves. One-offs and loans get the league role only.
 // It never touches any other role.
-import { cleanName, inForce, roleOn, samePerson, type Contract, type Race } from '../../src/lib/contract-rules';
+import { cleanName, inForce, norm, roleOn, type Contract, type Race } from '../../src/lib/contract-rules';
 
 export type RoleKey = 'L1' | 'L2' | 'main' | 'reserve';
 export type GuildMember = { user: { id: string; username: string; global_name?: string | null; bot?: boolean }; nick?: string | null; roles: string[] };
@@ -35,10 +35,46 @@ export function earned(contracts: Contract[], date: string, races: Race[], seaso
 
 export const displayNames = (m: GuildMember) => [m.nick, m.user.global_name, m.user.username].filter(Boolean).map((n) => cleanName(n!)).filter(Boolean);
 
-/** Members a contract could belong to: by Discord id when it has one, otherwise by name. */
+/**
+ * Name matcher with the same rules as samePerson (exact name or alias, or every word of a 2+ word name inside the other),
+ * but with every name normalised once up front: the Worker has very little CPU time per request.
+ */
+type Key = { keys: Set<string>; words: Set<string>[] };
+function keyOf(names: string[], aliases: Record<string, string[]>): Key {
+  const keys = new Set<string>();
+  for (const n of names) {
+    const k = norm(n);
+    if (!k) continue;
+    keys.add(k);
+    for (const [main, alts] of Object.entries(aliases)) {
+      const all = [main, ...alts].map(norm);
+      if (all.includes(k)) all.forEach((x) => keys.add(x));
+    }
+  }
+  const words = names.map((n) => new Set(norm(n).split(' ').filter((w) => w && !/^\d+$/.test(w))));
+  return { keys, words };
+}
+function keysMatch(a: Key, b: Key) {
+  for (const k of a.keys) if (b.keys.has(k)) return true;
+  for (const wa of a.words) for (const wb of b.words) {
+    const [small, big] = wa.size <= wb.size ? [wa, wb] : [wb, wa];
+    if (small.size >= 2 && [...small].every((w) => big.has(w))) return true;
+  }
+  return false;
+}
+
+export function matcher(members: GuildMember[], aliases: Record<string, string[]>) {
+  const people = members.map((m) => ({ m, key: keyOf(displayNames(m), aliases) }));
+  /** Members a contract could belong to: by Discord id when it has one, otherwise by name. */
+  return (c: Pick<Contract, 'driver' | 'discordId'>) => {
+    if (c.discordId) return members.filter((m) => m.user.id === c.discordId);
+    const k = keyOf([c.driver], aliases);
+    return people.filter((p) => keysMatch(k, p.key)).map((p) => p.m);
+  };
+}
+
 export function candidates(c: Pick<Contract, 'driver' | 'discordId'>, members: GuildMember[], aliases: Record<string, string[]>) {
-  if (c.discordId) return members.filter((m) => m.user.id === c.discordId);
-  return members.filter((m) => displayNames(m).some((n) => samePerson({ driver: n }, { driver: c.driver }, aliases)));
+  return matcher(members, aliases)(c);
 }
 
 export type Plan = {
@@ -58,20 +94,26 @@ export function plan(contracts: Contract[], members: GuildMember[], ids: RoleIds
   const people = members.filter((m) => !m.user.bot);
   const live = contracts.filter((c) => inForce(c, date, races, season));
   const byMember = new Map<string, Contract[]>();
+  const unsure = new Set<string>();
   const out: Plan = { drivers: [], missing: [], ambiguous: [], uncontracted: [] };
+  const find = matcher(people, aliases);
 
   for (const c of live) {
-    const found = candidates(c, people, aliases);
+    const found = find(c);
     if (found.length === 1) byMember.set(found[0].user.id, [...(byMember.get(found[0].user.id) ?? []), c]);
     else if (found.length === 0) out.missing.push({ driver: c.driver, team: c.team, id: c.id });
-    else out.ambiguous.push({ driver: c.driver, team: c.team, members: found.map((m) => displayNames(m)[0] ?? m.user.username) });
+    else {
+      found.forEach((m) => unsure.add(m.user.id));
+      out.ambiguous.push({ driver: c.driver, team: c.team, members: found.map((m) => displayNames(m)[0] ?? m.user.username) });
+    }
   }
 
   for (const m of people) {
     const mine = byMember.get(m.user.id);
     const has = held(m, ids);
     if (!mine) {
-      if (has.length) out.uncontracted.push({ member: m, roles: has });
+      // Never list someone as uncontracted while a contract might be theirs: /roles tidy would strip a real driver.
+      if (has.length && !unsure.has(m.user.id)) out.uncontracted.push({ member: m, roles: has });
       continue;
     }
     const want = [...earned(mine, date, races, season)].filter((k) => ids[k]);

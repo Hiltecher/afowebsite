@@ -433,8 +433,10 @@ async function rolesCommand(i: Interaction, d: Deps, action: string) {
     const links = pl.drivers.filter((x) => x.contractIds.some((id) => !doc.contracts.find((c) => c.id === id)!.discordId));
     if (links.length) {
       await commit(d, `Contracts: link ${links.length} Discord accounts (/roles fix by ${i.member!.user.username})`, (doc2) => {
-        for (const x of links) for (const c of doc2.contracts)
-          if (!c.discordId && samePerson(c, { driver: x.driver }, doc2.aliases)) c.discordId = x.member.user.id;
+        for (const x of links) for (const id of x.contractIds) {
+          const c = doc2.contracts.find((y) => y.id === id);
+          if (c && !c.discordId) c.discordId = x.member.user.id;
+        }
         return '';
       });
     }

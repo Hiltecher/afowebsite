@@ -264,3 +264,25 @@ describe('Joao Contracts: Discord roles', () => {
     });
   }
 });
+
+describe('Joao Contracts: role matching', () => {
+  it('never lists a member as uncontracted when a contract could be theirs', async () => {
+    const { plan } = await import('../contracts-bot/src/roles');
+    const c = { ...(seed as any).contracts.find((x: any) => x.status === 'active' && x.role === 'main' && !x.rounds), discordId: undefined };
+    const members = [
+      { user: { id: '1', username: 'a', global_name: c.driver }, roles: ['rd'] },
+      { user: { id: '2', username: 'b', global_name: c.driver }, roles: ['rd'] },
+    ];
+    const p = plan([c], members, { main: 'rd' }, '2026-12-21', [], 5);
+    expect(p.ambiguous.length).toBe(1);
+    expect(p.uncontracted.length).toBe(0);
+  });
+
+  it('matches 470 members against every contract quickly', async () => {
+    const { plan } = await import('../contracts-bot/src/roles');
+    const members = Array.from({ length: 470 }, (_, k) => ({ user: { id: String(k), username: `user${k}`, global_name: `Some Person ${k}` }, nick: `Nick Name #${k} 🇬🇧`, roles: ['rd'] }));
+    const t = performance.now();
+    plan((seed as any).contracts, members, { main: 'rd' }, '2026-12-21', [], 5, (seed as any).aliases);
+    expect(performance.now() - t).toBeLessThan(150);
+  });
+});

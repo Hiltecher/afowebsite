@@ -2,6 +2,10 @@ name = "joao-contracts"
 main = "src/index.ts"
 compatibility_date = "2025-01-01"
 
+# Logs in the Cloudflare dashboard (Worker, Observability).
+[observability]
+enabled = true
+
 # Pending proposals (waiting for the driver or the board) live here for up to 14 days.
 kv_namespaces = [
   { binding = "PENDING", id = "a2fd4684152444239b03907fb0e75ba3" }
