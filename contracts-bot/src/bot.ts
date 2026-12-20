@@ -166,6 +166,34 @@ async function command(i: Interaction, d: Deps) {
     return reply(`**${who.driver}**\n${lines.join('\n')}\n${d.config.siteUrl}/transfers`);
   }
 
+  if (name === 'squad') {
+    const team = String(o.team ?? '');
+    const league = leagueOf(team);
+    if (!league) return reply(`"${team}" is not a registered team. Pick one from the list.`);
+    const { doc } = await d.github.read();
+    const mine = doc.contracts.filter((c) => c.team === team && c.status !== 'rumoured');
+    const live = mine.filter((c) => inForce(c, date, races, doc.season));
+    const ahead = mine.filter((c) => c.status === 'active' && (c.fromSeason ?? doc.season) > doc.season);
+    const extOf = (c: Contract) => ahead.find((f) => samePerson(f, c, doc.aliases) && (f.fromSeason ?? 0) > (c.until ?? doc.season));
+    const row = (c: Contract) => {
+      const e = c.rounds?.length ? undefined : extOf(c);
+      const term = e ? `End of Season ${e.until ?? e.fromSeason} (extended)` : termText(c);
+      return `• **${c.driver}**, ${term}, release clause: ${c.clause ?? 'none'}${c.gardeningLeave?.length ? `, sits out R${c.gardeningLeave.join(', R')}` : ''}`;
+    };
+    const byRole = (r: Role) => live.filter((c) => roleOn(c, date) === r);
+    const mains = byRole('main'), reserves = byRole('reserve'), short = [...byRole('one-off'), ...byRole('loan')];
+    const joining = ahead.filter((f) => !live.some((c) => samePerson(c, f, doc.aliases)));
+    const lines = [
+      `**${teamName(team)}** (${league === 'L1' ? 'League 1' : 'League 2'})`,
+      `__Main drivers ${mains.length}/${rules.maxMains}__`, ...(mains.length ? mains.map(row) : ['• none']),
+      `__Reserves ${reserves.length}/${rules.maxReserves}__`, ...(reserves.length ? reserves.map(row) : ['• none']),
+      ...(short.length ? ['__One-offs and loans__', ...short.map(row)] : []),
+      ...(joining.length ? [`__Joining for Season ${doc.season + 1}__`, ...joining.map((c) => `• **${c.driver}**, ${c.role}, ${termText(c)}`)] : []),
+      `${d.config.siteUrl}/transfers`,
+    ];
+    return reply(lines.join('\n'));
+  }
+
   if (!isManager(i.member, d)) return reply('Only team managers and the board can propose contract moves.');
   // Moves only count when made in the signings channel (Discord's own command lock doesn't apply to admins).
   const want = norm(d.config.signingsChannel ?? 'signings');
@@ -255,7 +283,13 @@ async function command(i: Interaction, d: Deps) {
         c.approvedBy = i.member!.user.username;
         return `${c.driver} / ${teamName(c.team)}: ${decision === 'confirm' ? 'confirmed' : 'voided'}.`;
       });
-      await d.editOriginal(i.token, { content: msg });
+      let note: string | null = null;
+      try {
+        const { doc } = await d.github.read();
+        const c = doc.contracts.find((x) => x.id === id);
+        if (c) note = await syncContract(d, doc, c, undefined, `Board ruling on ${id}`);
+      } catch (e: any) { note = `Couldn't update roles: ${String(e?.message ?? e).slice(0, 200)}`; }
+      await d.editOriginal(i.token, { content: note ? `${msg}\nDiscord roles: ${note}` : msg });
     })());
     return { type: 5, data: { flags: EPHEMERAL } };
   }
@@ -367,8 +401,14 @@ async function syncAfter(d: Deps, p: Pending): Promise<string | null> {
     ? doc.contracts.filter((x) => x.team === prop.contract.team && samePerson(x, prop.contract, doc.aliases)).at(-1)
     : doc.contracts.find((x) => x.id === prop.contractId);
   if (!c) return null;
+  return syncContract(d, doc, c, p.driverId, p.summary);
+}
+
+/** Set one driver's managed roles to what all their contracts now earn. Returns a line for the card. */
+async function syncContract(d: Deps, doc: ContractsDoc, c: Contract, driverId: string | undefined, why: string): Promise<string | null> {
+  if (!d.discord) return null;
   const ids = await managedIds(d);
-  const id = p.driverId ?? c.discordId;
+  const id = driverId ?? c.discordId;
   let m: GuildMember | null = id ? await d.discord.member(id) : null;
   if (!m && !id) {
     const found = candidates(c, (await d.discord.members()).filter((x) => !x.user.bot), doc.aliases);
@@ -382,7 +422,7 @@ async function syncAfter(d: Deps, p: Pending): Promise<string | null> {
   const before = (Object.keys(ids) as RoleKey[]).filter((k) => m!.roles.includes(ids[k]!));
   const add = want.filter((k) => !before.includes(k)), drop = before.filter((k) => !want.includes(k));
   if (!add.length && !drop.length) return 'Roles already correct.';
-  await d.discord.setRoles(m.user.id, withManaged(m, ids, want), `Contract update: ${p.summary}`.slice(0, 500));
+  await d.discord.setRoles(m.user.id, withManaged(m, ids, want), `Contract update: ${why}`.slice(0, 500));
   return [add.length ? `Added ${labels(add)}` : '', drop.length ? `Removed ${labels(drop)}` : ''].filter(Boolean).join('. ') + '.';
 }
 

@@ -305,3 +305,12 @@ describe('Joao Contracts: signings channel only', () => {
     expect(res.data.content).toContain('only be made in the #signings channel');
   });
 });
+
+describe('Joao Contracts: /squad', () => {
+  it('lists a team with seat counts, for anyone', async () => {
+    const team = (seed as any).contracts.find((c: any) => c.status === 'active' && c.role === 'main' && !c.fromSeason).team;
+    const res: any = await handle(slash('squad', member('anyone', []), { team }), deps());
+    expect(res.data.content).toMatch(/Main drivers \d\/2/);
+    expect(res.data.content).toMatch(/Reserves \d\/3/);
+  });
+});

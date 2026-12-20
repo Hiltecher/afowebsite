@@ -216,6 +216,19 @@
     ]
   },
   {
+    "name": "squad",
+    "description": "Show a team's contracts: mains, reserves, loans, extensions.",
+    "options": [
+      {
+        "type": 3,
+        "name": "team",
+        "description": "The team",
+        "required": true,
+        "autocomplete": true
+      }
+    ]
+  },
+  {
     "name": "ruling",
     "description": "Board only: confirm or void a rumoured contract.",
     "default_member_permissions": "0",

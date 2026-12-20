@@ -119,5 +119,18 @@ export function teamsWithContracts() {
   return [...seen.entries()].map(([name, league]) => ({ name, league })).sort((a, b) => (a.league === b.league ? norm(a.name) < norm(b.name) ? -1 : 1 : a.league < b.league ? -1 : 1));
 }
 
+/**
+ * The transfer market: drivers who raced this season with no contract now, deals running out at the end of this season
+ * (with no extension), and everything already signed for next season.
+ */
+export function market(roster: { name: string; team?: string; league?: string }[], date = today()) {
+  const live = contracts.filter((c) => inForce(c, date, races, SEASON));
+  const freeAgents = roster.filter((d) => !live.some((c) => samePerson(c, { driver: d.name }, aliases)) && !contracts.some((c) => isFuture(c) && samePerson(c, { driver: d.name }, aliases)));
+  const expiring = live.filter((c) => !c.rounds?.length && c.role !== 'loan' && c.role !== 'one-off' && (c.until ?? SEASON) === SEASON && !extensionOf(c))
+    .sort((a, b) => (a.league === b.league ? teamName(a.team).localeCompare(teamName(b.team)) : a.league < b.league ? -1 : 1));
+  const signedNext = contracts.filter(isFuture).map((c) => ({ c, ext: !!extends_(c) }));
+  return { freeAgents, expiring, signedNext };
+}
+
 export const updated = data.updated;
 export const sourceNote = data.source;

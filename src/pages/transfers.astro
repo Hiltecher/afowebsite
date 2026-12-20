@@ -8,7 +8,7 @@ import { photos } from '../lib/photos';
 import { getProfiles } from '../lib/profiles';
 import { norm } from '../lib/contract-rules';
 import {
-  moves, teamSheet, teamsWithContracts, onLeave, teamName, teamColor, termLabel, roleLabel, leagueName, shortDate, nextRace, SEASON, updated,
+  moves, teamSheet, teamsWithContracts, onLeave, teamName, teamColor, termLabel, roleLabel, leagueName, shortDate, nextRace, SEASON, updated, market,
   type Contract,
 } from '../lib/contracts';
 
@@ -27,6 +27,12 @@ const rumours = all.filter((m) => m.kind === 'rumour');
 const leave = onLeave();
 const next = nextRace();
 const teams = teamsWithContracts().map((t) => ({ ...t, sheet: teamSheet(t.name) }));
+import rulesJson from '../data/contract-rules.json';
+const MAX = { main: rulesJson.maxMains, reserve: rulesJson.maxReserves };
+const mkt = market((profiles?.drivers ?? []).filter((d) => d.entries.length > 0));
+// Expiring deals grouped by team, for the collapsible list.
+const expiringByTeam = new Map<string, Contract[]>();
+for (const c of mkt.expiring) expiringByTeam.set(c.team, [...(expiringByTeam.get(c.team) ?? []), c]);
 
 // Group confirmed moves by date.
 const days: { date: string; items: typeof confirmed }[] = [];
@@ -107,6 +113,55 @@ const line = (c: Contract) => [roleLabel(c.role), termLabel(c), c.clause ? `Rele
     </section>
   )}
 
+  <section class="plane bg-chalk text-ink">
+    <div class="max-w-6xl mx-auto px-5 py-14 md:py-20">
+      <h2 class="display text-5xl md:text-7xl mb-3">Season {SEASON + 1} market</h2>
+      <p class="text-xl font-medium mb-10 max-w-[56ch]">Who is free to sign now, who is already committed to next season, and whose deals run out when Season {SEASON} ends.</p>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div>
+          <h3 class="text-[13px] font-bold uppercase tracking-[0.14em] text-black/60 mb-3 border-b-2 border-black pb-2">Free agents · {mkt.freeAgents.length}</h3>
+          <p class="text-[15px] font-medium text-black/70 mb-3">Raced this season, no contract now.</p>
+          {mkt.freeAgents.length === 0 && <p class="font-semibold">Nobody right now.</p>}
+          <ul class="divide-y divide-black/10">
+            {mkt.freeAgents.map((d) => { const dh = driverHref(d.name); return (
+              <li class="py-2"><p class="font-bold text-[17px] leading-tight">{dh ? <a href={dh} class="hover:underline underline-offset-4">{d.name}</a> : d.name}</p>
+                {d.team && <p class="text-[14px] font-medium text-black/60">Last raced for {d.team}</p>}</li>
+            ); })}
+          </ul>
+        </div>
+        <div>
+          <h3 class="text-[13px] font-bold uppercase tracking-[0.14em] text-black/60 mb-3 border-b-2 border-black pb-2">Signed for Season {SEASON + 1} · {mkt.signedNext.length}</h3>
+          <p class="text-[15px] font-medium text-black/70 mb-3">Extensions and new deals that start next season.</p>
+          {mkt.signedNext.length === 0 && <p class="font-semibold">Nothing signed yet.</p>}
+          <ul class="divide-y divide-black/10">
+            {mkt.signedNext.map(({ c, ext }) => { const dh = driverHref(c.driver); return (
+              <li class="py-2"><p class="font-bold text-[17px] leading-tight">{dh ? <a href={dh} class="hover:underline underline-offset-4">{c.driver}</a> : c.driver}
+                <span class="ml-1 text-[11px] font-bold bg-black text-white px-1.5 uppercase tracking-[0.1em] align-middle">{ext ? 'Extended' : 'New'}</span></p>
+                <p class="text-[14px] font-medium text-black/60">{teamName(c.team)} · {roleLabel(c.role)} · {termLabel(c)}</p></li>
+            ); })}
+          </ul>
+        </div>
+        <div>
+          <h3 class="text-[13px] font-bold uppercase tracking-[0.14em] text-black/60 mb-3 border-b-2 border-black pb-2">Out of contract after Season {SEASON} · {mkt.expiring.length}</h3>
+          <p class="text-[15px] font-medium text-black/70 mb-3">Deals that end with the season and have not been extended.</p>
+          <div class="divide-y divide-black/10">
+            {[...expiringByTeam.entries()].map(([team, cs]) => (
+              <details class="py-2 group">
+                <summary class="cursor-pointer list-none flex items-center justify-between gap-3 font-bold text-[16px]">
+                  <span class="flex items-center gap-2"><span class="w-1.5 h-4" style={`background:${teamColor(team)}`} aria-hidden="true"></span>{teamName(team)}</span>
+                  <span class="text-[14px] font-semibold text-black/60">{cs.length} <span aria-hidden="true" class="inline-block transition-transform group-open:rotate-90">›</span></span>
+                </summary>
+                <ul class="mt-2 pl-4 text-[15px] font-medium text-black/75">
+                  {cs.map((c) => <li>{c.driver} <span class="text-black/50">· {roleLabel(c.role)}</span></li>)}
+                </ul>
+              </details>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section class="plane bg-white text-ink">
     <div class="max-w-6xl mx-auto px-5 py-14 md:py-20">
       <h2 class="display text-5xl md:text-7xl mb-3">Every contract</h2>
@@ -122,7 +177,9 @@ const line = (c: Contract) => [roleLabel(c.role), termLabel(c), c.clause ? `Rele
                 <TeamLogo team={teamName(t.name)} size="sm" alt="" />
                 <div class="min-w-0">
                   <h3 class="text-xl font-bold leading-tight">{href ? <a href={href} class="hover:underline underline-offset-4">{teamName(t.name)}</a> : teamName(t.name)}</h3>
-                  <p class="text-[14px] font-medium text-white/70">{leagueName(t.league)} · {t.sheet.mains.length} main, {t.sheet.reserves.length} reserve</p>
+                  <p class="text-[14px] font-medium text-white/70">{leagueName(t.league)} · Mains {t.sheet.mains.length}/{MAX.main} · Reserves {t.sheet.reserves.length}/{MAX.reserve}
+                    {(t.sheet.mains.length < MAX.main || t.sheet.reserves.length < MAX.reserve) && <span class="ml-1 text-[12px] font-bold uppercase tracking-[0.1em] text-[#00ffb7]">{t.sheet.mains.length < MAX.main ? 'Main seat open' : 'Reserve seat open'}</span>}
+                  </p>
                 </div>
               </header>
               {rows.length === 0 && <p class="px-4 py-3 font-semibold">No drivers under contract.</p>}
