@@ -946,18 +946,6 @@
       "discordId": "324299526519259136"
     },
     {
-      "id": "s5-080",
-      "driver": "Nico Zeilinger",
-      "team": "Insideways Racing",
-      "league": "L2",
-      "role": "main",
-      "signed": "2026-10-14",
-      "until": 5,
-      "clause": null,
-      "status": "active",
-      "discordId": "717640150879830128"
-    },
-    {
       "id": "s5-081",
       "driver": "Jettz Logimi",
       "team": "Insideways Racing",
@@ -1518,6 +1506,34 @@
       "until": 6,
       "clause": null,
       "status": "active",
+      "approvedBy": "manobhaga"
+    },
+    {
+      "id": "s5-129",
+      "driver": "Nico Zeilinger",
+      "discordId": "717640150879830128",
+      "team": "Inforward Racing",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-10-31",
+      "until": 5,
+      "clause": null,
+      "status": "active",
+      "note": "Recorded by the board on 20 December: raced as a main driver all season.",
+      "approvedBy": "manobhaga"
+    },
+    {
+      "id": "s5-130",
+      "driver": "Joshi Mandelbaum",
+      "discordId": "460941776627433482",
+      "team": "Mandelbaum Motorsport",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-31",
+      "until": 5,
+      "clause": null,
+      "status": "active",
+      "note": "Recorded by the board on 20 December: raced as a main driver all season.",
       "approvedBy": "manobhaga"
     }
   ]
