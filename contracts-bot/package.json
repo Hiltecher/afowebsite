@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "build": "echo \"No build step: wrangler bundles src/index.ts on deploy.\"",
     "deploy": "wrangler deploy",
     "register": "node scripts/register.mjs"
   },
