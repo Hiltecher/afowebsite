@@ -455,7 +455,13 @@
       "signed": "2026-09-15",
       "until": 5,
       "clause": "Mutual agreement (one-season extension option)",
-      "status": "active"
+      "status": "active",
+      "moves": [
+        {
+          "date": "2026-12-20",
+          "role": "reserve"
+        }
+      ]
     },
     {
       "id": "s5-038",
