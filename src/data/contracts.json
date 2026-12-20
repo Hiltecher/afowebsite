@@ -173,20 +173,6 @@
       "status": "active"
     },
     {
-      "id": "s5-014",
-      "driver": "Leonidas Buyo",
-      "team": "Aeron Maserati CF",
-      "league": "L1",
-      "role": "one-off",
-      "signed": "2026-12-12",
-      "rounds": [
-        5
-      ],
-      "clause": null,
-      "status": "rumoured",
-      "note": "Raced for Aeron at Sepang, but his only contract for that round was a Vega Sport GP one-off. Awaiting a board ruling."
-    },
-    {
       "id": "s5-015",
       "driver": "Leonidas Buyo",
       "team": "Aeron Maserati CF",
@@ -346,18 +332,6 @@
       "endReason": "Team reshuffling"
     },
     {
-      "id": "s5-028",
-      "driver": "Gabriel Jones",
-      "team": "Camber Powerhouse",
-      "league": "L1",
-      "role": "reserve",
-      "signed": "2026-10-31",
-      "until": 5,
-      "clause": null,
-      "status": "rumoured",
-      "note": "Raced for Camber at Bahrain and Miami with no signing on record. Awaiting a board ruling."
-    },
-    {
       "id": "s5-029",
       "driver": "Patricio Arroyo",
       "team": "Camber Powerhouse",
@@ -422,18 +396,6 @@
       "until": 5,
       "clause": null,
       "status": "active"
-    },
-    {
-      "id": "s5-035",
-      "driver": "Nico Zeilinger",
-      "team": "Inforward Racing",
-      "league": "L1",
-      "role": "main",
-      "signed": "2026-10-31",
-      "until": 5,
-      "clause": null,
-      "status": "rumoured",
-      "note": "Has raced every League 1 round for Inforward, but his only signing is with Insideways Racing in League 2. Awaiting a board ruling."
     },
     {
       "id": "s5-036",
@@ -529,18 +491,6 @@
       "until": 5,
       "clause": "Mutual agreement",
       "status": "active"
-    },
-    {
-      "id": "s5-044",
-      "driver": "Beckham Littleton",
-      "team": "Kuiper-Darkstar Racing",
-      "league": "L1",
-      "role": "reserve",
-      "signed": "2026-12-14",
-      "until": 5,
-      "clause": "Mutual agreement (may be loaned to another team)",
-      "status": "rumoured",
-      "note": "Still a reserve at Manthex. Awaiting a board ruling."
     },
     {
       "id": "s5-045",
@@ -835,18 +785,6 @@
       "status": "active"
     },
     {
-      "id": "s5-068",
-      "driver": "Mike van Doorn",
-      "team": "Vega Sport GP",
-      "league": "L1",
-      "role": "reserve",
-      "signed": "2026-11-21",
-      "until": 5,
-      "clause": null,
-      "status": "rumoured",
-      "note": "Raced for Vega Sport GP at Istanbul and Silverstone, but is only signed to VSDDA in League 2. Awaiting a board ruling."
-    },
-    {
       "id": "s5-069",
       "driver": "Yuichi Katagiri",
       "team": "Vega Sport GP",
@@ -858,20 +796,6 @@
       ],
       "clause": "Mutual agreement",
       "status": "active"
-    },
-    {
-      "id": "s5-070",
-      "driver": "Yuichi Katagiri",
-      "team": "Vega Sport GP",
-      "league": "L1",
-      "role": "one-off",
-      "signed": "2026-12-12",
-      "rounds": [
-        5
-      ],
-      "clause": "Mutual agreement",
-      "status": "rumoured",
-      "note": "A one-off extended into a second round, while still a FOX eSports reserve. Awaiting a board ruling."
     },
     {
       "id": "s5-071",
@@ -1244,19 +1168,6 @@
       "status": "active"
     },
     {
-      "id": "s5-102",
-      "driver": "Beckham Littleton",
-      "team": "Northstar Racing",
-      "league": "L2",
-      "role": "loan",
-      "signed": "2026-12-16",
-      "until": 5,
-      "clause": "Race priority to Kuiper-Darkstar Racing if needed",
-      "status": "rumoured",
-      "note": "Signed three days after leaving Mantis GP; whether Sparks Law applies is awaiting a board ruling.",
-      "loanFrom": "Kuiper-Darkstar Racing"
-    },
-    {
       "id": "s5-103",
       "driver": "Max Shipwreck",
       "team": "Redline Motorsports",
@@ -1490,20 +1401,6 @@
       "status": "active"
     },
     {
-      "id": "s5-122",
-      "driver": "Samuel Gomez",
-      "team": "VSDDA",
-      "league": "L2",
-      "role": "one-off",
-      "signed": "2026-12-19",
-      "rounds": [
-        6
-      ],
-      "clause": null,
-      "status": "rumoured",
-      "note": "Raced for VSDDA at Silverstone with no signing on record. Awaiting a board ruling."
-    },
-    {
       "id": "s5-123",
       "driver": "TheBolt95",
       "team": "Prenticality",
@@ -1526,18 +1423,6 @@
       "status": "active"
     },
     {
-      "id": "s5-125",
-      "driver": "Dimitrije Badjevic",
-      "team": "Prenticality",
-      "league": "L2",
-      "role": "main",
-      "signed": "2026-11-21",
-      "until": 5,
-      "clause": null,
-      "status": "rumoured",
-      "note": "Raced for Prenticality at Istanbul and Silverstone with no signing on record. Awaiting a board ruling."
-    },
-    {
       "id": "s5-126",
       "driver": "Paul Meißner",
       "team": "Prenticality",
@@ -1550,21 +1435,6 @@
       "clause": null,
       "status": "active",
       "loanFrom": "SKY CLAN SIM eSPORTS"
-    },
-    {
-      "id": "s5-127",
-      "driver": "Paul Meißner",
-      "team": "Prenticality",
-      "league": "L2",
-      "role": "reserve",
-      "signed": "2026-12-05",
-      "until": 5,
-      "clause": "Mutual agreement",
-      "status": "rumoured",
-      "note": "No release from SKY CLAN has been posted yet. Gardening leave served at Jeddah.",
-      "gardeningLeave": [
-        4
-      ]
     },
     {
       "id": "s5-128",
