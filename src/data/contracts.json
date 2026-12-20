@@ -1531,19 +1531,6 @@
       "gardeningLeave": [
         4
       ]
-    },
-    {
-      "id": "s5-128",
-      "driver": "Mano Manikandan",
-      "discordId": "333220215217192971",
-      "team": "Aeron Maserati CF",
-      "league": "L1",
-      "role": "reserve",
-      "signed": "2026-12-20",
-      "until": 5,
-      "clause": null,
-      "status": "active",
-      "approvedBy": "manobhaga"
     }
   ]
 }
