@@ -333,3 +333,14 @@ describe('Joao Contracts: transfer round-up', () => {
     expect(await postRoundup(d, '2001-01-01')).toMatch(/nothing was posted/);
   });
 });
+
+describe('Joao Contracts: Worker config', () => {
+  it('keeps the KV binding at the top level of wrangler.toml (not swallowed by a [table])', async () => {
+    const { readFileSync } = await import('node:fs');
+    const toml = readFileSync(new URL('../contracts-bot/wrangler.toml', import.meta.url), 'utf8');
+    const firstTable = toml.search(/^\[[^\]]+\]\s*$/m);
+    const kv = toml.search(/^kv_namespaces\s*=/m);
+    expect(kv).toBeGreaterThan(-1);
+    expect(kv).toBeLessThan(firstTable);
+  });
+});

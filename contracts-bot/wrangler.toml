@@ -2,10 +2,6 @@ name = "joao-contracts"
 main = "src/index.ts"
 compatibility_date = "2025-01-01"
 
-# Logs in the Cloudflare dashboard (Worker, Observability).
-[observability]
-enabled = true
-
 # Pending proposals (waiting for the driver or the board) live here for up to 14 days.
 kv_namespaces = [
   { binding = "PENDING", id = "a2fd4684152444239b03907fb0e75ba3" }
@@ -27,3 +23,8 @@ crons = ["45 22 * * *"]
 
 # Secrets, never in this file. Set them in the Cloudflare dashboard (Worker, Settings, Variables and Secrets):
 #   DISCORD_PUBLIC_KEY, DISCORD_BOT_TOKEN, GITHUB_TOKEN
+
+# Logs in the Cloudflare dashboard (Worker, Observability). Keep this table at the end of the file:
+# any plain key written after a [table] header belongs to that table.
+[observability]
+enabled = true
