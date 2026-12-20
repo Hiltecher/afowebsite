@@ -1198,8 +1198,10 @@
       "signed": "2026-10-03",
       "until": 5,
       "clause": null,
-      "status": "active",
-      "discordId": "1206199943497252874"
+      "status": "ended",
+      "discordId": "1206199943497252874",
+      "ended": "2026-12-20",
+      "endReason": "Released by the team: inactivity"
     },
     {
       "id": "s5-101",
