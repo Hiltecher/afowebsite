@@ -1557,6 +1557,19 @@
       "gardeningLeave": [
         4
       ]
+    },
+    {
+      "id": "s5-128",
+      "driver": "Ben Hornby",
+      "discordId": "750321178207322123",
+      "team": "Manthex",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-12-20",
+      "until": 6,
+      "clause": null,
+      "status": "active",
+      "approvedBy": "manobhaga"
     }
   ]
 }
