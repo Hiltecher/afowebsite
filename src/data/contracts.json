@@ -502,7 +502,7 @@
       "until": 5,
       "clause": "Mutual agreement",
       "status": "rumoured",
-      "note": "Still a League 2 main driver at K2 Vortex, and KV already have two main drivers. Awaiting a board ruling."
+      "note": "Released by K2 Vortex on 20 December. Awaiting a completed signing with KV."
     },
     {
       "id": "s5-041",
@@ -1600,10 +1600,7 @@
       "until": 5,
       "clause": "inactivity, poor performance",
       "status": "active",
-      "approvedBy": "manobhaga",
-      "gardeningLeave": [
-        7
-      ]
+      "approvedBy": "manobhaga"
     },
     {
       "id": "s5-134",
