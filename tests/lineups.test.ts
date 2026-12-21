@@ -1,7 +1,7 @@
 // Drives /lineup and friends with fake Discord, KV and GitHub.
 import { describe, it, expect, beforeEach } from 'vitest';
 import { handle, type Deps, type ContractsDoc, type Interaction } from '../contracts-bot/src/bot';
-import { lockAt } from '../contracts-bot/src/lineups';
+import { lockOf } from '../contracts-bot/src/raceweek';
 import { londonTime, type LineupsDoc } from '../src/lib/lineup-rules';
 import { rosterFromRows } from '../src/lib/roster';
 import type { Contract, League, Role, Start } from '../src/lib/contract-rules';
@@ -27,7 +27,7 @@ function deps(now = '2027-01-05T12:00:00Z', config: Partial<Deps['config']> = {}
     discord: {
       roles: async () => [], members: async () => [], member: async () => null, setRoles: async () => {}, followup: async () => {}, post: async () => {},
       open: async (_c, title, body) => { if (broken) throw new Error('Discord refused the post (403)'); const id = `t${posts.length + 1}`; posts.push({ id, title, body }); return { channel: id, message: id }; },
-      edit: async (c, _m, body) => { posts.find((p) => p.id === c)!.body = body; }, send: async (c, body) => void sent.push({ c, body }), remove: async (c) => { posts = posts.filter((p) => p.id !== c); },
+      edit: async (c, _m, body) => { posts.find((p) => p.id === c)!.body = body; }, send: async (c, body) => void sent.push({ c, body }), remove: async (c) => { posts = posts.filter((p) => p.id !== c); }, react: async () => {}, rename: async () => {},
     },
   };
 }
@@ -47,8 +47,8 @@ beforeEach(() => {
 });
 
 describe('lock time', () => {
-  it('is 24 hours before League 1 qualifying, in GMT and BST', () => {
-    expect(lockAt({ round: 7, date: '2027-01-09' }).toISOString()).toBe('2027-01-08T19:00:00.000Z');
+  it('is 24 hours before League 1 starts, in GMT and BST', async () => {
+    expect((await lockOf(deps(), { round: 7, date: '2027-01-09' })).toISOString()).toBe('2027-01-08T18:00:00.000Z');
     expect(londonTime('2026-07-04', '19:00').toISOString()).toBe('2026-07-04T18:00:00.000Z');
   });
 });

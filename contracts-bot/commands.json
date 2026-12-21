@@ -501,5 +501,158 @@
         "max_value": 10
       }
     ]
+  },
+  {
+    "name": "raceweek",
+    "description": "Admins: preview, then post attendance, open lineups and schedule the week.",
+    "default_member_permissions": "0",
+    "options": [
+      {
+        "type": 3,
+        "name": "format",
+        "description": "Round format",
+        "required": true,
+        "choices": [
+          {
+            "name": "Feature",
+            "value": "feature"
+          },
+          {
+            "name": "Sprint",
+            "value": "sprint"
+          }
+        ]
+      },
+      {
+        "type": 4,
+        "name": "league1_laps",
+        "description": "League 1 race laps (per race on a sprint round)",
+        "required": true,
+        "min_value": 1,
+        "max_value": 100
+      },
+      {
+        "type": 4,
+        "name": "league2_laps",
+        "description": "League 2 race laps (per race on a sprint round)",
+        "required": true,
+        "min_value": 1,
+        "max_value": 100
+      },
+      {
+        "type": 3,
+        "name": "league1_start",
+        "description": "League 1 session start, UK time. Default 18:00",
+        "max_length": 5
+      },
+      {
+        "type": 3,
+        "name": "league2_start",
+        "description": "League 2 session start, UK time. Default 19:30",
+        "max_length": 5
+      },
+      {
+        "type": 3,
+        "name": "league1_timing",
+        "description": "League 1 live timing link. Remembered for next time",
+        "max_length": 300
+      },
+      {
+        "type": 3,
+        "name": "league2_timing",
+        "description": "League 2 live timing link. Remembered for next time",
+        "max_length": 300
+      },
+      {
+        "type": 3,
+        "name": "password",
+        "description": "Server password. Remembered for next time",
+        "max_length": 50
+      },
+      {
+        "type": 3,
+        "name": "weather",
+        "description": "Default Dry",
+        "max_length": 50
+      },
+      {
+        "type": 4,
+        "name": "round",
+        "description": "Round number. Leave empty for the next round",
+        "min_value": 1,
+        "max_value": 10
+      }
+    ]
+  },
+  {
+    "name": "delay",
+    "description": "Board only, race day: push a league back and tell the drivers.",
+    "default_member_permissions": "0",
+    "options": [
+      {
+        "type": 3,
+        "name": "league",
+        "description": "Which league",
+        "required": true,
+        "choices": [
+          {
+            "name": "League 1",
+            "value": "L1"
+          },
+          {
+            "name": "League 2",
+            "value": "L2"
+          },
+          {
+            "name": "Both",
+            "value": "both"
+          }
+        ]
+      },
+      {
+        "type": 4,
+        "name": "minutes",
+        "description": "Minutes to add",
+        "required": true,
+        "min_value": 5,
+        "max_value": 120
+      },
+      {
+        "type": 3,
+        "name": "reason",
+        "description": "Shown to the drivers",
+        "max_length": 200
+      }
+    ]
+  },
+  {
+    "name": "live",
+    "description": "Board only: post a race stream if the bot hasn't found it.",
+    "default_member_permissions": "0",
+    "options": [
+      {
+        "type": 3,
+        "name": "league",
+        "description": "Which league",
+        "required": true,
+        "choices": [
+          {
+            "name": "League 1",
+            "value": "L1"
+          },
+          {
+            "name": "League 2",
+            "value": "L2"
+          }
+        ]
+      },
+      {
+        "type": 3,
+        "name": "link",
+        "description": "YouTube or Twitch link",
+        "required": true,
+        "max_length": 300
+      }
+    ]
   }
 ]
