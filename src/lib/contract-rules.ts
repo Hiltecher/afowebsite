@@ -51,8 +51,6 @@ export type Rules = {
   maxReserves: number;
   sparksLaw: { afterRound: number; crossLeague: boolean; teamReleaseCounts: boolean; exempt: Role[] };
   oneOffMaxRounds: number;
-  /** 3.7.4(b): one-offs a driver may have with the same team in a season before the next counts as a full contract. */
-  oneOffMaxPerTeam: number;
   /** 3.9.3: League 1 rounds a driver who races in League 2 may race outside a League 1 main contract per season. */
   leagueOneCap: number;
   teams: { name: string; league: League }[];
@@ -266,12 +264,6 @@ export function check(p: Proposal, contracts: Contract[], rules: Rules, races: R
     else if (n.rounds.length > rules.oneOffMaxRounds) errors.push(`A one-off covers ${rules.oneOffMaxRounds} round. For more, sign a reserve or arrange a loan.`);
   }
   if (n.role === 'loan' && !n.loanFrom) errors.push('A loan needs the team the driver is loaned from.');
-  // 3.7.4(b): repeated one-offs with the same team become a full contract.
-  if (n.role === 'one-off') {
-    const before = contracts.filter((c) => samePerson(c, n, aliases) && c.team === n.team && c.role === 'one-off' && thisSeason(c, season, races));
-    if (before.length >= rules.oneOffMaxPerTeam)
-      errors.push(`${n.driver} has already had ${before.length} one-offs with ${n.team} this season, the most allowed. Another one counts as a full contract (3.7.4): sign him as a reserve instead.`);
-  }
   for (const r of n.rounds ?? []) {
     const race = races.find((x) => x.round === r);
     if (!race) errors.push(`There is no Round ${r} on the calendar.`);
@@ -343,7 +335,7 @@ export function check(p: Proposal, contracts: Contract[], rules: Rules, races: R
 
   // Sparks Law (3.7): a signing in the same league after breaking a contract there. Only the driver's latest contract
   // to end in that league counts, so hopping through the other league doesn't wash a break away (3.9.6), and a break
-  // already punished by an earlier gardening leave isn't punished twice. One-offs and loans count too (3.7.4(a)).
+  // already punished by an earlier gardening leave isn't punished twice. One-offs and loans count too (3.7.4).
   let gardeningLeave: number[] | undefined;
   const start = races.find((r) => r.round === rules.sparksLaw.afterRound);
   if (start && date > start.date && !rules.sparksLaw.exempt.includes(n.role)) {

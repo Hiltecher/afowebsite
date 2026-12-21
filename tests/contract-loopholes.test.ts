@@ -65,7 +65,7 @@ describe('Sparks Law (3.7): same league only', () => {
     expect(v.warnings.join(' ')).toMatch(/no record of who ended it/);
   });
 
-  it('closes the one-off dodge: a one-off after a break triggers it, and cannot cover the banned round (3.7.4a)', () => {
+  it('closes the one-off dodge: a one-off after a break triggers it, and cannot cover the banned round (3.7.4)', () => {
     const r4 = sign([broke], { driver: 'Ana', team: 'KV Group', league: 'L1', role: 'one-off', rounds: [4], signed: '2026-12-02' });
     expect(r4.ok).toBe(false);
     expect(r4.errors.join(' ')).toMatch(/gardening leave for Round 4/);
@@ -88,13 +88,12 @@ describe('Sparks Law (3.7): same league only', () => {
   });
 });
 
-describe('one-offs (3.7.4b)', () => {
+describe('one-offs (3.7.4)', () => {
   const one = (r: number) => k({ driver: 'Cy', team: 'Aeron Maserati CF', league: 'L1', role: 'one-off', rounds: [r], signed: '2026-11-01' });
-  it('allows two one-offs with the same team, then needs a full contract', () => {
-    expect(sign([one(1)], { driver: 'Cy', team: 'Aeron Maserati CF', league: 'L1', role: 'one-off', rounds: [7], signed: '2026-12-21' }).ok).toBe(true);
-    const v = sign([one(1), one(2)], { driver: 'Cy', team: 'Aeron Maserati CF', league: 'L1', role: 'one-off', rounds: [7], signed: '2026-12-21' });
-    expect(v.errors.join(' ')).toMatch(/already had 2 one-offs with Aeron Maserati CF.*sign him as a reserve/);
-    expect(sign([one(1), one(2)], { driver: 'Cy', team: 'Banked GP', league: 'L1', role: 'one-off', rounds: [7], signed: '2026-12-21' }).ok).toBe(true);
+  it('lets a team use the same stand-in as often as it needs (2-per-team limit dropped in v2.5)', () => {
+    const v = sign([one(1), one(2), one(3), one(4), one(5)], { driver: 'Cy', team: 'Aeron Maserati CF', league: 'L1', role: 'one-off', rounds: [7], signed: '2026-12-21' });
+    expect(v.errors).toEqual([]);
+    expect(v.gardeningLeave).toBeUndefined();
   });
 });
 
@@ -140,6 +139,12 @@ describe('league eligibility (3.9): one-way system and the 5-round League 1 limi
   it('lets a League 1 reserve who has never been a main sign as a League 2 main', () => {
     const res = k({ driver: 'Fin', team: 'FOX eSports', league: 'L1', role: 'reserve', signed: '2026-10-01' });
     expect(sign([res], { driver: 'Fin', team: 'Hawk GP', league: 'L2', role: 'main', signed: '2026-12-21' }, l1('Fin', 1, 2)).ok).toBe(true);
+  });
+
+  it('lets a League 1 reserve race in League 2 in any role while keeping his League 1 contract (3.9.5)', () => {
+    const res = k({ driver: 'Fin', team: 'FOX eSports', league: 'L1', role: 'reserve', signed: '2026-10-01' });
+    for (const role of ['main', 'reserve', 'one-off'] as const)
+      expect(sign([res], { driver: 'Fin', team: 'Hawk GP', league: 'L2', role, signed: '2026-12-21', ...(role === 'one-off' ? { rounds: [7] } : {}) }, l1('Fin', 1, 2)).errors).toEqual([]);
   });
 
   it('does not count rounds raced as a League 1 main driver (3.9.5)', () => {

@@ -3,14 +3,13 @@
   "maxMains": 2,
   "maxReserves": 3,
   "sparksLaw": {
-    "_note": "3.7: same league only (crossLeague false). A team letting a driver go, or a release clause whose condition is met, is not a break (teamReleaseCounts false, 3.7.5). One-offs and loans trigger it too after a break (3.7.4a), so nothing is exempt.",
+    "_note": "3.7: same league only (crossLeague false). A team letting a driver go, or a release clause whose condition is met, is not a break (teamReleaseCounts false, 3.7.5). One-offs and loans trigger it too after a break (3.7.4), so nothing is exempt.",
     "afterRound": 3,
     "crossLeague": false,
     "teamReleaseCounts": false,
     "exempt": []
   },
   "oneOffMaxRounds": 1,
-  "oneOffMaxPerTeam": 2,
   "leagueOneCap": 5,
   "discordRoles": {
     "L1": "LEAGUE 1",
