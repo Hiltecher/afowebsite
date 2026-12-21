@@ -365,8 +365,10 @@
       "signed": "2026-08-30",
       "until": 5,
       "clause": null,
-      "status": "active",
-      "discordId": "490689202552569877"
+      "status": "ended",
+      "discordId": "490689202552569877",
+      "ended": "2026-12-21",
+      "endReason": "Inactivity"
     },
     {
       "id": "s5-031",
