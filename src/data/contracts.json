@@ -1590,6 +1590,19 @@
       "gardeningLeave": [
         7
       ]
+    },
+    {
+      "id": "s5-134",
+      "driver": "James Knox",
+      "discordId": "1009587971646824528",
+      "team": "FOX eSports",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-12-21",
+      "until": 5,
+      "clause": null,
+      "status": "active",
+      "approvedBy": "manobhaga"
     }
   ]
 }
