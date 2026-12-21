@@ -23,9 +23,6 @@ export function londonTime(date: string, hhmm: string): Date {
   return new Date(guess.getTime() - (shown - guess.getTime()));
 }
 
-/** Both leagues lock 24 hours before League 1 qualifying. */
-export const lockTime = (race: Race, leagueOneQuali: string) => new Date(londonTime(race.date, leagueOneQuali).getTime() - 24 * 3600_000);
-
 /** Contracts that let a driver race for a team in a round. */
 export function available(contracts: Contract[], team: string, race: Race, races: Race[], season: number) {
   return contracts.filter((c) => c.team === team && inForce(c, race.date, races, season) && (!c.rounds?.length || c.rounds.includes(race.round)));
