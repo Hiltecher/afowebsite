@@ -19,10 +19,12 @@ GITHUB_REPO = "Hiltecher/afowebsite"
 GITHUB_BRANCH = "main"
 SITE_URL = "https://afoleague.uk"
 NEWS_CHANNEL_NAME = "news"
+# youtube.com/@aforacing: race streams are found by title ("Round 7 Season 5 | League 1").
+YOUTUBE_CHANNEL_ID = "UCAstq7Ysi7uF0Bp5sX0BA8g"
 
-# Daily transfer round-up in #news (22:45 UTC, after the evening's moves).
+# Race-week jobs every five minutes (raceweek.ts), and the daily transfer round-up in #news (22:45 UTC).
 [triggers]
-crons = ["45 22 * * *"]
+crons = ["*/5 * * * *", "45 22 * * *"]
 
 # Secrets, never in this file. Set them in the Cloudflare dashboard (Worker, Settings, Variables and Secrets):
 #   DISCORD_PUBLIC_KEY, DISCORD_BOT_TOKEN, GITHUB_TOKEN
