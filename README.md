@@ -98,11 +98,30 @@ From step 1 until it is settled, a proposed signing shows as **Rumoured** on `/t
 
 Managers run `/lineup`, pick the team, and choose from that team's contracted drivers. Each league has one post per round in the registration forum, which the bot edits in place, so a change replaces the old lineup instead of adding a message.
 
-- **Lock:** 24 hours before League 1 qualifying (`sessions.league1.quali` in `season5.json`). After that `/lineup` posts a request in the round's thread, and a board member approves or rejects it.
+- **Lock:** 24 hours before League 1 starts (set by `/raceweek`, 18:00 UK by default). After that `/lineup` posts a request in the round's thread, and a board member approves or rejects it.
 - **Blocked:** a driver with no contract for that team and round, Sparks Law leave, a race ban, the same driver in two teams of one league, a League 1 main in League 2, or a League 2 driver past the 5-round limit. Racing in both leagues in one round is allowed (3.9.3) and shown as a note.
 - **Board commands:** `/lineups-open` opens the posts and pings managers, `/entrylist` lists names and Steam IDs (from the Driver Roster tab) with anything to fix, `/ban` records race and qualifying bans. `/lineups` is open to everyone.
 - Data: `src/data/lineups.json`, rules: `src/lib/lineup-rules.ts`, Discord side: `contracts-bot/src/lineups.ts`. Lineup commits carry `[CF-Pages-Skip]` so they don't rebuild the site.
 - The bot needs View Channel, Send Messages (create posts), Send Messages in Threads and Read Message History in the registration forum.
+
+### Race week
+
+An administrator runs `/raceweek` with the format and laps, checks the preview, and presses **Post and schedule**. That posts attendance (with the four reactions) and opens both lineup posts. Nothing goes out for a round before that. Running it again edits the attendance post and the schedule without pinging anyone. The bot then does the rest on a five-minute timer (`contracts-bot/src/raceweek.ts`):
+
+| When (UK time, for an 18:00 / 19:30 start) | What | Where |
+|---|---|---|
+| Monday 12:00, only if the round isn't set up | Asks for `/raceweek` | #admins |
+| Thursday 18:00 | Pings managers if teams have no lineup | lineup posts |
+| Friday 18:00 | Lineups locked | lineup posts |
+| 17:30 and 19:15 | Briefing ping for each league | #announcements |
+| From 20 minutes before each start | Stream link, once it is on YouTube | #live |
+| 21:00 Saturday to 23:59 Sunday | Report window opens, then closes | #reports |
+
+- `/delay` pushes a league back on race day: it moves the pings still to come, edits attendance and posts in #server-status. `/live` posts a stream by hand if the bot can't find it (it tells #admins after 25 minutes).
+- Streams are matched by title, so keep "Round 7 Season 5 | League 1" in it. League 2 titles need the round and "League 2".
+- Start times default to 18:00 and 19:30 (rulebook 2.5), not the times in `season5.json`. Lineups lock 24 hours before League 1's start.
+- Plans live in KV (`rw:<round>`), because they hold the server password and this repo is public.
+- `/setup` lists any channel permission the bot is missing.
 
 ### How the bot is set up
 
