@@ -5,7 +5,7 @@
 //   DISCORD_PUBLIC_KEY, DISCORD_BOT_TOKEN, GITHUB_TOKEN.
 // Vars (wrangler.toml): DISCORD_APP_ID, GUILD_ID, MANAGER_ROLE_NAME, BOARD_ROLE_IDS, GITHUB_REPO, GITHUB_BRANCH, SITE_URL.
 // Visit /setup once (and after changing commands.json) to register the slash commands on the server.
-import { handle, postRoundup, londonToday, type ContractsDoc, type Deps, type Interaction } from './bot';
+import { handle, postRoundup, syncRumours, londonToday, type ContractsDoc, type Deps, type Interaction } from './bot';
 import { norm } from '../../src/lib/contract-rules';
 import { loadStarts } from '../../src/lib/starts';
 import { loadRoster } from '../../src/lib/roster';
@@ -182,7 +182,12 @@ async function namedRoles(env: Env): Promise<RoleSet> {
 
 function deps(env: Env, ctx: ExecutionContext, roles: RoleSet): Deps {
   return {
-    kv: env.PENDING,
+    kv: {
+      get: (k) => env.PENDING.get(k),
+      put: (k, v, o) => env.PENDING.put(k, v, o),
+      delete: (k) => env.PENDING.delete(k),
+      list: async (prefix) => (await env.PENDING.list({ prefix })).keys.map((k) => k.name),
+    },
     github: github(env),
     lineups: github<LineupsDoc>(env, LINEUPS_PATH),
     roster: () => loadRoster(fetch),
@@ -210,7 +215,8 @@ export default {
   // Daily at 22:45 UTC (wrangler.toml): post that day's transfer round-up in #news if anything happened.
   async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext) {
     const d = deps(env, ctx, { manager: [], admin: [] });
-    ctx.waitUntil(postRoundup(d, londonToday(new Date())).then((r) => console.log(r)).catch((e) => console.error('round-up failed', e)));
+    ctx.waitUntil(postRoundup(d, londonToday(new Date())).then((r) => console.log(r)).catch((e) => console.error('round-up failed', e))
+      .then(() => syncRumours(d)).then((r) => console.log(r)).catch((e) => console.error('rumour sync failed', e)));
   },
 
   async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
@@ -220,8 +226,9 @@ export default {
       if (!env.DISCORD_BOT_TOKEN) return new Response('Add the DISCORD_BOT_TOKEN secret first.', { status: 500 });
       const res = await discordApi(env, `/applications/${env.DISCORD_APP_ID}/guilds/${env.GUILD_ID}/commands`, { method: 'PUT', body: JSON.stringify(commands) });
       const roles = await namedRoles(env);
+      const rumours = await syncRumours(deps(env, ctx, roles)).catch((e) => `Rumours: failed (${String(e?.message ?? e).slice(0, 200)}).`);
       return new Response(res.ok
-        ? `Registered ${commands.length} commands on the server. Manager role found: ${roles.manager.length ? 'yes' : `no (no role named "${env.MANAGER_ROLE_NAME}")`}. Administrator role found: ${roles.admin.length ? 'yes' : 'no (members with the Administrator permission can still approve)'}.`
+        ? `Registered ${commands.length} commands on the server. Manager role found: ${roles.manager.length ? 'yes' : `no (no role named "${env.MANAGER_ROLE_NAME}")`}. Administrator role found: ${roles.admin.length ? 'yes' : 'no (members with the Administrator permission can still approve)'}. ${rumours}`
         : `Discord refused (${res.status}): ${await res.text()}`, { status: res.ok ? 200 : 502 });
     }
     if (req.method !== 'POST') return new Response('Joao Contracts is running.', { status: 200 });

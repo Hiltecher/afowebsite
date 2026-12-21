@@ -99,7 +99,7 @@ const line = (c: Contract) => [roleLabel(c.role), termLabel(c), c.clause ? `Rele
     <section class="bg-ink text-white">
       <div class="max-w-6xl mx-auto px-5 py-14 md:py-20">
         <h2 class="display text-5xl md:text-7xl">The rumour mill</h2>
-        <p class="mt-4 text-xl font-medium max-w-[52ch] text-white/80">Moves the board has not ruled on yet. Until they do, none of these count.</p>
+        <p class="mt-4 text-xl font-medium max-w-[52ch] text-white/80">Signings that have been proposed but not confirmed. Until they are approved, none of these count.</p>
         <ul class="mt-10 grid grid-cols-1 md:grid-cols-2 gap-4" data-transfers-rumours>
           {rumours.map((m) => (
             <li class="bg-tarmac p-5" style={`border-left:6px solid ${edge(m.contract.league)}`} data-league={m.contract.league}>

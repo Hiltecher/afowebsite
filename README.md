@@ -83,6 +83,8 @@ The file is written by **Joao Contracts**, a Discord bot that runs as a Cloudfla
 2. For a signing, the driver presses **Accept**. That is the proof of consent (rulebook 9.1) and the signing date (3.7.3).
 3. An **administrator** presses **Approve**. It can't be the person who proposed the move or the driver in it. The bot checks the rules again against the latest file, adds Sparks Law gardening leave where it applies, and commits `contracts.json`. The site shows the move within a few minutes.
 
+From step 1 until it is settled, a proposed signing shows as **Rumoured** on `/transfers` and the team and driver pages (`proposal` holds the bot's proposal id). Approval turns the rumour into the contract; a decline, rejection, withdrawal or 14 days without an answer removes it.
+
 `/contract @driver` shows anyone a driver's contracts and their ids. `/ruling` (administrators only) confirms or voids a rumoured contract. `/eligibility` (board only) lists who sits out the next round under Sparks Law and every League 2 driver's League 1 round count; run it before each round.
 
 ### Rules the bot enforces (rulebook revised 21 Dec 2026)

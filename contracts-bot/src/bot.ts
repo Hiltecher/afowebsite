@@ -30,7 +30,7 @@ export type Pending = {
   created: string;
 };
 export type Deps = {
-  kv: { get(key: string): Promise<string | null>; put(key: string, value: string, opts?: { expirationTtl?: number }): Promise<void>; delete(key: string): Promise<void> };
+  kv: { get(key: string): Promise<string | null>; put(key: string, value: string, opts?: { expirationTtl?: number }): Promise<void>; delete(key: string): Promise<void>; list?(prefix: string): Promise<string[]> };
   github: { read(): Promise<{ doc: ContractsDoc; sha: string }>; write(doc: ContractsDoc, sha: string, message: string): Promise<void> };
   /** Race lineups (src/data/lineups.json) and the Driver Roster tab, for /lineup and /entrylist (lineups.ts). */
   lineups?: { read(): Promise<{ doc: LineupsDoc; sha: string }>; write(doc: LineupsDoc, sha: string, message: string): Promise<void> };
@@ -256,6 +256,8 @@ async function command(i: Interaction, d: Deps) {
     if (!v.ok) return reply(`This signing can't go ahead:\n${verdictLines(v)}`);
     const p: Pending = { id: newId(), proposal: contract, by, driverId, stage: 'driver', created: date, summary: formatContract(contract.contract, doc.season) };
     await save(d, p);
+    // The site's rumour mill shows it until it is settled. Done after replying: Discord allows 3 seconds.
+    d.defer(addRumour(d, p).catch((e) => console.error('could not add the rumour', e)));
     return {
       type: 4, data: {
         content: `<@${driverId}>, ${teamName(team)} want to ${extension ? 'extend your contract' : c0.fromSeason ? `sign you for Season ${c0.fromSeason}` : 'sign you'}. Press **Accept** to agree. Your acceptance is your proof of consent (9.1) and sets the signing date.`,
@@ -321,6 +323,7 @@ async function command(i: Interaction, d: Deps) {
       const msg = await commit(d, `Contracts: board ruling on ${id} (${decision})`, (doc) => {
         const c = doc.contracts.find((x) => x.id === id);
         if (!c) throw new Error(`No contract ${id}.`);
+        if (c.proposal) throw new Error(`${c.driver} / ${teamName(c.team)} is an open proposal. Settle it with the buttons on its post in #signings.`);
         if (decision === 'confirm') { c.status = 'active'; delete c.note; }
         else { c.status = 'ended'; c.ended = date; c.endReason = String(o.note ?? 'Voided by the board'); delete c.note; }
         c.approvedBy = i.member!.user.username;
@@ -350,6 +353,7 @@ async function button(i: Interaction, d: Deps) {
   if (action === 'wd') {
     if (user !== p.by && !isBoard(i.member, d)) return reply('Only the manager who proposed this (or the board) can withdraw it.');
     await d.kv.delete(`p:${pid}`);
+    endRumour(d, p);
     return { type: 7, data: { embeds: [card(p, 'Withdrawn', `Withdrawn by ${i.member?.user.username}`)], components: [] } };
   }
 
@@ -357,6 +361,7 @@ async function button(i: Interaction, d: Deps) {
     if (p.stage !== 'driver' || user !== p.driverId) return reply('Only the driver being signed can answer this.');
     if (action === 'dec') {
       await d.kv.delete(`p:${pid}`);
+      endRumour(d, p);
       return { type: 7, data: { content: '', embeds: [card(p, 'Declined', 'The driver declined')], components: [] } };
     }
     if (p.proposal.kind === 'sign') p.proposal.contract.signed = today(d); // consent date (3.7.3)
@@ -372,6 +377,7 @@ async function button(i: Interaction, d: Deps) {
     if (action === 'app' && (user === p.by || user === p.driverId)) return reply("This is your own deal, so another administrator has to approve it.");
     if (action === 'rej') {
       await d.kv.delete(`p:${pid}`);
+      endRumour(d, p);
       return { type: 7, data: { embeds: [card(p, 'Rejected by the board', `Rejected by ${i.member?.user.username}`)], components: [] } };
     }
     const approver = i.member!.user.username;
@@ -382,9 +388,12 @@ async function button(i: Interaction, d: Deps) {
         await commit(d, '', (doc) => {
           const v = check(p.proposal, doc.contracts, rules, races, doc.season, doc.aliases, starts);
           if (!v.ok) throw new Error(verdictLines(v));
-          const n = Math.max(0, ...doc.contracts.map((c) => Number(c.id.split('-')[1]) || 0)) + 1;
           if (p.proposal.kind === 'sign') {
-            const c: Contract = { id: `s${doc.season}-${String(n).padStart(3, '0')}`, ...p.proposal.contract, status: 'active', approvedBy: approver };
+            const signing = p.proposal.contract;
+            // The deal is done, so its rumour (and any older rumour of the same move) goes. The contract keeps the rumour's id.
+            const rumour = doc.contracts.find((x) => x.proposal === p.id);
+            doc.contracts = doc.contracts.filter((x) => !(x.status === 'rumoured' && (x === rumour || (!x.proposal && x.team === signing.team && samePerson(x, signing, doc.aliases)))));
+            const c: Contract = { id: rumour?.id ?? nextId(doc), ...p.proposal.contract, status: 'active', approvedBy: approver };
             if (v.gardeningLeave) c.gardeningLeave = leave = v.gardeningLeave;
             doc.contracts.push(c);
             return `Contracts: ${teamName(c.team)} sign ${c.driver} (${c.role}), approved by ${approver}`;
@@ -416,11 +425,55 @@ async function button(i: Interaction, d: Deps) {
   return reply('Unknown button.');
 }
 
+// ---------- Rumour mill: signings that are proposed but not settled ----------
+const nextId = (doc: ContractsDoc) => `s${doc.season}-${String(Math.max(0, ...doc.contracts.map((c) => Number(c.id.split('-')[1]) || 0)) + 1).padStart(3, '0')}`;
+
+/** Add a rumour for a proposed signing. False if there is one already (from this proposal, or written by hand). */
+function putRumour(doc: ContractsDoc, p: Pending): boolean {
+  if (p.proposal.kind !== 'sign') return false;
+  const c = p.proposal.contract;
+  if (doc.contracts.some((x) => x.proposal === p.id || (x.status === 'rumoured' && !x.proposal && x.team === c.team && samePerson(x, c, doc.aliases)))) return false;
+  doc.contracts.push({ id: nextId(doc), ...c, status: 'rumoured', proposal: p.id, note: `Proposed${c.fromSeason ? ` for Season ${c.fromSeason}` : ''}, but not confirmed yet.` });
+  return true;
+}
+async function addRumour(d: Deps, p: Pending) {
+  if (p.proposal.kind !== 'sign' || !(await load(d, p.id))) return; // already withdrawn
+  const c = p.proposal.contract;
+  await commit(d, `Contracts: rumour, ${c.driver} linked with ${teamName(c.team)}`, (doc) => (putRumour(doc, p) ? '' : null));
+}
+/** The deal fell through: take its rumour down. */
+function endRumour(d: Deps, p: Pending) {
+  if (p.proposal.kind !== 'sign') return;
+  const c = p.proposal.contract;
+  d.defer(commit(d, `Contracts: rumour over, ${c.driver} and ${teamName(c.team)}`, (doc) => {
+    const left = doc.contracts.filter((x) => x.proposal !== p.id);
+    if (left.length === doc.contracts.length) return null;
+    doc.contracts = left;
+    return '';
+  }).catch((e) => console.error('could not remove the rumour', e)));
+}
+/** Match the rumour mill to the open proposals: adds missing ones, drops those settled or expired. Runs daily and on /setup. */
+export async function syncRumours(d: Deps): Promise<string> {
+  if (!d.kv.list) return 'Rumours: not available.';
+  const open = (await Promise.all((await d.kv.list('p:')).map((k) => load(d, k.slice(2))))).filter((p): p is Pending => p?.proposal.kind === 'sign');
+  let added = 0, dropped = 0;
+  await commit(d, 'Contracts: rumour mill matched to open proposals', (doc) => {
+    added = dropped = 0;
+    const keep = doc.contracts.filter((c) => c.status !== 'rumoured' || !c.proposal || open.some((p) => p.id === c.proposal));
+    dropped = doc.contracts.length - keep.length;
+    doc.contracts = keep;
+    for (const p of open) if (putRumour(doc, p)) added++;
+    return added || dropped ? '' : null;
+  });
+  return `Rumours: ${open.length} open signings, ${added} added, ${dropped} dropped.`;
+}
+
 /** Read contracts.json, apply a change, write it back. Retries once if someone else wrote in between. */
-async function commit(d: Deps, message: string, change: (doc: ContractsDoc) => string): Promise<string> {
+async function commit(d: Deps, message: string, change: (doc: ContractsDoc) => string | null): Promise<string> {
   for (let attempt = 0; ; attempt++) {
     const { doc, sha } = await d.github.read();
     const msg = change(doc);
+    if (msg === null) return ''; // nothing to change, nothing to write
     doc.updated = today(d);
     try {
       await d.github.write(doc, sha, message || msg);

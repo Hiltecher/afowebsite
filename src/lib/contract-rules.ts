@@ -42,6 +42,8 @@ export type Contract = {
   note?: string;
   approvedBy?: string;
   message?: string;
+  /** On a rumour: the bot proposal it stands for. It becomes the real contract on approval, or goes if the deal falls through. */
+  proposal?: string;
 };
 
 export type Rules = {
