@@ -81,21 +81,38 @@ The file is written by **Joao Contracts**, a Discord bot that runs as a Cloudfla
 
 1. A member with the **Manager** role runs `/sign` (or `/release`, `/move`) in Discord. The bot checks the rules first and refuses on the spot if the driver is still under contract elsewhere, the team's seats are full, the round has passed, and so on.
 2. For a signing, the driver presses **Accept**. That is the proof of consent (rulebook 9.1) and the signing date (3.7.3).
-3. A **board** member presses **Approve**. The bot checks the rules again against the latest file, adds Sparks Law gardening leave where it applies, and commits `contracts.json`. The site shows the move within a few minutes.
+3. An **administrator** presses **Approve**. It can't be the person who proposed the move or the driver in it. The bot checks the rules again against the latest file, adds Sparks Law gardening leave where it applies, and commits `contracts.json`. The site shows the move within a few minutes.
 
-`/contract @driver` shows anyone a driver's contracts and their ids. `/ruling` (board only) confirms or voids a rumoured contract.
+`/contract @driver` shows anyone a driver's contracts and their ids. `/ruling` (administrators only) confirms or voids a rumoured contract. `/eligibility` (board only) lists who sits out the next round under Sparks Law and every League 2 driver's League 1 round count; run it before each round.
+
+### Rules the bot enforces (rulebook revised 21 Dec 2026)
+
+- **Sparks Law (3.7), same league only.** After Round 3, a driver who broke a contract and signs for another team in the same league sits out the next round. One-offs and loans count too (3.7.4a), and a one-off can't cover the banned round. Breaking means the driver asked to leave or it was mutual; the team letting him go, or a release clause whose condition was met, isn't a break (3.7.5). `/release` asks who is ending it and records it as `endedBy`. Only the driver's latest contract to end in that league counts, so hopping through the other league doesn't wash a break away (3.9.6), and a break already punished isn't punished twice.
+- **Release clauses (3.7.6).** "Release clause" as the reason is refused unless the clause names a specific event; "Mutual agreement" or "any time" don't count.
+- **One-offs (3.7.4b).** Two per driver per team per season; a third has to be a reserve contract.
+- **League eligibility (3.9).** A League 1 main can't race in League 2 in any role. A driver who races in League 2 may race at most 5 League 1 rounds a season outside a League 1 main contract, counted per driver for the whole season from the **Results tabs** of the live workbook (a position or DNF in any race of a round = one round). Rounds raced as a League 1 main don't count. If the Results tabs can't be read in time, the bot warns the board instead of blocking. Qualifying-only appearances aren't in the Results tabs, so the board adds those by hand.
+
+### Lineups
+
+Managers run `/lineup`, pick the team, and choose from that team's contracted drivers. Each league has one post per round in the registration forum, which the bot edits in place, so a change replaces the old lineup instead of adding a message.
+
+- **Lock:** 24 hours before League 1 qualifying (`sessions.league1.quali` in `season5.json`). After that `/lineup` posts a request in the round's thread, and a board member approves or rejects it.
+- **Blocked:** a driver with no contract for that team and round, Sparks Law leave, a race ban, the same driver in two teams of one league, a League 1 main in League 2, or a League 2 driver past the 5-round limit. Racing in both leagues in one round is allowed (3.9.3) and shown as a note.
+- **Board commands:** `/lineups-open` opens the posts and pings managers, `/entrylist` lists names and Steam IDs (from the Driver Roster tab) with anything to fix, `/ban` records race and qualifying bans. `/lineups` is open to everyone.
+- Data: `src/data/lineups.json`, rules: `src/lib/lineup-rules.ts`, Discord side: `contracts-bot/src/lineups.ts`. Lineup commits carry `[CF-Pages-Skip]` so they don't rebuild the site.
+- The bot needs View Channel, Send Messages (create posts), Send Messages in Threads and Read Message History in the registration forum.
 
 ### How the bot is set up
 
 - **Discord:** the *Joao Contracts* application (id `1584245816187682858`) in the Discord Developer Portal. Its *Interactions Endpoint URL* points at the Worker.
 - **Cloudflare:** the `joao-contracts` Worker, built from `contracts-bot/` in this repo by Workers Builds (root directory `contracts-bot`, deploy command `npx wrangler deploy`), so a push to `main` redeploys it. Pending proposals live in the KV namespace `joao-contracts-pending`.
-- **Settings:** `contracts-bot/wrangler.toml` holds the app id, server id and `MANAGER_ROLE_NAME` (members with that role can propose moves). Members with **Administrator** or **Manage Server** are the board; add extra board roles in `BOARD_ROLE_IDS`.
+- **Settings:** `contracts-bot/wrangler.toml` holds the app id, server id and `MANAGER_ROLE_NAME` (members with that role can propose moves). Members with the Administrator permission, or the role in `ADMIN_ROLE_NAME`, approve contract moves. Members with **Administrator** or **Manage Server** are the board, for everything else; add extra board roles in `BOARD_ROLE_IDS`.
 - **Secrets** (Cloudflare dashboard, the Worker's Settings, Variables and Secrets; never in a file): `DISCORD_PUBLIC_KEY`, `DISCORD_BOT_TOKEN`, and `GITHUB_TOKEN` (a fine-grained token for this repo only, with Contents: Read and write).
 - **Commands:** open `https://<worker url>/setup` once, and again after changing `commands.json`. It registers the slash commands on the server and says whether it found the Manager role. `/ruling` is hidden from non-admins; to show it to other board roles, use Server Settings, Integrations, Joao Contracts.
 
 ### Editing by hand
 
-Fix mistakes directly in `contracts.json` and push. Each contract has an `id`, `driver`, `team`, `league`, `role` (`main`, `reserve`, `one-off`, `loan`), `signed`, either `until` (last season) or `rounds`, `clause`, and `status` (`active`, `ended`, `rumoured`). Optional: `ended` and `endReason`, `moves` (role changes), `gardeningLeave` (rounds), `loanFrom`, `fromSeason` (deals signed ahead for a later season), `note` (shown for rumours), `discordId`. Rumoured contracts never count towards seats or conflicts.
+Fix mistakes directly in `contracts.json` and push. Each contract has an `id`, `driver`, `team`, `league`, `role` (`main`, `reserve`, `one-off`, `loan`), `signed`, either `until` (last season) or `rounds`, `clause`, and `status` (`active`, `ended`, `rumoured`). Optional: `ended`, `endReason` and `endedBy` (`team`, `driver`, `mutual` or `clause`; records without it are read from `endReason`, and an unknown one counts as broken), `moves` (role changes), `gardeningLeave` (rounds), `loanFrom`, `fromSeason` (deals signed ahead for a later season), `note` (shown for rumours), `discordId`. Rumoured contracts never count towards seats or conflicts.
 
 ## Commands
 

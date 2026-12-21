@@ -52,10 +52,9 @@ describe('contract rules (Season 5 cases from #signings)', () => {
     expect(loan.ok).toBe(true);
   });
 
-  it('applies Sparks Law after a mid-season exit (Mantis to Northstar)', () => {
+  it('does not apply Sparks Law when the team let the driver go (Mantis terminated Beckham, 3.7.5)', () => {
     const v = sign({ driver: 'Beckham Littleton', team: 'Hawk GP', league: 'L2', role: 'main', signed: '2026-12-16' });
-    expect(v.gardeningLeave).toEqual([6]);
-    expect(v.warnings.join(' ')).toMatch(/Sparks Law.*Round 6/);
+    expect(v.gardeningLeave).toBeUndefined();
   });
 
   it('does not apply Sparks Law before Round 3 has been run', () => {
@@ -63,7 +62,7 @@ describe('contract rules (Season 5 cases from #signings)', () => {
     expect(v.gardeningLeave).toBeUndefined();
   });
 
-  it('does not apply Sparks Law to one-offs (3.7.4)', () => {
+  it('does not apply Sparks Law to a one-off when no contract was broken (3.7.4)', () => {
     const v = sign({ driver: 'Beckham Littleton', team: 'Hawk GP', league: 'L2', role: 'one-off', rounds: [7], signed: '2026-12-20' });
     expect(v.gardeningLeave).toBeUndefined();
   });

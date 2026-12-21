@@ -7,6 +7,9 @@
 // Visit /setup once (and after changing commands.json) to register the slash commands on the server.
 import { handle, postRoundup, londonToday, type ContractsDoc, type Deps, type Interaction } from './bot';
 import { norm } from '../../src/lib/contract-rules';
+import { loadStarts } from '../../src/lib/starts';
+import { loadRoster } from '../../src/lib/roster';
+import type { LineupsDoc } from '../../src/lib/lineup-rules';
 import commands from '../commands.json';
 
 export interface Env {
@@ -20,11 +23,14 @@ export interface Env {
   GITHUB_BRANCH: string;    // main
   BOARD_ROLE_IDS: string;   // comma-separated, optional: server admins and Manage Server members are always board
   SITE_URL: string;
+  ADMIN_ROLE_NAME?: string;  // role that can approve contract moves, besides anyone with the Administrator permission
+  REGISTRATION_CHANNEL_NAME?: string; // forum the lineup posts go in (default "registration")
   NEWS_CHANNEL_NAME?: string; // channel the daily transfer round-up goes to (default "news")
   PENDING: KVNamespace;
 }
 
 const PATH = 'src/data/contracts.json';
+const LINEUPS_PATH = 'src/data/lineups.json';
 
 const hex = (h: string) => new Uint8Array(h.match(/../g)!.map((b) => parseInt(b, 16)));
 
@@ -45,17 +51,17 @@ const b64 = {
   encode: (s: string) => { const bytes = new TextEncoder().encode(s); let bin = ''; for (const b of bytes) bin += String.fromCharCode(b); return btoa(bin); },
 };
 
-function github(env: Env): Deps['github'] {
-  const url = `https://api.github.com/repos/${env.GITHUB_REPO}/contents/${PATH}`;
+function github<T = ContractsDoc>(env: Env, path = PATH) {
+  const url = `https://api.github.com/repos/${env.GITHUB_REPO}/contents/${path}`;
   const headers = { authorization: `Bearer ${env.GITHUB_TOKEN}`, accept: 'application/vnd.github+json', 'user-agent': 'joao-contracts', 'x-github-api-version': '2022-11-28' };
   return {
     async read() {
       const res = await fetch(`${url}?ref=${env.GITHUB_BRANCH}`, { headers });
       if (!res.ok) throw new Error(`GitHub read failed (${res.status}).`);
       const j = (await res.json()) as { content: string; sha: string };
-      return { doc: JSON.parse(b64.decode(j.content)) as ContractsDoc, sha: j.sha };
+      return { doc: JSON.parse(b64.decode(j.content)) as T, sha: j.sha };
     },
-    async write(doc, sha, message) {
+    async write(doc: T, sha: string, message: string) {
       const res = await fetch(url, {
         method: 'PUT', headers: { ...headers, 'content-type': 'application/json' },
         body: JSON.stringify({ message, sha, branch: env.GITHUB_BRANCH, content: b64.encode(JSON.stringify(doc, null, 2) + '\n') }),
@@ -122,6 +128,36 @@ function discordDeps(env: Env): NonNullable<Deps['discord']> {
       const sent = await discordRetry(env, `/channels/${ch.id}/messages`, { method: 'POST', body: JSON.stringify(body) });
       if (!sent.ok) throw new Error(`Discord refused the post (${sent.status}): ${(await sent.text()).slice(0, 200)}`);
     },
+    async open(channelName, title, body) {
+      const res = await discordRetry(env, `${g}/channels`);
+      if (!res.ok) throw new Error(`Discord channel list failed (${res.status}).`);
+      const want = norm(channelName);
+      const ch = ((await res.json()) as { id: string; name: string; type: number }[]).find((c) => [0, 5, 15].includes(c.type) && norm(c.name) === want);
+      if (!ch) throw new Error(`No channel named "${channelName}".`);
+      const forum = ch.type === 15;
+      const sent = await discordRetry(env, `/channels/${ch.id}/${forum ? 'threads' : 'messages'}`, { method: 'POST', body: JSON.stringify(forum ? { name: title.slice(0, 100), message: body } : body) });
+      if (!sent.ok) throw new Error(`Discord refused the post (${sent.status}): ${(await sent.text()).slice(0, 200)}`);
+      const made = (await sent.json()) as { id: string };
+      // A forum post's first message has the same id as the post itself.
+      return { channel: forum ? made.id : ch.id, message: made.id };
+    },
+    async edit(channel, message, body) {
+      const go = () => discordRetry(env, `/channels/${channel}/messages/${message}`, { method: 'PATCH', body: JSON.stringify(body) });
+      let res = await go();
+      if (res.status === 400) { // a quiet forum post archives itself: reopen it and try again
+        await discordRetry(env, `/channels/${channel}`, { method: 'PATCH', body: JSON.stringify({ archived: false }) });
+        res = await go();
+      }
+      if (!res.ok) throw new Error(`Discord refused the edit (${res.status}): ${(await res.text()).slice(0, 200)}`);
+    },
+    async send(channel, body) {
+      const res = await discordRetry(env, `/channels/${channel}/messages`, { method: 'POST', body: JSON.stringify(body) });
+      if (!res.ok) throw new Error(`Discord refused the post (${res.status}): ${(await res.text()).slice(0, 200)}`);
+    },
+    async remove(channel) {
+      const res = await discordRetry(env, `/channels/${channel}`, { method: 'DELETE' });
+      if (!res.ok) console.error(`could not delete duplicate post ${channel} (${res.status})`);
+    },
     async followup(token, body) {
       await fetch(`https://discord.com/api/v10/webhooks/${env.DISCORD_APP_ID}/${token}`, {
         method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
@@ -130,22 +166,26 @@ function discordDeps(env: Env): NonNullable<Deps['discord']> {
   };
 }
 
-/** Ids of the role(s) named MANAGER_ROLE_NAME, looked up once per Worker instance. */
-let managerRoles: { at: number; ids: string[] } | null = null;
-async function managerRoleIds(env: Env): Promise<string[]> {
-  if (managerRoles && Date.now() - managerRoles.at < 10 * 60_000) return managerRoles.ids;
+/** Ids of the manager and administrator roles, by name, looked up once per Worker instance. */
+type RoleSet = { manager: string[]; admin: string[] };
+let roleCache: { at: number; ids: RoleSet } | null = null;
+async function namedRoles(env: Env): Promise<RoleSet> {
+  if (roleCache && Date.now() - roleCache.at < 10 * 60_000) return roleCache.ids;
   const res = await discordApi(env, `/guilds/${env.GUILD_ID}/roles`);
-  if (!res.ok) return managerRoles?.ids ?? [];
-  const want = env.MANAGER_ROLE_NAME.trim().toLowerCase();
-  const ids = ((await res.json()) as { id: string; name: string }[]).filter((r) => r.name.trim().toLowerCase() === want).map((r) => r.id);
-  managerRoles = { at: Date.now(), ids };
+  if (!res.ok) return roleCache?.ids ?? { manager: [], admin: [] };
+  const all = (await res.json()) as { id: string; name: string }[];
+  const find = (name: string) => all.filter((r) => r.name.trim().toLowerCase() === name.trim().toLowerCase()).map((r) => r.id);
+  const ids = { manager: find(env.MANAGER_ROLE_NAME), admin: find(env.ADMIN_ROLE_NAME || 'Administrator') };
+  roleCache = { at: Date.now(), ids };
   return ids;
 }
 
-function deps(env: Env, ctx: ExecutionContext, managerRoleIds: string[]): Deps {
+function deps(env: Env, ctx: ExecutionContext, roles: RoleSet): Deps {
   return {
     kv: env.PENDING,
     github: github(env),
+    lineups: github<LineupsDoc>(env, LINEUPS_PATH),
+    roster: () => loadRoster(fetch),
     now: () => new Date(),
     defer: (p) => ctx.waitUntil(p.catch((e) => console.error('deferred work failed', e))),
     editOriginal: async (token, payload) => {
@@ -154,19 +194,22 @@ function deps(env: Env, ctx: ExecutionContext, managerRoleIds: string[]): Deps {
       });
     },
     config: {
-      managerRoleIds,
+      managerRoleIds: roles.manager,
+      adminRoleIds: roles.admin,
       boardRoleIds: env.BOARD_ROLE_IDS.split(',').map((s) => s.trim()).filter(Boolean),
+      registrationChannel: env.REGISTRATION_CHANNEL_NAME || 'registration',
       siteUrl: env.SITE_URL,
       newsChannel: env.NEWS_CHANNEL_NAME || 'news',
     },
     discord: discordDeps(env),
+    starts: (timeoutMs) => loadStarts(fetch, timeoutMs ?? 1500),
   };
 }
 
 export default {
   // Daily at 22:45 UTC (wrangler.toml): post that day's transfer round-up in #news if anything happened.
   async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext) {
-    const d = deps(env, ctx, []);
+    const d = deps(env, ctx, { manager: [], admin: [] });
     ctx.waitUntil(postRoundup(d, londonToday(new Date())).then((r) => console.log(r)).catch((e) => console.error('round-up failed', e)));
   },
 
@@ -176,16 +219,16 @@ export default {
       // Registers the slash commands on the AFO server. Safe to run again: it replaces them with commands.json.
       if (!env.DISCORD_BOT_TOKEN) return new Response('Add the DISCORD_BOT_TOKEN secret first.', { status: 500 });
       const res = await discordApi(env, `/applications/${env.DISCORD_APP_ID}/guilds/${env.GUILD_ID}/commands`, { method: 'PUT', body: JSON.stringify(commands) });
-      const roles = await managerRoleIds(env);
+      const roles = await namedRoles(env);
       return new Response(res.ok
-        ? `Registered ${commands.length} commands on the server. Manager role found: ${roles.length ? 'yes' : `no (no role named "${env.MANAGER_ROLE_NAME}")`}.`
+        ? `Registered ${commands.length} commands on the server. Manager role found: ${roles.manager.length ? 'yes' : `no (no role named "${env.MANAGER_ROLE_NAME}")`}. Administrator role found: ${roles.admin.length ? 'yes' : 'no (members with the Administrator permission can still approve)'}.`
         : `Discord refused (${res.status}): ${await res.text()}`, { status: res.ok ? 200 : 502 });
     }
     if (req.method !== 'POST') return new Response('Joao Contracts is running.', { status: 200 });
     const body = await req.text();
     if (!(await verify(req, body, env.DISCORD_PUBLIC_KEY))) return new Response('Bad signature', { status: 401 });
 
-    const d = deps(env, ctx, await managerRoleIds(env));
+    const d = deps(env, ctx, await namedRoles(env));
     try {
       const out = await handle(JSON.parse(body) as Interaction, d);
       return Response.json(out);

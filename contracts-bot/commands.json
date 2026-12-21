@@ -115,7 +115,7 @@
       {
         "type": 3,
         "name": "reason",
-        "description": "Reason, e.g. Mutual agreement or Release clause: inactivity",
+        "description": "Reason, e.g. Poor performance, or for a release clause: which condition was met",
         "required": true,
         "max_length": 200
       },
@@ -126,16 +126,20 @@
         "required": true,
         "choices": [
           {
-            "name": "The team",
+            "name": "The team (driver did not ask)",
             "value": "team"
           },
           {
-            "name": "The driver",
+            "name": "The driver asked to leave",
             "value": "driver"
           },
           {
             "name": "Both (mutual)",
             "value": "mutual"
+          },
+          {
+            "name": "Release clause: its condition has been met",
+            "value": "clause"
           }
         ]
       },
@@ -291,6 +295,12 @@
     ]
   },
   {
+    "name": "eligibility",
+    "description": "Board only: who sits out the next round (Sparks Law) and who is at the 5-round League 1 limit.",
+    "type": 1,
+    "default_member_permissions": "0"
+  },
+  {
     "name": "roundup",
     "description": "Board only: preview or post the transfer round-up in #news.",
     "default_member_permissions": "0",
@@ -319,5 +329,177 @@
         "max_length": 10
       }
     ]
+  },
+  {
+    "name": "lineup",
+    "description": "Enter or change your team's lineup for a round.",
+    "options": [
+      {
+        "type": 3,
+        "name": "team",
+        "description": "Your team",
+        "required": true,
+        "autocomplete": true
+      },
+      {
+        "type": 3,
+        "name": "driver1",
+        "description": "First driver, from your contracted drivers",
+        "autocomplete": true,
+        "max_length": 100
+      },
+      {
+        "type": 3,
+        "name": "driver2",
+        "description": "Second driver. Leave empty to run one car",
+        "autocomplete": true,
+        "max_length": 100
+      },
+      {
+        "type": 5,
+        "name": "not_racing",
+        "description": "True if your team is sitting this round out"
+      },
+      {
+        "type": 4,
+        "name": "round",
+        "description": "Round number. Leave empty for the next round",
+        "min_value": 1,
+        "max_value": 10
+      }
+    ]
+  },
+  {
+    "name": "lineups",
+    "description": "Show the lineups for a round, and which teams are still missing.",
+    "options": [
+      {
+        "type": 3,
+        "name": "league",
+        "description": "League",
+        "required": false,
+        "choices": [
+          {
+            "name": "League 1",
+            "value": "L1"
+          },
+          {
+            "name": "League 2",
+            "value": "L2"
+          }
+        ]
+      },
+      {
+        "type": 4,
+        "name": "round",
+        "description": "Round number. Leave empty for the next round",
+        "min_value": 1,
+        "max_value": 10
+      }
+    ]
+  },
+  {
+    "name": "lineups-open",
+    "description": "Board only: open this round's lineup posts and ping the managers.",
+    "default_member_permissions": "0",
+    "options": [
+      {
+        "type": 4,
+        "name": "round",
+        "description": "Round number. Leave empty for the next round",
+        "min_value": 1,
+        "max_value": 10
+      }
+    ]
+  },
+  {
+    "name": "entrylist",
+    "description": "Board only: names and Steam IDs for the server, and anything to fix.",
+    "default_member_permissions": "0",
+    "options": [
+      {
+        "type": 3,
+        "name": "league",
+        "description": "League",
+        "required": true,
+        "choices": [
+          {
+            "name": "League 1",
+            "value": "L1"
+          },
+          {
+            "name": "League 2",
+            "value": "L2"
+          }
+        ]
+      },
+      {
+        "type": 4,
+        "name": "round",
+        "description": "Round number. Leave empty for the next round",
+        "min_value": 1,
+        "max_value": 10
+      }
+    ]
+  },
+  {
+    "name": "ban",
+    "description": "Board only: record a race or qualifying ban for a round.",
+    "default_member_permissions": "0",
+    "options": [
+      {
+        "type": 6,
+        "name": "driver",
+        "description": "The driver",
+        "required": true
+      },
+      {
+        "type": 3,
+        "name": "league",
+        "description": "League",
+        "required": true,
+        "choices": [
+          {
+            "name": "League 1",
+            "value": "L1"
+          },
+          {
+            "name": "League 2",
+            "value": "L2"
+          }
+        ]
+      },
+      {
+        "type": 3,
+        "name": "kind",
+        "description": "Penalty",
+        "required": true,
+        "choices": [
+          {
+            "name": "Race ban",
+            "value": "race"
+          },
+          {
+            "name": "Qualifying ban",
+            "value": "quali"
+          },
+          {
+            "name": "Half qualifying ban",
+            "value": "half-quali"
+          },
+          {
+            "name": "Remove the penalty",
+            "value": "remove"
+          }
+        ]
+      },
+      {
+        "type": 4,
+        "name": "round",
+        "description": "Round number. Leave empty for the next round",
+        "min_value": 1,
+        "max_value": 10
+      }
+    ]
   }
-]
+]

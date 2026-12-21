@@ -3,16 +3,19 @@
 //
 // Flow for every move:  Manager proposes (/sign, /release, /move)  ->  driver accepts (signings only)  ->  board approves
 //   -> the bot re-checks the rules against the latest contracts.json, commits it to GitHub, and Cloudflare Pages rebuilds afoleague.uk.
-import { check, cleanName, formatContract, inForce, norm, roleOn, samePerson, type Contract, type Proposal, type Race, type Role, type Rules } from '../../src/lib/contract-rules';
+import { check, cleanName, formatContract, inForce, inLeagueTwo, leagueOneRounds, norm, raceOnOrAfter, roleOn, samePerson, type Contract, type EndedBy, type Proposal, type Race, type Role, type Rules, type Start } from '../../src/lib/contract-rules';
 import rulesJson from '../../src/data/contract-rules.json';
 import { candidates, displayNames, earned, keptLeagues, plan, roleIds, withManaged, ROLE_LABEL, type GuildMember, type RoleIds, type RoleKey } from './roles';
 import season from '../../src/data/season5.json';
+import { LINEUP_COMMANDS, lineupAutocomplete, lineupButton, lineupCommand } from './lineups';
+import type { LineupsDoc } from '../../src/lib/lineup-rules';
+import type { RosterEntry } from '../../src/lib/roster';
 
 export const rules = rulesJson as unknown as Rules;
 export const races: Race[] = (season.calendar as any[]).filter((c) => c.type === 'race').map((c) => ({ round: c.round, date: c.date, track: c.track }));
 const colors = season.teamColors as Record<string, string>;
 const display = (season as any).displayNames as Record<string, string>;
-const teamName = (t: string) => display[t] ?? t;
+export const teamName = (t: string) => display[t] ?? t;
 const colour = (t: string) => parseInt((colors[teamName(t)] ?? colors[t] ?? '#ff0000').replace('#', ''), 16);
 
 export type ContractsDoc = { season: number; updated: string; aliases: Record<string, string[]>; contracts: Contract[]; [k: string]: unknown };
@@ -29,11 +32,16 @@ export type Pending = {
 export type Deps = {
   kv: { get(key: string): Promise<string | null>; put(key: string, value: string, opts?: { expirationTtl?: number }): Promise<void>; delete(key: string): Promise<void> };
   github: { read(): Promise<{ doc: ContractsDoc; sha: string }>; write(doc: ContractsDoc, sha: string, message: string): Promise<void> };
+  /** Race lineups (src/data/lineups.json) and the Driver Roster tab, for /lineup and /entrylist (lineups.ts). */
+  lineups?: { read(): Promise<{ doc: LineupsDoc; sha: string }>; write(doc: LineupsDoc, sha: string, message: string): Promise<void> };
+  roster?: () => Promise<RosterEntry[] | null>;
   editOriginal(token: string, body: unknown): Promise<void>;
   defer(work: Promise<unknown>): void;
   now(): Date;
   /** managerRoleIds: roles allowed to propose moves. boardRoleIds: extra board roles; members with Administrator or Manage Server are always board. */
-  config: { managerRoleIds: string[]; boardRoleIds: string[]; siteUrl: string; signingsChannel?: string; newsChannel?: string };
+  config: { managerRoleIds: string[]; boardRoleIds: string[]; adminRoleIds?: string[]; registrationChannel?: string; siteUrl: string; signingsChannel?: string; newsChannel?: string };
+  /** Who started which round in each league (Results tabs), for the 5-round League 1 limit (3.9.3). Null if unreadable. */
+  starts?: (timeoutMs?: number) => Promise<Start[] | null>;
   /** Server access for role housekeeping. Optional so tests and older setups still run without it. */
   discord?: {
     roles(): Promise<{ id: string; name: string }[]>;
@@ -43,6 +51,12 @@ export type Deps = {
     followup(token: string, body: unknown): Promise<void>;
     /** Post a message in the channel with this name (no pings). */
     post(channelName: string, body: unknown): Promise<void>;
+    /** Open a post in a forum channel (or a message in a text channel) and return where it is. */
+    open(channelName: string, title: string, body: unknown): Promise<{ channel: string; message: string }>;
+    edit(channel: string, message: string, body: unknown): Promise<void>;
+    send(channel: string, body: unknown): Promise<void>;
+    /** Delete a forum post this bot has just opened by mistake. */
+    remove(channel: string): Promise<void>;
   };
 };
 const roleNames = (rulesJson as any).discordRoles as Record<RoleKey, string>;
@@ -60,24 +74,27 @@ export type Interaction = {
 };
 
 const EPHEMERAL = 64;
-const reply = (content: string, ephemeral = true) => ({ type: 4, data: { content, flags: ephemeral ? EPHEMERAL : 0, allowed_mentions: { parse: [] } } });
-const opts = (i: Interaction) => Object.fromEntries((i.data?.options ?? []).map((o) => [o.name, o.value])) as Record<string, any>;
+export const reply = (content: string, ephemeral = true) => ({ type: 4, data: { content, flags: ephemeral ? EPHEMERAL : 0, allowed_mentions: { parse: [] } } });
+export const opts = (i: Interaction) => Object.fromEntries((i.data?.options ?? []).map((o) => [o.name, o.value])) as Record<string, any>;
 const ADMINISTRATOR = 1n << 3n, MANAGE_GUILD = 1n << 5n;
-const isBoard = (m: Member | undefined, d: Deps) => {
+export const isBoard = (m: Member | undefined, d: Deps) => {
   if (!m) return false;
   const perms = BigInt(m.permissions ?? '0');
   return (perms & ADMINISTRATOR) !== 0n || (perms & MANAGE_GUILD) !== 0n || m.roles.some((r) => d.config.boardRoleIds.includes(r));
 };
-const isManager = (m: Member | undefined, d: Deps) => !!m && (m.roles.some((r) => d.config.managerRoleIds.includes(r)) || isBoard(m, d));
-const today = (d: Deps) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(d.now());
-const leagueOf = (team: string) => rules.teams.find((t) => t.name === team)?.league;
-const nameOf = (i: Interaction, userId: string, override?: string) => {
+/** Administrators settle contract moves: the Administrator permission, or a role named in ADMIN_ROLE_NAME. */
+export const isAdmin = (m: Member | undefined, d: Deps) => !!m
+  && ((BigInt(m.permissions ?? '0') & ADMINISTRATOR) !== 0n || m.roles.some((r) => (d.config.adminRoleIds ?? []).includes(r)));
+export const isManager = (m: Member | undefined, d: Deps) => !!m && (m.roles.some((r) => d.config.managerRoleIds.includes(r)) || isBoard(m, d));
+export const today = (d: Deps) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(d.now());
+export const leagueOf = (team: string) => rules.teams.find((t) => t.name === team)?.league;
+export const nameOf = (i: Interaction, userId: string, override?: string) => {
   if (override?.trim()) return override.trim();
   const m = i.data?.resolved?.members?.[userId];
   const u = i.data?.resolved?.users?.[userId];
   return cleanName(m?.nick || u?.global_name || u?.username || '') || 'Unknown driver';
 };
-const newId = () => Math.random().toString(36).slice(2, 10);
+export const newId = () => Math.random().toString(36).slice(2, 10);
 const termText = (c: Pick<Contract, 'rounds' | 'until' | 'fromSeason'>) => c.rounds?.length ? `Round ${c.rounds.join(', ')}`
   : c.fromSeason && c.fromSeason !== c.until ? `Seasons ${c.fromSeason} to ${c.until}`
   : c.fromSeason ? `Season ${c.fromSeason}` : `End of Season ${c.until}`;
@@ -104,7 +121,7 @@ function card(p: Pending, title: string, footer: string, extra: { name: string; 
 const buttons = (pid: string, stage: Pending['stage']) => [{
   type: 1, components: stage === 'driver'
     ? [{ type: 2, style: 3, label: 'Accept', custom_id: `acc:${pid}` }, { type: 2, style: 4, label: 'Decline', custom_id: `dec:${pid}` }, { type: 2, style: 2, label: 'Withdraw', custom_id: `wd:${pid}` }]
-    : [{ type: 2, style: 3, label: 'Approve (board)', custom_id: `app:${pid}` }, { type: 2, style: 4, label: 'Reject (board)', custom_id: `rej:${pid}` }, { type: 2, style: 2, label: 'Withdraw', custom_id: `wd:${pid}` }],
+    : [{ type: 2, style: 3, label: 'Approve (admin)', custom_id: `app:${pid}` }, { type: 2, style: 4, label: 'Reject (admin)', custom_id: `rej:${pid}` }, { type: 2, style: 2, label: 'Withdraw', custom_id: `wd:${pid}` }],
 }];
 const verdictLines = (v: { errors: string[]; warnings: string[] }) => [...v.errors.map((e) => `• ${e}`), ...v.warnings.map((w) => `⚠️ ${w}`)].join('\n');
 
@@ -128,6 +145,7 @@ export async function handle(i: Interaction, d: Deps): Promise<unknown> {
 
 async function autocomplete(i: Interaction, d: Deps) {
   const focused = (i.data?.options ?? []).find((o) => o.focused);
+  if (i.data?.name === 'lineup' && focused?.name !== 'team') return lineupAutocomplete(i, d);
   const q = norm(String(focused?.value ?? ''));
   if (focused?.name === 'name') {
     // Drivers on record, so managers can pick someone who has left the server.
@@ -153,6 +171,8 @@ async function command(i: Interaction, d: Deps) {
   const name = i.data?.name;
   const o = opts(i);
   const date = today(d);
+
+  if (name && LINEUP_COMMANDS.includes(name)) return lineupCommand(i, d);
 
   if (name === 'contract') {
     const { doc } = await d.github.read();
@@ -219,7 +239,7 @@ async function command(i: Interaction, d: Deps) {
         ...(role === 'loan' ? { loanFrom: o.loan_from as string } : {}),
       },
     };
-    const { doc } = await d.github.read();
+    const [{ doc }, results] = await Promise.all([d.github.read(), loadStarts(d)]);
     const c0 = contract.contract;
     let extension = false;
     if (starts && starts > doc.season) {
@@ -232,7 +252,7 @@ async function command(i: Interaction, d: Deps) {
       const ends = here?.until ?? doc.season;
       if (here && (c0.until ?? 0) > ends) { c0.fromSeason = ends + 1; extension = true; }
     }
-    const v = check(contract, doc.contracts, rules, races, doc.season, doc.aliases);
+    const v = check(contract, doc.contracts, rules, races, doc.season, doc.aliases, results);
     if (!v.ok) return reply(`This signing can't go ahead:\n${verdictLines(v)}`);
     const p: Pending = { id: newId(), proposal: contract, by, driverId, stage: 'driver', created: date, summary: formatContract(contract.contract, doc.season) };
     await save(d, p);
@@ -254,21 +274,31 @@ async function command(i: Interaction, d: Deps) {
     const c = findContract(doc, team, who, date);
     if (!c) return reply(`${who.driver} has no contract in force with ${teamName(team)}. If the name on record differs, add it with the name option.`);
     const proposal: Proposal = name === 'release'
-      ? { kind: 'release', contractId: c.id, date, reason: String(o.reason ?? 'Mutual agreement'), byTeam: o.by === 'team' }
+      ? { kind: 'release', contractId: c.id, date, reason: String(o.reason ?? 'Mutual agreement'), byTeam: o.by === 'team', by: (['team', 'driver', 'mutual', 'clause'].includes(String(o.by)) ? o.by : 'mutual') as EndedBy }
       : { kind: 'move', contractId: c.id, date, role: o.role as Role };
     const v = check(proposal, doc.contracts, rules, races, doc.season, doc.aliases);
     if (!v.ok) return reply(`This can't go ahead:\n${verdictLines(v)}`);
     const summary = proposal.kind === 'release'
-      ? `${teamName(c.team)} release ${c.driver}. Reason: ${proposal.reason}.`
+      ? `${teamName(c.team)} release ${c.driver} (${ENDED_BY[proposal.by ?? 'mutual']}). Reason: ${proposal.reason}.`
       : `${teamName(c.team)} move ${c.driver} to ${(proposal as any).role} driver.`;
     const p: Pending = { id: newId(), proposal, by, stage: 'board', created: date, summary };
     await save(d, p);
-    return { type: 4, data: { embeds: [card(p, name === 'release' ? 'Proposed release' : 'Proposed role change', 'Waiting for the board')], components: buttons(p.id, 'board'), allowed_mentions: { parse: [] } } };
+    const notes = v.warnings.length ? [{ name: 'Notes', value: verdictLines(v) }] : [];
+    return { type: 4, data: { embeds: [card(p, name === 'release' ? 'Proposed release' : 'Proposed role change', 'Waiting for an administrator', notes)], components: buttons(p.id, 'board'), allowed_mentions: { parse: [] } } };
   }
 
   if (name === 'roles') {
     if (!isBoard(i.member, d)) return reply('Only the board can run role housekeeping.');
     d.defer(rolesCommand(i, d, String(o.action ?? 'check')).catch((e) => d.editOriginal(i.token, { content: `Role check failed: ${String(e?.message ?? e).slice(0, 500)}` })));
+    return { type: 5, data: { flags: EPHEMERAL } };
+  }
+
+  if (name === 'eligibility') {
+    if (!isBoard(i.member, d)) return reply('Only the board can run the eligibility check.');
+    d.defer((async () => {
+      const [{ doc }, starts] = await Promise.all([d.github.read(), loadStarts(d, 5000)]);
+      await d.editOriginal(i.token, { content: eligibilityLines(doc, date, starts).join('\n').slice(0, 1990) });
+    })().catch((e) => d.editOriginal(i.token, { content: `Eligibility check failed: ${String(e?.message ?? e).slice(0, 300)}` })));
     return { type: 5, data: { flags: EPHEMERAL } };
   }
 
@@ -284,7 +314,7 @@ async function command(i: Interaction, d: Deps) {
   }
 
   if (name === 'ruling') {
-    if (!isBoard(i.member, d)) return reply('Only the board can make rulings.');
+    if (!isAdmin(i.member, d)) return reply('Only administrators can make rulings.');
     const id = String(o.contract_id ?? '');
     const decision = String(o.decision);
     d.defer((async () => {
@@ -312,6 +342,7 @@ async function command(i: Interaction, d: Deps) {
 
 async function button(i: Interaction, d: Deps) {
   const [action, pid] = String(i.data?.custom_id ?? '').split(':');
+  if (action === 'lapp' || action === 'lrej') return lineupButton(i, d, action, pid);
   const p = await load(d, pid);
   if (!p) return { type: 7, data: { content: 'This proposal has expired or was already settled.', components: [] } };
   const user = i.member?.user.id ?? '';
@@ -331,12 +362,14 @@ async function button(i: Interaction, d: Deps) {
     if (p.proposal.kind === 'sign') p.proposal.contract.signed = today(d); // consent date (3.7.3)
     p.stage = 'board';
     await save(d, p);
-    return { type: 7, data: { content: '', embeds: [card(p, 'Accepted by the driver', 'Step 2 of 2: waiting for the board')], components: buttons(pid, 'board') } };
+    return { type: 7, data: { content: '', embeds: [card(p, 'Accepted by the driver', 'Step 2 of 2: waiting for an administrator')], components: buttons(pid, 'board') } };
   }
 
   if (action === 'app' || action === 'rej') {
     if (p.stage !== 'board') return reply('The driver has not accepted yet.');
-    if (!isBoard(i.member, d)) return reply('Only the board can approve or reject moves.');
+    if (!isAdmin(i.member, d)) return reply('Only administrators can approve or reject moves.');
+    // Nobody signs off their own deal, whether they proposed it or are the driver in it.
+    if (action === 'app' && (user === p.by || user === p.driverId)) return reply("This is your own deal, so another administrator has to approve it.");
     if (action === 'rej') {
       await d.kv.delete(`p:${pid}`);
       return { type: 7, data: { embeds: [card(p, 'Rejected by the board', `Rejected by ${i.member?.user.username}`)], components: [] } };
@@ -345,8 +378,9 @@ async function button(i: Interaction, d: Deps) {
     d.defer((async () => {
       try {
         let leave: number[] | undefined;
+        const starts = p.proposal.kind === 'sign' ? await loadStarts(d, 5000) : undefined;
         await commit(d, '', (doc) => {
-          const v = check(p.proposal, doc.contracts, rules, races, doc.season, doc.aliases);
+          const v = check(p.proposal, doc.contracts, rules, races, doc.season, doc.aliases, starts);
           if (!v.ok) throw new Error(verdictLines(v));
           const n = Math.max(0, ...doc.contracts.map((c) => Number(c.id.split('-')[1]) || 0)) + 1;
           if (p.proposal.kind === 'sign') {
@@ -358,7 +392,11 @@ async function button(i: Interaction, d: Deps) {
           const c = doc.contracts.find((x) => x.id === (p.proposal as any).contractId)!;
           if (p.proposal.kind === 'release') {
             c.status = 'ended'; c.ended = p.proposal.date;
-            c.endReason = p.proposal.byTeam ? `Released by the team: ${p.proposal.reason}` : p.proposal.reason;
+            const by: EndedBy = p.proposal.by ?? (p.proposal.byTeam ? 'team' : 'mutual');
+            c.endedBy = by;
+            c.endReason = by === 'team' ? `Released by the team: ${p.proposal.reason}`
+              : by === 'clause' ? `Release clause: ${p.proposal.reason}`
+              : by === 'driver' ? `Left at the driver's request: ${p.proposal.reason}` : p.proposal.reason;
             return `Contracts: ${c.driver} leaves ${teamName(c.team)}, approved by ${approver}`;
           }
           c.moves = [...(c.moves ?? []), { date: p.proposal.date, role: p.proposal.role }];
@@ -538,6 +576,44 @@ async function rolesCommand(i: Interaction, d: Deps, action: string) {
 const longDate = (ymd: string) => new Date(ymd + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
 
 /** One line per move on a date: signings, extensions, role changes and departures. Rumours are left out. */
+const ENDED_BY: Record<EndedBy, string> = { team: 'the team let him go', driver: "at the driver's request", mutual: 'mutual', clause: 'release clause' };
+
+/** Results-tab starts, or null when they can't be read (the checks then warn instead of blocking). */
+export async function loadStarts(d: Deps, timeoutMs = 1500): Promise<Start[] | undefined> {
+  if (!d.starts) return undefined;
+  try { return (await d.starts(timeoutMs)) ?? undefined; } catch { return undefined; }
+}
+
+/**
+ * Before a round: who is on Sparks Law gardening leave, and who is at or over the 5-round League 1 limit (3.9.3).
+ * Lists every driver who races in League 2 and has started League 1 rounds outside a League 1 main contract.
+ */
+export function eligibilityLines(doc: ContractsDoc, date: string, starts: Start[] | undefined): string[] {
+  const next = raceOnOrAfter(date, races);
+  const out = [`**Eligibility check${next ? ` for Round ${next.round}${next.track ? ` (${next.track})` : ''}` : ''}**`];
+  const leave = next ? doc.contracts.filter((c) => c.status !== 'rumoured' && c.status !== 'ended' && c.gardeningLeave?.includes(next.round)) : [];
+  out.push('__Gardening leave (Sparks Law, 3.7)__', ...(leave.length ? leave.map((c) => `• **${c.driver}** (${teamName(c.team)}) sits out this round`) : ['• none']));
+  const cap = rules.leagueOneCap;
+  out.push(`__League 1 rounds outside a main contract, League 2 drivers (limit ${cap}, 3.9.3)__`);
+  if (!starts) { out.push("• The Results tabs couldn't be read. Try again, or check by hand."); return out; }
+  const seen = new Set<string>();
+  const rows: { name: string; used: number[] }[] = [];
+  for (const s of starts) {
+    if (s.league !== 'L1') continue;
+    const key = norm(s.driver);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const who = doc.contracts.find((c) => samePerson(c, { driver: s.driver }, doc.aliases)) ?? { driver: s.driver };
+    if (!inLeagueTwo(who, starts, doc.contracts, date, races, doc.season, doc.aliases)) continue;
+    const used = leagueOneRounds(who, starts, doc.contracts, races, doc.season, doc.aliases);
+    if (used.length) rows.push({ name: who.driver, used });
+  }
+  rows.sort((a, b) => b.used.length - a.used.length || a.name.localeCompare(b.name));
+  out.push(...(rows.length ? rows.map((r) => `• **${r.name}**: ${r.used.length}/${cap} (R${r.used.join(', R')})${r.used.length > cap ? ' ❌ over the limit' : r.used.length === cap ? ' ⚠️ at the limit: no more League 1 rounds this season' : ''}`) : ['• none']));
+  out.push('Qualifying-only appearances are not in the Results tabs: add those by hand.');
+  return out;
+}
+
 export function roundupLines(doc: ContractsDoc, day: string): string[] {
   const out: string[] = [];
   const season = doc.season;

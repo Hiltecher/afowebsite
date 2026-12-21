@@ -1,0 +1,27 @@
+// Driver Roster tab (name, Steam ID, car number) for the bot's /entrylist. Worker-safe: no Node APIs.
+import { parseCsv } from './starts';
+
+export type RosterEntry = { name: string; guid: string; number: string; league: string; team: string };
+const URL_ = 'https://docs.google.com/spreadsheets/d/1OW82UbQovJ-DF8Gfc730uNKFx8AicFDFJ4iBG5gQqXE/export?format=csv&gid=88425858';
+
+export function rosterFromRows(rows: string[][]): RosterEntry[] {
+  const h = rows.findIndex((r) => r[0]?.trim() === 'DRIVER');
+  if (h < 0) return [];
+  const head = rows[h].map((c) => c.trim());
+  const at = (r: string[], k: string) => r[head.indexOf(k)]?.trim() ?? '';
+  return rows.slice(h + 1).filter((r) => r[0]?.trim())
+    .map((r) => ({ name: at(r, 'DRIVER'), guid: at(r, 'GUID'), number: at(r, 'CAR #'), league: at(r, 'LEAGUE'), team: at(r, 'TEAM') }));
+}
+
+/** The roster, or null if the tab can't be read. */
+export async function loadRoster(fetcher: typeof fetch = fetch, timeoutMs = 5000): Promise<RosterEntry[] | null> {
+  try {
+    const res = await fetcher(URL_, { signal: AbortSignal.timeout(timeoutMs) });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const out = rosterFromRows(parseCsv(await res.text()));
+    return out.length ? out : null;
+  } catch (e) {
+    console.error('[roster] could not read the Driver Roster tab', e);
+    return null;
+  }
+}
