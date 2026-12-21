@@ -1,6 +1,6 @@
 // Drives the Joao Contracts bot through whole moves with fake Discord, KV and GitHub.
 import { describe, it, expect, beforeEach } from 'vitest';
-import { handle, type Deps, type ContractsDoc, type Interaction } from '../contracts-bot/src/bot';
+import { handle, syncRumours, type Deps, type ContractsDoc, type Interaction } from '../contracts-bot/src/bot';
 import seed from './fixtures/contracts-s5.json';
 
 const MANAGER = 'role-manager', BOARD = 'role-board';
@@ -57,7 +57,7 @@ describe('Joao Contracts bot', () => {
     expect((await handle(press(`app:${pid}`, board), d) as any).type).toBe(6);
     await Promise.all(work);
 
-    expect(commits).toEqual(['Contracts: Hawk GP sign New Kid (reserve), approved by mano']);
+    expect(commits).toEqual(['Contracts: rumour, New Kid linked with Hawk GP', 'Contracts: Hawk GP sign New Kid (reserve), approved by mano']);
     const added = doc.contracts.at(-1)!;
     expect(added).toMatchObject({ driver: 'New Kid', discordId: 'drv', team: 'Hawk GP', role: 'reserve', signed: '2026-12-21', status: 'active', approvedBy: 'mano' });
     expect(added.id).toBe('s5-128');
@@ -83,7 +83,7 @@ describe('Joao Contracts bot', () => {
     }
     for (const res of [a, b, c, e]) await handle(press(`app:${pidOf(res)}`, board), d);
     await Promise.all(work);
-    expect(commits).toHaveLength(3);
+    expect(commits.filter((c) => c.includes('approved by'))).toHaveLength(3);
     expect(JSON.stringify(edits.at(-1))).toMatch(/Blocked when approving.*the most allowed/);
   });
 
@@ -128,6 +128,51 @@ describe('Joao Contracts bot', () => {
     const look: any = await handle(slash('contract', driver, { driver: 'p' }, { p: 'Paul Meißner #71 🇩🇪' }), d);
     expect(look.data.content).toMatch(/SKY CLAN eSPORTS.*reserve/);
     expect(look.data.content).toMatch(/Prenticality.*rumoured/);
+  });
+});
+
+describe('Joao Contracts: rumour mill', () => {
+  const manager = member('mgr', [MANAGER]), board = member('mano', [BOARD]), kid = member('kid', []);
+  const settle = async () => { for (let n = -1; n !== work.length;) { n = work.length; await Promise.all(work); } };
+  const propose = async (d: Deps) => { const r: any = await handle(slash('sign', manager, { driver: 'kid', team: 'Hawk GP', role: 'reserve', until: 5 }, { kid: 'New Kid' }), d); await settle(); return pidOf(r); };
+  const kids = () => doc.contracts.filter((c) => c.driver === 'New Kid');
+
+  it('shows a proposed signing as a rumour, then turns it into the contract', async () => {
+    const d = deps(), pid = await propose(d);
+    expect(kids()).toMatchObject([{ status: 'rumoured', proposal: pid, team: 'Hawk GP' }]);
+    const id = kids()[0].id;
+    await handle(press(`acc:${pid}`, kid), d); await settle();
+    expect(kids()[0].status).toBe('rumoured');
+    await handle(press(`app:${pid}`, board), d); await settle();
+    expect(kids()).toHaveLength(1);
+    expect(kids()[0]).toMatchObject({ id, status: 'active' });
+    expect(kids()[0]).not.toHaveProperty('proposal'); expect(kids()[0]).not.toHaveProperty('note');
+  });
+  it.each([['wd', manager], ['dec', kid]])('takes the rumour down on %s', async (a, by) => {
+    const d = deps(), pid = await propose(d);
+    await handle(press(`${a}:${pid}`, by), d); await settle();
+    expect(kids()).toEqual([]);
+  });
+  it('takes it down when rejected, and /ruling leaves open proposals alone', async () => {
+    const d = deps(), pid = await propose(d);
+    const w = handle(slash('ruling', board, { contract_id: kids()[0].id, decision: 'confirm' }), d); await w;
+    await expect(settle()).rejects.toThrow(/open proposal/); work = [];
+    await handle(press(`acc:${pid}`, kid), d); await handle(press(`rej:${pid}`, board), d); await settle();
+    expect(kids()).toEqual([]);
+  });
+  it('replaces an older hand-written rumour of the same move on approval, without doubling it before', async () => {
+    doc.contracts.push({ id: 's5-900', driver: 'New Kid', team: 'Hawk GP', league: 'L2', role: 'main', signed: '2026-12-19', clause: null, status: 'rumoured', note: 'By hand' } as any);
+    const d = deps(), pid = await propose(d);
+    expect(kids()).toHaveLength(1);
+    await handle(press(`acc:${pid}`, kid), d); await handle(press(`app:${pid}`, board), d); await settle();
+    expect(kids()).toMatchObject([{ status: 'active', role: 'reserve' }]);
+  });
+  it('daily sync drops expired proposals and adds ones that predate this feature, and writes nothing when in step', async () => {
+    const d = deps(); d.kv.list = async (p) => [...store.keys()].filter((k) => k.startsWith(p));
+    const pid = await propose(d), saved = store.get(`p:${pid}`)!;
+    store.clear(); expect(await syncRumours(d)).toMatch(/0 added, 1 dropped/); expect(kids()).toEqual([]);
+    store.set(`p:${pid}`, saved); expect(await syncRumours(d)).toMatch(/1 added, 0 dropped/); expect(kids()).toHaveLength(1);
+    const n = commits.length; await syncRumours(d); expect(commits).toHaveLength(n);
   });
 });
 
