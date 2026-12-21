@@ -1,7 +1,7 @@
 {
   "_readme": "Official AFO contracts. Written by the Joao Contracts bot after board approval; edit by hand only to correct a mistake. See README \"Contracts\".",
   "season": 5,
-  "updated": "2026-12-20",
+  "updated": "2026-12-21",
   "source": "Season 5 contracts as posted in #signings up to 20 December 2026, cross-checked against Rounds 1-6 results. Entries marked rumoured are awaiting a board ruling.",
   "aliases": {
     "Church Ortiz": [
@@ -1537,6 +1537,20 @@
       "status": "active",
       "note": "Recorded by the board on 20 December: raced as a main driver all season.",
       "approvedBy": "manobhaga"
+    },
+    {
+      "id": "s5-131",
+      "driver": "David Xiong",
+      "discordId": "1507503477054767265",
+      "team": "Prenticality",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-12-21",
+      "until": 6,
+      "clause": "Mutual Agreement",
+      "fromSeason": 6,
+      "status": "active",
+      "approvedBy": "pika3821"
     }
   ]
 }
