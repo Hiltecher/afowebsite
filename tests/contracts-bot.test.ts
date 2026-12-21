@@ -16,7 +16,7 @@ function deps(day = '2026-12-21T12:00:00Z'): Deps {
     editOriginal: async (_t, body) => void edits.push(body),
     defer: (p) => void work.push(p),
     now: () => new Date(day),
-    config: { managerRoleIds: [MANAGER], boardRoleIds: [BOARD], siteUrl: 'https://afoleague.uk' },
+    config: { managerRoleIds: [MANAGER], boardRoleIds: [BOARD], adminRoleIds: [BOARD], siteUrl: 'https://afoleague.uk' },
   };
 }
 const member = (id: string, roles: string[]) => ({ user: { id, username: id }, roles });
@@ -53,7 +53,7 @@ describe('Joao Contracts bot', () => {
     expect(accepted.data.components[0].components[0].custom_id).toBe(`app:${pid}`);
 
     // A manager can't approve; the board can.
-    expect((await handle(press(`app:${pid}`, manager), d) as any).data.content).toMatch(/Only the board/);
+    expect((await handle(press(`app:${pid}`, manager), d) as any).data.content).toMatch(/Only administrators/);
     expect((await handle(press(`app:${pid}`, board), d) as any).type).toBe(6);
     await Promise.all(work);
 
@@ -107,7 +107,7 @@ describe('Joao Contracts bot', () => {
   it('lets the board confirm or void a rumoured contract', async () => {
     const d = deps();
     const id = doc.contracts.find((c) => c.status === 'rumoured' && c.driver === 'Gabriel Jones')!.id;
-    expect((await handle(slash('ruling', manager, { contract_id: id, decision: 'void' }), d) as any).data.content).toMatch(/Only the board/);
+    expect((await handle(slash('ruling', manager, { contract_id: id, decision: 'void' }), d) as any).data.content).toMatch(/Only administrators/);
     await handle(slash('ruling', board, { contract_id: id, decision: 'void', note: 'No signing posted' }), d);
     await Promise.all(work);
     expect(doc.contracts.find((c) => c.id === id)).toMatchObject({ status: 'ended', endReason: 'No signing posted' });
@@ -342,5 +342,20 @@ describe('Joao Contracts: Worker config', () => {
     const kv = toml.search(/^kv_namespaces\s*=/m);
     expect(kv).toBeGreaterThan(-1);
     expect(kv).toBeLessThan(firstTable);
+  });
+
+  it('records who ended a contract, and blocks a League 1 signing past the 5-round limit using the results feed', async () => {
+    const manager = member('mgr', [MANAGER]), board = member('mano', [BOARD]);
+    const d = deps('2026-12-21T12:00:00Z');
+    const rel: any = await handle(slash('release', manager, { driver: 'mg', team: 'Mantis GP', reason: 'Wants to move', by: 'driver' }, { mg: 'Matt Gringo' }), d);
+    expect(JSON.stringify(rel.data.embeds)).toMatch(/counts as breaking the contract/);
+    await handle(press(`app:${pidOf(rel)}`, board), d);
+    await Promise.all(work);
+    expect(doc.contracts.find((c) => c.driver === 'Matt Gringo')).toMatchObject({ endedBy: 'driver', endReason: "Left at the driver's request: Wants to move" });
+
+    const l2main = doc.contracts.find((c) => c.league === 'L2' && c.role === 'main' && c.status === 'active' && !c.rounds)!;
+    const fed: Deps = { ...deps('2026-12-21T12:00:00Z'), starts: async () => [1, 2, 3, 4, 5].map((round) => ({ league: 'L1' as const, round, driver: l2main.driver })) };
+    const s: any = await handle(slash('sign', manager, { driver: 'x9', team: 'Banked GP', role: 'reserve', until: 5, name: l2main.driver }, { x9: l2main.driver }), fed);
+    expect(s.data.content).toMatch(/already raced 5 League 1 rounds/);
   });
 });
