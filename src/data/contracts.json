@@ -410,7 +410,9 @@
       "signed": "2026-11-10",
       "until": 5,
       "clause": null,
-      "status": "active"
+      "status": "ended",
+      "ended": "2026-12-21",
+      "endReason": "Inactivity"
     },
     {
       "id": "s5-034",
