@@ -299,7 +299,13 @@
       "until": 5,
       "clause": null,
       "status": "active",
-      "discordId": "762690156011716618"
+      "discordId": "762690156011716618",
+      "moves": [
+        {
+          "date": "2026-12-21",
+          "role": "main"
+        }
+      ]
     },
     {
       "id": "s5-024",
