@@ -8,6 +8,7 @@ import rulesJson from '../../src/data/contract-rules.json';
 import { candidates, displayNames, earned, keptLeagues, plan, roleIds, withManaged, ROLE_LABEL, type GuildMember, type RoleIds, type RoleKey } from './roles';
 import season from '../../src/data/season5.json';
 import { LINEUP_COMMANDS, lineupAutocomplete, lineupButton, lineupCommand } from './lineups';
+import { RACEWEEK_COMMANDS, raceweekButton, raceweekCommand } from './raceweek';
 import type { LineupsDoc } from '../../src/lib/lineup-rules';
 import type { RosterEntry } from '../../src/lib/roster';
 
@@ -34,12 +35,14 @@ export type Deps = {
   github: { read(): Promise<{ doc: ContractsDoc; sha: string }>; write(doc: ContractsDoc, sha: string, message: string): Promise<void> };
   /** Race lineups (src/data/lineups.json) and the Driver Roster tab, for /lineup and /entrylist (lineups.ts). */
   lineups?: { read(): Promise<{ doc: LineupsDoc; sha: string }>; write(doc: LineupsDoc, sha: string, message: string): Promise<void> };
+  /** This league's YouTube stream for a round, once it is on the channel. */
+  stream?: (round: number, league: 'L1' | 'L2') => Promise<string | null>;
   roster?: () => Promise<RosterEntry[] | null>;
   editOriginal(token: string, body: unknown): Promise<void>;
   defer(work: Promise<unknown>): void;
   now(): Date;
   /** managerRoleIds: roles allowed to propose moves. boardRoleIds: extra board roles; members with Administrator or Manage Server are always board. */
-  config: { managerRoleIds: string[]; boardRoleIds: string[]; adminRoleIds?: string[]; registrationChannel?: string; siteUrl: string; signingsChannel?: string; newsChannel?: string };
+  config: { managerRoleIds: string[]; boardRoleIds: string[]; adminRoleIds?: string[]; managerRoleName?: string; registrationChannel?: string; siteUrl: string; signingsChannel?: string; newsChannel?: string };
   /** Who started which round in each league (Results tabs), for the 5-round League 1 limit (3.9.3). Null if unreadable. */
   starts?: (timeoutMs?: number) => Promise<Start[] | null>;
   /** Server access for role housekeeping. Optional so tests and older setups still run without it. */
@@ -57,6 +60,9 @@ export type Deps = {
     send(channel: string, body: unknown): Promise<void>;
     /** Delete a forum post this bot has just opened by mistake. */
     remove(channel: string): Promise<void>;
+    react(channel: string, message: string, emoji: string): Promise<void>;
+    /** Rename a forum post this bot opened. */
+    rename(channel: string, name: string): Promise<void>;
   };
 };
 const roleNames = (rulesJson as any).discordRoles as Record<RoleKey, string>;
@@ -173,6 +179,8 @@ async function command(i: Interaction, d: Deps) {
   const date = today(d);
 
   if (name && LINEUP_COMMANDS.includes(name)) return lineupCommand(i, d);
+
+  if (name && RACEWEEK_COMMANDS.includes(name)) return raceweekCommand(i, d);
 
   if (name === 'contract') {
     const { doc } = await d.github.read();
@@ -346,6 +354,7 @@ async function command(i: Interaction, d: Deps) {
 async function button(i: Interaction, d: Deps) {
   const [action, pid] = String(i.data?.custom_id ?? '').split(':');
   if (action === 'lapp' || action === 'lrej') return lineupButton(i, d, action, pid);
+  if (action === 'rwgo' || action === 'rwno') return raceweekButton(i, d, action, pid);
   const p = await load(d, pid);
   if (!p) return { type: 7, data: { content: 'This proposal has expired or was already settled.', components: [] } };
   const user = i.member?.user.id ?? '';

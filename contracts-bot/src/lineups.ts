@@ -3,14 +3,13 @@
 // always the only one on show. Before the lock a valid lineup counts at once; after it, a board member must approve.
 import { isBoard, isManager, leagueOf, nameOf, newId, opts, races, reply, rules, teamName, today, loadStarts, type Deps, type Interaction } from './bot';
 import { cleanName, raceOnOrAfter, samePerson, type Contract, type League, type Race } from '../../src/lib/contract-rules';
-import { available, BAN_LABEL, checkLineup, lockTime, pick, type BanKind, type Entry, type LineupDriver, type LineupsDoc } from '../../src/lib/lineup-rules';
-import season from '../../src/data/season5.json';
+import { lockOf } from './raceweek';
+import { available, BAN_LABEL, checkLineup, pick, type BanKind, type Entry, type LineupDriver, type LineupsDoc } from '../../src/lib/lineup-rules';
 
 const EPHEMERAL = 64;
 const LEAGUES: League[] = ['L1', 'L2'];
 const leagueName = (l: League) => (l === 'L1' ? 'League 1' : 'League 2');
 const colour = (l: League) => (l === 'L1' ? 0xe2001a : 0x00ffb7);
-export const lockAt = (race: Race) => lockTime(race, (season as any).sessions.league1.quali);
 const stamp = (t: Date, f = 'F') => `<t:${Math.floor(t.getTime() / 1000)}:${f}>`;
 const message = (e: any) => String(e?.message ?? e).slice(0, 300);
 const bullets = (xs: string[], mark = '•') => xs.map((x) => `${mark} ${x}`).join('\n');
@@ -48,7 +47,7 @@ function slot(doc: LineupsDoc, round: number, league: League) {
   return (r[league] ??= { teams: {} });
 }
 
-export function boardBody(doc: LineupsDoc, race: Race, league: League) {
+export function boardBody(doc: LineupsDoc, race: Race, league: League, lock: Date) {
   const teams = rules.teams.filter((t) => t.league === league);
   const entries = doc.rounds[race.round]?.[league]?.teams ?? {};
   const inn = teams.filter((t) => entries[t.name]), out = teams.filter((t) => !entries[t.name]);
@@ -56,7 +55,7 @@ export function boardBody(doc: LineupsDoc, race: Race, league: League) {
   return {
     content: [
       `Team managers: use \`/lineup\` to enter your drivers. Use it again to change them; the newest one replaces the old one here.`,
-      `Lineups lock ${stamp(lockAt(race))} (${stamp(lockAt(race), 'R')}). After that, changes need the Race Director's approval.`,
+      `Lineups lock ${stamp(lock)} (${stamp(lock, 'R')}). After that, changes need the Race Director's approval.`,
     ].join('\n'),
     embeds: [{
       title: `${leagueName(league)} lineups: Round ${race.round}, ${race.track}`, color: colour(league),
@@ -75,7 +74,8 @@ export function boardBody(doc: LineupsDoc, race: Race, league: League) {
 async function refresh(d: Deps, doc: LineupsDoc, race: Race, league: League, ping = false): Promise<{ link?: string; channel?: string; problem?: string }> {
   if (!d.discord) return { problem: 'Discord is not set up on this Worker.' };
   try {
-    const body = boardBody(doc, race, league);
+    const lock = await lockOf(d, race);
+    const body = boardBody(doc, race, league, lock);
     let board = doc.rounds[race.round]?.[league]?.board;
     if (board) {
       await d.discord.edit(board.channel, board.message, body);
@@ -92,7 +92,7 @@ async function refresh(d: Deps, doc: LineupsDoc, race: Race, league: League, pin
       });
       if (lost) { await d.discord.remove(made.channel); }
       // A lineup may have landed while the post was being created: show the newest state.
-      await d.discord.edit(board!.channel, board!.message, boardBody(current, race, league));
+      await d.discord.edit(board!.channel, board!.message, boardBody(current, race, league, lock));
     }
     return { link: `<#${board!.channel}>`, channel: board!.channel };
   } catch (e) {
@@ -153,7 +153,8 @@ async function submit(i: Interaction, d: Deps, race: Race, o: Record<string, any
   const user = i.member!.user;
   const entry: Entry = { drivers, by: user.username, at: d.now().toISOString() };
 
-  if (d.now() >= lockAt(race)) {
+  const lock = await lockOf(d, race);
+  if (d.now() >= lock) {
     const at = await refresh(d, doc, race, league);
     if (!at.channel) return `Lineups are locked, and I couldn't post your request: ${at.problem}`;
     const p: LatePending = { id: newId(), round: race.round, league, team, entry, proposer: user.id };
@@ -173,7 +174,7 @@ async function submit(i: Interaction, d: Deps, race: Race, o: Record<string, any
     slot(x, race.round, league).teams[team] = entry;
   });
   const at = await refresh(d, saved, race, league);
-  return `✅ **${teamName(team)}**, Round ${race.round} (${race.track}): **${list(drivers)}**.${notes}\nYou can change it with /lineup until ${stamp(lockAt(race))}.${at.link ? ` All lineups: ${at.link}` : `\n⚠️ ${at.problem}`}`;
+  return `✅ **${teamName(team)}**, Round ${race.round} (${race.track}): **${list(drivers)}**.${notes}\nYou can change it with /lineup until ${stamp(lock)}.${at.link ? ` All lineups: ${at.link}` : `\n⚠️ ${at.problem}`}`;
 }
 
 function lateCard(p: LatePending, title: string, footer: string, before?: Entry, notes: string[] = []) {
@@ -219,14 +220,17 @@ export async function lineupButton(i: Interaction, d: Deps, action: string, id: 
 }
 
 async function show(_i: Interaction, d: Deps, race: Race, o: Record<string, any>): Promise<string> {
-  const { doc } = await d.lineups!.read();
+  const [{ doc }, lock] = await Promise.all([d.lineups!.read(), lockOf(d, race)]);
   return LEAGUES.filter((l) => !o.league || o.league === l).map((l) => {
-    const e = boardBody(doc, race, l).embeds[0];
+    const e = boardBody(doc, race, l, lock).embeds[0];
     return `**${e.title}** (${e.footer.text})\n${e.description}`;
   }).join('\n\n');
 }
 
-async function open(_i: Interaction, d: Deps, race: Race): Promise<string> {
+const open = (_i: Interaction, d: Deps, race: Race) => openBoards(d, race);
+
+/** Open (or refresh) both leagues' lineup posts for a round. */
+export async function openBoards(d: Deps, race: Race): Promise<string> {
   const out: string[] = [];
   for (const l of LEAGUES) {
     const { doc } = await d.lineups!.read();
