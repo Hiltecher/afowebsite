@@ -1564,6 +1564,22 @@
       "clause": "Mutual Agreement",
       "status": "active",
       "approvedBy": "pika3821"
+    },
+    {
+      "id": "s5-133",
+      "driver": "Beckham Littleton",
+      "discordId": "916476567092342806",
+      "team": "Northstar Racing",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-12-21",
+      "until": 5,
+      "clause": "inactivity, poor performance",
+      "status": "active",
+      "approvedBy": "manobhaga",
+      "gardeningLeave": [
+        7
+      ]
     }
   ]
 }
