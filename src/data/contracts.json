@@ -265,8 +265,10 @@
       "signed": "2026-12-12",
       "until": 5,
       "clause": null,
-      "status": "active",
-      "discordId": "500982554283868160"
+      "status": "ended",
+      "discordId": "500982554283868160",
+      "ended": "2026-12-21",
+      "endReason": "changes disliked by driver"
     },
     {
       "id": "s5-022",
