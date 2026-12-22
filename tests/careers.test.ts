@@ -56,6 +56,11 @@ describe('helmets', () => {
     expect(helmetOf(who, [old, car('New Team', 'new', { driver: undefined })]).left).toBe('new'); // the new car's skin has no name in it
     expect(helmetOf(who, [old, car('New Team', 'mate', { driver: 'Kowandoh Badu' })]).left).toBe('old'); // the new car's helmet is a team-mate's
   });
+  it('knows the ones added by hand, until a livery brings one', () => {
+    const jaap = { name: 'Jaap Wagenvoort', team: 'Inforward Racing', league: 'L1', number: '1' }, h = helmetOf(jaap, []);
+    expect(h.own).toBe(true); for (const f of [h.left, h.right, h.small]) expect(existsSync(`public${f}`), f).toBe(true);
+    expect(helmetOf(jaap, [{ id: 'x', league: 'L1', team: 'Inforward Racing', number: '1', kind: 'season', helmet: ['n', 'n', 'n'], driver: 'Jaap Wagenvoort', updated: '2027-01-01' }] as any).left).toBe('n');
+  });
   it('has every picture it points at', () => {
     for (const c of garage.cars as any[]) for (const h of c.helmet ?? []) if (h.startsWith('/')) expect(existsSync(`public${h}`), h).toBe(true);
   });
