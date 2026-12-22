@@ -12,6 +12,8 @@ export type Car = {
   ready?: boolean;
   /** The helmet its driver wears, facing left and right, then a small copy of the left one for tiles. Missing when the skin keeps the game's stock helmet. */
   helmet?: string[];
+  /** Whose helmet it is, from the skin's own info file (ui_skin.json). Two drivers can share a car's number. */
+  driver?: string;
 };
 export type GarageDoc = { files: string; pack: string; cars: Car[]; rounds: Record<string, RoundKit> };
 export type RoundKit = { track?: { name: string; url: string; note?: string }; specials?: string[] };

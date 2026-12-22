@@ -1,5 +1,6 @@
 // Driver and team profiles, built from the live workbooks at build time.
 // Team logos come from src/assets/logos (see src/lib/logos.ts).
+import { garage } from './garage';
 import season from '../data/season5.json';
 import bios from '../data/teamBios.json';
 import { teamLogo, type TeamLogo } from './logos';
@@ -87,7 +88,7 @@ export function hasLeft(name: string, team: string) {
   const here = deals(name).filter((c) => teamName(c.team) === team);
   return here.some((c) => c.status === 'ended' && c.role !== 'one-off') && !here.some(live);
 }
-const seatOf = (name: string) => deals(name).filter((c) => live(c) && !c.rounds?.length).sort((a, b) => Number(roleOn(b, today()) === 'main') - Number(roleOn(a, today()) === 'main'))[0];
+export const seatOf = (name: string) => deals(name).filter((c) => live(c) && !c.rounds?.length).sort((a, b) => Number(roleOn(b, today()) === 'main') - Number(roleOn(a, today()) === 'main'))[0];
 
 let cached: Promise<{ drivers: DriverProfile[]; teams: TeamProfile[] } | null> | undefined;
 export function getProfiles() {
@@ -151,6 +152,8 @@ async function build() {
     return out;
   };
 
+  // No number on the sheet yet, but the team has sent in a car with their name on it.
+  const ownCar = (r: { name: string; team: string; league: string }) => garage.cars.find((c) => c.kind !== 'special' && c.driver && norm(c.driver) === norm(r.name) && c.league === r.league && norm(c.team) === norm(r.team));
   const colorFor = (team: string) => (team ? colors[team] ?? teamColor(team) : '#3a3a3a');
   const seen = new Set<string>();
   const driverList: DriverProfile[] = [];
@@ -165,7 +168,7 @@ async function build() {
     const home = own.find((x) => x.league === r.league) ?? own[0];
     const color = colorFor(r.team);
     driverList.push({
-      id, name: r.name, number: moved.has(norm(r.name)) ? '' : ent?.number || r.number || '', flag: ent?.flag || (signup ? flagOf(signup.nation) : ''),
+      id, name: r.name, number: (moved.has(norm(r.name)) ? '' : ent?.number || r.number) || ownCar(r)?.number || '', flag: ent?.flag || (signup ? flagOf(signup.nation) : ''),
       team: r.team, teamId: slug(r.team), league: r.league, status: r.status,
       rookie: /rookie/i.test(r.notes), notes: r.notes.replace(/rookie/i, '').replace(/^[,;\s]+|[,;\s]+$/g, ''),
       color, textOn: textOn(color),
