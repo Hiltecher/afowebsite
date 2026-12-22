@@ -5,6 +5,7 @@ import { isBoard, isManager, leagueOf, nameOf, newId, opts, races, reply, rules,
 import { cleanName, raceOnOrAfter, samePerson, type Contract, type League, type Race } from '../../src/lib/contract-rules';
 import { lockOf } from './raceweek';
 import { isSteam64 } from '../../src/lib/driver-rules';
+import { carsFor } from '../../src/lib/garage';
 import { available, BAN_LABEL, checkLineup, pick, type BanKind, type Entry, type LineupDriver, type LineupsDoc } from '../../src/lib/lineup-rules';
 
 const EPHEMERAL = 64;
@@ -124,7 +125,8 @@ export async function lineupCommand(i: Interaction, d: Deps) {
   const run = name === 'lineup' ? submit : name === 'lineups' ? show : name === 'lineups-open' ? open : name === 'entrylist' ? entrylist : ban;
   d.defer(run(i, d, race, o)
     .catch((e) => { console.error(e); return `Something went wrong, so nothing was changed: ${message(e)}`; })
-    .then((content) => d.editOriginal(i.token, { content: content.slice(0, 1990), allowed_mentions: { parse: [] } })));
+    .then((r) => (typeof r === 'string' ? { content: r } : r))
+    .then(({ content, ...rest }) => d.editOriginal(i.token, { content: content.slice(0, 1990), ...rest, allowed_mentions: { parse: [] } })));
   return { type: 5, data: { flags: EPHEMERAL } };
 }
 
@@ -243,15 +245,16 @@ export async function openBoards(d: Deps, race: Race): Promise<string> {
 }
 
 /** Names, numbers and Steam IDs for the server's entry list, with anything still to fix. */
-async function entrylist(_i: Interaction, d: Deps, race: Race, o: Record<string, any>): Promise<string> {
+async function entrylist(_i: Interaction, d: Deps, race: Race, o: Record<string, any>): Promise<{ content: string; embeds?: unknown[] }> {
   const league = o.league as League;
   const [{ doc: cdoc }, { doc }, roster, entries] = await Promise.all([d.github.read(), d.lineups!.read(), d.roster?.() ?? null, d.entries?.() ?? null]);
-  const fix: string[] = [], lines: string[] = [];
+  const fix: string[] = [], lines: string[] = [], skins: string[] = [];
   for (const t of rules.teams.filter((x) => x.league === league)) {
     const e = doc.rounds[race.round]?.[league]?.teams[t.name];
     if (!e) { fix.push(`${teamName(t.name)} haven't sent a lineup.`); continue; }
     // Contracts, bans and Sparks Law may have changed since the lineup went in.
     fix.push(...checkLineup({ team: t.name, league, race, drivers: e.drivers, contracts: cdoc.contracts, doc, rules, races, season: cdoc.season, aliases: cdoc.aliases }).errors);
+    const numbers: (string | undefined)[] = [];
     for (const p of e.drivers) {
       const mine = (roster ?? []).filter((r) => samePerson({ driver: r.name }, { driver: p.name }, cdoc.aliases));
       const r = mine.find((x) => x.league === league && x.guid) ?? mine.find((x) => x.guid) ?? mine[0];
@@ -260,10 +263,14 @@ async function entrylist(_i: Interaction, d: Deps, race: Race, o: Record<string,
       const good = !!guid;
       if (roster && !good) fix.push(`${p.name} has no valid Steam ID. Ask them to fill in the form in #driver-signup.`);
       lines.push(`${good ? guid : 'MISSING'.padEnd(17)}  ${p.name} (${teamName(t.name)}${r?.number ? `, #${r.number}` : ''})`);
+      numbers.push(r?.number);
     }
+    // The car each driver takes, and its skin folder, so nobody loads in with the wrong one.
+    carsFor(teamName(t.name), league, race.round, numbers).forEach((c, k) => skins.push(`${(c?.number || '-').padStart(3)}  ${e.drivers[k].name}: ${c ? c.folder : 'no skin in the Garage'}`));
   }
   if (!roster) fix.unshift("The Driver Roster tab couldn't be read, so Steam IDs are missing.");
-  return `**${leagueName(league)}, Round ${race.round} (${race.track}): ${lines.length} drivers**\n\`\`\`\n${lines.join('\n') || 'No lineups yet'}\n\`\`\`${fix.length ? `**To fix**\n${bullets(fix)}` : 'Nothing to fix.'}`;
+  const content = `**${leagueName(league)}, Round ${race.round} (${race.track}): ${lines.length} drivers**\n\`\`\`\n${lines.join('\n') || 'No lineups yet'}\n\`\`\`${fix.length ? `**To fix**\n${bullets(fix)}` : 'Nothing to fix.'}`;
+  return { content, ...(skins.length ? { embeds: [{ title: 'Cars and skins', color: colour(league), description: `\`\`\`\n${skins.join('\n').slice(0, 3900)}\n\`\`\`` }] } : {}) };
 }
 
 async function ban(i: Interaction, d: Deps, race: Race, o: Record<string, any>): Promise<string> {

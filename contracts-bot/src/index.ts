@@ -10,6 +10,7 @@ import { norm } from '../../src/lib/contract-rules';
 import { loadStarts } from '../../src/lib/starts';
 import { loadEntries, loadRoster } from '../../src/lib/roster';
 import { steamLookup } from './join';
+import { pack, type Bucket } from './garage';
 import type { DriversDoc } from '../../src/lib/driver-rules';
 import type { LineupsDoc } from '../../src/lib/lineup-rules';
 import { accessProblems, findStream, permsIn, tick, type ChannelInfo } from './raceweek';
@@ -32,6 +33,7 @@ export interface Env {
   YOUTUBE_CHANNEL_ID?: string; // channel the race streams go out on
   NEWS_CHANNEL_NAME?: string; // channel the daily transfer round-up goes to (default "news")
   PENDING: KVNamespace;
+  LIVERIES?: R2Bucket; // skins for the Garage page (wrangler.toml)
 }
 
 const PATH = 'src/data/contracts.json';
@@ -282,6 +284,7 @@ export default {
         ? `Registered ${commands.length} commands on the server. Manager role found: ${roles.manager.length ? 'yes' : `no (no role named "${env.MANAGER_ROLE_NAME}")`}. Administrator role found: ${roles.admin.length ? 'yes' : 'no (members with the Administrator permission can still approve)'}. ${rumours}\n${access}\n${stream}`
         : `Discord refused (${res.status}): ${await res.text()}`, { status: res.ok ? 200 : 502 });
     }
+    if (req.method === 'GET' && url.pathname === '/pack') return pack(url, env.LIVERIES as unknown as Bucket | undefined, (p) => ctx.waitUntil(p));
     if (req.method !== 'POST') return new Response('Joao Contracts is running.', { status: 200 });
     const body = await req.text();
     if (!(await verify(req, body, env.DISCORD_PUBLIC_KEY))) return new Response('Bad signature', { status: 401 });
