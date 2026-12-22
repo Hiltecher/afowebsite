@@ -17,17 +17,18 @@ type Who = { name?: string; team: string; league: string; number: string };
 const theirs = (c: Car, d: { team: string; league: string }) => c.league === d.league && norm(c.team) === norm(d.team);
 const names = (c: Car, d: Who) => !!c.driver && !!d.name && norm(c.driver) === norm(d.name);
 const byNumber = (d: Who, cars: Car[]) => (d.number ? cars.find((c) => c.kind !== 'special' && c.number !== '' && theirs(c, d) && Number(c.number) === Number(d.number)) : undefined);
-/** Cars whose skin names this driver: their team's season car first, then its one-off liveries, then cars from other teams they have driven for. */
-const named = (d: Who, cars: Car[]) => cars.filter((c) => names(c, d)).sort((a, b) => Number(theirs(b, d)) - Number(theirs(a, d)) || Number(a.kind === 'special') - Number(b.kind === 'special'));
+/** Cars whose skin names this driver: season cars before one-off liveries, newest first. */
+const named = (d: Who, cars: Car[]) => cars.filter((c) => names(c, d)).sort((a, b) => Number(a.kind === 'special') - Number(b.kind === 'special') || b.updated.localeCompare(a.updated));
 
 /** The car a driver races for their team: the one whose skin names them, else the one with their number. Most reserves have neither. */
 export function carOf(d: Who, cars: Car[] = garage.cars): Car | undefined {
   const mine = named(d, cars).filter((c) => theirs(c, d));
   return mine.find((c) => c.kind !== 'special') ?? byNumber(d, cars) ?? mine[0];
 }
-/** A helmet belongs to the driver, so it goes with them when they change teams or drive a one-off. A car's number only decides when its skin names nobody we know. */
+/** The helmet from a driver's car at their team now. If they haven't sent one in there, the last one they had at another team; if there is none, the team's plain one. */
 export function helmetOf(d: Who, cars: Car[] = garage.cars): Helmet {
-  const own = named(d, cars).find((c) => c.helmet), car = own ?? byNumber(d, cars);
-  const h = car && (own || !car.driver || !isDriver(car.driver)) ? car.helmet : undefined;
+  const mine = named(d, cars).filter((c) => c.helmet), numbered = byNumber(d, cars);
+  // A number only decides when the skin names nobody we know: team-mates can share a car.
+  const h = (mine.find((c) => theirs(c, d)) ?? (numbered?.helmet && !(numbered.driver && isDriver(numbered.driver)) ? numbered : undefined) ?? mine[0])?.helmet;
   return h ? { left: h[0], right: h[1], small: h[2] ?? h[0], own: true } : plain(d.team);
 }
