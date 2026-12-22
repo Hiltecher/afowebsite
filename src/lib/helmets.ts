@@ -17,6 +17,10 @@ type Who = { name?: string; team: string; league: string; number: string };
 const theirs = (c: Car, d: { team: string; league: string }) => c.league === d.league && norm(c.team) === norm(d.team);
 const names = (c: Car, d: Who) => !!c.driver && !!d.name && norm(c.driver) === norm(d.name);
 const byNumber = (d: Who, cars: Car[]) => (d.number ? cars.find((c) => c.kind !== 'special' && c.number !== '' && theirs(c, d) && Number(c.number) === Number(d.number)) : undefined);
+/** Helmets added by hand, for drivers with no car in the Garage. A helmet that comes in with a livery takes over. */
+const BY_HAND: Record<string, string> = { 'jaap-wagenvoort': 'jaap-wagenvoort-9c67710a' };
+const byHand = (name = ''): string[] | undefined => { const f = BY_HAND[slug(name)]; return f ? ['l', 'r', 's'].map((x) => `/helmets/${f}-${x}.webp`) : undefined; };
+
 /** Cars whose skin names this driver: season cars before one-off liveries, newest first. */
 const named = (d: Who, cars: Car[]) => cars.filter((c) => names(c, d)).sort((a, b) => Number(a.kind === 'special') - Number(b.kind === 'special') || b.updated.localeCompare(a.updated));
 
@@ -29,6 +33,6 @@ export function carOf(d: Who, cars: Car[] = garage.cars): Car | undefined {
 export function helmetOf(d: Who, cars: Car[] = garage.cars): Helmet {
   const mine = named(d, cars).filter((c) => c.helmet), numbered = byNumber(d, cars);
   // A number only decides when the skin names nobody we know: team-mates can share a car.
-  const h = (mine.find((c) => theirs(c, d)) ?? (numbered?.helmet && !(numbered.driver && isDriver(numbered.driver)) ? numbered : undefined) ?? mine[0])?.helmet;
+  const h = (mine.find((c) => theirs(c, d)) ?? (numbered?.helmet && !(numbered.driver && isDriver(numbered.driver)) ? numbered : undefined) ?? mine[0])?.helmet ?? byHand(d.name);
   return h ? { left: h[0], right: h[1], small: h[2] ?? h[0], own: true } : plain(d.team);
 }
