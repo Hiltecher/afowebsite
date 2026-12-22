@@ -190,6 +190,14 @@ Loaders find tables by their header row (`POS`, `DRIVER`, `RANK`, ...), not by p
 - **Drivers, teams, numbers, flags:** edit the workbooks, not the repo.
 - **News:** post in the Discord news channel as a Media-role member.
 
+### Pictures, podiums and trophies
+
+- **Trophies** (`public/trophies`, `src/components/Trophy.astro`) are three pictures drawn once: gold for drivers, silver for constructors, and an empty plinth. The engraving is text on top, so a new champion in the archive tabs needs no new picture.
+- **Podiums** (`src/lib/podium.ts`) work out "First win", "3rd win" and so on from every race on record.
+- **The Pit Wall** (`src/lib/newsdesk.ts`) sorts the news channel into stories, race weeks and transfer round-ups by headline. A story posted without a picture gets a photo of the driver, team or track it names.
+- **Line-ups:** a driver whose contract has ended leaves their team on the site even if the sheet still lists them, and a driver with a live contract appears even if the sheet doesn't (`src/lib/profiles.ts`).
+- **A driver's name spelled wrongly on the sheet** can be corrected in `driverNames` in `season5.json`.
+
 ## Starting a new season
 
 1. In `src/data/season5.json`: new calendar and session times, team colours, `displayNames` and `teamAliases` for renamed teams. Add logos for new teams.
