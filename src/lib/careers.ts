@@ -1,0 +1,130 @@
+// Every race a driver or team has done, season by season, for the results grids on their pages.
+// Built from the race log (Seasons 1 to 4 archives plus this season's Results tabs).
+import { canon } from './elo';
+import { canonTeam } from './rivalries';
+import { getArchive, getLeague1, getLeague2, getSeasonShape, getTeamRaceLog, teamColor, type TeamRace } from './sheet';
+import { SEASON } from './contracts';
+
+type League = 'L1' | 'L2';
+/** A finishing position, DNF, null for a race they missed, 'next' for one still to come. */
+export type Mark = number | 'DNF' | null | 'next';
+export type Cell = { mark: Mark; label: string; href?: string };
+export type RoundGroup = { code: string; cells: Cell[] };
+export type SeasonRow = { season: number; league: League; teams: { name: string; color: string }[]; pos?: number; pts?: number; rounds: RoundGroup[] };
+export type Totals = { seasons: number; races: number; wins: number; podiums: number; top10: number; points: number; best: number | null; bestCount: number; first: string | null; last: string | null };
+
+const CODES: Record<string, string> = { Bahrain: 'BHR', AU: 'AUS', US: 'USA', TR: 'TUR', CA: 'CAN', GB: 'UK', FR: 'FRA', JP: 'JPN', NL: 'NED', ES: 'SPA', DE: 'GER', IT: 'ITA', MY: 'MAL', BH: 'BHR', HU: 'HUN', AT: 'AUT', KW: 'KUW' };
+/** A short name for a race: "TUR1" is TUR, "R4 🇨🇦 SPRINT 1" is CAN, "Silverstone" is SIL. */
+export function code(track: string) {
+  const flag = [...track].map((c) => c.codePointAt(0)! - 0x1f1e6).filter((n) => n >= 0 && n < 26).map((n) => String.fromCharCode(65 + n)).join('');
+  if (flag) return CODES[flag] ?? flag;
+  const head = /^([A-Z]{2,})(?:\d|-F)?\**$/.exec(track.trim());
+  return head ? head[1] : CODES[track.trim()] ?? track.trim().slice(0, 3).toUpperCase();
+}
+
+/** One season of one league as round groups, with `pick` saying how a race went. Rounds still to come are added for this season. */
+export function lay(log: TeamRace[], season: number, league: League, pick: (r: TeamRace) => Mark, shape: { round: number; track: string; races: number }[] = []): RoundGroup[] {
+  const out: (RoundGroup & { round: number | null })[] = [];
+  for (const r of log.filter((x) => x.season === season && x.league === league)) {
+    const last = out[out.length - 1], cell: Cell = { mark: pick(r), label: r.label, ...(season === SEASON && r.round ? { href: `/results/${r.round}` } : {}) };
+    if (last && r.round !== null && last.round === r.round) last.cells.push(cell); else out.push({ round: r.round, code: code(r.track), cells: [cell] });
+  }
+  if (season === SEASON) for (const s of shape) if (!out.some((g) => g.round === s.round)) out.push({ round: s.round, code: code(s.track), cells: Array.from({ length: s.races }, () => ({ mark: 'next' as const, label: `Round ${s.round} ${s.track}` })) });
+  return out.map(({ code: c, cells }) => ({ code: c, cells }));
+}
+
+const raced = (m: Mark): m is number | 'DNF' => m !== null && m !== 'next';
+export const say = (m: Mark) => (m === null ? 'did not race' : m === 'next' ? 'still to come' : m === 'DNF' ? 'did not finish' : `finished ${m}`);
+/** "Round 6 Silverstone" in Season 5 reads as "Silverstone, Season 5". */
+const place = (r: TeamRace) => `${r.label.replace(/^Round \d+ /, '').replace(/ (R\d|S\d|Final)$/, '')}, Season ${r.season}`;
+export function tally(marks: Mark[], points: number, seasons: number, races: TeamRace[]): Totals {
+  const pos = marks.filter((m): m is number => typeof m === 'number');
+  return {
+    seasons, points, races: marks.filter(raced).length, wins: pos.filter((p) => p === 1).length, podiums: pos.filter((p) => p <= 3).length, top10: pos.filter((p) => p <= 10).length,
+    best: pos.length ? Math.min(...pos) : null, bestCount: pos.filter((p) => p === Math.min(...pos)).length, first: races.length ? place(races[0]) : null, last: races.length ? place(races[races.length - 1]) : null,
+  };
+}
+/** Both leagues race the same rounds, so put them back in calendar order. */
+const inOrder = (races: TeamRace[]) => [...races].sort((a, b) => a.season - b.season || (a.round ?? a.race) - (b.round ?? b.race) || a.race - b.race);
+const round1 = (n: number) => Math.round(n * 10) / 10;
+
+type Pts = { name: string; rounds?: { round: number; pts: number | null }[] };
+/**
+ * The Results tab gives each driver one team for the whole season, so someone who changed teams, or stood in for a round, shows under
+ * their latest one. The constructors table has the right split: where a driver's points are exactly what their team is over and
+ * another team is under in a round, they drove for the other team that round.
+ */
+export function settle(log: TeamRace[], league: League, drivers: Pts[], teams: Pts[]): TeamRace[] {
+  const moved = new Map<string, string>(), at = (x: Pts, round: number) => x.rounds?.find((r) => r.round === round)?.pts ?? 0;
+  const mine = log.filter((r) => r.season === SEASON && r.league === league);
+  for (const round of new Set(mine.map((r) => r.round!))) {
+    const ran = new Map(mine.filter((r) => r.round === round).flatMap((r) => Object.entries(r.drivers).map(([k, x]) => [k, canonTeam(x.team)] as const)));
+    const got = drivers.map((x) => ({ key: canon(x.name), pts: at(x, round) })).filter((x) => x.pts > 0 && ran.has(x.key));
+    const off = teams.map((t) => ({ name: t.name, by: at(t, round) - got.filter((x) => ran.get(x.key) === canonTeam(t.name)).reduce((n, x) => n + x.pts, 0) })).filter((t) => Math.abs(t.by) > 0.01);
+    for (const over of off.filter((t) => t.by < 0)) {
+      const under = off.filter((t) => Math.abs(t.by + over.by) < 0.01), who = got.filter((x) => ran.get(x.key) === canonTeam(over.name) && Math.abs(x.pts + over.by) < 0.01);
+      if (under.length === 1 && who.length === 1) moved.set(`${round}/${who[0].key}`, under[0].name);
+    }
+  }
+  return log.map((r) => (r.season !== SEASON || r.league !== league ? r
+    : { ...r, drivers: Object.fromEntries(Object.entries(r.drivers).map(([k, x]) => [k, { ...x, team: moved.get(`${r.round}/${k}`) ?? x.team }])) }));
+}
+
+let sources: Promise<{ log: TeamRace[]; archive: NonNullable<Awaited<ReturnType<typeof getArchive>>>; shape: Awaited<ReturnType<typeof getSeasonShape>> } | null> | undefined;
+const load = () => (sources ??= (async () => {
+  const [raw, archive, shape, l1, l2] = await Promise.all([getTeamRaceLog(), getArchive(), getSeasonShape(), getLeague1(), getLeague2()]);
+  if (!raw || !archive) return null;
+  let log = raw;
+  if (l1) log = settle(log, 'L1', l1.drivers, l1.teams);
+  if (l2) log = settle(log, 'L2', l2.drivers, l2.teams);
+  return { log, archive, shape };
+})());
+
+/** Every season a driver has raced, newest first, and their career totals. */
+export async function driverCareer(d: { name: string; entries: { league: League; pos: number; pts: number }[]; status?: string }) {
+  const src = await load();
+  if (!src) return null;
+  const key = canon(d.name), mine = (r: TeamRace) => r.drivers[key], rows: SeasonRow[] = [];
+  const races = inOrder(src.log.filter(mine));
+  for (let season = SEASON; season >= 1; season--) for (const league of ['L1', 'L2'] as const) {
+    const here = races.filter((r) => r.season === season && r.league === league), entry = season === SEASON ? d.entries.find((e) => e.league === league) : undefined;
+    if (!here.length && !(entry && d.status !== 'Reserve')) continue;
+    const old = src.archive.drivers.filter((x) => x.season === season && canon(x.name) === key);
+    const teams = [...new Set(here.map((r) => canonTeam(mine(r).team)).filter(Boolean))].map((name) => ({ name, color: teamColor(name) }));
+    rows.push({
+      season, league, teams, rounds: lay(src.log, season, league, (r) => mine(r)?.pos ?? null, src.shape),
+      pos: entry ? entry.pos : old.length ? Math.min(...old.map((x) => x.pos)) : undefined, pts: round1(entry ? entry.pts : old.reduce((n, x) => n + x.pts, 0)),
+    });
+  }
+  return { rows, totals: tally(races.map((r) => mine(r).pos), round1(rows.reduce((n, r) => n + (r.pts ?? 0), 0)), new Set(races.map((r) => r.season)).size, races) };
+}
+
+export type CarRow = { name: string; key: string; rounds: RoundGroup[]; races: number };
+/** Every season a team has raced, newest first, with a line per driver. Counts every car, so one race can give two podiums. */
+export async function teamCareer(team: { name: string; league: League; seasons: { pts: number }[]; pts?: number }) {
+  const src = await load();
+  if (!src) return null;
+  const name = canonTeam(team.name), cars = (r: TeamRace) => Object.entries(r.drivers).filter(([, x]) => canonTeam(x.team) === name);
+  const races = inOrder(src.log.filter((r) => cars(r).length > 0)), seasons: { season: number; league: League; drivers: CarRow[] }[] = [];
+  for (let season = SEASON; season >= 1; season--) for (const league of ['L1', 'L2'] as const) {
+    const here = races.filter((r) => r.season === season && r.league === league), who = new Map<string, { name: string; races: number }>();
+    here.forEach((r) => cars(r).forEach(([k, x]) => who.set(k, { name: x.name, races: (who.get(k)?.races ?? 0) + 1 })));
+    if (!who.size) continue;
+    seasons.push({ season, league, drivers: [...who].sort((a, b) => b[1].races - a[1].races).map(([key, x]) => ({ key, ...x, rounds: lay(src.log, season, league, (r) => { const c = r.drivers[key]; return c && canonTeam(c.team) === name ? c.pos : null; }, src.shape) })) });
+  }
+  const t = tally(races.flatMap((r) => cars(r).map(([, x]) => x.pos)), round1(team.seasons.reduce((n, s) => n + s.pts, team.pts ?? 0)), new Set(races.map((r) => r.season)).size, races);
+  return { seasons, totals: { ...t, races: races.length } };
+}
+
+/** A shade of the team colour for the big number or logo behind a helmet. */
+export const ghost = (hex: string, textOn: 'ink' | 'white') => `color-mix(in srgb, ${hex} ${textOn === 'ink' ? 90 : 88}%, ${textOn === 'ink' ? '#000' : '#fff'})`;
+/** Longest word in a name, for sizing it to its column. */
+export const longest = (name: string) => Math.max(4, ...name.split(/[\s-]+/).map((w) => w.length));
+const NAMES = new Intl.DisplayNames(['en'], { type: 'region' });
+/** The country a flag emoji stands for. */
+export function country(flag: string): string | null {
+  const cp = [...flag].map((c) => c.codePointAt(0)!);
+  if (cp.some((c) => c > 0xe0000)) return ({ gbeng: 'England', gbsct: 'Scotland', gbwls: 'Wales' } as Record<string, string>)[cp.filter((c) => c > 0xe0020 && c < 0xe007f).map((c) => String.fromCharCode(c - 0xe0000)).join('')] ?? null;
+  const code = cp.map((c) => c - 0x1f1e6).filter((n) => n >= 0 && n < 26).map((n) => String.fromCharCode(65 + n)).join('');
+  return code.length === 2 ? NAMES.of(code) ?? null : null;
+}

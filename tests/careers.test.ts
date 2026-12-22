@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest';
+import { code, lay, settle, tally } from '../src/lib/careers';
+import { carOf, helmetOf } from '../src/lib/helmets';
+import garage from '../src/data/garage.json';
+import { existsSync } from 'node:fs';
+import type { TeamRace } from '../src/lib/sheet';
+
+const race = (season: number, round: number, track: string, pos?: number | 'DNF', league: 'L1' | 'L2' = 'L1'): TeamRace => ({ season, race: 1, round, track, session: '', label: `Round ${round} ${track}`, league, results: {}, drivers: pos ? { ann: { name: 'Ann', team: 'A', pos } } : {} });
+
+describe('results grids', () => {
+  it('shortens race names from every season', () => {
+    expect(['TUR1', 'ITA-F*', 'R4 🇨🇦 SPRINT 1', 'R5 🇬🇧 FEATURE', 'Bahrain', 'Silverstone', 'Abu Dhabi'].map(code)).toEqual(['TUR', 'ITA', 'CAN', 'UK', 'BHR', 'SIL', 'ABU']);
+  });
+  it('puts a round\'s races together, keeps missed ones apart from results, and adds rounds to come this season only', () => {
+    const log = [race(5, 1, 'Bahrain'), race(5, 2, 'Miami', 3), race(5, 2, 'Miami', 'DNF'), race(5, 1, 'Bahrain', 1, 'L2'), race(4, 1, 'R1 🇦🇺 FEATURE', 2)];
+    const pick = (r: TeamRace) => r.drivers.ann?.pos ?? null, shape = [{ round: 1, track: 'Bahrain', races: 1 }, { round: 3, track: 'Spa', races: 2 }];
+    expect(lay(log, 5, 'L1', pick, shape).map((g) => [g.code, ...g.cells.map((c) => c.mark)])).toEqual([['BHR', null], ['MIA', 3, 'DNF'], ['SPA', 'next', 'next']]);
+    expect(lay(log, 5, 'L1', pick, shape)[1].cells[0].href).toBe('/results/2');
+    expect(lay(log, 4, 'L1', pick, shape)).toEqual([{ code: 'AUS', cells: [{ mark: 2, label: 'Round 1 R1 🇦🇺 FEATURE' }] }]);
+  });
+  it('counts a career: DNFs are starts, missed and future races are not', () => {
+    const t = tally([1, 3, 11, 'DNF', null, 'next'], 40, 2, [race(1, 1, 'German GP', 1), race(5, 6, 'Silverstone', 3)]);
+    expect(t).toMatchObject({ races: 4, wins: 1, podiums: 2, top10: 2, best: 1, points: 40, first: 'German GP, Season 1', last: 'Silverstone, Season 5' });
+  });
+});
+
+it('puts a driver who changed teams back in the car they drove, only when the points leave no doubt', () => {
+  const at = (pts: number) => [{ round: 1, pts }], r = race(5, 1, 'Bahrain', 3);
+  r.drivers.bob = { name: 'Bob', team: 'A', pos: 9 };
+  const who = (teamA: number, teamB: number, bob = 2) => settle([r], 'L1', [{ name: 'Ann', rounds: at(14) }, { name: 'Bob', rounds: at(bob) }], [{ name: 'A', rounds: at(teamA) }, { name: 'B', rounds: at(teamB) }])[0].drivers.ann.team;
+  expect(who(2, 14)).toBe('B'); expect(who(16, 0)).toBe('A'); expect(who(5, 11)).toBe('A'); expect(who(14, 14, 14)).toBe('A');
+});
+
+describe('helmets', () => {
+  const mano = { team: 'Northstar Racing', league: 'L2', number: '81' };
+  it('gives a driver the helmet from their own car', () => {
+    expect(carOf(mano)?.id).toBe('northstar-racing-81');
+    expect(helmetOf(mano)).toMatchObject({ own: true, left: expect.stringMatching(/northstar-racing-81-\w+-l\.webp$/) });
+  });
+  it('falls back to a plain one in team colours, and never borrows another league\'s or a special car', () => {
+    expect(helmetOf({ team: 'FOX eSports', league: 'L1', number: '44' })).toEqual({ left: '/helmets/plain-fox-esports-l.webp?v=2', right: '/helmets/plain-fox-esports-r.webp?v=2', small: '/helmets/plain-fox-esports-s.webp?v=2', own: false });
+    expect(helmetOf({ ...mano, league: 'L1' }).own).toBe(false);
+    expect(helmetOf({ ...mano, number: '' }).own).toBe(false);
+    expect(helmetOf({ team: 'New Team', league: 'L1', number: '1' }).left).toBe('/helmets/plain-l.webp?v=2');
+  });
+  it('has every picture it points at', () => {
+    for (const c of garage.cars as any[]) for (const h of c.helmet ?? []) if (h.startsWith('/')) expect(existsSync(`public${h}`), h).toBe(true);
+  });
+});

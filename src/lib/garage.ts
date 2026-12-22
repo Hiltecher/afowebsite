@@ -10,6 +10,8 @@ export type Car = {
   folder: string; car: string; version: string; size: number; updated: string; image?: string;
   /** Its zip is in the bucket, so it can be downloaded. */
   ready?: boolean;
+  /** The helmet its driver wears, facing left and right, then a small copy of the left one for tiles. Missing when the skin keeps the game's stock helmet. */
+  helmet?: string[];
 };
 export type GarageDoc = { files: string; pack: string; cars: Car[]; rounds: Record<string, RoundKit> };
 export type RoundKit = { track?: { name: string; url: string; note?: string }; specials?: string[] };

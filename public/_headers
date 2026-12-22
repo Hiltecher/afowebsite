@@ -1,0 +1,3 @@
+# Helmets rarely change and each driver's has its own file name, so browsers can keep them for a week.
+/helmets/*
+  Cache-Control: public, max-age=604800

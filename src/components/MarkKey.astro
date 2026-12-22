@@ -1,0 +1,7 @@
+---
+const { next = true } = Astro.props as { next?: boolean };
+const key = [['win', 'Win'], ['2nd', '2nd'], ['3rd', '3rd'], ['top', 'Top 10'], ['out', 'Outside'], ['dnf', 'DNF'], ['no', 'Did not race'], ...(next ? [['next', 'To come']] : [])];
+---
+<ul class="mk-key flex flex-wrap gap-x-5 gap-y-2 text-[15px] font-semibold">
+  {key.map(([k, label]) => <li class="flex items-center gap-2"><span class={`mk mk-${k}`} aria-hidden="true"></span>{label}</li>)}
+</ul>
