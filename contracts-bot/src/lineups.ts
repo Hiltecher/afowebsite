@@ -4,6 +4,7 @@
 import { isBoard, isManager, leagueOf, nameOf, newId, opts, races, reply, rules, teamName, today, loadStarts, type Deps, type Interaction } from './bot';
 import { cleanName, raceOnOrAfter, samePerson, type Contract, type League, type Race } from '../../src/lib/contract-rules';
 import { lockOf } from './raceweek';
+import { isSteam64 } from '../../src/lib/driver-rules';
 import { available, BAN_LABEL, checkLineup, pick, type BanKind, type Entry, type LineupDriver, type LineupsDoc } from '../../src/lib/lineup-rules';
 
 const EPHEMERAL = 64;
@@ -244,7 +245,7 @@ export async function openBoards(d: Deps, race: Race): Promise<string> {
 /** Names, numbers and Steam IDs for the server's entry list, with anything still to fix. */
 async function entrylist(_i: Interaction, d: Deps, race: Race, o: Record<string, any>): Promise<string> {
   const league = o.league as League;
-  const [{ doc: cdoc }, { doc }, roster] = await Promise.all([d.github.read(), d.lineups!.read(), d.roster?.() ?? null]);
+  const [{ doc: cdoc }, { doc }, roster, entries] = await Promise.all([d.github.read(), d.lineups!.read(), d.roster?.() ?? null, d.entries?.() ?? null]);
   const fix: string[] = [], lines: string[] = [];
   for (const t of rules.teams.filter((x) => x.league === league)) {
     const e = doc.rounds[race.round]?.[league]?.teams[t.name];
@@ -254,9 +255,11 @@ async function entrylist(_i: Interaction, d: Deps, race: Race, o: Record<string,
     for (const p of e.drivers) {
       const mine = (roster ?? []).filter((r) => samePerson({ driver: r.name }, { driver: p.name }, cdoc.aliases));
       const r = mine.find((x) => x.league === league && x.guid) ?? mine.find((x) => x.guid) ?? mine[0];
-      const good = /^7656119\d{10}$/.test(r?.guid ?? '');
-      if (roster && !good) fix.push(`${p.name} has no valid Steam ID in the Driver Roster tab.`);
-      lines.push(`${good ? r!.guid : 'MISSING'.padEnd(17)}  ${p.name} (${teamName(t.name)}${r?.number ? `, #${r.number}` : ''})`);
+      // Their own signup first, then the Driver Roster tab, then the entry list.
+      const guid = [p.discordId ? await d.kv.get(`steam:${p.discordId}`) : null, r?.guid, entries?.find((x) => x.guid && samePerson({ driver: x.name }, { driver: p.name }, cdoc.aliases))?.guid].find((x) => x && isSteam64(x));
+      const good = !!guid;
+      if (roster && !good) fix.push(`${p.name} has no valid Steam ID. Ask them to fill in the form in #driver-signup.`);
+      lines.push(`${good ? guid : 'MISSING'.padEnd(17)}  ${p.name} (${teamName(t.name)}${r?.number ? `, #${r.number}` : ''})`);
     }
   }
   if (!roster) fix.unshift("The Driver Roster tab couldn't be read, so Steam IDs are missing.");

@@ -19,7 +19,7 @@ export const DEFAULT_START: Record<League, string> = { L1: '18:00', L2: '19:30' 
 const FLAGS: Record<string, string> = { Bahrain: '🇧🇭', Miami: '🇺🇸', Istanbul: '🇹🇷', Jeddah: '🇸🇦', Sepang: '🇲🇾', Silverstone: '🇬🇧', Indianapolis: '🇺🇸', 'Abu Dhabi': '🇦🇪', Interlagos: '🇧🇷', Spa: '🇧🇪' };
 const roleName = (rulesJson as any).discordRoles as Record<'L1' | 'L2' | 'main' | 'reserve', string>;
 export const RACEWEEK_COMMANDS = ['raceweek', 'delay', 'live'];
-/** Channels the scheduler posts in, and what it needs there (checked by /setup and shown in the /raceweek preview). */
+/** Channels the bot posts in, and what it needs there (checked by /setup and shown in the /raceweek preview). */
 export const NEEDS: { channel: string; perms: Perm[] }[] = [
   { channel: 'attendance', perms: ['View Channel', 'Send Messages', 'Read Message History', 'Add Reactions', 'Mention Everyone'] },
   { channel: 'registration', perms: ['View Channel', 'Send Messages', 'Send Messages in Threads', 'Read Message History', 'Mention Everyone'] },
@@ -27,7 +27,9 @@ export const NEEDS: { channel: string; perms: Perm[] }[] = [
   { channel: 'live', perms: ['View Channel', 'Send Messages', 'Embed Links', 'Mention Everyone'] },
   { channel: 'server-status', perms: ['View Channel', 'Send Messages', 'Mention Everyone'] },
   { channel: 'reports', perms: ['View Channel', 'Send Messages', 'Send Messages in Threads', 'Read Message History'] },
-  { channel: 'admins', perms: ['View Channel', 'Send Messages'] },
+  { channel: 'admins', perms: ['View Channel', 'Send Messages', 'Embed Links'] },
+  { channel: 'non-verified', perms: ['View Channel', 'Send Messages', 'Embed Links'] },
+  { channel: 'driver-signup', perms: ['View Channel', 'Send Messages', 'Embed Links'] },
 ];
 export const PERMS = {
   'View Channel': 1n << 10n, 'Send Messages': 1n << 11n, 'Embed Links': 1n << 14n, 'Read Message History': 1n << 16n,
