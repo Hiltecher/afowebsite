@@ -3,7 +3,7 @@ import { feats, running } from '../src/lib/podium';
 import { frontPage, kindOf, photoFor } from '../src/lib/newsdesk';
 import { photos, driverPhoto } from '../src/lib/photos';
 import { slug, type TeamRace } from '../src/lib/sheet';
-import type { Post } from '../src/lib/news';
+import { smallOf, type Post } from '../src/lib/news';
 
 const race = (season: number, league: 'L1' | 'L2', round: number, order: [string, string][], session = 'FEATURE'): TeamRace => ({
   season, league, round, race: round, track: 'X', session, label: '', results: {},
@@ -35,13 +35,23 @@ describe('front page', () => {
     expect(photoFor('Headlines in the paddock')).toBeUndefined();
   });
   it('leads with a story, prefers its own picture and never repeats a photo', () => {
-    const own = { src: '/x.png', width: 1, height: 1, alt: '' };
+    const own = { src: '/x.png', width: 16, height: 9, alt: '' };
     const p = frontPage([post('Transfer round-up: today'), post('KV news'), post('More from KV'), post('Vega Sport reveal', '', [own]), post("It's race day")], 2);
     expect(p.lead?.post.title).toBe('KV news');
     expect(p.lead?.art.photo).toBe(photos.kvJeddah);
     expect(p.cards[0].art.photo).toBeUndefined();
     expect(p.cards[1].art).toEqual({ image: own });
     expect([p.transfers.length, p.notices.length, p.older.length]).toEqual([1, 1, 0]);
+  });
+  it('shows a tall poster whole when it leads, and swaps it for a photo on a small card', () => {
+    const poster = { src: '/p.png', width: 1080, height: 1428, alt: '' };
+    const p = frontPage([post('Newspaper', '', [poster]), post('News from KV', '', [poster]), post('Another newspaper', '', [poster])]);
+    expect(p.lead?.art).toEqual({ image: poster });
+    expect(p.cards.map((c) => c.art)).toEqual([{ photo: photos.kvJeddah }, { image: poster }]);
+  });
+  it('uses small copies in lists', () => {
+    expect(smallOf('/news-media/12-34.webp')).toBe('/news-media/12-34-s.webp');
+    expect(smallOf('/news-media/12-34-full.gif')).toBe('/news-media/12-34-full.gif');
   });
 });
 it('spells ß out in page addresses', () => expect(slug('Paul Meißner')).toBe('paul-meissner'));
