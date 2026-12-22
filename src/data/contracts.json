@@ -1667,9 +1667,8 @@
       "until": 7,
       "clause": "mutual release",
       "fromSeason": 6,
-      "status": "rumoured",
-      "proposal": "mbmi2ao2",
-      "note": "Proposed for Season 6, but not confirmed yet."
+      "status": "active",
+      "approvedBy": "chestaa_"
     }
   ]
 }
