@@ -204,8 +204,8 @@ describe('helmets', () => {
     await sendIn(async () => ['https://evil.test/a.webp', 'x', 'y']); expect(now().helmet![0]).toBe('/helmets/old-l.webp');
     await sendIn(async () => null); expect(now().helmet).toBeUndefined(); expect(now().driver).toBeUndefined();
   });
-  it('are not taken from special liveries', async () => {
-    await sendIn(lids, { ...kv, type: 'special', round: 7 }); expect(doc.cars.at(-1)!.helmet).toBeUndefined(); expect(now().helmet![0]).toBe('/helmets/old-l.webp');
+  it('from a one-off livery stay with that livery, and need a name', async () => {
+    await sendIn(lids, { ...kv, type: 'special', round: 7 }); expect(doc.cars.at(-1)).toMatchObject({ kind: 'special', driver: 'James Knox' }); expect(doc.cars.at(-1)!.helmet).toHaveLength(3); expect(now().helmet![0]).toBe('/helmets/old-l.webp');
   });
   it('shapes only go to people with an upload link, and only an administrator can set them', async () => {
     const shapes = { v: 1, models: { a: [['m', 'paint']] }, mesh: { m: {} } }, m = tokenOf(await cmd('livery', mgr, kv)), a = tokenOf(await cmd('garage', admin, { action: 'drop' }));

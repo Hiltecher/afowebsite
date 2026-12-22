@@ -5,14 +5,14 @@ import { helmetOf } from './helmets';
 import { getProfiles, ordinal, type DriverProfile } from './profiles';
 import { getTeamRaceLog, slug, type TeamRace } from './sheet';
 
-/** The driver's own helmet when they still race for the team they had on the day; otherwise that team's colours. */
+/** The driver's own helmet if they have one; otherwise the colours of the team they had on the day. */
 export async function faces() {
   const byId = new Map<string, DriverProfile>((await getProfiles())?.drivers.map((d) => [d.id, d]) ?? []);
   return {
     has: (name: string) => byId.has(slug(name)),
     face: (name: string, team: string, league: 'L1' | 'L2') => {
-      const d = byId.get(slug(name)), same = d && slug(d.team) === slug(team) && d.league === league;
-      return helmetOf(same ? d : { team, league, number: '' }).small;
+      const d = byId.get(slug(name)), own = d && helmetOf(d);
+      return own?.own ? own.small : helmetOf({ name, team, league, number: '' }).small;
     },
   };
 }

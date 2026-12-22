@@ -97,7 +97,6 @@ import Layout from '../../layouts/Layout.astro';
   /** Helmet pictures for a skin: null if it has no helmet of its own, undefined if they can't be drawn here (the website then keeps the old one). */
   let shapes: Promise<any> | undefined;
   async function helmet(skin: Skin, car: Car): Promise<{ made?: Blob[] | null; why?: string }> {
-    if (car.kind === 'special') return {};
     const s = await (shapes ??= call('shapes').catch(() => null));
     if (!s) return { why: 'the helmet shapes aren\'t loaded yet, so ask an admin' };
     try { return { made: await (await import('../../scripts/helmet')).helmetFor(s, skin, (season.teamColors as Record<string, string>)[car.team] ?? '#ff0000') }; }

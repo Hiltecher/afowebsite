@@ -32,20 +32,29 @@ it('puts a driver who changed teams back in the car they drove, only when the po
 });
 
 describe('helmets', () => {
-  const mano = { team: 'Northstar Racing', league: 'L2', number: '81' };
+  const mano = { name: 'Mano Manikandan', team: 'Northstar Racing', league: 'L2', number: '81' };
   it('gives a driver the helmet from their own car', () => {
     expect(carOf(mano)?.id).toBe('northstar-racing-81');
     expect(helmetOf(mano)).toMatchObject({ own: true, left: expect.stringMatching(/northstar-racing-81-\w+-l\.webp$/) });
   });
-  it('falls back to a plain one in team colours, and never borrows another league\'s or a special car', () => {
+  it('follows the driver, and otherwise falls back to a plain one in team colours', () => {
     expect(helmetOf({ team: 'FOX eSports', league: 'L1', number: '31' })).toEqual({ left: '/helmets/plain-fox-esports-l.webp?v=2', right: '/helmets/plain-fox-esports-r.webp?v=2', small: '/helmets/plain-fox-esports-s.webp?v=2', own: false });
-    expect(helmetOf({ ...mano, league: 'L1' }).own).toBe(false);
-    expect(helmetOf({ ...mano, number: '' }).own).toBe(false);
-    const cars = [{ id: 'a', league: 'L1', team: 'FOX eSports', number: '44', kind: 'season', helmet: ['l', 'r', 's'], driver: 'James Knox' }] as any[], fox = { team: 'FOX eSports', league: 'L1' };
+    expect(helmetOf({ ...mano, name: undefined, league: 'L1' }).own).toBe(false);
+    expect(helmetOf({ ...mano, name: undefined, number: '' }).own).toBe(false);
+    const cars = [{ id: 'a', league: 'L1', team: 'FOX eSports', number: '44', kind: 'season', helmet: ['l', 'r', 's'], driver: 'James Knox', updated: '2026-12-22' }] as any[], fox = { team: 'FOX eSports', league: 'L1' };
     expect(helmetOf({ ...fox, name: 'James Knox', number: '' }, cars).left).toBe('l'); // named in the skin, no number on the sheet yet
     expect(helmetOf({ ...fox, name: 'Kowandoh Badu', number: '44' }, cars).own).toBe(false); // same number, but the helmet is his team-mate's
     expect(helmetOf({ ...fox, name: 'Kowandoh Badu', number: '44' }, [{ ...cars[0], driver: 'Someone Long Gone' }]).left).toBe('l'); // an old name left in the file
     expect(helmetOf({ team: 'New Team', league: 'L1', number: '1' }).left).toBe('/helmets/plain-l.webp?v=2');
+  });
+  it('uses the helmet from the team they are with now, and only then one from a team before', () => {
+    const car = (team: string, h: string, o = {}) => ({ id: team, league: 'L2', team, number: '9', kind: 'season', helmet: [h, h, h], driver: 'James Knox', updated: '2026-12-01', ...o }) as any;
+    const old = car('Old Team', 'old'), older = car('Older Team', 'older', { updated: '2026-11-01' }), who = { name: 'James Knox', team: 'New Team', league: 'L2', number: '9' };
+    expect(helmetOf(who, [older, old]).left).toBe('old'); // nothing sent in yet: the last one he had
+    expect(helmetOf(who, [old, car('New Team', 'none', { helmet: undefined })]).left).toBe('old'); // a livery, but no helmet in it
+    expect(helmetOf(who, [old, car('New Team', 'new')]).left).toBe('new');
+    expect(helmetOf(who, [old, car('New Team', 'new', { driver: undefined })]).left).toBe('new'); // the new car's skin has no name in it
+    expect(helmetOf(who, [old, car('New Team', 'mate', { driver: 'Kowandoh Badu' })]).left).toBe('old'); // the new car's helmet is a team-mate's
   });
   it('has every picture it points at', () => {
     for (const c of garage.cars as any[]) for (const h of c.helmet ?? []) if (h.startsWith('/')) expect(existsSync(`public${h}`), h).toBe(true);

@@ -88,7 +88,9 @@ export function hasLeft(name: string, team: string) {
   const here = deals(name).filter((c) => teamName(c.team) === team);
   return here.some((c) => c.status === 'ended' && c.role !== 'one-off') && !here.some(live);
 }
-export const seatOf = (name: string) => deals(name).filter((c) => live(c) && !c.rounds?.length).sort((a, b) => Number(roleOn(b, today()) === 'main') - Number(roleOn(a, today()) === 'main'))[0];
+/** Anyone who has had a contract this season. */
+export const isDriver = (name: string) => deals(name).length > 0;
+const seatOf = (name: string) => deals(name).filter((c) => live(c) && !c.rounds?.length).sort((a, b) => Number(roleOn(b, today()) === 'main') - Number(roleOn(a, today()) === 'main'))[0];
 
 let cached: Promise<{ drivers: DriverProfile[]; teams: TeamProfile[] } | null> | undefined;
 export function getProfiles() {
@@ -152,8 +154,8 @@ async function build() {
     return out;
   };
 
-  // No number on the sheet yet, but the team has sent in a car with their name on it.
-  const ownCar = (r: { name: string; team: string; league: string }) => garage.cars.find((c) => c.kind !== 'special' && c.driver && norm(c.driver) === norm(r.name) && c.league === r.league && norm(c.team) === norm(r.team));
+  // No number on the sheet, but the team has a car with their name on it: a season car first, else a one-off livery.
+  const ownCar = (r: { name: string; team: string; league: string }) => garage.cars.filter((c) => c.driver && norm(c.driver) === norm(r.name) && c.league === r.league && norm(c.team) === norm(r.team)).sort((a, b) => Number(a.kind === 'special') - Number(b.kind === 'special'))[0];
   const colorFor = (team: string) => (team ? colors[team] ?? teamColor(team) : '#3a3a3a');
   const seen = new Set<string>();
   const driverList: DriverProfile[] = [];
