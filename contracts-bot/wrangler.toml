@@ -14,6 +14,7 @@ MANAGER_ROLE_NAME = "Manager"
 BOARD_ROLE_IDS = ""
 # Contract moves are approved by members with the Administrator permission or this role, and never by the person who proposed them.
 ADMIN_ROLE_NAME = "Administrator"
+MEMBER_ROLE_NAME = "Member"
 REGISTRATION_CHANNEL_NAME = "registration"
 GITHUB_REPO = "Hiltecher/afowebsite"
 GITHUB_BRANCH = "main"

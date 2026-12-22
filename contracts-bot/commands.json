@@ -654,5 +654,70 @@
         "max_length": 300
       }
     ]
+  },
+  {
+    "name": "numbers",
+    "description": "See which car numbers are free."
+  },
+  {
+    "name": "join-setup",
+    "description": "Admins: post the Verify button or the signup form in its channel.",
+    "default_member_permissions": "0",
+    "options": [
+      {
+        "type": 3,
+        "name": "panel",
+        "description": "Which one",
+        "required": true,
+        "choices": [
+          {
+            "name": "Verify button, in #non-verified",
+            "value": "verify"
+          },
+          {
+            "name": "Signup form, in #driver-signup",
+            "value": "signup"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "driver",
+    "description": "Admins: add or correct a driver's details.",
+    "default_member_permissions": "0",
+    "options": [
+      {
+        "type": 6,
+        "name": "driver",
+        "description": "The driver",
+        "required": true
+      },
+      {
+        "type": 3,
+        "name": "name",
+        "description": "Driver name",
+        "max_length": 40
+      },
+      {
+        "type": 4,
+        "name": "number",
+        "description": "Car number",
+        "min_value": 1,
+        "max_value": 999
+      },
+      {
+        "type": 3,
+        "name": "steam",
+        "description": "Steam ID, profile link or friend code",
+        "max_length": 150
+      },
+      {
+        "type": 3,
+        "name": "nationality",
+        "description": "Country",
+        "max_length": 40
+      }
+    ]
   }
 ]
