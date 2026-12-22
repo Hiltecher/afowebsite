@@ -1,11 +1,12 @@
 ---
+import { isOpen } from '../../lib/garage';
 import { season } from '../../lib/season';
 import Photo from '../Photo.astro';
 import { photos } from '../../lib/photos';
 const steps = [
   { t: 'Join the Discord', d: 'Announcements, race chat and sign-ups all happen there.' },
   { t: 'Read the rulebook', d: 'Feature and sprint events, the points scales and the full-course yellow procedure.' },
-  { t: 'Get the car and the server', d: 'Install the RSS 3 2026 mod, then lap it before race night.' },
+  { t: 'Get the car and the server', d: 'Install the mod your league races, then lap it before race night.', ...(isOpen ? { link: { href: '/garage', label: 'Get the skins from the Garage' } } : {}) },
   { t: 'Race in League 2', d: 'New drivers start here, on a rating of 1500.' },
 ];
 ---
@@ -21,6 +22,7 @@ const steps = [
             <div>
               <h3 class="text-2xl font-bold leading-tight">{s.t}</h3>
               <p class="mt-1 text-[17px] text-black/75 max-w-[46ch]">{s.d}</p>
+              {s.link && <p class="mt-1 text-[17px]"><a href={s.link.href} class="font-bold underline decoration-2 underline-offset-4">{s.link.label}</a></p>}
             </div>
           </li>
         ))}

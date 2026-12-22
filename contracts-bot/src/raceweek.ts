@@ -5,6 +5,7 @@
 // stream links and the report window. The plan lives in KV ("rw:7"), not in the public repo, because it holds the server password.
 import { isAdmin, isBoard, newId, opts, races, reply, rules, teamName, today, type Deps, type Interaction } from './bot';
 import { openBoards } from './lineups';
+import { reminder } from './liveries';
 import { raceOnOrAfter, type League, type Race } from '../../src/lib/contract-rules';
 import { londonTime } from '../../src/lib/lineup-rules';
 import season from '../../src/data/season5.json';
@@ -27,6 +28,7 @@ export const NEEDS: { channel: string; perms: Perm[] }[] = [
   { channel: 'live', perms: ['View Channel', 'Send Messages', 'Embed Links', 'Mention Everyone'] },
   { channel: 'server-status', perms: ['View Channel', 'Send Messages', 'Mention Everyone'] },
   { channel: 'reports', perms: ['View Channel', 'Send Messages', 'Send Messages in Threads', 'Read Message History'] },
+  { channel: 'content', perms: ['View Channel', 'Send Messages', 'Send Messages in Threads', 'Mention Everyone'] },
   { channel: 'admins', perms: ['View Channel', 'Send Messages', 'Embed Links'] },
   { channel: 'non-verified', perms: ['View Channel', 'Send Messages', 'Embed Links'] },
   { channel: 'driver-signup', perms: ['View Channel', 'Send Messages', 'Embed Links'] },
@@ -92,6 +94,10 @@ export function jobs(d: Deps, p: Plan): Job[] {
   const out: Job[] = [
     { key: 'remind', at: t('L1', -48 * HOUR), until: t('L1', -26 * HOUR), what: 'Lineup reminder, only if teams are missing', run: () => nudgeManagers(d, p, false) },
     { key: 'lock', at: t('L1', -24 * HOUR), until: t('L1', -12 * HOUR), what: 'Lineups locked notice', run: () => nudgeManagers(d, p, true) },
+    { key: 'skins', at: t('L1', -24 * HOUR + 10 * MIN), until: t('L1', -2 * HOUR), what: 'Skins reminder for drivers, in the Garage post', ready: () => reminder(d, p.round), run: async (r: { channel: string; text: string }) => {
+      const who = await ping(d, [roleName.main, roleName.reserve]);
+      await d.discord!.send(r.channel, { content: `${who.text}\n${r.text}`, allowed_mentions: who.allowed });
+    } },
   ];
   for (const l of LEAGUES) {
     out.push({

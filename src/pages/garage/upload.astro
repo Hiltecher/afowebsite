@@ -1,0 +1,247 @@
+---
+import Layout from '../../layouts/Layout.astro';
+---
+
+<Layout title="Upload a livery" description="Send a skin to the AFO Garage." noindex>
+  <section class="bg-paper text-ink">
+    <div class="max-w-3xl mx-auto px-5 py-14 md:py-20" data-upload>
+      <h1 class="display text-6xl md:text-7xl" data-title>Upload a livery</h1>
+      <p class="mt-4 text-xl font-medium max-w-[52ch]" data-intro>Checking your link.</p>
+      <noscript><p class="mt-4 font-bold">This page needs JavaScript switched on.</p></noscript>
+
+      <div class="hidden mt-10" data-pick>
+        <div class="border-4 border-dashed border-black/40 bg-chalk px-6 py-14 text-center" data-zone>
+          <p class="text-2xl font-bold" data-zone-text>Drop the skin folder or .zip here</p>
+          <p class="mt-5 flex flex-wrap justify-center gap-3">
+            <label class="btn btn-black cursor-pointer focus-within:outline-3 focus-within:outline-flag-red">Choose a folder<input type="file" webkitdirectory class="sr-only" data-folder /></label>
+            <label class="btn btn-black cursor-pointer focus-within:outline-3 focus-within:outline-flag-red" data-zip-label>Choose a .zip<input type="file" accept=".zip" class="sr-only" data-zip /></label>
+          </p>
+        </div>
+        <p class="mt-4 text-[17px] text-black/75" data-hint></p>
+      </div>
+
+      <fieldset class="hidden mt-10" data-which>
+        <legend class="text-2xl font-bold">There's more than one skin in there. Which one is it?</legend>
+        <div class="mt-4 flex flex-wrap gap-3" data-which-list></div>
+      </fieldset>
+
+      <div class="hidden mt-10" data-review>
+        <img class="w-full bg-black" width="960" height="540" alt="The livery you are sending" data-picture />
+        <ul class="mt-5 space-y-1 text-[17px] font-medium" data-notes></ul>
+        <div class="mt-6 flex flex-wrap items-center gap-5">
+          <button type="button" class="btn btn-red cursor-pointer" data-send>Send for approval</button>
+          <label class="font-semibold underline decoration-2 underline-offset-4 cursor-pointer">Use a different picture<input type="file" accept="image/*" class="sr-only" data-shot /></label>
+          <button type="button" class="font-semibold underline decoration-2 underline-offset-4 cursor-pointer" data-again>Start again</button>
+        </div>
+      </div>
+
+      <div class="hidden mt-10" data-busy>
+        <p class="text-xl font-bold" data-busy-text aria-live="polite"></p>
+        <div class="mt-3 h-4 bg-black/15" role="progressbar" aria-valuemin="0" aria-valuemax="100" data-meter><div class="h-full bg-flag-red" style="width:0" data-bar></div></div>
+        <p class="mt-3 text-[16px] text-black/75">Keep this tab open.</p>
+      </div>
+
+      <p class="hidden mt-8 border-l-8 border-flag-red bg-chalk px-5 py-4 text-lg font-bold" role="alert" data-error></p>
+      <ul class="hidden mt-8 border-t-2 border-black" data-cars></ul>
+      <p class="mt-10 hidden" data-done><a href="/garage" class="btn btn-red">Open the Garage</a></p>
+    </div>
+  </section>
+</Layout>
+
+<script>
+  import { findSkins, packSkin, readDrop, readPicked, readZip, type Item, type Packed, type Skin } from '../../scripts/skin-files';
+  import { problem } from '../../lib/skin';
+  import { garage, type Car } from '../../lib/garage';
+
+  const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(`[data-${s}]`)!;
+  const show = (s: string, on: boolean) => $(s).classList.toggle('hidden', !on);
+  const api = new URL(document.documentElement.dataset.api ?? garage.pack).origin, token = location.hash.slice(1);
+  const fail = (e: any) => { $('error').textContent = String(e?.message ?? e); show('error', true); };
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  const mb = (n: number) => `${Math.max(1, Math.round(n / 1e6))} MB`;
+
+  /** Call the bot. A dropped connection is tried again; a clear "no" is not. */
+  async function call(path: string, init: RequestInit = {}): Promise<any> {
+    for (let tries = 0; ; tries++) {
+      try {
+        const r = await fetch(`${api}/up/${path}`, { ...init, headers: { authorization: `Bearer ${token}`, ...(init.headers ?? {}) } }), x = await r.json();
+        if (r.ok) return x;
+        if (r.status < 500 || r.status === 507 || r.status === 503 || tries >= 4) throw Object.assign(new Error(x.error ?? 'That didn\'t work.'), { final: true });
+      } catch (e: any) { if (e.final) throw e; if (tries >= 4) throw new Error('The connection dropped. Check your internet and try again.'); }
+      await wait(1000 * 2 ** tries);
+    }
+  }
+  const post = (path: string, x: unknown) => call(path, { method: 'POST', body: JSON.stringify(x) });
+  const b64 = (b: Uint8Array) => { let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(s); };
+
+  async function send(p: Packed, id: string | undefined, progress: (share: number) => void): Promise<string> {
+    const s = await post('start', { id, size: p.blob.size, list: b64(p.list) });
+    if (s.have) { progress(1); return s.version; }
+    const parts: unknown[] = [];
+    for (let n = 0; n * s.partSize < p.blob.size; n++) {
+      parts.push((await call(`part?n=${n + 1}`, { method: 'PUT', headers: { 'x-ticket': s.ticket }, body: p.blob.slice(n * s.partSize, (n + 1) * s.partSize) })).part);
+      progress(Math.min(1, ((n + 1) * s.partSize) / p.blob.size));
+    }
+    return (await post('finish', { id, ticket: s.ticket, parts })).version;
+  }
+  /** Any picture as a JPEG or WebP of this size, filling the frame. */
+  async function picture(from: Blob, w: number, h: number, type: string): Promise<Uint8Array> {
+    const im = await createImageBitmap(from).catch(() => { throw new Error('That picture couldn\'t be opened. Try a .jpg or .png.'); });
+    const c = Object.assign(document.createElement('canvas'), { width: w, height: h }), k = Math.max(w / im.width, h / im.height);
+    c.getContext('2d')!.drawImage(im, (w - im.width * k) / 2, (h - im.height * k) / 2, im.width * k, im.height * k);
+    return new Uint8Array(await (await new Promise<Blob>((ok) => c.toBlob((b) => ok(b!), type, 0.82))).arrayBuffer());
+  }
+  const sendPicture = async (jpg: Uint8Array, version: string) => (await call(`picture?v=${version}`, { method: 'PUT', body: (await picture(new Blob([jpg as BlobPart]), 960, 540, 'image/webp')) as BodyInit })).image as string;
+  const meter = (text: string, share: number) => { $('busy-text').textContent = text; $('bar').style.width = `${Math.round(share * 100)}%`; $('meter').setAttribute('aria-valuenow', String(Math.round(share * 100))); };
+  let working = false;
+  const busy = (on: boolean) => { working = on; show('busy', on); };
+  addEventListener('beforeunload', (e) => { if (working) e.preventDefault(); });
+
+  /** Whatever was dropped or chosen, as groups of files (one group per folder or zip). */
+  let took: (groups: Item[][]) => Promise<void> = async () => {}, enter: (path: string) => boolean = () => true;
+  const start = (get: () => Promise<Item[][]>) => {
+    if (working) return;
+    show('error', false); show('pick', false); busy(true); meter('Reading your files.', 0);
+    get().then(took).catch((e) => { busy(false); show('pick', true); fail(e); });
+  };
+  const file = async (f: File): Promise<Item[]> => {
+    if (/\.(rar|7z)$/i.test(f.name)) throw new Error('This page can\'t open .rar or .7z files. Unpack it first, then drop the folder.');
+    if (!/\.zip$/i.test(f.name)) throw new Error('Drop the whole skin folder, or a .zip of it.');
+    return readZip(f).catch((e) => { throw /damaged|format/.test(e.message) ? e : new Error('That .zip couldn\'t be opened. Try dropping the folder instead.'); });
+  };
+  const zone = $('zone');
+  for (const t of ['dragenter', 'dragover']) addEventListener(t, (e) => { e.preventDefault(); zone.classList.add('border-flag-red'); });
+  addEventListener('dragleave', () => zone.classList.remove('border-flag-red'));
+  addEventListener('drop', (e) => {
+    e.preventDefault(); zone.classList.remove('border-flag-red');
+    if ($('pick').classList.contains('hidden')) return;
+    const got = [...(e.dataTransfer?.items ?? [])].filter((x) => x.kind === 'file').map((x) => ({ entry: x.webkitGetAsEntry(), file: x.getAsFile() })); // must be read before anything else happens
+    if (got.length) start(async () => { const out: Item[][] = []; for (const g of got) out.push(g.entry?.isDirectory ? await readDrop(g.entry, enter) : await file(g.file!)); return out; });
+  });
+  const input = (s: string, run: (f: File[]) => void) => $<HTMLInputElement>(s).addEventListener('change', (e) => { const el = e.target as HTMLInputElement, f = [...(el.files ?? [])]; el.value = ''; if (f.length) run(f); });
+  input('folder', (f) => start(async () => [readPicked(f).filter((x) => enter(x.path.slice(0, x.path.lastIndexOf('/'))))]));
+  input('zip', (f) => start(async () => [await file(f[0])]));
+
+  // ---------- A manager's livery ----------
+  function livery(info: { car: Car; round?: number; title: string }) {
+    $('title').textContent = info.title.replace(/,.*/, '');
+    $('intro').textContent = `${info.car.label ?? (info.car.kind === 'reserve' ? 'Reserve car' : 'Season livery')}${info.round ? `, for Round ${info.round}` : ''}. Drop the skin in and check the picture. An admin approves it before drivers get it.`;
+    $('hint').textContent = 'It\'s the folder with the .dds files and preview.jpg in it, from the car\'s "skins" folder.';
+    let skin: Skin, shot: Uint8Array | undefined, packed: Packed;
+    const line = (t: string) => { const li = document.createElement('li'); li.textContent = t; $('notes').append(li); };
+    const prepare = async () => {
+      busy(true); show('which', false); show('review', false);
+      packed = await packSkin(skin, info.car, { picture: shot, progress: (s) => meter('Checking and packing your skin.', s) });
+      const bad = packed.picture ? problem(packed.list, packed.blob.size, info.car.car, info.car.folder) : null;
+      if (bad) throw new Error(bad);
+      busy(false); $('notes').replaceChildren();
+      const img = $<HTMLImageElement>('picture');
+      URL.revokeObjectURL(img.src);
+      img.classList.toggle('hidden', !packed.picture);
+      if (packed.picture) img.src = URL.createObjectURL(new Blob([packed.picture as BlobPart]));
+      line(`${skin.name}, ${mb(packed.blob.size)}`);
+      packed.fixed.forEach(line);
+      if (packed.left.length) line(`Left out, because skins don't need them: ${packed.left.slice(0, 5).join(', ')}${packed.left.length > 5 ? ` and ${packed.left.length - 5} more` : ''}.`);
+      if (packed.picture) line('Is this the right car and livery? If the picture is out of date, choose a screenshot of the car instead.');
+      else fail('This skin has no picture (preview.jpg). Add a screenshot of the car with "Use a different picture" and you can send it.');
+      $('send').classList.toggle('hidden', !packed.picture);
+      show('review', true);
+    };
+    const tryIt = (f: () => Promise<void>) => { show('error', false); f().catch((e) => { busy(false); show('which', false); show('pick', !packed); show('review', !!packed); fail(e); }); };
+    took = async (groups) => {
+      const skins = groups.flatMap(findSkins);
+      if (!skins.length) throw new Error('I can\'t find a skin in there. Drop the folder that has the .dds files in it.');
+      if (skins.length > 40) throw new Error('That\'s a lot of skins. Drop just the one for this car.');
+      if (skins.length === 1) { skin = skins[0]; return prepare(); }
+      busy(false);
+      $('which-list').replaceChildren(...skins.map((s) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-black cursor-pointer'; b.textContent = s.name; b.addEventListener('click', () => { skin = s; tryIt(prepare); }); return b; }));
+      show('which', true);
+    };
+    input('shot', (f) => tryIt(async () => { shot = await picture(f[0], 1022, 575, 'image/jpeg'); await prepare(); }));
+    $('again').addEventListener('click', () => { shot = undefined; packed = undefined as any; show('error', false); show('review', false); show('pick', true); });
+    $('send').addEventListener('click', () => tryIt(async () => {
+      if (working) return;
+      show('review', false); busy(true); meter('Sending.', 0);
+      const version = await send(packed, undefined, (s) => meter('Sending.', s * 0.95));
+      await post('submit', { version, image: await sendPicture(packed.picture!, version) });
+      busy(false);
+      $('title').textContent = 'Sent'; $('intro').textContent = 'An admin will check it, and the bot will message you on Discord either way. You can close this page.';
+    }));
+    show('pick', true);
+  }
+
+  // ---------- An administrator's skins folders ----------
+  function drop(cars: Car[]) {
+    const names = new Map<string, Car[]>();
+    for (const c of cars) names.set(c.folder.toLowerCase(), [...(names.get(c.folder.toLowerCase()) ?? []), c]);
+    $('title').textContent = 'Skins drop';
+    $('intro').textContent = `Drop your "skins" folders for both cars here, together or one at a time. The page finds the ${cars.length} AFO cars and leaves everything else.`;
+    $('zone-text').textContent = 'Drop your skins folders here';
+    $('hint').textContent = 'Nothing on your PC is changed. If it stops halfway, drop the folders again and it carries on where it left off.';
+    show('zip-label', false);
+    // Only walk into folders that hold skins, so the Season 4 archive and other cars are never read.
+    enter = (path) => { const p = path.toLowerCase().split('/'), k = p.lastIndexOf('skins'), rel = k >= 0 ? p.slice(k + 1) : p; return !rel.length || names.has(rel[0]) || (k < 0 && (p.length === 1 || names.has(p[0]) || Object.values(cars).some((c) => c.car === p[p.length - 1]))); };
+    const rows = new Map<string, HTMLElement>(), done = new Set<string>();
+    const mark = (c: Car, text: string) => {
+      let li = rows.get(c.id);
+      if (!li) { li = document.createElement('li'); li.className = 'flex flex-wrap justify-between gap-x-6 py-2 border-b border-black/20 text-[17px] font-medium'; li.append(document.createElement('span'), document.createElement('span')); li.firstChild!.textContent = `${c.team} ${c.number}${c.label ? `, ${c.label}` : c.kind === 'reserve' ? ', reserve' : ''}`; rows.set(c.id, li); $('cars').append(li); show('cars', true); }
+      li.lastChild!.textContent = text;
+    };
+    took = async (groups) => {
+      const work: { car: Car; skin: Skin }[] = [];
+      for (const items of groups) {
+        const skins = new Map<string, Skin & { path: string }>();
+        for (const x of items) {
+          const p = x.path.split('/'), k = p.slice(0, -1).findIndex((s, n) => names.has(s.toLowerCase()) && !p.slice(0, n).some((q) => /archive/i.test(q)));
+          if (k < 0) continue;
+          const dir = p.slice(0, k + 1).join('/');
+          if (!skins.has(dir)) skins.set(dir, { name: p[k], path: dir, files: [] });
+          skins.get(dir)!.files.push({ ...x, path: p.slice(k + 1).join('/') });
+        }
+        // Two cars can have a skin with the same name. The rest of the folder says which car it belongs to.
+        const parent = (s: { path: string }) => s.path.slice(0, s.path.lastIndexOf('/') + 1), votes = new Map<string, Map<string, number>>();
+        for (const s of skins.values()) { const v = votes.get(parent(s)) ?? new Map(); for (const c of names.get(s.name.toLowerCase())!) v.set(c.car, (v.get(c.car) ?? 0) + 1); votes.set(parent(s), v); }
+        for (const s of skins.values()) {
+          const inPath = cars.find((c) => s.path.toLowerCase().includes(`${c.car}/`))?.car, model = inPath ?? [...votes.get(parent(s))!].sort((a, b) => b[1] - a[1])[0][0];
+          const car = names.get(s.name.toLowerCase())!.find((c) => c.car === model);
+          if (car) work.push({ car, skin: findSkins(s.files)[0] ?? s });
+        }
+      }
+      if (!work.length) throw new Error('I can\'t find any AFO skins in there. Drop the "skins" folder from inside the car\'s folder.');
+      work.forEach((w) => mark(w.car, 'Waiting'));
+      let saved = 0, bad = 0;
+      const ready: { id: string; version: string; image?: string }[] = [];
+      const save = async () => { if (!ready.length) return; const r = await post('drop', { cars: ready }); r.saved.forEach((id: string) => { saved++; done.add(id); mark(cars.find((c) => c.id === id)!, 'In the Garage'); }); r.bad.forEach((id: string) => { bad++; mark(cars.find((c) => c.id === id)!, 'Failed. Drop it again'); }); ready.length = 0; };
+      for (const [n, { car, skin }] of work.entries()) {
+        const name = `${car.team} ${car.number}`.trim();
+        try {
+          mark(car, 'Packing');
+          meter(`${n + 1} of ${work.length}: packing ${name}`, n / work.length);
+          const p = await packSkin(skin, car), why = problem(p.list, p.blob.size, car.car, car.folder, false);
+          if (why) throw new Error(why);
+          mark(car, `Uploading ${mb(p.blob.size)}`);
+          const version = await send(p, car.id, (s) => meter(`${n + 1} of ${work.length}: uploading ${name}`, (n + s) / work.length));
+          // First time round the Garage keeps the pictures it has. After that, a changed skin brings its own.
+          const image = car.ready && version !== car.version && p.picture ? await sendPicture(p.picture, version) : undefined;
+          ready.push({ id: car.id, version, image });
+          mark(car, 'Uploaded');
+          if (ready.length === 36) await save(); // two saves for the whole grid, so the website isn't rebuilt 72 times
+        } catch (e: any) { bad++; mark(car, String(e?.message ?? e)); if (/link has expired|storage is full/.test(e?.message)) { await save().catch(() => {}); throw e; } }
+      }
+      await save();
+      const missing = cars.filter((c) => !done.has(c.id) && !c.ready);
+      busy(false); show('done', true); show('pick', true);
+      $('intro').textContent = `${saved} skins saved.${bad ? ` ${bad} need another look below.` : ''}${missing.length ? ` Still to come: ${missing.map((c) => `${c.team} ${c.number}`.trim()).slice(0, 8).join(', ')}${missing.length > 8 ? ` and ${missing.length - 8} more` : ''}.` : ' That\'s every car.'} The Garage updates in a couple of minutes.`;
+      $('title').textContent = missing.length || bad ? 'Nearly there' : 'All done';
+    };
+    show('pick', true);
+  }
+
+  if (typeof CompressionStream === 'undefined') { $('intro').textContent = ''; fail('Your browser is too old for this page. Use an up-to-date Chrome, Edge or Firefox.'); }
+  else if (!token) { $('intro').textContent = 'Use /livery in the AFO Discord to get your own upload link.'; }
+  else call('info').then((x) => {
+    if (x.mode === 'drop') drop(x.cars);
+    else if (x.sent) { $('title').textContent = 'Already sent'; $('intro').textContent = 'This livery is waiting for an admin. The bot will message you on Discord.'; }
+    else livery(x);
+  }).catch((e) => { $('intro').textContent = ''; fail(e); });
+</script>

@@ -7,6 +7,11 @@ kv_namespaces = [
   { binding = "PENDING", id = "a2fd4684152444239b03907fb0e75ba3" }
 ]
 
+# The skins on the Garage page. The same bucket is public at files.afoleague.uk.
+r2_buckets = [
+  { binding = "LIVERIES", bucket_name = "afo-liveries" }
+]
+
 [vars]
 DISCORD_APP_ID = "1584245816187682858"
 GUILD_ID = "1137517270466310204"

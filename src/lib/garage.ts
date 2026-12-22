@@ -1,0 +1,46 @@
+// The Garage: every car's skin, its picture and where to download it. Data in src/data/garage.json.
+import data from '../data/garage.json';
+import { norm } from './contract-rules';
+
+export type Car = {
+  id: string; league: 'L1' | 'L2'; team: string; number: string;
+  /** season: the car they race all year. reserve: a spare car. special: a one-off livery. */
+  kind: 'season' | 'reserve' | 'special'; label?: string;
+  /** Skin folder name in Assetto Corsa. */
+  folder: string; car: string; version: string; size: number; updated: string; image?: string;
+  /** Its zip is in the bucket, so it can be downloaded. */
+  ready?: boolean;
+};
+export type GarageDoc = { files: string; pack: string; cars: Car[]; rounds: Record<string, RoundKit> };
+export type RoundKit = { track?: { name: string; url: string; note?: string }; specials?: string[] };
+export const garage = data as unknown as GarageDoc;
+
+export const fileUrl = (c: Car) => `${garage.files}/skins/${c.version}.zip`;
+export const isReady = (c: Car) => c.ready === true;
+/** Until the first skins are uploaded, nothing on the site links to the Garage. */
+export const isOpen = garage.cars.some(isReady);
+export const packUrl = (cars: Car[]) => `${garage.pack}?v=${cars.map((c) => c.version).join('-')}`;
+/** Content Manager opens these links itself, downloads the zip and offers to install it. */
+export const installUrl = (url: string) => `acmanager://install?url=${encodeURIComponent(url)}`;
+export const mb = (bytes: number) => (bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(bytes / 1e6))} MB`);
+export const total = (cars: Car[]) => cars.reduce((n, c) => n + c.size, 0);
+
+export const kit = (round: number | undefined, rounds = garage.rounds): RoundKit => rounds[String(round)] ?? {};
+/** What a driver needs to see every car in a round: the season and reserve cars, plus that round's specials. */
+export function needed(league: 'L1' | 'L2', round?: number, cars = garage.cars): Car[] {
+  const extra = kit(round).specials ?? [];
+  return cars.filter((c) => c.league === league && (c.kind !== 'special' || extra.includes(c.id)));
+}
+export const teamCars = (team: string, cars = garage.cars) => cars.filter((c) => norm(c.team) === norm(team));
+export const carName = (c: Car) => c.label ?? (c.kind === 'reserve' ? 'Reserve car' : 'Season car');
+
+/** Which of a team's cars each driver takes, in line-up order: their own number if the team has it, otherwise the next free car. A round's specials replace the season cars. */
+export function carsFor(team: string, league: 'L1' | 'L2', round: number, numbers: (string | undefined)[], all = garage.cars, rounds = garage.rounds): (Car | undefined)[] {
+  const mine = teamCars(team, all).filter((c) => c.league === league);
+  const extra = mine.filter((c) => (rounds[String(round)]?.specials ?? []).includes(c.id));
+  const season = mine.filter((c) => c.kind === 'season' && !extra.some((x) => x.number === c.number));
+  const free = extra.length >= numbers.length ? [...extra] : [...extra, ...season];
+  const take = (i: number) => (i < 0 ? undefined : free.splice(i, 1)[0]);
+  const out = numbers.map((n) => take(free.findIndex((c) => !!n && Number(c.number) === Number(n) && c.number !== '')));
+  return out.map((c) => c ?? take(free.length ? 0 : -1));
+}

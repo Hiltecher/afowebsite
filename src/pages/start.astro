@@ -1,4 +1,5 @@
 ---
+import { isOpen } from '../lib/garage';
 import Layout from '../layouts/Layout.astro';
 import PageHeader from '../components/PageHeader.astro';
 import LocalTimes from '../components/LocalTimes.astro';
@@ -55,6 +56,7 @@ const blocks = [
         <div class="mt-8 flex flex-wrap gap-3">
           <a href={season.discord} target="_blank" rel="noopener noreferrer" class="btn btn-black">Join the Discord</a>
           <a href={season.rulebook} target="_blank" rel="noopener noreferrer" class="btn btn-line text-black" style="--invert:#fff"><span>Read the rulebook</span></a>
+          {isOpen && <a href="/garage" class="btn btn-line text-black" style="--invert:#fff"><span>Get the skins</span></a>}
           <a href="/calendar" class="btn btn-line text-black" style="--invert:#fff"><span>See the calendar</span></a>
         </div>
       </div>
