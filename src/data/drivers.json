@@ -4,385 +4,330 @@
     {
       "discordId": "519485911596007428",
       "name": "Max Shipwreck",
-      "number": null,
       "nation": "nl",
       "since": "2026-07-05"
     },
     {
       "discordId": "995337317202010145",
       "name": "Gabriele Grossi",
-      "number": 26,
       "nation": "it",
       "since": "2026-07-05"
     },
     {
       "discordId": "785491169127301131",
       "name": "Alex Tudorie",
-      "number": 46,
       "nation": "ro",
       "since": "2026-07-07"
     },
     {
       "discordId": "527192041906765845",
       "name": "Eliot Vega",
-      "number": 2,
       "nation": "us",
       "since": "2026-08-21"
     },
     {
       "discordId": "1292761114643402803",
       "name": "Murat Goodman",
-      "number": 95,
       "nation": "tr",
       "since": "2026-08-24"
     },
     {
       "discordId": "998256781501415524",
       "name": "Oliver Ames",
-      "number": 30,
       "nation": "us",
       "since": "2026-09-09"
     },
     {
       "discordId": "511940335161835540",
       "name": "Church Ortiz",
-      "number": 72,
       "nation": "us",
       "since": "2026-09-10"
     },
     {
       "discordId": "1259174659169976403",
       "name": "Alec Beedie",
-      "number": 73,
       "nation": "gb",
       "since": "2026-09-10"
     },
     {
       "discordId": "957704032179347517",
       "name": "Federico Latini",
-      "number": 37,
       "nation": "it",
       "since": "2026-09-23"
     },
     {
       "discordId": "705107749100585062",
       "name": "Karol Wieczyński",
-      "number": 99,
       "nation": "pl",
       "since": "2026-09-24"
     },
     {
       "discordId": "840198855785185292",
       "name": "Giga Trulli",
-      "number": 89,
       "nation": "it",
       "since": "2026-09-25"
     },
     {
       "discordId": "501242322227560472",
       "name": "Andy Park",
-      "number": 16,
       "nation": "cl",
       "since": "2026-09-29"
     },
     {
       "discordId": "1114477900041822270",
       "name": "Vitor Rodrigues",
-      "number": 69,
       "nation": "pt",
       "since": "2026-10-01"
     },
     {
       "discordId": "717640150879830128",
       "name": "Nico Zeilinger",
-      "number": 71,
       "nation": "at",
       "since": "2026-10-01"
     },
     {
       "discordId": "947782752978214912",
       "name": "Nam Khánh Nguyễn",
-      "number": 39,
       "nation": "vn",
       "since": "2026-10-01"
     },
     {
       "discordId": "916476567092342806",
       "name": "Beckham Littleton",
-      "number": 17,
       "nation": "us",
       "since": "2026-10-01"
     },
     {
       "discordId": "539898287021621268",
       "name": "Jake Payne",
-      "number": 8,
       "nation": "gb-eng",
       "since": "2026-10-02"
     },
     {
       "discordId": "1508533463836524816",
       "name": "Apostolos Liberatos",
-      "number": 38,
       "nation": "gr",
       "since": "2026-10-03"
     },
     {
       "discordId": "1206199943497252874",
       "name": "Lennox Mangold",
-      "number": 27,
       "nation": "de",
       "since": "2026-10-03"
     },
     {
       "discordId": "610496919185260548",
       "name": "Piotr Syldatk",
-      "number": 21,
       "nation": "pl",
       "since": "2026-10-04"
     },
     {
       "discordId": "1187356239055818752",
       "name": "Jannes Störmer",
-      "number": 44,
       "nation": "de",
       "since": "2026-10-07"
     },
     {
       "discordId": "1333075840287903817",
       "name": "Ben Mertes",
-      "number": 9,
       "nation": "de",
       "since": "2026-10-07"
     },
     {
       "discordId": "1547344270455742596",
       "name": "Finn Jansen",
-      "number": null,
       "nation": "nl",
       "since": "2026-10-13"
     },
     {
       "discordId": "444450460602990592",
       "name": "Thor Skramstad",
-      "number": null,
       "nation": "no",
       "since": "2026-10-16"
     },
     {
       "discordId": "1338553884280361043",
       "name": "Milo Takahashi",
-      "number": 19,
       "nation": "jp",
       "since": "2026-10-17"
     },
     {
       "discordId": "1079146103674507505",
       "name": "Aanaa Adam",
-      "number": null,
       "nation": "ca",
       "since": "2026-10-17"
     },
     {
       "discordId": "422142417114890252",
       "name": "Leonidas Buyo",
-      "number": 80,
       "nation": "au",
       "since": "2026-10-19"
     },
     {
       "discordId": "860921572650254346",
       "name": "Thomas Turbato",
-      "number": null,
       "nation": "it",
       "since": "2026-10-19"
     },
     {
       "discordId": "823934125911965737",
       "name": "Jettz Logimi",
-      "number": 63,
       "nation": "ie",
       "since": "2026-10-19"
     },
     {
       "discordId": "992221197402112020",
       "name": "Gabriel Jones",
-      "number": 36,
       "nation": "us",
       "since": "2026-10-20"
     },
     {
       "discordId": "403523399617609739",
       "name": "Mike van Doorn",
-      "number": 29,
       "nation": "nl",
       "since": "2026-10-21"
     },
     {
       "discordId": "295184880793550850",
       "name": "Yuichi Katagiri",
-      "number": 92,
       "nation": "us",
       "since": "2026-10-25"
     },
     {
       "discordId": "1507503477054767265",
       "name": "David Xiong",
-      "number": null,
       "nation": "us",
       "since": "2026-10-31"
     },
     {
       "discordId": "907271101103607819",
       "name": "Payton Helmic",
-      "number": 12,
       "nation": "us",
       "since": "2026-11-07"
     },
     {
       "discordId": "870774329254764594",
       "name": "Miles Brown",
-      "number": null,
       "nation": "us",
       "since": "2026-11-08"
     },
     {
       "discordId": "1489371263284809842",
       "name": "Charlton Burtoni",
-      "number": 100,
       "nation": "gb",
       "since": "2026-11-10"
     },
     {
       "discordId": "735422953147334726",
       "name": "Kordian Krzymiński",
-      "number": null,
       "nation": "pl",
       "since": "2026-11-10"
     },
     {
       "discordId": "593448774177914899",
       "name": "Matias Kopl Fernandez",
-      "number": null,
       "nation": "es",
       "since": "2026-11-14"
     },
     {
       "discordId": "1378787139319365712",
       "name": "Jorge Diez",
-      "number": 23,
       "nation": "mx",
       "since": "2026-11-15"
     },
     {
       "discordId": "1071935408767778937",
       "name": "Nando Norris",
-      "number": 41,
       "nation": "ca",
       "since": "2026-11-16"
     },
     {
       "discordId": "812376201083093003",
       "name": "Eliott Roeckel-Zimpfer",
-      "number": 299,
       "nation": "fr",
       "since": "2026-11-22"
     },
     {
       "discordId": "1533694819874897930",
       "name": "Josemanuel Rodriguez",
-      "number": 24,
       "nation": "es",
       "since": "2026-12-02"
     },
     {
       "discordId": "1195417912526250065",
       "name": "Luis Rubiales",
-      "number": null,
       "nation": "es",
       "since": "2026-12-05"
     },
     {
       "discordId": "739573414540345474",
       "name": "Christian Rigatelli",
-      "number": null,
       "nation": "it",
       "since": "2026-12-07"
     },
     {
       "discordId": "106460797655330816",
       "name": "Alex Cochrane",
-      "number": null,
       "nation": "gb",
       "since": "2026-12-09"
     },
     {
       "discordId": "500982554283868160",
       "name": "Talut Çiftçi",
-      "number": 25,
       "nation": "tr",
       "since": "2026-12-11"
     },
     {
       "discordId": "726804294409519155",
       "name": "Matt Gringo",
-      "number": null,
       "nation": "it",
       "since": "2026-12-11"
     },
     {
       "discordId": "698320710128369685",
       "name": "Jaden Neal",
-      "number": 84,
       "nation": "us",
       "since": "2026-12-13"
     },
     {
       "discordId": "1024308655782367312",
       "name": "Patrick Manh",
-      "number": null,
       "nation": "vn",
       "since": "2026-12-14"
     },
     {
       "discordId": "1042942156349898762",
       "name": "Samuel Gómez",
-      "number": null,
       "nation": "co",
       "since": "2026-12-16"
     },
     {
       "discordId": "710616886387408977",
       "name": "Eduardo Lopez",
-      "number": 74,
       "nation": "do",
       "since": "2026-12-16"
     },
     {
       "discordId": "762690156011716618",
       "name": "Bastien Woud",
-      "number": null,
       "nation": "nl",
       "since": "2026-12-17"
     },
     {
       "discordId": "1299918880638111784",
       "name": "Patricio Arroyo",
-      "number": null,
       "nation": "mx",
       "since": "2026-12-18"
     },
     {
       "discordId": "1184690746574516324",
       "name": "Cole Trickle",
-      "number": 4,
       "nation": "us",
       "since": "2026-12-19"
     },
     {
       "discordId": "750321178207322123",
       "name": "Ben Hornby",
-      "number": null,
       "nation": "gb",
       "since": "2026-12-20"
     }
