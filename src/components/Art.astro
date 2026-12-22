@@ -1,0 +1,7 @@
+---
+// The picture on a news story: the one posted with it, or a photo of the team, driver or track it is about.
+import Photo from './Photo.astro';
+const { art, class: cls = '', sizes = '100vw', eager = false } = Astro.props;
+---
+{art.image ? <img src={art.image.src} width={art.image.width} height={art.image.height} alt={art.image.alt} loading={eager ? 'eager' : 'lazy'} decoding="async" class={cls} />
+  : art.photo ? <Photo photo={art.photo} sizes={sizes} eager={eager} class={cls} /> : null}

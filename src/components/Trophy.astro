@@ -1,0 +1,25 @@
+---
+// A trophy on its plinth, with the winner engraved on the front. The pictures were drawn once in 3D (public/trophies) and the
+// engraving is real text over the plinth, so a new champion needs no new picture.
+const { kind = 'drivers', top, name, sub, small = false, eager = false, class: cls = '' } = Astro.props as { kind?: 'drivers' | 'teams' | 'empty'; top?: string; name?: string; sub?: string; small?: boolean; eager?: boolean; class?: string };
+const lines = (name ?? '').length > 11 && /\s/.test(name ?? '');
+const long = Math.max(5, ...(name ?? '').split(/[\s-]+/).map((w) => w.length));
+---
+<figure class:list={['trophy', `trophy-${kind}`, lines && 'two', cls]} style={`--long:${long}`}>
+  <img src={`/trophies/${kind}${small ? '-s' : ''}.webp`} alt={kind === 'empty' ? 'An empty plinth' : kind === 'teams' ? "The constructors' trophy" : "The drivers' trophy"} width={small ? 480 : 960} height={small ? 780 : 1560} loading={eager ? 'eager' : 'lazy'} decoding="async" fetchpriority={eager ? 'high' : undefined} />
+  <figcaption>
+    {top && <span class="trophy-top">{top}</span>}
+    {name && <span class="trophy-name">{name}</span>}
+    {sub && <span class="trophy-sub">{sub}</span>}
+  </figcaption>
+</figure>
+<style>
+  .trophy { position: relative; container-type: inline-size; margin: 0; }
+  .trophy img { display: block; width: 100%; height: auto; }
+  figcaption { position: absolute; left: 23.5%; width: 53%; top: 78.2%; height: 15%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #f0c25a; text-shadow: 0 -1px 0 rgb(0 0 0 / .9), 0 1px 0 rgb(255 235 180 / .25); }
+  .trophy-teams figcaption { color: #dfe4ea; text-shadow: 0 -1px 0 rgb(0 0 0 / .9), 0 1px 0 rgb(255 255 255 / .2); }
+  .trophy-top, .trophy-sub { font-size: max(4.2cqw, 10px); font-weight: 600; line-height: 1.25; }
+  .trophy-name { font-family: var(--font-display); font-weight: 800; line-height: .92; font-size: min(10.5cqw, calc(108cqw / var(--long))); margin: 1.2cqw 0; }
+  .two .trophy-name { font-size: min(7.6cqw, calc(100cqw / var(--long))); margin: .8cqw 0; }
+  .two .trophy-top, .two .trophy-sub { font-size: max(3.5cqw, 8px); line-height: 1.15; }
+</style>
