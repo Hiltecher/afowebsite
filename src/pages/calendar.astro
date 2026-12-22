@@ -3,11 +3,14 @@ import Layout from '../layouts/Layout.astro';
 import PageHeader from '../components/PageHeader.astro';
 import LocalTimes from '../components/LocalTimes.astro';
 import { photos } from '../lib/photos';
+import { getResults } from '../lib/sheet';
 import { season, getNextRace, raceState, longDate } from '../lib/season';
 
 const { race: next, finished } = getNextRace();
 const cal = season.calendar as any[];
 const s = season.sessions;
+const results = await getResults();
+const winners = (league: 'L1' | 'L2', n: number) => [...new Set((results?.[league].find((r) => r.round === n)?.sessions ?? []).flatMap((x) => (x.rows[0]?.pos === 1 ? [x.rows[0].name] : [])))].join(' and ');
 const total = cal.filter((c) => c.type === 'race').length;
 ---
 
@@ -34,10 +37,12 @@ const total = cal.filter((c) => c.type === 'race').length;
           }
           const state = raceState(c, next.round, finished);
           return (
-            <li class:list={['grid grid-cols-[4rem_1fr] sm:grid-cols-[5rem_1fr_16rem_7rem] gap-x-5 gap-y-1 items-baseline border-b border-black/20 px-3 py-5', state === 'next' && 'bg-flag-red', state === 'done' && 'text-black/55']}>
+            <li class:list={['grid grid-cols-[4rem_1fr] sm:grid-cols-[5rem_1fr_17rem_6rem] gap-x-5 gap-y-1 items-baseline border-b border-black/20 px-3 py-5', state === 'next' && 'bg-flag-red', state === 'done' && 'bg-chalk']}>
               <span class="num text-5xl">{c.round}</span>
               <h2 class="display text-5xl sm:text-6xl">{c.track}</h2>
-              <p class="col-start-2 sm:col-start-auto text-xl font-medium">{longDate(c.date)}</p>
+              <div class="col-start-2 sm:col-start-auto text-xl font-medium leading-snug">{longDate(c.date)}
+                {state === 'done' && (['L1', 'L2'] as const).map((l) => winners(l, c.round) && <p class={`mt-1 pl-2 text-[16px] border-l-[5px] ${l === 'L1' ? 'border-flag-red' : 'border-l2'}`}><span class="sr-only">League {l[1]} winner: </span><b>{winners(l, c.round)}</b></p>)}
+              </div>
               <p class="col-start-2 sm:col-start-auto text-[17px] font-bold sm:text-right">{state === 'next' ? 'Next race' : state === 'done' ? (<a href={`/results/${c.round}`} class="underline underline-offset-4 decoration-2">Results</a>) : ''}</p>
             </li>
           );
