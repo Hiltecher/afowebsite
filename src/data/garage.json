@@ -10,11 +10,11 @@
       "kind": "season",
       "folder": "71_Inforward_Racing_Nico",
       "car": "rss_formula_rss_3_v6_2026",
-      "version": "4da604a0",
-      "size": 13003560,
+      "version": "58a54548",
+      "size": 13003737,
       "updated": "2026-12-22",
       "image": "/garage/inforward-racing-71-4da604a0.webp",
-      "ready": false
+      "ready": true
     },
     {
       "id": "inforward-racing-87",
@@ -24,11 +24,11 @@
       "kind": "season",
       "folder": "87_Inforward_Racing_Simon",
       "car": "rss_formula_rss_3_v6_2026",
-      "version": "4d5356dd",
-      "size": 13024241,
+      "version": "c70cfe33",
+      "size": 13024161,
       "updated": "2026-12-22",
       "image": "/garage/inforward-racing-87-4d5356dd.webp",
-      "ready": false
+      "ready": true
     },
     {
       "id": "aeron-maserati-cf-2",
@@ -38,11 +38,11 @@
       "kind": "season",
       "folder": "AERON_ELIOT2",
       "car": "rss_formula_rss_3_v6_2026",
-      "version": "fccbb4c3",
-      "size": 22595517,
+      "version": "906aa1e1",
+      "size": 22597245,
       "updated": "2026-12-22",
       "image": "/garage/aeron-maserati-cf-2-fccbb4c3.webp",
-      "ready": false
+      "ready": true
     },
     {
       "id": "aeron-maserati-cf-3",
@@ -52,11 +52,11 @@
       "kind": "season",
       "folder": "AERON_PASQ3",
       "car": "rss_formula_rss_3_v6_2026",
-      "version": "b26538a9",
-      "size": 17053532,
+      "version": "05e03044",
+      "size": 17055041,
       "updated": "2026-12-22",
       "image": "/garage/aeron-maserati-cf-3-b26538a9.webp",
-      "ready": false
+      "ready": true
     },
     {
       "id": "aeron-maserati-cf-80-miami-special",
@@ -67,11 +67,11 @@
       "label": "Miami special",
       "folder": "AERON_BUYO80_MIAMI",
       "car": "rss_formula_rss_3_v6_2026",
-      "version": "990e8907",
-      "size": 8650291,
+      "version": "ab6067b4",
+      "size": 8652069,
       "updated": "2026-12-22",
       "image": "/garage/aeron-maserati-cf-80-miami-special-990e8907.webp",
-      "ready": false
+      "ready": true
     },
     {
       "id": "aeron-maserati-cf-51-miami-special",
@@ -82,11 +82,11 @@
       "label": "Miami special",
       "folder": "AERON_ORTIZ51_MIAMI",
       "car": "rss_formula_rss_3_v6_2026",
-      "version": "36f5de80",
-      "size": 7745841,
+      "version": "26171d55",
+      "size": 7747286,
       "updated": "2026-12-22",
       "image": "/garage/aeron-maserati-cf-51-miami-special-36f5de80.webp",
-      "ready": false
+      "ready": true
     },
     {
       "id": "banked-gp-65",
@@ -96,11 +96,11 @@
       "kind": "season",
       "folder": "BANKED LOTUS - 65",
       "car": "rss_formula_rss_3_v6_2026",
-      "version": "4fd4b40e",
-      "size": 6938069,
+      "version": "005aa131",
+      "size": 6940326,
       "updated": "2026-12-22",
       "image": "/garage/banked-gp-65-4fd4b40e.webp",
-      "ready": false
+      "ready": true
     },
     {
       "id": "banked-gp-76",
@@ -110,11 +110,11 @@
       "kind": "season",
       "folder": "BANKED LOTUS - 76",
       "car": "rss_formula_rss_3_v6_2026",
-      "version": "98ca4af3",
-      "size": 6795936,
+      "version": "a79af91f",
+      "size": 6798160,
       "updated": "2026-12-22",
       "image": "/garage/banked-gp-76-98ca4af3.webp",
-      "ready": false
+      "ready": true
     },
     {
       "id": "banked-gp-65-srt-special",
@@ -154,10 +154,10 @@
       "kind": "season",
       "folder": "Camber - Dunk - 11",
       "car": "rss_formula_rss_3_v6_2026",
-      "version": "0ebe19f5",
-      "size": 20361971,
+      "version": "059b32e1",
+      "size": 20363458,
       "updated": "2026-12-22",
-      "ready": false
+      "ready": true
     },
     {
       "id": "camber-powerhouse-26",
@@ -167,10 +167,10 @@
       "kind": "season",
       "folder": "Camber - Grossi - 26",
       "car": "rss_formula_rss_3_v6_2026",
-      "version": "563bf723",
-      "size": 20532593,
+      "version": "c27ea98d",
+      "size": 20533949,
       "updated": "2026-12-22",
-      "ready": false
+      "ready": true
     },
     {
       "id": "camber-powerhouse-11-halloween-special",
@@ -181,10 +181,10 @@
       "label": "Halloween special",
       "folder": "Camber Halloween 11",
       "car": "rss_formula_rss_3_v6_2026",
-      "version": "eeb99bbd",
-      "size": 20697240,
+      "version": "2b1bac16",
+      "size": 20698130,
       "updated": "2026-12-22",
-      "ready": false
+      "ready": true
     },
     {
       "id": "camber-powerhouse-26-halloween-special",
@@ -195,10 +195,10 @@
       "label": "Halloween special",
       "folder": "Camber Halloween 26",
       "car": "rss_formula_rss_3_v6_2026",
-      "version": "e5b1f937",
-      "size": 20863259,
+      "version": "b09eb758",
+      "size": 20864245,
       "updated": "2026-12-22",
-      "ready": false
+      "ready": true
     },
     {
       "id": "kuiper-darkstar-racing-69",
@@ -208,11 +208,11 @@
       "kind": "season",
       "folder": "Jacob_KDR_AFO",
       "car": "rss_formula_rss_3_v6_2026",
-      "version": "06cb574b",
-      "size": 77703627,
+      "version": "51fb5b92",
+      "size": 77711664,
       "updated": "2026-12-22",
       "image": "/garage/kuiper-darkstar-racing-69-06cb574b.webp",
-      "ready": false
+      "ready": true
     },
     {
       "id": "kuiper-darkstar-racing-20",
@@ -222,11 +222,11 @@
       "kind": "season",
       "folder": "Ordonez_KDR_AFO",
       "car": "rss_formula_rss_3_v6_2026",
-      "version": "c92d7f6d",
-      "size": 77703792,
+      "version": "e9c8f0f7",
+      "size": 77711839,
       "updated": "2026-12-22",
       "image": "/garage/kuiper-darkstar-racing-20-c92d7f6d.webp",
-      "ready": false
+      "ready": true
     },
     {
       "id": "kuiper-darkstar-racing-69-miami-special",
@@ -237,11 +237,11 @@
       "label": "Miami special",
       "folder": "Jacob_KDR_AFO_Miami",
       "car": "rss_formula_rss_3_v6_2026",
-      "version": "52761b9c",
-      "size": 23339743,
+      "version": "d636d336",
+      "size": 23346088,
       "updated": "2026-12-22",
       "image": "/garage/kuiper-darkstar-racing-69-miami-special-52761b9c.webp",
-      "ready": false
+      "ready": true
     },
     {
       "id": "kuiper-darkstar-racing-20-miami-special",
@@ -252,11 +252,11 @@
       "label": "Miami special",
       "folder": "Ordonez_KDR_AFO_Miami",
       "car": "rss_formula_rss_3_v6_2026",
-      "version": "e12eb239",
-      "size": 23340003,
+      "version": "6e727481",
+      "size": 23346368,
       "updated": "2026-12-22",
       "image": "/garage/kuiper-darkstar-racing-20-miami-special-e12eb239.webp",
-      "ready": false
+      "ready": true
     },
     {
       "id": "kv-group-7",
@@ -266,10 +266,10 @@
       "kind": "season",
       "folder": "KV_7_PST",
       "car": "rss_formula_rss_3_v6_2026",
-      "version": "f47a16b5",
-      "size": 29521280,
+      "version": "890aedfb",
+      "size": 29529022,
       "updated": "2026-12-22",
-      "ready": false
+      "ready": true
     },
     {
       "id": "kv-group-90",
@@ -279,10 +279,10 @@
       "kind": "season",
       "folder": "KV_90_PST",
       "car": "rss_formula_rss_3_v6_2026",
-      "version": "c61bc5f7",
-      "size": 23753812,
+      "version": "410aa20d",
+      "size": 23758154,
       "updated": "2026-12-22",
-      "ready": false
+      "ready": true
     },
     {
       "id": "manthex-37",
@@ -292,11 +292,11 @@
       "kind": "season",
       "folder": "S5_ManthexEsports_37",
       "car": "rss_formula_rss_3_v6_2026",
-      "version": "cce5c543",
-      "size": 14158555,
+      "version": "ce1f0f5f",
+      "size": 14162798,
       "updated": "2026-12-22",
       "image": "/garage/manthex-37-cce5c543.webp",
-      "ready": false
+      "ready": true
     },
     {
       "id": "manthex-99",
@@ -320,11 +320,11 @@
       "kind": "reserve",
       "folder": "S5_ManthexEsports_00_reserve",
       "car": "rss_formula_rss_3_v6_2026",
-      "version": "4d4e8e9a",
-      "size": 15119930,
+      "version": "fff8d638",
+      "size": 15123636,
       "updated": "2026-12-22",
       "image": "/garage/manthex-00-reserve-4d4e8e9a.webp",
-      "ready": false
+      "ready": true
     },
     {
       "id": "manthex-58-reserve",
@@ -348,11 +348,11 @@
       "kind": "season",
       "folder": "MSS_P.Prentic_14",
       "car": "rss_formula_rss_3_v6_2026",
-      "version": "54d63349",
-      "size": 60439848,
+      "version": "f1cbe2c0",
+      "size": 60487157,
       "updated": "2026-12-22",
       "image": "/garage/maryland-simsport-14-54d63349.webp",
-      "ready": false
+      "ready": true
     },
     {
       "id": "maryland-simsport-95",
@@ -362,11 +362,11 @@
       "kind": "season",
       "folder": "MSS_M.Sesli_95",
       "car": "rss_formula_rss_3_v6_2026",
-      "version": "bcd35861",
-      "size": 46214734,
+      "version": "12b09570",
+      "size": 46262288,
       "updated": "2026-12-22",
       "image": "/garage/maryland-simsport-95-bcd35861.webp",
-      "ready": false
+      "ready": true
     },
     {
       "id": "maryland-simsport-14-miami-special",
@@ -377,11 +377,11 @@
       "label": "Miami special",
       "folder": "MSS_P.Prentic_14_Miami",
       "car": "rss_formula_rss_3_v6_2026",
-      "version": "07eadba3",
-      "size": 63712706,
+      "version": "fbd3b2c8",
+      "size": 63760301,
       "updated": "2026-12-22",
       "image": "/garage/maryland-simsport-14-miami-special-07eadba3.webp",
-      "ready": false
+      "ready": true
     },
     {
       "id": "maryland-simsport-95-miami-special",
@@ -392,11 +392,11 @@
       "label": "Miami special",
       "folder": "MSS_M.Sesli_95_Miami",
       "car": "rss_formula_rss_3_v6_2026",
-      "version": "53e23ab9",
-      "size": 57782068,
+      "version": "7cfa922e",
+      "size": 57829108,
       "updated": "2026-12-22",
       "image": "/garage/maryland-simsport-95-miami-special-53e23ab9.webp",
-      "ready": false
+      "ready": true
     },
     {
       "id": "maryland-simsport-95-istanbul-special",
@@ -407,11 +407,11 @@
       "label": "Istanbul special",
       "folder": "MSS_M.Sesli_95_Turkey",
       "car": "rss_formula_rss_3_v6_2026",
-      "version": "8b1795bd",
-      "size": 46082475,
+      "version": "388f3a9b",
+      "size": 46129863,
       "updated": "2026-12-22",
       "image": "/garage/maryland-simsport-95-istanbul-special-8b1795bd.webp",
-      "ready": false
+      "ready": true
     },
     {
       "id": "fox-esports-44",
@@ -421,11 +421,11 @@
       "kind": "season",
       "folder": "S5_FOX_Badu",
       "car": "rss_formula_rss_3_v6_2026",
-      "version": "084b6ac5",
-      "size": 7944039,
+      "version": "81c7bef1",
+      "size": 7945027,
       "updated": "2026-12-22",
       "image": "/garage/fox-esports-44-084b6ac5.webp",
-      "ready": false
+      "ready": true
     },
     {
       "id": "fox-esports-31",
@@ -435,11 +435,11 @@
       "kind": "season",
       "folder": "S5_FOX_Thompson",
       "car": "rss_formula_rss_3_v6_2026",
-      "version": "159cbd9a",
-      "size": 7951703,
+      "version": "19addc95",
+      "size": 7952688,
       "updated": "2026-12-22",
       "image": "/garage/fox-esports-31-159cbd9a.webp",
-      "ready": false
+      "ready": true
     },
     {
       "id": "fox-esports-44-reserve",
@@ -449,11 +449,11 @@
       "kind": "reserve",
       "folder": "S5_FOX_Knox",
       "car": "rss_formula_rss_3_v6_2026",
-      "version": "25c27b81",
-      "size": 7951133,
+      "version": "e9a1bdb1",
+      "size": 7952125,
       "updated": "2026-12-22",
       "image": "/garage/fox-esports-44-reserve-25c27b81.webp",
-      "ready": false
+      "ready": true
     },
     {
       "id": "sky-clan-esports-15",
@@ -463,11 +463,11 @@
       "kind": "season",
       "folder": "SKY CLAN BMW - FREDERICK",
       "car": "rss_formula_rss_3_v6_2026",
-      "version": "7b4d10ad",
-      "size": 18923550,
+      "version": "21fef21f",
+      "size": 18923389,
       "updated": "2026-12-22",
       "image": "/garage/sky-clan-esports-15-7b4d10ad.webp",
-      "ready": false
+      "ready": true
     },
     {
       "id": "sky-clan-esports-19",
@@ -477,11 +477,11 @@
       "kind": "season",
       "folder": "SKY CLAN BMW - MASON",
       "car": "rss_formula_rss_3_v6_2026",
-      "version": "2a24e072",
-      "size": 18946110,
+      "version": "b9644ac9",
+      "size": 18945924,
       "updated": "2026-12-22",
       "image": "/garage/sky-clan-esports-19-2a24e072.webp",
-      "ready": false
+      "ready": true
     },
     {
       "id": "sky-clan-esports-15-sepang-special",
@@ -551,11 +551,11 @@
       "kind": "season",
       "folder": "triple8_ArdaSimsek_6",
       "car": "rss_formula_rss_3_v6_2026",
-      "version": "8a6d5cd7",
-      "size": 93214599,
+      "version": "f76ac46d",
+      "size": 93229974,
       "updated": "2026-12-22",
       "image": "/garage/888-vauxhall-6-8a6d5cd7.webp",
-      "ready": false
+      "ready": true
     },
     {
       "id": "888-vauxhall-8",
@@ -565,11 +565,11 @@
       "kind": "season",
       "folder": "triple8_AngelArevalo_8",
       "car": "rss_formula_rss_3_v6_2026",
-      "version": "27014b32",
-      "size": 102935820,
+      "version": "fce445a6",
+      "size": 102952256,
       "updated": "2026-12-22",
       "image": "/garage/888-vauxhall-8-27014b32.webp",
-      "ready": false
+      "ready": true
     },
     {
       "id": "vega-sport-gp-38",
@@ -579,10 +579,10 @@
       "kind": "season",
       "folder": "VGS_DT38",
       "car": "rss_formula_rss_3_v6_2026",
-      "version": "fbb4cc27",
-      "size": 49143148,
+      "version": "8ec15e67",
+      "size": 49145953,
       "updated": "2026-12-22",
-      "ready": false
+      "ready": true
     },
     {
       "id": "vega-sport-gp-46",
@@ -592,10 +592,10 @@
       "kind": "season",
       "folder": "VGS_AT46",
       "car": "rss_formula_rss_3_v6_2026",
-      "version": "fb8aa4f0",
-      "size": 37320629,
+      "version": "23fc0b5a",
+      "size": 37323984,
       "updated": "2026-12-22",
-      "ready": false
+      "ready": true
     },
     {
       "id": "vega-sport-gp-38-miami-special",
@@ -606,10 +606,10 @@
       "label": "Miami special",
       "folder": "VGS_Miami_DT38",
       "car": "rss_formula_rss_3_v6_2026",
-      "version": "33594664",
-      "size": 44312632,
+      "version": "38a135ac",
+      "size": 44315494,
       "updated": "2026-12-22",
-      "ready": false
+      "ready": true
     },
     {
       "id": "vega-sport-gp-46-miami-special",
@@ -620,11 +620,11 @@
       "label": "Miami special",
       "folder": "VGS_Miami_AT46",
       "car": "rss_formula_rss_3_v6_2026",
-      "version": "3bd9fb1a",
-      "size": 32546322,
+      "version": "dd972446",
+      "size": 32549728,
       "updated": "2026-12-22",
       "image": "/garage/vega-sport-gp-46-miami-special-3bd9fb1a.webp",
-      "ready": false
+      "ready": true
     },
     {
       "id": "vega-sport-gp-29-doom-special",
