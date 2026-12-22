@@ -16,6 +16,8 @@ const has = new Set((profiles?.drivers ?? []).map((d) => d.id));
 // Movement in rank since before the latest round, rebuilt from the race results (src/lib/eloMove.ts). Null when it can't be trusted.
 const movement = elo ? await getEloMovement() : null;
 const moves = !!movement;
+// The sheet's "last team" lags behind transfers, so a driver with a seat shows the team they are with now.
+const nowAt = (d: { name: string; lastTeam: string }) => profiles?.drivers.find((x) => x.id === slug(d.name))?.team || d.lastTeam;
 const { face } = await faces();
 const now = (d: { status: string }) => d.status.includes(`S${season.season})`);
 // The three who gained most places in the latest round.
@@ -65,7 +67,7 @@ const move = (d: { rank: number; name: string }) => {
                   <td class="pos">{d.rank}</td>
                   {moves && <td class="gap whitespace-nowrap"><span class={move(d).cls} aria-label={move(d).label}>{move(d).text}</span></td>}
                   <td class="name">{has.has(slug(d.name)) ? <a href={`/drivers/${slug(d.name)}`}>{d.name}</a> : d.name}<span class="sub">{d.status}</span></td>
-                  <td class="gap hidden md:table-cell">{d.lastTeam}</td>
+                  <td class="gap hidden md:table-cell">{nowAt(d)}</td>
                   <td class="pts">{d.rating}</td>
                   <td class="gap hidden sm:table-cell">{d.peak}</td>
                   <td class="gap hidden sm:table-cell">{d.races}</td>
