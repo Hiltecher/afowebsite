@@ -491,11 +491,16 @@
       "kind": "season",
       "folder": "S5_FOX_Badu",
       "car": "rss_formula_rss_3_v6_2026",
-      "version": "d4a39833",
-      "size": 8090125,
+      "version": "85d7eeca",
+      "size": 8090186,
       "updated": "2026-12-22",
-      "image": "https://files.afoleague.uk/pics/d4a39833-ZKmrkPCRBLFk.webp",
-      "ready": true
+      "image": "https://files.afoleague.uk/pics/85d7eeca-IWqxqy8W5tdD.webp",
+      "ready": true,
+      "helmet": [
+        "https://files.afoleague.uk/pics/85d7eeca-ND2JJ6iVpnYO.webp",
+        "https://files.afoleague.uk/pics/85d7eeca-XonHlhpu0Zb7.webp",
+        "https://files.afoleague.uk/pics/85d7eeca-xgi6w4tg8veU.webp"
+      ]
     },
     {
       "id": "fox-esports-31",
