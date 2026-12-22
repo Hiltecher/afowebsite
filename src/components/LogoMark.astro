@@ -4,13 +4,15 @@
 import { Image } from 'astro:assets';
 import { teamLogo } from '../lib/logos';
 import { textOn } from '../lib/profiles';
-const { team, on, height = 40, class: cls = '', style = '', alt = '' } = Astro.props as {
+const { team, on, height = 40, class: cls = '', style = '', alt = '', ghost = false } = Astro.props as {
   team: string; on: string; height?: number; class?: string; style?: string; alt?: string;
+  /** A faint watermark: always a flat silhouette, never on its own background. */
+  ghost?: boolean;
 };
 const logo = teamLogo(team);
-const mono = logo?.colour ? 'none' : textOn(on) === 'ink' ? 'brightness(0)' : 'brightness(0) invert(1)';
+const mono = logo?.colour && !(ghost && logo.bg) ? 'none' : textOn(on) === 'ink' ? 'brightness(0)' : 'brightness(0) invert(1)';
 ---
 {logo && (
   <Image src={logo.src} alt={alt} width={Math.round(height * 4)} format="webp" quality={85} loading="lazy"
-    class:list={['w-auto object-contain select-none', cls]} style={`height:${height}px;filter:${mono};${style}`} />
+    class:list={['w-auto object-contain select-none', cls]} style={`height:${height}px;filter:${mono};${logo.bg && !ghost ? `background:${logo.bg};padding:4px;` : ''}${style}`} />
 )}
