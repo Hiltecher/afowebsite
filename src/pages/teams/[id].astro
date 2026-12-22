@@ -11,7 +11,7 @@ import Contracts from '../../components/Contracts.astro';
 import { teamSheet } from '../../lib/contracts';
 import FormChips from '../../components/FormChips.astro';
 import CarCard from '../../components/CarCard.astro';
-import { teamCars } from '../../lib/garage';
+import { isOpen, teamCars } from '../../lib/garage';
 import { getRivalries, perspective } from '../../lib/rivalries';
 
 export async function getStaticPaths() {
@@ -23,7 +23,7 @@ const l1 = team.league === 'L1';
 const ink = team.textOn === 'ink';
 const photo = teamPhoto(team.name);
 const sheet = teamSheet(team.name);
-const cars = teamCars(team.name);
+const cars = isOpen ? teamCars(team.name) : [];
 const contractRows = [...sheet.mains, ...sheet.reserves, ...sheet.short, ...sheet.future.map((c) => ({ c, role: c.role, joins: true }))];
 const rivalries = ((await getRivalries()) ?? []).filter((r) => r.a.id === team.id || r.b.id === team.id);
 // On wide screens the name shares a row with the standings panel, so shrink it to fit its longest word.
