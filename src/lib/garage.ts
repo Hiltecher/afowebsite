@@ -7,17 +7,25 @@ export type Car = {
   /** season: the car they race all year. reserve: a spare car. special: a one-off livery. */
   kind: 'season' | 'reserve' | 'special'; label?: string;
   /** Skin folder name in Assetto Corsa. */
-  folder: string; car: string; file: string; version: string; size: number; updated: string; image?: string;
+  folder: string; car: string; version: string; size: number; updated: string; image?: string;
+  /** Its zip is in the bucket, so it can be downloaded. */
+  ready?: boolean;
 };
+export type GarageDoc = { files: string; pack: string; cars: Car[]; rounds: Record<string, RoundKit> };
 export type RoundKit = { track?: { name: string; url: string; note?: string }; specials?: string[] };
-export const garage = data as unknown as { files: string; pack: string; cars: Car[]; rounds: Record<string, RoundKit> };
+export const garage = data as unknown as GarageDoc;
 
-export const fileUrl = (c: Car) => `${garage.files}/skins/${c.file}.zip`;
-export const packUrl = (cars: Car[]) => `${garage.pack}?f=${cars.map((c) => c.file).join(',')}`;
+export const fileUrl = (c: Car) => `${garage.files}/skins/${c.version}.zip`;
+export const isReady = (c: Car) => c.ready === true;
+/** Until the first skins are uploaded, nothing on the site links to the Garage. */
+export const isOpen = garage.cars.some(isReady);
+export const packUrl = (cars: Car[]) => `${garage.pack}?v=${cars.map((c) => c.version).join('-')}`;
+/** Content Manager opens these links itself, downloads the zip and offers to install it. */
+export const installUrl = (url: string) => `acmanager://install?url=${encodeURIComponent(url)}`;
 export const mb = (bytes: number) => (bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(bytes / 1e6))} MB`);
 export const total = (cars: Car[]) => cars.reduce((n, c) => n + c.size, 0);
 
-export const kit = (round: number | undefined): RoundKit => garage.rounds[String(round)] ?? {};
+export const kit = (round: number | undefined, rounds = garage.rounds): RoundKit => rounds[String(round)] ?? {};
 /** What a driver needs to see every car in a round: the season and reserve cars, plus that round's specials. */
 export function needed(league: 'L1' | 'L2', round?: number, cars = garage.cars): Car[] {
   const extra = kit(round).specials ?? [];

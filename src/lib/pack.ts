@@ -23,13 +23,17 @@ export function findList(tail: Uint8Array): { offset: number; length: number; co
   throw new Error('This is not a zip file.');
 }
 
-/** The file names in a zip's file list. */
-export function names(list: Uint8Array): string[] {
-  const v = new DataView(list.buffer, list.byteOffset, list.byteLength), out: string[] = [];
+export type Entry = { name: string; crc: number; size: number; packed: number; method: number; at: number };
+/** What a zip's file list says about each file. */
+export function entries(list: Uint8Array): Entry[] {
+  const v = new DataView(list.buffer, list.byteOffset, list.byteLength), out: Entry[] = [];
   for (let p = 0; p + 46 <= list.length && v.getUint32(p, true) === ENTRY;) {
-    const n = v.getUint16(p + 28, true), skip = n + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
-    out.push(new TextDecoder().decode(list.subarray(p + 46, p + 46 + n)));
-    p += 46 + skip;
+    const n = v.getUint16(p + 28, true);
+    out.push({
+      name: new TextDecoder().decode(list.subarray(p + 46, p + 46 + n)), crc: v.getUint32(p + 16, true), size: v.getUint32(p + 24, true),
+      packed: v.getUint32(p + 20, true), method: v.getUint16(p + 10, true), at: v.getUint32(p + 42, true),
+    });
+    p += 46 + n + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
   }
   return out;
 }
