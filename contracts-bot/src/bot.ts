@@ -10,6 +10,9 @@ import season from '../../src/data/season5.json';
 import { LINEUP_COMMANDS, lineupAutocomplete, lineupButton, lineupCommand } from './lineups';
 import { JOIN_BUTTONS, JOIN_COMMANDS, joinButton, joinCommand, joinModal } from './join';
 import type { DriversDoc, SheetDriver } from '../../src/lib/driver-rules';
+import { garageAutocomplete, LIVERY_BUTTONS, LIVERY_COMMANDS, liveryButton, liveryCommand, liveryModal } from './liveries';
+import type { Bucket } from './garage';
+import type { GarageDoc } from '../../src/lib/garage';
 import { RACEWEEK_COMMANDS, raceweekButton, raceweekCommand } from './raceweek';
 import type { LineupsDoc } from '../../src/lib/lineup-rules';
 import type { RosterEntry } from '../../src/lib/roster';
@@ -41,6 +44,10 @@ export type Deps = {
   stream?: (round: number, league: 'L1' | 'L2') => Promise<string | null>;
   /** Signed-up drivers (src/data/drivers.json), everyone in the entry sheets, and Steam profile lookups, for join.ts. */
   drivers?: { read(): Promise<{ doc: DriversDoc; sha: string }>; write(doc: DriversDoc, sha: string, message: string): Promise<void> };
+  /** The Garage (src/data/garage.json), the bucket its skins are in, and the key that signs upload links, for liveries.ts. */
+  garage?: { read(): Promise<{ doc: GarageDoc; sha: string }>; write(doc: GarageDoc, sha: string, message: string): Promise<void> };
+  bucket?: Bucket;
+  secret?: string;
   entries?: () => Promise<SheetDriver[] | null>;
   steam?: (p: { id: string } | { vanity: string }) => Promise<{ id: string; name: string } | 'none' | null>;
   roster?: () => Promise<RosterEntry[] | null>;
@@ -68,6 +75,8 @@ export type Deps = {
     remove(channel: string): Promise<void>;
     addRole(userId: string, roleId: string, reason: string): Promise<void>;
     channelId(name: string): Promise<string | null>;
+    /** Private message. Fails if they don't accept messages from the server. */
+    dm(userId: string, body: unknown): Promise<void>;
     react(channel: string, message: string, emoji: string): Promise<void>;
     /** Rename a forum post this bot opened. */
     rename(channel: string, name: string): Promise<void>;
@@ -154,13 +163,14 @@ export async function handle(i: Interaction, d: Deps): Promise<unknown> {
   if (i.type === 4) return autocomplete(i, d);
   if (i.type === 2) return command(i, d);
   if (i.type === 3) return button(i, d);
-  if (i.type === 5) return joinModal(i, d);
+  if (i.type === 5) { const [a, id] = String(i.data?.custom_id ?? '').split(':'); return a === 'lvr' ? liveryModal(i, d, id) : joinModal(i, d); }
   return reply('Unsupported interaction.');
 }
 
 async function autocomplete(i: Interaction, d: Deps) {
   const focused = (i.data?.options ?? []).find((o) => o.focused);
   if (i.data?.name === 'lineup' && focused?.name !== 'team') return lineupAutocomplete(i, d);
+  if (i.data?.name === 'garage') return garageAutocomplete(i, d);
   const q = norm(String(focused?.value ?? ''));
   if (focused?.name === 'name') {
     // Drivers on record, so managers can pick someone who has left the server.
@@ -190,6 +200,7 @@ async function command(i: Interaction, d: Deps) {
   if (name && LINEUP_COMMANDS.includes(name)) return lineupCommand(i, d);
 
   if (name && JOIN_COMMANDS.includes(name)) return joinCommand(i, d);
+  if (name && LIVERY_COMMANDS.includes(name)) return liveryCommand(i, d);
   if (name && RACEWEEK_COMMANDS.includes(name)) return raceweekCommand(i, d);
 
   if (name === 'contract') {
@@ -368,6 +379,7 @@ async function button(i: Interaction, d: Deps) {
   const [action, pid] = String(i.data?.custom_id ?? '').split(':');
   if (action === 'lapp' || action === 'lrej') return lineupButton(i, d, action, pid);
   if (JOIN_BUTTONS.includes(action)) return joinButton(i, d, action, pid);
+  if (LIVERY_BUTTONS.includes(action)) return liveryButton(i, d, action, pid);
   if (action === 'rwgo' || action === 'rwno') return raceweekButton(i, d, action, pid);
   const p = await load(d, pid);
   if (!p) return { type: 7, data: { content: 'This proposal has expired or was already settled.', components: [] } };

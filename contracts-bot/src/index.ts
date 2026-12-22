@@ -11,6 +11,8 @@ import { loadStarts } from '../../src/lib/starts';
 import { loadEntries, loadRoster } from '../../src/lib/roster';
 import { steamLookup } from './join';
 import { pack, type Bucket } from './garage';
+import { sweep, uploads } from './liveries';
+import type { GarageDoc } from '../../src/lib/garage';
 import type { DriversDoc } from '../../src/lib/driver-rules';
 import type { LineupsDoc } from '../../src/lib/lineup-rules';
 import { accessProblems, findStream, permsIn, tick, type ChannelInfo } from './raceweek';
@@ -39,6 +41,7 @@ export interface Env {
 const PATH = 'src/data/contracts.json';
 const LINEUPS_PATH = 'src/data/lineups.json';
 const DRIVERS_PATH = 'src/data/drivers.json';
+const GARAGE_PATH = 'src/data/garage.json';
 
 const hex = (h: string) => new Uint8Array(h.match(/../g)!.map((b) => parseInt(b, 16)));
 
@@ -174,6 +177,12 @@ function discordDeps(env: Env): NonNullable<Deps['discord']> {
       const res = await discordRetry(env, `${g}/channels`);
       return res.ok ? ((await res.json()) as ChannelInfo[]).find((c) => [0, 5, 15].includes(c.type) && norm(c.name) === norm(name))?.id ?? null : null;
     },
+    async dm(userId, body) {
+      const res = await discordRetry(env, '/users/@me/channels', { method: 'POST', body: JSON.stringify({ recipient_id: userId }) });
+      if (!res.ok) throw new Error(`Discord refused the private message (${res.status}).`);
+      const sent = await discordRetry(env, `/channels/${((await res.json()) as { id: string }).id}/messages`, { method: 'POST', body: JSON.stringify(body) });
+      if (!sent.ok) throw new Error(`Discord refused the private message (${sent.status}).`);
+    },
     async react(channel, message, emoji) {
       const res = await discordRetry(env, `/channels/${channel}/messages/${message}/reactions/${encodeURIComponent(emoji)}/@me`, { method: 'PUT' });
       if (!res.ok) throw new Error(`Discord refused the ${emoji} reaction (${res.status}).`);
@@ -216,6 +225,9 @@ function deps(env: Env, ctx: ExecutionContext, roles: RoleSet): Deps {
     lineups: github<LineupsDoc>(env, LINEUPS_PATH),
     stream: async (round, league) => (env.YOUTUBE_CHANNEL_ID ? findStream(fetch, env.YOUTUBE_CHANNEL_ID, round, league) : null),
     drivers: github<DriversDoc>(env, DRIVERS_PATH),
+    garage: github<GarageDoc>(env, GARAGE_PATH),
+    bucket: env.LIVERIES as unknown as Bucket | undefined,
+    secret: env.DISCORD_BOT_TOKEN,
     entries: () => loadEntries(fetch),
     steam: (p) => steamLookup(fetch, p),
     roster: () => loadRoster(fetch),
@@ -267,7 +279,8 @@ export default {
       return;
     }
     ctx.waitUntil(postRoundup(d, londonToday(new Date())).then((r) => console.log(r)).catch((e) => console.error('round-up failed', e))
-      .then(() => syncRumours(d)).then((r) => console.log(r)).catch((e) => console.error('rumour sync failed', e)));
+      .then(() => syncRumours(d)).then((r) => console.log(r)).catch((e) => console.error('rumour sync failed', e))
+      .then(() => sweep(d)).then((r) => console.log(r)).catch((e) => console.error('garage clean-up failed', e)));
   },
 
   async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
@@ -284,7 +297,13 @@ export default {
         ? `Registered ${commands.length} commands on the server. Manager role found: ${roles.manager.length ? 'yes' : `no (no role named "${env.MANAGER_ROLE_NAME}")`}. Administrator role found: ${roles.admin.length ? 'yes' : 'no (members with the Administrator permission can still approve)'}. ${rumours}\n${access}\n${stream}`
         : `Discord refused (${res.status}): ${await res.text()}`, { status: res.ok ? 200 : 502 });
     }
-    if (req.method === 'GET' && url.pathname === '/pack') return pack(url, env.LIVERIES as unknown as Bucket | undefined, (p) => ctx.waitUntil(p));
+    if ((req.method === 'GET' || req.method === 'HEAD') && url.pathname === '/pack') return pack(url, env.LIVERIES as unknown as Bucket | undefined, (p) => ctx.waitUntil(p), req.method === 'HEAD');
+    if (url.pathname.startsWith('/up/')) {
+      return uploads(req, url, deps(env, ctx, { manager: [], admin: [] })).catch((e) => {
+        console.error('upload failed', e);
+        return Response.json({ error: 'Something went wrong on our side. Please try again.' }, { status: 500, headers: { 'access-control-allow-origin': '*' } });
+      });
+    }
     if (req.method !== 'POST') return new Response('Joao Contracts is running.', { status: 200 });
     const body = await req.text();
     if (!(await verify(req, body, env.DISCORD_PUBLIC_KEY))) return new Response('Bad signature', { status: 401 });

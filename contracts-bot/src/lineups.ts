@@ -247,7 +247,7 @@ export async function openBoards(d: Deps, race: Race): Promise<string> {
 /** Names, numbers and Steam IDs for the server's entry list, with anything still to fix. */
 async function entrylist(_i: Interaction, d: Deps, race: Race, o: Record<string, any>): Promise<{ content: string; embeds?: unknown[] }> {
   const league = o.league as League;
-  const [{ doc: cdoc }, { doc }, roster, entries] = await Promise.all([d.github.read(), d.lineups!.read(), d.roster?.() ?? null, d.entries?.() ?? null]);
+  const [{ doc: cdoc }, { doc }, roster, entries, gdoc] = await Promise.all([d.github.read(), d.lineups!.read(), d.roster?.() ?? null, d.entries?.() ?? null, d.garage?.read().then((g) => g.doc, () => undefined)]);
   const fix: string[] = [], lines: string[] = [], skins: string[] = [];
   for (const t of rules.teams.filter((x) => x.league === league)) {
     const e = doc.rounds[race.round]?.[league]?.teams[t.name];
@@ -266,7 +266,7 @@ async function entrylist(_i: Interaction, d: Deps, race: Race, o: Record<string,
       numbers.push(r?.number);
     }
     // The car each driver takes, and its skin folder, so nobody loads in with the wrong one.
-    carsFor(teamName(t.name), league, race.round, numbers).forEach((c, k) => skins.push(`${(c?.number || '-').padStart(3)}  ${e.drivers[k].name}: ${c ? c.folder : 'no skin in the Garage'}`));
+    carsFor(teamName(t.name), league, race.round, numbers, gdoc?.cars, gdoc?.rounds).forEach((c, k) => skins.push(`${(c?.number || '-').padStart(3)}  ${e.drivers[k].name}: ${c ? c.folder : 'no skin in the Garage'}`));
   }
   if (!roster) fix.unshift("The Driver Roster tab couldn't be read, so Steam IDs are missing.");
   const content = `**${leagueName(league)}, Round ${race.round} (${race.track}): ${lines.length} drivers**\n\`\`\`\n${lines.join('\n') || 'No lineups yet'}\n\`\`\`${fix.length ? `**To fix**\n${bullets(fix)}` : 'Nothing to fix.'}`;
