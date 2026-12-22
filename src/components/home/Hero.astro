@@ -6,7 +6,10 @@ import { litCount, londonToUtc } from '../../lib/racelights';
 import { getHomeData } from '../../lib/live';
 import Photo from '../Photo.astro';
 import LocalTimes from '../LocalTimes.astro';
-import { photos, teamPhoto, trackPhoto } from '../../lib/photos';
+import { photos } from '../../lib/photos';
+import Podium from '../Podium.astro';
+import { getResults } from '../../lib/sheet';
+import { faces, feats, raceLog } from '../../lib/podium';
 
 const { headlines = [] } = Astro.props;
 const { race, finished } = getNextRace();
@@ -21,8 +24,10 @@ const home = await getHomeData();
 const podiumInfo = home.podium;
 const podium = [...podiumInfo.results].sort((a: any, b: any) => a.pos - b.pos);
 const teamColors = (season as any).teamColors as Record<string, string>;
-// Last race photo: the winning team's car if we have one, otherwise the circuit.
-const lastPhoto = teamPhoto(podium[0]?.team ?? '') ?? trackPhoto(podiumInfo.track);
+// The podium of the last League 1 race, with helmets. Falls back to a plain list when the results can't be read.
+const { face, has } = await faces();
+const lastL1 = (await getResults())?.L1.find((r) => r.round === podiumInfo.round), lastSession = lastL1?.sessions.at(-1);
+const lastFeats = lastSession ? feats((await raceLog()) ?? [], { season: season.season, league: 'L1', round: podiumInfo.round, session: lastSession.session }) : {};
 ---
 
 <section class="relative isolate overflow-hidden bg-ink text-white">
@@ -81,16 +86,12 @@ const lastPhoto = teamPhoto(podium[0]?.team ?? '') ?? trackPhoto(podiumInfo.trac
       <div class="lg:col-span-5 space-y-12">
         <div>
           <div class="flex items-baseline justify-between gap-3 mb-2">
-            <h2 class="text-2xl font-bold">Last race: {podiumInfo.track}</h2>
+            <h2 class="text-2xl font-bold">League 1 at {podiumInfo.track}</h2>
             {!home.podiumLive && <span class="sample-tag">Sample data</span>}
             {home.podiumLive && isProvisional(podiumInfo.round) && <Provisional variant="tag" tone="dark" />}
           </div>
-          {lastPhoto && (
-            <div class="mb-3 aspect-[16/9] overflow-hidden bg-tarmac">
-              <Photo photo={lastPhoto} widths={[480, 800, 1200]} sizes="(min-width: 1024px) 40vw, 100vw" class="h-full w-full object-cover" />
-            </div>
-          )}
-          <table class="tower lg1">
+          {lastSession && <div class="mt-4"><Podium rows={lastSession.rows} face={(r) => face(r.name, r.team, 'L1')} has={has} feats={lastFeats} /></div>}
+          {!lastSession && <table class="tower lg1">
             <tbody>
               {podium.map((p: any) => (
                 <tr>
@@ -99,8 +100,8 @@ const lastPhoto = teamPhoto(podium[0]?.team ?? '') ?? trackPhoto(podiumInfo.trac
                 </tr>
               ))}
             </tbody>
-          </table>
-          <p class="mt-3"><a href="/results" class="underline underline-offset-4 decoration-2 font-semibold hover:text-flag-red">Full results</a></p>
+          </table>}
+          <p class="mt-3"><a href={lastL1 ? `/results/${podiumInfo.round}` : '/results'} class="underline underline-offset-4 decoration-2 font-semibold hover:text-flag-red">Full results</a></p>
         </div>
 
         {headlines.length > 0 && (
