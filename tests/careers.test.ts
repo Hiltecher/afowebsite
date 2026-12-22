@@ -38,10 +38,10 @@ describe('helmets', () => {
     expect(helmetOf(mano)).toMatchObject({ own: true, left: expect.stringMatching(/northstar-racing-81-\w+-l\.webp$/) });
   });
   it('falls back to a plain one in team colours, and never borrows another league\'s or a special car', () => {
-    expect(helmetOf({ team: 'FOX eSports', league: 'L1', number: '44' })).toEqual({ left: '/helmets/plain-fox-esports-l.webp', right: '/helmets/plain-fox-esports-r.webp', small: '/helmets/plain-fox-esports-s.webp', own: false });
+    expect(helmetOf({ team: 'FOX eSports', league: 'L1', number: '44' })).toEqual({ left: '/helmets/plain-fox-esports-l.webp?v=2', right: '/helmets/plain-fox-esports-r.webp?v=2', small: '/helmets/plain-fox-esports-s.webp?v=2', own: false });
     expect(helmetOf({ ...mano, league: 'L1' }).own).toBe(false);
     expect(helmetOf({ ...mano, number: '' }).own).toBe(false);
-    expect(helmetOf({ team: 'New Team', league: 'L1', number: '1' }).left).toBe('/helmets/plain-l.webp');
+    expect(helmetOf({ team: 'New Team', league: 'L1', number: '1' }).left).toBe('/helmets/plain-l.webp?v=2');
   });
   it('has every picture it points at', () => {
     for (const c of garage.cars as any[]) for (const h of c.helmet ?? []) if (h.startsWith('/')) expect(existsSync(`public${h}`), h).toBe(true);
