@@ -4,16 +4,17 @@ import TeamLogo from './TeamLogo.astro';
 import { teamColor } from '../lib/sheet';
 import { slug } from '../lib/sheet';
 import { textOn } from '../lib/profiles';
-import { carName, fileUrl, mb, type Car } from '../lib/garage';
+import { carName, fileUrl, isReady, mb, type Car } from '../lib/garage';
 const { car, pick = false, pos = 9999, teamName = car.team } = Astro.props as { car: Car; pick?: boolean; pos?: number; teamName?: string };
 const color = teamColor(car.team);
 const ink = textOn(color) === 'ink';
+const ready = isReady(car);
 const name = `${teamName}${car.number ? ` number ${car.number}` : ''}, ${carName(car).toLowerCase()}`;
 ---
 <article class="group relative flex flex-col bg-chalk text-black has-[:checked]:ring-4 has-[:checked]:ring-flag-red" style={`border-left:6px solid ${car.league === 'L1' ? '#ff0000' : '#00ffb7'}`}
-  data-car={car.id} data-league={car.league} data-kind={car.kind} data-size={car.size} data-file={car.file} data-version={car.version} data-pos={pos}
+  data-car={car.id} data-league={car.league} data-kind={car.kind} data-size={car.size} data-version={car.version} data-ready={ready ? 'yes' : undefined} data-pos={pos}
   data-name={`${teamName} ${car.team} ${car.number} ${carName(car)}`.toLowerCase()}>
-  <label class:list={['relative block aspect-[16/9] overflow-hidden bg-black', pick && 'cursor-pointer']}>
+  <label class:list={['relative block aspect-[16/9] overflow-hidden bg-black', pick && ready && 'cursor-pointer']}>
     {car.image
       ? <img src={car.image} alt={`${teamName}'s ${car.number ? `number ${car.number} ` : ''}car`} width="960" height="540" loading="lazy" decoding="async" class="h-full w-full object-cover" />
       : (
@@ -24,7 +25,7 @@ const name = `${teamName}${car.number ? ` number ${car.number}` : ''}, ${carName
           </span>
         </span>
       )}
-    {pick && (
+    {pick && ready && (
       <span class="absolute left-3 top-3 grid h-9 w-9 place-items-center bg-white">
         <input type="checkbox" data-pick class="h-6 w-6 cursor-pointer accent-[#ff0000]" aria-label={`Choose ${name}`} />
       </span>
@@ -35,8 +36,8 @@ const name = `${teamName}${car.number ? ` number ${car.number}` : ''}, ${carName
     <span class="num min-w-12 text-5xl">{car.number || '–'}</span>
     <div class="min-w-0 flex-1">
       <h3 class="text-lg font-bold leading-tight"><a class="hover:underline decoration-2 underline-offset-4" href={`/teams/${slug(car.team)}`}>{teamName}</a></h3>
-      <p class="text-[15px] font-medium text-black/70">{carName(car)}, {mb(car.size)}</p>
+      <p class="text-[15px] font-medium text-black/70">{carName(car)}{ready && `, ${mb(car.size)}`}</p>
     </div>
-    <a href={fileUrl(car)} download data-one class="shrink-0 text-[15px] font-bold underline decoration-2 underline-offset-4" aria-label={`Download ${name}`}>Download</a>
+    {ready && <a href={fileUrl(car)} download data-one class="shrink-0 text-[15px] font-bold underline decoration-2 underline-offset-4" aria-label={`Download ${name}`}>Download</a>}
   </div>
 </article>
