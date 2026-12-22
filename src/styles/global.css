@@ -76,6 +76,7 @@ body { font-family: var(--font-sans); font-size: 1.0625rem; line-height: 1.55; }
 
 /* Buttons */
 .btn { display: inline-block; font-weight: 700; font-size: 1rem; padding: 0.8rem 1.4rem; border: 2px solid currentColor; line-height: 1.2; }
+.btn.hidden { display: none; }
 .btn-red { background: #ff0000; border-color: #ff0000; color: #000; }
 .btn-red:hover { background: #fff; border-color: #fff; }
 .btn-black { background: #000; border-color: #000; color: #fff; }
