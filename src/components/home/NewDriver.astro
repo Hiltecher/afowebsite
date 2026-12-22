@@ -1,11 +1,12 @@
 ---
+import { isOpen } from '../../lib/garage';
 import { season } from '../../lib/season';
 import Photo from '../Photo.astro';
 import { photos } from '../../lib/photos';
 const steps = [
   { t: 'Join the Discord', d: 'Announcements, race chat and sign-ups all happen there.' },
   { t: 'Read the rulebook', d: 'Feature and sprint events, the points scales and the full-course yellow procedure.' },
-  { t: 'Get the car and the server', d: 'Install the mod your league races, then lap it before race night.', link: { href: '/garage', label: 'Get the skins from the Garage' } },
+  { t: 'Get the car and the server', d: 'Install the mod your league races, then lap it before race night.', ...(isOpen ? { link: { href: '/garage', label: 'Get the skins from the Garage' } } : {}) },
   { t: 'Race in League 2', d: 'New drivers start here, on a rating of 1500.' },
 ];
 ---
