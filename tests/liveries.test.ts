@@ -183,3 +183,33 @@ describe('administrators', () => {
   });
 });
 it('upload links are signed with a key only the bot has', async () => { const x: any = { mode: 'drop', id: 'a', by: 'a', name: 'a', exp: 9e15 }; expect((await call('info', await sign({ ...d(), secret: 'other' }, x))).status).toBe(403); });
+
+describe('helmets', () => {
+  const lids = async (token: string, version: string) => Promise.all([1, 2, 3].map(async () => (await call(`picture?v=${version}`, token, { method: 'PUT', body: WEBP })).image));
+  const sendIn = async (helmet: (t: string, v: string) => Promise<unknown>, o: any = kv) => {
+    const t = tokenOf(await cmd('livery', mgr, o)), up = await send(t, (await call('info', t)).car), pic = await call(`picture?v=${up.version}`, t, { method: 'PUT', body: WEBP });
+    expect((await post('submit', t, { version: up.version, image: pic.image, helmet: await helmet(t, up.version) })).ok).toBe(true);
+    return press(posts.at(-1).body.components[0].components[0].custom_id, admin);
+  };
+  const now = () => doc.cars.find((c) => c.id === 'kv-7')!;
+  beforeEach(() => { now().helmet = ['/helmets/old-l.webp', '/helmets/old-r.webp', '/helmets/old-s.webp']; });
+  it('arrive with the livery once an administrator, who sees it on the card, approves', async () => {
+    let made: string[] = [];
+    await sendIn(async (t, v) => (made = await lids(t, v)));
+    expect(posts[0].body.embeds[1].image.url).toBe(made[0]); expect(now().helmet).toEqual(made);
+    clock = '2026-12-30T12:00:00Z'; await sweep(d()); for (const m of made) expect(files.has(m.slice(F.length + 1))).toBe(true);
+  });
+  it('go when a skin has none, and stay when one could not be drawn or was tampered with', async () => {
+    await sendIn(async () => undefined); expect(now().helmet![0]).toBe('/helmets/old-l.webp'); expect(posts[0].body.embeds).toHaveLength(1);
+    await sendIn(async () => ['https://evil.test/a.webp', 'x', 'y']); expect(now().helmet![0]).toBe('/helmets/old-l.webp');
+    await sendIn(async () => null); expect(now().helmet).toBeUndefined();
+  });
+  it('are not taken from special liveries', async () => {
+    await sendIn(lids, { ...kv, type: 'special', round: 7 }); expect(doc.cars.at(-1)!.helmet).toBeUndefined(); expect(now().helmet![0]).toBe('/helmets/old-l.webp');
+  });
+  it('shapes only go to people with an upload link, and only an administrator can set them', async () => {
+    const shapes = { v: 1, models: { a: [['m', 'paint']] }, mesh: { m: {} } }, m = tokenOf(await cmd('livery', mgr, kv)), a = tokenOf(await cmd('garage', admin, { action: 'drop' }));
+    expect((await call('shapes', m)).status).toBe(404); expect((await post('shapes', m, shapes)).status).toBe(404); expect((await post('shapes', a, { x: 1 })).error).toMatch(/isn't the helmet/);
+    expect(await post('shapes', a, shapes)).toMatchObject({ helmets: 1 }); expect((await call('shapes', m)).models).toEqual(shapes.models); expect((await call('shapes', 'x.y')).status).toBe(403);
+  });
+});
