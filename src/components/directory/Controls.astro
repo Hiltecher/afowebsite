@@ -8,9 +8,9 @@ const { tabs, teamOptions = [], sorts, noun } = Astro.props as {
 ---
 <div class="mb-10 space-y-5" data-controls>
   <div class="flex flex-wrap items-end gap-x-8 gap-y-4">
-    <div class="flex gap-6" role="tablist" aria-label={`${noun} view`}>
+    <div class="flex flex-wrap gap-x-5 gap-y-1 sm:gap-x-6" role="tablist" aria-label={`${noun} view`}>
       {tabs.map((t, i) => (
-        <button role="tab" type="button" data-tab={t.key} aria-selected={i === 0 ? 'true' : 'false'} class="tab-btn">
+        <button role="tab" type="button" data-tab={t.key} aria-selected={i === 0 ? 'true' : 'false'} class="tab-btn whitespace-nowrap">
           {t.label} <span class="font-medium opacity-60">{t.count}</span>
         </button>
       ))}
