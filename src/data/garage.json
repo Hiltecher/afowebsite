@@ -47,7 +47,8 @@
         "/helmets/aeron-maserati-cf-2-51de3664-l.webp",
         "/helmets/aeron-maserati-cf-2-51de3664-r.webp",
         "/helmets/aeron-maserati-cf-2-51de3664-s.webp"
-      ]
+      ],
+      "driver": "Eliot Vega"
     },
     {
       "id": "aeron-maserati-cf-3",
@@ -66,7 +67,8 @@
         "/helmets/aeron-maserati-cf-3-e6987846-l.webp",
         "/helmets/aeron-maserati-cf-3-e6987846-r.webp",
         "/helmets/aeron-maserati-cf-3-e6987846-s.webp"
-      ]
+      ],
+      "driver": "Pasquale Fabozzi"
     },
     {
       "id": "aeron-maserati-cf-80-miami-special",
@@ -81,7 +83,13 @@
       "size": 8652069,
       "updated": "2026-12-22",
       "image": "/garage/aeron-maserati-cf-80-miami-special-990e8907.webp",
-      "ready": true
+      "ready": true,
+      "helmet": [
+        "/helmets/aeron-maserati-cf-80-miami-special-2b1458fc-l.webp",
+        "/helmets/aeron-maserati-cf-80-miami-special-2b1458fc-r.webp",
+        "/helmets/aeron-maserati-cf-80-miami-special-2b1458fc-s.webp"
+      ],
+      "driver": "Leonidas Buyo"
     },
     {
       "id": "aeron-maserati-cf-51-miami-special",
@@ -115,7 +123,8 @@
         "/helmets/banked-gp-65-8aaf4cd8-l.webp",
         "/helmets/banked-gp-65-8aaf4cd8-r.webp",
         "/helmets/banked-gp-65-8aaf4cd8-s.webp"
-      ]
+      ],
+      "driver": "Cash Aiello"
     },
     {
       "id": "banked-gp-76",
@@ -134,7 +143,8 @@
         "/helmets/banked-gp-76-d3c99c6b-l.webp",
         "/helmets/banked-gp-76-d3c99c6b-r.webp",
         "/helmets/banked-gp-76-d3c99c6b-s.webp"
-      ]
+      ],
+      "driver": "Hax Fatasch"
     },
     {
       "id": "banked-gp-65-srt-special",
@@ -182,7 +192,8 @@
         "/helmets/camber-powerhouse-11-9e48b42c-l.webp",
         "/helmets/camber-powerhouse-11-9e48b42c-r.webp",
         "/helmets/camber-powerhouse-11-9e48b42c-s.webp"
-      ]
+      ],
+      "driver": "Walter Dunk"
     },
     {
       "id": "camber-powerhouse-26",
@@ -200,7 +211,8 @@
         "/helmets/camber-powerhouse-26-f63e5308-l.webp",
         "/helmets/camber-powerhouse-26-f63e5308-r.webp",
         "/helmets/camber-powerhouse-26-f63e5308-s.webp"
-      ]
+      ],
+      "driver": "Gabriele Grossi"
     },
     {
       "id": "camber-powerhouse-11-halloween-special",
@@ -304,7 +316,8 @@
         "/helmets/kv-group-7-9de843eb-l.webp",
         "/helmets/kv-group-7-9de843eb-r.webp",
         "/helmets/kv-group-7-9de843eb-s.webp"
-      ]
+      ],
+      "driver": "Noah Sparks"
     },
     {
       "id": "kv-group-90",
@@ -322,7 +335,8 @@
         "/helmets/kv-group-90-95834380-l.webp",
         "/helmets/kv-group-90-95834380-r.webp",
         "/helmets/kv-group-90-95834380-s.webp"
-      ]
+      ],
+      "driver": "Ryan Hawk"
     },
     {
       "id": "manthex-37",
@@ -341,7 +355,8 @@
         "/helmets/manthex-37-297e664e-l.webp",
         "/helmets/manthex-37-297e664e-r.webp",
         "/helmets/manthex-37-297e664e-s.webp"
-      ]
+      ],
+      "driver": "Federico Latini"
     },
     {
       "id": "manthex-99",
@@ -360,7 +375,8 @@
         "/helmets/manthex-99-2157d690-l.webp",
         "/helmets/manthex-99-2157d690-r.webp",
         "/helmets/manthex-99-2157d690-s.webp"
-      ]
+      ],
+      "driver": "Karol Wieczynski"
     },
     {
       "id": "manthex-00-reserve",
@@ -379,7 +395,8 @@
         "/helmets/manthex-00-reserve-2121e9bc-l.webp",
         "/helmets/manthex-00-reserve-2121e9bc-r.webp",
         "/helmets/manthex-00-reserve-2121e9bc-s.webp"
-      ]
+      ],
+      "driver": "Riccardo Bozzon"
     },
     {
       "id": "manthex-58-reserve",
@@ -398,7 +415,8 @@
         "/helmets/manthex-58-reserve-8a33a60c-l.webp",
         "/helmets/manthex-58-reserve-8a33a60c-r.webp",
         "/helmets/manthex-58-reserve-8a33a60c-s.webp"
-      ]
+      ],
+      "driver": "Beckham Littleton"
     },
     {
       "id": "maryland-simsport-14",
@@ -417,7 +435,8 @@
         "/helmets/maryland-simsport-14-6a187c04-l.webp",
         "/helmets/maryland-simsport-14-6a187c04-r.webp",
         "/helmets/maryland-simsport-14-6a187c04-s.webp"
-      ]
+      ],
+      "driver": "Petar Prentic"
     },
     {
       "id": "maryland-simsport-95",
@@ -436,7 +455,8 @@
         "/helmets/maryland-simsport-95-deac5450-l.webp",
         "/helmets/maryland-simsport-95-deac5450-r.webp",
         "/helmets/maryland-simsport-95-deac5450-s.webp"
-      ]
+      ],
+      "driver": "Murat Goodman"
     },
     {
       "id": "maryland-simsport-14-miami-special",
@@ -548,7 +568,8 @@
         "/helmets/sky-clan-esports-15-7c3c9e4f-l.webp",
         "/helmets/sky-clan-esports-15-7c3c9e4f-r.webp",
         "/helmets/sky-clan-esports-15-7c3c9e4f-s.webp"
-      ]
+      ],
+      "driver": "Frederick Nicholls"
     },
     {
       "id": "sky-clan-esports-19",
@@ -567,7 +588,8 @@
         "/helmets/sky-clan-esports-19-ad46a487-l.webp",
         "/helmets/sky-clan-esports-19-ad46a487-r.webp",
         "/helmets/sky-clan-esports-19-ad46a487-s.webp"
-      ]
+      ],
+      "driver": "Mason Clark"
     },
     {
       "id": "sky-clan-esports-15-sepang-special",
@@ -660,7 +682,8 @@
         "/helmets/888-vauxhall-8-58461a10-l.webp",
         "/helmets/888-vauxhall-8-58461a10-r.webp",
         "/helmets/888-vauxhall-8-58461a10-s.webp"
-      ]
+      ],
+      "driver": "Angel Arevalo"
     },
     {
       "id": "vega-sport-gp-38",
@@ -678,7 +701,8 @@
         "/helmets/vega-sport-gp-38-1ac58196-l.webp",
         "/helmets/vega-sport-gp-38-1ac58196-r.webp",
         "/helmets/vega-sport-gp-38-1ac58196-s.webp"
-      ]
+      ],
+      "driver": "Dan Thyn"
     },
     {
       "id": "vega-sport-gp-46",
@@ -696,7 +720,8 @@
         "/helmets/vega-sport-gp-46-5d8dec71-l.webp",
         "/helmets/vega-sport-gp-46-5d8dec71-r.webp",
         "/helmets/vega-sport-gp-46-5d8dec71-s.webp"
-      ]
+      ],
+      "driver": "Alex Tudorie"
     },
     {
       "id": "vega-sport-gp-38-miami-special",
@@ -753,7 +778,13 @@
       "version": "36bfc260",
       "size": 34330187,
       "updated": "2026-12-22",
-      "ready": true
+      "ready": true,
+      "helmet": [
+        "/helmets/vega-sport-gp-84-doom-special-95f46acb-l.webp",
+        "/helmets/vega-sport-gp-84-doom-special-95f46acb-r.webp",
+        "/helmets/vega-sport-gp-84-doom-special-95f46acb-s.webp"
+      ],
+      "driver": "Jaden Neal"
     },
     {
       "id": "insideways-racing-5",
@@ -869,7 +900,8 @@
         "/helmets/mandelbaum-motorsport-47-aedf705d-l.webp",
         "/helmets/mandelbaum-motorsport-47-aedf705d-r.webp",
         "/helmets/mandelbaum-motorsport-47-aedf705d-s.webp"
-      ]
+      ],
+      "driver": "Joshi Mandelbaum"
     },
     {
       "id": "mandelbaum-motorsport-51",
@@ -906,7 +938,8 @@
         "/helmets/mantis-gp-21-770564a2-l.webp",
         "/helmets/mantis-gp-21-770564a2-r.webp",
         "/helmets/mantis-gp-21-770564a2-s.webp"
-      ]
+      ],
+      "driver": "Piotr Syldatk"
     },
     {
       "id": "mantis-gp-58",
@@ -925,7 +958,8 @@
         "/helmets/mantis-gp-58-8a33a60c-l.webp",
         "/helmets/mantis-gp-58-8a33a60c-r.webp",
         "/helmets/mantis-gp-58-8a33a60c-s.webp"
-      ]
+      ],
+      "driver": "Beckham Littleton"
     },
     {
       "id": "northstar-racing-26",
@@ -944,7 +978,8 @@
         "/helmets/northstar-racing-26-0fb60b9f-l.webp",
         "/helmets/northstar-racing-26-0fb60b9f-r.webp",
         "/helmets/northstar-racing-26-0fb60b9f-s.webp"
-      ]
+      ],
+      "driver": "Lennox Mangold"
     },
     {
       "id": "northstar-racing-81",
@@ -963,7 +998,8 @@
         "/helmets/northstar-racing-81-e7a8d8e5-l.webp",
         "/helmets/northstar-racing-81-e7a8d8e5-r.webp",
         "/helmets/northstar-racing-81-e7a8d8e5-s.webp"
-      ]
+      ],
+      "driver": "Mano Manikandan"
     },
     {
       "id": "prenticality-27",
@@ -1023,7 +1059,8 @@
         "/helmets/clark-7-motorsport-22-abc05913-l.webp",
         "/helmets/clark-7-motorsport-22-abc05913-r.webp",
         "/helmets/clark-7-motorsport-22-abc05913-s.webp"
-      ]
+      ],
+      "driver": "Alex Quansah"
     },
     {
       "id": "clark-7-motorsport-93",
@@ -1042,7 +1079,8 @@
         "/helmets/clark-7-motorsport-93-14ef82cf-l.webp",
         "/helmets/clark-7-motorsport-93-14ef82cf-r.webp",
         "/helmets/clark-7-motorsport-93-14ef82cf-s.webp"
-      ]
+      ],
+      "driver": "Simon Pavlik"
     },
     {
       "id": "k2-vortex-89",
@@ -1074,7 +1112,8 @@
         "/helmets/vsdda-29-2930aff3-l.webp",
         "/helmets/vsdda-29-2930aff3-r.webp",
         "/helmets/vsdda-29-2930aff3-s.webp"
-      ]
+      ],
+      "driver": "Mike van Doorn"
     },
     {
       "id": "vsdda-92",
@@ -1093,7 +1132,8 @@
         "/helmets/vsdda-92-78323f13-l.webp",
         "/helmets/vsdda-92-78323f13-r.webp",
         "/helmets/vsdda-92-78323f13-s.webp"
-      ]
+      ],
+      "driver": "Yuichi Katagiri"
     },
     {
       "id": "vsdda-29-sepang-special",
