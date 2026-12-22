@@ -24,7 +24,7 @@ const copyNewsMedia = () => ({
 // https://astro.build/config
 export default defineConfig({
   site: 'https://afoleague.uk',
-  integrations: [sitemap(), copyNewsMedia()],
+  integrations: [sitemap({ filter: (page) => !page.includes('/garage/upload') }), copyNewsMedia()],
   vite: {
     plugins: [tailwindcss()]
   }

@@ -115,13 +115,16 @@ Managers run `/lineup`, pick the team, and choose from that team's contracted dr
 
 ### The Garage
 
-`/garage` shows every car with its skin to download; each team page shows its own cars. Data is in `src/data/garage.json`, pictures in `public/garage`, and the zips in the `afo-liveries` R2 bucket under `skins/` (public at files.afoleague.uk).
+`/garage` shows every car with its skin; each team page shows its own cars. Data is in `src/data/garage.json`, pictures in `public/garage`, and the zips in the `afo-liveries` R2 bucket as `skins/<version>.zip` (public at files.afoleague.uk). The bot keeps all three up to date. No AI or paid service is involved.
 
-- **Downloads:** one car comes straight from the bucket. Several come from the Worker's `/pack`, which joins the zips as it sends them (`src/lib/pack.ts`), without unpacking. Zips are laid out as `content/cars/<car>/skins/<folder>`, so Content Manager installs them and unzipping into the game folder works too.
+- **New liveries:** a manager runs `/livery` and gets a private link (24 hours) to `/garage/upload`. The page checks and packs the skin in the browser, and the Worker stores it. #admins gets a post with the picture and **Approve** / **Reject**. Approving commits `garage.json`, so the site rebuilds, and the manager is told by DM.
+- **Many skins at once:** `/garage action:drop` (administrators) gives a link (12 hours) that takes whole `skins` folders. It only picks up folders listed in `garage.json`, and goes live without approval.
+- **Track mods:** `/track` sets a round's link. **Permanent post:** `/garage action:post` puts it in #content; the bot then reminds drivers there once a round, after lineups lock. **Remove a car:** `/garage action:remove`.
+- **Install in Content Manager** is an `acmanager://install?url=` link, shown on Windows only. Zips are laid out as `content/cars/<car>/skins/<folder>`. Several cars come from the Worker's `/pack?v=<version>-<version>`, which joins the zips as it sends them (`src/lib/pack.ts`).
 - **"Get what's new"** compares each car's `version` with what the browser last downloaded (saved on that device only).
-- **Each round:** `rounds` in `garage.json` holds the track link and which specials are used.
-- **Changing skins:** `scripts/build-garage.py` makes the zips, pictures and `garage.json` from a folder of zipped skin folders. Its table says which folder is which car.
-- `/entrylist` also lists which car and skin folder each driver should have. A driver gets the car with their number if their team has it, otherwise the team's other car.
+- **A car shows a download only when `ready` is true**, and the site links to the Garage only once at least one car is ready.
+- **Limits** are in `src/lib/skin.ts`: 200 MB a skin, 9 GB in total (R2 is free up to 10 GB). Old versions and abandoned uploads are cleared daily.
+- Keep a car's `folder` the same when its livery changes: Content Manager then replaces the old skin, and the server's entry list stays right. `/entrylist` lists the car and skin folder for each driver.
 
 ### Race week
 
