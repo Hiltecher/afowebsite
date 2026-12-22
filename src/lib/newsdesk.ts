@@ -23,16 +23,24 @@ export function photoFor(title: string, text = '', taken: Set<Photo['src']> = ne
   }
   return undefined;
 }
+/** Posters and newspaper pages are taller than they are wide, so they don't survive being cropped to a wide picture. */
+export const isTall = (i?: NewsImage) => !!i && i.width / i.height < 1.2;
 export const artFor = (post: Post, taken?: Set<Photo['src']>): Art => (post.images[0] ? { image: post.images[0] } : { photo: photoFor(post.title, post.summary, taken) });
+/** For a small card: a wide picture of its own, else a photo of what it is about, else the top of its poster. */
+const cardArt = (post: Post, taken: Set<Photo['src']>): Art => {
+  if (!isTall(post.images[0])) return artFor(post, taken);
+  const photo = photoFor(post.title, post.summary, taken);
+  return photo ? { photo } : { image: post.images[0] };
+};
 
 /** The front page. No photo is used twice on it. */
 export function frontPage(posts: Post[], cards = 6) {
   const taken = new Set<Photo['src']>(), stories = posts.filter((p) => kindOf(p.title) === 'story');
-  const dress = (post: Post) => { const art = artFor(post, taken); if (art.photo) taken.add(art.photo.src); return { post, art }; };
+  const dress = (post: Post, pick = cardArt) => { const art = pick(post, taken); if (art.photo) taken.add(art.photo.src); return { post, art }; };
   const [lead, ...rest] = stories;
   return {
-    lead: lead ? dress(lead) : null,
-    cards: rest.slice(0, cards).map(dress),
+    lead: lead ? dress(lead, artFor) : null,
+    cards: rest.slice(0, cards).map((p) => dress(p)),
     older: rest.slice(cards),
     notices: posts.filter((p) => kindOf(p.title) === 'race week'),
     transfers: posts.filter((p) => kindOf(p.title) === 'transfers'),

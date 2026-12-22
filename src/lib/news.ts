@@ -197,6 +197,9 @@ const readEnv = (): Env => {
   return { ...((import.meta as any).env ?? {}), ...process.env };
 };
 
+/** The small copy of a story's picture, for lists. */
+export const smallOf = (src: string) => src.replace(/(\/news-media\/\d+-\d+)\.webp$/, '$1-s.webp');
+
 /** Saves under public/news-media (git-ignored) so Astro copies it into the site. Discord's signed URLs expire within hours, so nothing is hotlinked. */
 async function saveToPublic(a: Attachment, messageId: string): Promise<string | null> {
   try {
@@ -204,16 +207,23 @@ async function saveToPublic(a: Attachment, messageId: string): Promise<string | 
     const { mkdir, writeFile, access } = await import('node:fs/promises');
     const { join } = await import('node:path');
     const ext = (a.filename.match(/\.(png|jpe?g|gif|webp)$/i)?.[1] ?? 'png').toLowerCase();
-    const name = `${messageId}-${a.id}.${ext}`;
-    const dir = join(process.cwd(), 'public', 'news-media');
+    const dir = join(process.cwd(), 'public', 'news-media'), id = `${messageId}-${a.id}`;
+    const has = (name: string) => access(join(dir, name)).then(() => true, () => false);
     await mkdir(dir, { recursive: true });
-    const file = join(dir, name);
-    const exists = await access(file).then(() => true, () => false);
-    if (!exists) {
-      const res = await fetch(a.url);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      await writeFile(file, Buffer.from(await res.arrayBuffer()));
-    }
+    if (await has(`${id}-s.webp`)) return `/news-media/${id}.webp`;
+    const name = `${id}-full.${ext}`;
+    if (await has(name)) return `/news-media/${name}`;
+    const res = await fetch(a.url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = Buffer.from(await res.arrayBuffer());
+    // Posters arrive as PNGs of several megabytes. The site gets a WebP for the story and a small one for the lists (smallOf).
+    if (ext !== 'gif') try {
+      const { default: sharp } = await import('sharp');
+      await sharp(data).resize({ width: 1600, withoutEnlargement: true }).webp({ quality: 80 }).toFile(join(dir, `${id}.webp`));
+      await sharp(data).resize({ width: 800, withoutEnlargement: true }).webp({ quality: 72 }).toFile(join(dir, `${id}-s.webp`));
+      return `/news-media/${id}.webp`;
+    } catch (e) { console.warn(`[news] ${a.filename} kept at full size: ${e instanceof Error ? e.message : e}`); }
+    await writeFile(join(dir, name), data);
     return `/news-media/${name}`;
   } catch (e) {
     console.warn(`[news] skipped image ${a.filename}: ${e instanceof Error ? e.message : e}`);
