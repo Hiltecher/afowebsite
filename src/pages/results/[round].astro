@@ -5,7 +5,8 @@ import { trackPhoto } from '../../lib/photos';
 import { season, longDate, isProvisional } from '../../lib/season';
 import Provisional from '../../components/Provisional.astro';
 import { getResults, slug } from '../../lib/sheet';
-import { getProfiles } from '../../lib/profiles';
+import { faces, feats, raceLog } from '../../lib/podium';
+import Podium from '../../components/Podium.astro';
 
 export async function getStaticPaths() {
   const results = await getResults();
@@ -16,13 +17,15 @@ export async function getStaticPaths() {
   }));
 }
 const { round, l1, l2 } = Astro.props;
+const all = await getResults();
+const ran = [...new Set([...(all?.L1 ?? []), ...(all?.L2 ?? [])].map((r) => r.round))].sort((a, b) => a - b), at = ran.indexOf(round);
+const track = (n?: number) => (season.calendar as any[]).find((c) => c.type === 'race' && c.round === n)?.track ?? `Round ${n}`;
 const info = (season.calendar as any[]).find((c) => c.type === 'race' && c.round === round);
-const profiles = await getProfiles();
-const has = new Set((profiles?.drivers ?? []).map((d) => d.id));
+const { has, face } = await faces(), log = (await raceLog()) ?? [];
 const sessionName = (s: string) => (/^feature/i.test(s) ? 'Feature race' : s.replace(/^sprint\s*/i, 'Sprint '));
 const leagues = [
-  { key: 'lg1', title: 'League 1', data: l1, edge: '#ff0000' },
-  { key: 'lg2', title: 'League 2', data: l2, edge: '#00ffb7' },
+  { key: 'lg1', id: 'L1' as const, title: 'League 1', data: l1, edge: '#ff0000' },
+  { key: 'lg2', id: 'L2' as const, title: 'League 2', data: l2, edge: '#00ffb7' },
 ].filter((l) => l.data);
 ---
 
@@ -35,27 +38,40 @@ const leagues = [
       {leagues.map((lg) => (
         <div class={lg.key}>
           <h2 class="display text-[clamp(3.5rem,9vw,7rem)] pb-3 border-b-[8px]" style={`border-color:${lg.edge}`}>{lg.title}</h2>
-          <div class="mt-10 grid grid-cols-1 lg:grid-cols-2 gap-x-14 gap-y-14">
-            {lg.data!.sessions.map((s) => (
-              <div>
-                <h3 class="text-3xl font-bold mb-2">{sessionName(s.session)}</h3>
-                <table class="tower tower-light">
-                  <thead><tr><th>Pos</th><th>Driver</th><th class="r">Points</th></tr></thead>
-                  <tbody>
-                    {s.rows.map((r) => (
-                      <tr>
-                        <td class="pos">{r.pos ?? 'DNF'}</td>
-                        <td class="name"><span class="tab" style={`background:${r.color}`}></span>{has.has(slug(r.name)) ? <a href={`/drivers/${slug(r.name)}`}>{r.name}</a> : r.name}<span class="sub ml-[0.9rem]">{r.team}</span></td>
-                        <td class="pts">{r.points}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ))}
+          <div class:list={['mt-10 grid grid-cols-1 gap-x-14 gap-y-20', lg.data!.sessions.length > 1 && 'lg:grid-cols-2']}>
+            {lg.data!.sessions.map((s) => {
+              const rest = s.rows.filter((r) => r.pos === null || r.pos > 3), one = lg.data!.sessions.length === 1;
+              return (
+                <div class:list={[one && 'lg:grid lg:grid-cols-[1.1fr_1fr] lg:gap-x-14 items-start']}>
+                  <div>
+                    <h3 class="text-3xl font-bold mb-6">{sessionName(s.session)}</h3>
+                    <Podium rows={s.rows} face={(r) => face(r.name, r.team, lg.id)} has={has} feats={feats(log, { season: season.season, league: lg.id, round, session: s.session })} />
+                  </div>
+                  {rest.length > 0 && (
+                    <table class:list={['tower tower-light', one ? 'mt-6 lg:mt-14' : 'mt-6']}>
+                      <thead><tr><th>Pos</th><th>Driver</th><th class="r">Points</th></tr></thead>
+                      <tbody>
+                        {rest.map((r) => (
+                          <tr class:list={[r.pos === null && 'out']}>
+                            <td class="pos">{r.pos ?? 'DNF'}</td>
+                            <td class="name"><span class="tab" style={`background:${r.color}`}></span>{has(r.name) ? <a href={`/drivers/${slug(r.name)}`}>{r.name}</a> : r.name}<span class="sub ml-[0.9rem]">{r.team}</span></td>
+                            <td class="pts">{r.points}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </div>
       ))}
+      <nav class="grid grid-cols-2 border-t-2 border-black" aria-label="Other rounds">
+        <div>{at > 0 && <a href={`/results/${ran[at - 1]}`} class="group block py-5"><span class="block font-medium text-black/70">Round {ran[at - 1]}</span><span class="display text-4xl md:text-5xl group-hover:underline decoration-4 underline-offset-4">{track(ran[at - 1])}</span></a>}</div>
+        <div class="text-right">{at >= 0 && at < ran.length - 1 && <a href={`/results/${ran[at + 1]}`} class="group block py-5"><span class="block font-medium text-black/70">Round {ran[at + 1]}</span><span class="display text-4xl md:text-5xl group-hover:underline decoration-4 underline-offset-4">{track(ran[at + 1])}</span></a>}</div>
+      </nav>
     </div>
   </section>
 </Layout>
+<style>.out .pos { font-size: 1.2rem; }</style>
