@@ -1641,6 +1641,21 @@
       "status": "rumoured",
       "proposal": "u1qzyx2k",
       "note": "Proposed for Season 6, but not confirmed yet."
+    },
+    {
+      "id": "s5-136",
+      "driver": "Dimitrije Badjevic",
+      "discordId": "1185871387957665835",
+      "team": "Prenticality",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-12-22",
+      "until": 6,
+      "clause": "Mutual agreement/in case of poor performance or inactivity the contract can be terminated by TP",
+      "fromSeason": 6,
+      "status": "rumoured",
+      "proposal": "0e3jeujv",
+      "note": "Proposed for Season 6, but not confirmed yet."
     }
   ]
 }
