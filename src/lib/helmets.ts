@@ -4,7 +4,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { garage, type Car } from './garage';
 import { norm, slug } from './sheet';
-import { seatOf } from './profiles';
+import { isDriver } from './profiles';
 
 export type Helmet = { left: string; right: string; small: string; own: boolean };
 // Browsers keep helmets for a week (public/_headers). Raise this when the team-colour ones are redrawn under the same names.
@@ -14,17 +14,20 @@ const plain = (team: string) => {
   return { left: `${base}-l.webp?v=${DRAWN}`, right: `${base}-r.webp?v=${DRAWN}`, small: `${base}-s.webp?v=${DRAWN}`, own: false };
 };
 type Who = { name?: string; team: string; league: string; number: string };
-const theirs = (c: Car, d: { team: string; league: string }) => c.kind !== 'special' && c.league === d.league && norm(c.team) === norm(d.team);
-/** The car a driver races: the one whose skin names them, else the one with their number. Drivers with neither (most reserves) have no car of their own. */
+const theirs = (c: Car, d: { team: string; league: string }) => c.league === d.league && norm(c.team) === norm(d.team);
+const names = (c: Car, d: Who) => !!c.driver && !!d.name && norm(c.driver) === norm(d.name);
+const byNumber = (d: Who, cars: Car[]) => (d.number ? cars.find((c) => c.kind !== 'special' && c.number !== '' && theirs(c, d) && Number(c.number) === Number(d.number)) : undefined);
+/** Cars whose skin names this driver: their team's season car first, then its one-off liveries, then cars from other teams they have driven for. */
+const named = (d: Who, cars: Car[]) => cars.filter((c) => names(c, d)).sort((a, b) => Number(theirs(b, d)) - Number(theirs(a, d)) || Number(a.kind === 'special') - Number(b.kind === 'special'));
+
+/** The car a driver races for their team: the one whose skin names them, else the one with their number. Most reserves have neither. */
 export function carOf(d: Who, cars: Car[] = garage.cars): Car | undefined {
-  const named = d.name ? cars.find((c) => c.driver && theirs(c, d) && norm(c.driver) === norm(d.name!)) : undefined;
-  if (named) return named;
-  if (!d.number) return undefined;
-  return cars.find((c) => c.number !== '' && theirs(c, d) && Number(c.number) === Number(d.number));
+  const mine = named(d, cars).filter((c) => theirs(c, d));
+  return mine.find((c) => c.kind !== 'special') ?? byNumber(d, cars) ?? mine[0];
 }
-/** The skin names someone else who still drives for the team, so the helmet is theirs even when this driver has the same number. */
-const someoneElses = (c: Car, d: Who) => !!c.driver && norm(c.driver) !== norm(d.name ?? '') && norm(seatOf(c.driver)?.team ?? '') === norm(c.team);
+/** A helmet belongs to the driver, so it goes with them when they change teams or drive a one-off. A car's number only decides when its skin names nobody we know. */
 export function helmetOf(d: Who, cars: Car[] = garage.cars): Helmet {
-  const car = carOf(d, cars), h = car && !someoneElses(car, d) ? car.helmet : undefined;
+  const own = named(d, cars).find((c) => c.helmet), car = own ?? byNumber(d, cars);
+  const h = car && (own || !car.driver || !isDriver(car.driver)) ? car.helmet : undefined;
   return h ? { left: h[0], right: h[1], small: h[2] ?? h[0], own: true } : plain(d.team);
 }
