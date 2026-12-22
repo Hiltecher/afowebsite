@@ -697,48 +697,6 @@
       "ready": true
     },
     {
-      "id": "hawk-gp-8",
-      "league": "L2",
-      "team": "Hawk GP",
-      "number": "8",
-      "kind": "season",
-      "folder": "HAWK_GP_Jake_Payne_8",
-      "car": "rss_formula_rss_4_2024",
-      "version": "78667fbc",
-      "size": 4674929,
-      "updated": "2026-12-22",
-      "image": "/garage/hawk-gp-8-1b8d8cf6.webp",
-      "ready": true
-    },
-    {
-      "id": "hawk-gp-9",
-      "league": "L2",
-      "team": "Hawk GP",
-      "number": "9",
-      "kind": "season",
-      "folder": "HAWK_GP_Ben_Mertes_9",
-      "car": "rss_formula_rss_4_2024",
-      "version": "be4537db",
-      "size": 4680719,
-      "updated": "2026-12-22",
-      "image": "/garage/hawk-gp-9-963dcf67.webp",
-      "ready": true
-    },
-    {
-      "id": "hawk-gp-90-reserve",
-      "league": "L2",
-      "team": "Hawk GP",
-      "number": "90",
-      "kind": "reserve",
-      "folder": "HAWK_GP_Ryan_Hawk_90",
-      "car": "rss_formula_rss_4_2024",
-      "version": "af316dad",
-      "size": 4649171,
-      "updated": "2026-12-22",
-      "image": "/garage/hawk-gp-90-reserve-79846203.webp",
-      "ready": true
-    },
-    {
       "id": "redline-motorsports-19",
       "league": "L2",
       "team": "Redline Motorsports",

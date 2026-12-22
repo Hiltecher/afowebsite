@@ -115,7 +115,8 @@ export function onLeave(date = today()) {
 /** Teams with at least one contract, in league order, using the bot's team list order where possible. */
 export function teamsWithContracts() {
   const seen = new Map<string, 'L1' | 'L2'>();
-  for (const c of contracts) if (!seen.has(c.team)) seen.set(c.team, c.league);
+  const out = ((season as any).withdrawnTeams ?? []) as string[];
+  for (const c of contracts) if (!seen.has(c.team) && !out.includes(c.team)) seen.set(c.team, c.league);
   return [...seen.entries()].map(([name, league]) => ({ name, league })).sort((a, b) => (a.league === b.league ? norm(a.name) < norm(b.name) ? -1 : 1 : a.league < b.league ? -1 : 1));
 }
 

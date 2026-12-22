@@ -53,17 +53,17 @@ describe('contract rules (Season 5 cases from #signings)', () => {
   });
 
   it('does not apply Sparks Law when the team let the driver go (Mantis terminated Beckham, 3.7.5)', () => {
-    const v = sign({ driver: 'Beckham Littleton', team: 'Hawk GP', league: 'L2', role: 'main', signed: '2026-12-16' });
+    const v = sign({ driver: 'Beckham Littleton', team: 'Clark 7 Motorsport', league: 'L2', role: 'main', signed: '2026-12-16' });
     expect(v.gardeningLeave).toBeUndefined();
   });
 
   it('does not apply Sparks Law before Round 3 has been run', () => {
-    const v = sign({ driver: 'Church Ortiz', team: 'Hawk GP', league: 'L2', role: 'reserve', signed: '2026-10-29', until: 5 } as any);
+    const v = sign({ driver: 'Church Ortiz', team: 'Clark 7 Motorsport', league: 'L2', role: 'reserve', signed: '2026-10-29', until: 5 } as any);
     expect(v.gardeningLeave).toBeUndefined();
   });
 
   it('does not apply Sparks Law to a one-off when no contract was broken (3.7.4)', () => {
-    const v = sign({ driver: 'Beckham Littleton', team: 'Hawk GP', league: 'L2', role: 'one-off', rounds: [7], signed: '2026-12-20' });
+    const v = sign({ driver: 'Beckham Littleton', team: 'Clark 7 Motorsport', league: 'L2', role: 'one-off', rounds: [7], signed: '2026-12-20' });
     expect(v.gardeningLeave).toBeUndefined();
   });
 
@@ -73,7 +73,7 @@ describe('contract rules (Season 5 cases from #signings)', () => {
   });
 
   it('rejects a team in the wrong league and an unknown team', () => {
-    expect(sign({ driver: 'Free Agent', team: 'Hawk GP', league: 'L1', role: 'reserve', signed: '2026-12-20' }).errors.join(' ')).toMatch(/race in League 2/);
+    expect(sign({ driver: 'Free Agent', team: 'Clark 7 Motorsport', league: 'L1', role: 'reserve', signed: '2026-12-20' }).errors.join(' ')).toMatch(/race in League 2/);
     expect(sign({ driver: 'Free Agent', team: 'Made Up GP', league: 'L1', role: 'reserve', signed: '2026-12-20' }).errors.join(' ')).toMatch(/not a registered team/);
   });
 

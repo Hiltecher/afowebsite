@@ -12,7 +12,7 @@ import { slug, teamColor } from './sheet';
 const files = import.meta.glob<{ default: ImageMetadata }>('../assets/logos/*.{png,jpg,jpeg,webp,svg}', { eager: true });
 const byFile = new Map(Object.entries(files).map(([path, m]) => [path.split('/').pop()!.toLowerCase(), m.default]));
 
-export type TeamLogo = { src: ImageMetadata; tile: string; light: boolean; colour: boolean };
+export type TeamLogo = { src: ImageMetadata; tile: string; light: boolean; colour: boolean; bg?: string };
 
 const lin = (c: number) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
 const lum = (r: number, g: number, b: number) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
@@ -47,7 +47,7 @@ for (const [team, cfg] of Object.entries(manifest as Record<string, { file: stri
   else if (legible(px, lum(...rgb(team$))) < 0.9) {
     tile = candidates.slice(1).sort((a, b) => legible(px, lum(...rgb(b))) - legible(px, lum(...rgb(a))))[0];
   }
-  bySlug.set(slug(team), { src, tile, light: lum(...rgb(tile)) > 0.5, colour: !!cfg.colour });
+  bySlug.set(slug(team), { src, tile, light: lum(...rgb(tile)) > 0.5, colour: !!cfg.colour, bg: cfg.bg ? tile : undefined });
 }
 
 export const teamLogo = (team: string): TeamLogo | undefined => bySlug.get(slug(team));

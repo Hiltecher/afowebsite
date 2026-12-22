@@ -67,7 +67,7 @@ describe('signup', () => {
     await submit({});
     expect((await slash('driver', who('m', 'board'), { driver: OLD, name: 'Pat Manh' })).data.content).toMatch(/Only administrators/);
     await slash('driver', who('a', 'admin'), { driver: OLD, name: 'Pat Manh' }); expect((await settle()).content).toMatch(/Saved: \*\*Pat Manh\*\* 🇻🇳/);
-    const r = await slash('sign', who('m', 'mgr'), { driver: OLD, team: 'Hawk GP', role: 'main' });
+    const r = await slash('sign', who('m', 'mgr'), { driver: OLD, team: 'Clark 7 Motorsport', role: 'main' });
     expect(r.data.embeds[0].description).toContain('signs Pat Manh');
   });
 });
@@ -84,7 +84,7 @@ describe('reading what people type', () => {
     expect(flagOf('gb-sct')).toBe('🏴󠁧󠁢󠁳󠁣󠁴󠁿'); expect(flagOf('it')).toBe('🇮🇹');
   });
   it('the entry list, with reserves, and refuses a half-read one', async () => {
-    const r = [['', '', 'Hawk GP\n(Ryan Hawk)', '9', '🇩🇪', 'Ben Mertes', '76561199773512143', '', '', 'Aanaa Adam', '76561199317620059']];
+    const r = [['', '', 'Clark 7 Motorsport\n(Ryan Hawk)', '9', '🇩🇪', 'Ben Mertes', '76561199773512143', '', '', 'Aanaa Adam', '76561199317620059']];
     expect(entriesFromRows(r)).toEqual([{ name: 'Ben Mertes', guid: '76561199773512143' }, { name: 'Aanaa Adam', guid: '76561199317620059' }]);
     expect(await loadEntries((async (u: string) => (String(u).includes('64158555') ? new Response('', { status: 500 }) : new Response('A B,76561199773512143'))) as any)).toBeNull();
   });

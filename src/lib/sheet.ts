@@ -48,6 +48,8 @@ export function renameTeams(rows: string[][]): string[][] {
 
 const colors = (data as any).teamColors as Record<string, string>;
 export { colors as teamColors };
+/** Teams that pulled out mid-season (withdrawnTeams in season5.json). They leave every current list, whatever the sheet still says. */
+export const withdrawn = (team?: string) => !!team && ((data as any).withdrawnTeams as string[] ?? []).some((t) => norm(t) === norm(team));
 const FALLBACK_COLOR = '#6b7280';
 export const teamColor = (team?: string) => (team && colors[team]) || FALLBACK_COLOR;
 
@@ -142,8 +144,8 @@ async function league(standings: Tab, constructors: Tab, results: Tab): Promise<
     drivers: S.body.map((x) => {
       const name = x[1].trim(), team = teamOf.get(name);
       return { pos: +x[0], name, team, pts: num(x[S.total]), color: teamColor(team), rounds: rounds(x, rc, name) };
-    }),
-    teams: C.body.map((x) => ({ pos: +x[0], name: x[1].trim(), pts: num(x[C.total]), color: teamColor(x[1].trim()), rounds: rounds(x, rcC) })),
+    }).filter((d) => !withdrawn(d.team) || d.rounds.some((r) => r.ran)), // anyone who actually raced keeps their result
+    teams: C.body.map((x) => ({ pos: +x[0], name: x[1].trim(), pts: num(x[C.total]), color: teamColor(x[1].trim()), rounds: rounds(x, rcC) })).filter((t) => !withdrawn(t.name)),
   };
 }
 
@@ -266,7 +268,7 @@ export async function getDriverRoster(): Promise<RosterDriver[] | null> {
   const t = table(await tab('driverRoster'), 'DRIVER', 'driverRoster');
   if (!t) return null;
   const out = t.map((g) => ({ guid: g('GUID'), name: g('DRIVER'), league: g('LEAGUE') as 'L1' | 'L2', team: g('TEAM'), number: g('CAR #'), status: g('STATUS'), notes: g('NOTES') }))
-    .filter((d) => d.name && (d.league === 'L1' || d.league === 'L2'));
+    .filter((d) => d.name && (d.league === 'L1' || d.league === 'L2') && !withdrawn(d.team));
   return out.length ? out : null;
 }
 
@@ -274,7 +276,7 @@ export async function getTeamRoster(): Promise<RosterTeam[] | null> {
   const t = table(await tab('teamRoster'), 'TEAM', 'teamRoster');
   if (!t) return null;
   const out = t.map((g) => ({ name: g('TEAM'), league: g('LEAGUE') as 'L1' | 'L2', principal: g('ENTRANT / PRINCIPAL') }))
-    .filter((x) => x.name && (x.league === 'L1' || x.league === 'L2'));
+    .filter((x) => x.name && (x.league === 'L1' || x.league === 'L2') && !withdrawn(x.name));
   return out.length ? out : null;
 }
 

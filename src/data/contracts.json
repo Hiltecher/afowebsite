@@ -933,8 +933,11 @@
       "signed": "2026-10-02",
       "until": 5,
       "clause": "Mutual agreement",
-      "status": "active",
-      "discordId": "539898287021621268"
+      "status": "ended",
+      "discordId": "539898287021621268",
+      "ended": "2026-12-22",
+      "endReason": "Team withdrew from the league",
+      "endedBy": "team"
     },
     {
       "id": "s5-077",
@@ -945,8 +948,11 @@
       "signed": "2026-10-09",
       "until": 5,
       "clause": null,
-      "status": "active",
-      "discordId": "1333075840287903817"
+      "status": "ended",
+      "discordId": "1333075840287903817",
+      "ended": "2026-12-22",
+      "endReason": "Team withdrew from the league",
+      "endedBy": "team"
     },
     {
       "id": "s5-078",
@@ -957,8 +963,11 @@
       "signed": "2026-10-18",
       "until": 5,
       "clause": null,
-      "status": "active",
-      "discordId": "1079146103674507505"
+      "status": "ended",
+      "discordId": "1079146103674507505",
+      "ended": "2026-12-22",
+      "endReason": "Team withdrew from the league",
+      "endedBy": "team"
     },
     {
       "id": "s5-079",
