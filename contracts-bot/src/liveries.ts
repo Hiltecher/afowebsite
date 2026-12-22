@@ -331,7 +331,9 @@ export async function uploads(req: Request, url: URL, d: Deps): Promise<Response
     if (!pic.startsWith(`${files}/pics/${x.version}-`) || !(await b.head(pic.slice(files.length + 1)))) return no('The picture is missing. Please try again.');
     const p: Pending = { target: t, version: String(x.version), size: seen.size, image: pic, sent: d.now().toISOString() };
     const h = await helmetOf(b, files, p.version, x.helmet);
-    if (h !== undefined && t.car.kind !== 'special') { p.helmet = h; if (h) p.driver = nameIn(x.driver); }
+    const driver = nameIn(x.driver);
+    // A one-off livery only brings a helmet when it says whose it is.
+    if (h !== undefined && (t.car.kind !== 'special' || (h && driver))) { p.helmet = h; if (h) p.driver = driver; }
     await b.put(pendingKey(t.id), JSON.stringify(p));
     try { await d.discord.post('admins', card(p)); } catch (e) { await b.delete(pendingKey(t.id)); throw e; }
     return json({ ok: true });
@@ -342,7 +344,7 @@ export async function uploads(req: Request, url: URL, d: Deps): Promise<Response
       const car = now.cars.find((y) => y.id === c.id), seen = car && (await inspect(d, String(c.version), car, false));
       if (!car || !seen || 'error' in seen) { bad.push(String(c.id)); continue; }
       const pic = String(c.image ?? ''), ok = pic.startsWith(`${now.files}/pics/${c.version}-`) && (await b.head(pic.slice(now.files.length + 1)));
-      got.set(car.id, { size: seen.size, version: String(c.version), ...(ok ? { image: pic } : {}), ...(car.kind === 'special' ? {} : wear(await helmetOf(b, now.files, String(c.version), c.helmet), nameIn(c.driver))) });
+      got.set(car.id, { size: seen.size, version: String(c.version), ...(ok ? { image: pic } : {}), ...(car.kind === 'special' && !nameIn(c.driver) ? {} : wear(await helmetOf(b, now.files, String(c.version), c.helmet), nameIn(c.driver))) });
     }
     if (got.size) await commit(d, (doc) => {
       for (const c of doc.cars) { const n = got.get(c.id); if (n) Object.assign(c, n, { ready: true }, c.ready && n.version !== c.version ? { updated: today(d) } : {}); }
