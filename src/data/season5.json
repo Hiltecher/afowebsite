@@ -35,10 +35,14 @@
     "Mandelbaum Motorsport": "#0a2b23",
     "Mantis GP": "#ff4200",
     "Northstar Racing": "#01367a",
+    "Prenticality": "#144b8c",
     "Redline Motorsports": "#ffffff",
     "Redwing Racing": "#ffa607",
     "VSDDA": "#05684c"
   },
+  "withdrawnTeams": [
+    "Hawk GP"
+  ],
   "displayNames": {
     "SKY CLAN SIM eSPORTS": "SKY CLAN eSPORTS"
   },

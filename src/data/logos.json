@@ -1,4 +1,8 @@
 {
+  "888 Vauxhall": {
+    "file": "vauxhall.png",
+    "colour": true
+  },
   "Kuiper-Darkstar Racing": {
     "file": "kdr.png",
     "colour": true
@@ -66,5 +70,10 @@
   },
   "Mantis GP": {
     "file": "mantis.png"
+  },
+  "Prenticality": {
+    "file": "prenticality.png",
+    "colour": true,
+    "bg": "light"
   }
 }
