@@ -1655,6 +1655,21 @@
       "fromSeason": 6,
       "status": "active",
       "approvedBy": "manobhaga"
+    },
+    {
+      "id": "s5-137",
+      "driver": "Bastien Woud",
+      "discordId": "762690156011716618",
+      "team": "Banked GP",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-12-22",
+      "until": 7,
+      "clause": "mutual release",
+      "fromSeason": 6,
+      "status": "rumoured",
+      "proposal": "mbmi2ao2",
+      "note": "Proposed for Season 6, but not confirmed yet."
     }
   ]
 }
