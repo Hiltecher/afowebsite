@@ -113,6 +113,16 @@ Managers run `/lineup`, pick the team, and choose from that team's contracted dr
 - **Data:** name and nationality are in `src/data/drivers.json`, which fills in missing flags on the driver pages. Steam IDs stay in KV (`steam:<discord id>`), because this repo is public. `/sign` uses the signed-up name and `/entrylist` the signed-up Steam ID.
 - The bot needs Manage Roles, with its own role above Member (`/setup` checks this).
 
+### The Garage
+
+`/garage` shows every car with its skin to download; each team page shows its own cars. Data is in `src/data/garage.json`, pictures in `public/garage`, and the zips in the `afo-liveries` R2 bucket under `skins/` (public at files.afoleague.uk).
+
+- **Downloads:** one car comes straight from the bucket. Several come from the Worker's `/pack`, which joins the zips as it sends them (`src/lib/pack.ts`), without unpacking. Zips are laid out as `content/cars/<car>/skins/<folder>`, so Content Manager installs them and unzipping into the game folder works too.
+- **"Get what's new"** compares each car's `version` with what the browser last downloaded (saved on that device only).
+- **Each round:** `rounds` in `garage.json` holds the track link and which specials are used.
+- **Changing skins:** `scripts/build-garage.py` makes the zips, pictures and `garage.json` from a folder of zipped skin folders. Its table says which folder is which car.
+- `/entrylist` also lists which car and skin folder each driver should have. A driver gets the car with their number if their team has it, otherwise the team's other car.
+
 ### Race week
 
 An administrator runs `/raceweek` with the format and laps, checks the preview, and presses **Post and schedule**. That posts attendance (with the four reactions) and opens both lineup posts. Nothing goes out for a round before that. Running it again edits the attendance post and the schedule without pinging anyone. The bot then does the rest on a five-minute timer (`contracts-bot/src/raceweek.ts`):
