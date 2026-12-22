@@ -133,12 +133,12 @@ async function build() {
     seen.add(id);
     const e = eloBy.get(norm(r.name));
     const ent = (r.guid && entryByGuid.get(r.guid)) || entryByName.get(norm(r.name));
-    const signup = signups.drivers.find((d) => norm(d.name) === norm(r.name)); // fills gaps in the entry list
+    const signup = signups.drivers.find((d) => norm(d.name) === norm(r.name)); // for a flag the entry list doesn't have
     const own = entriesFor(r.name);
     const home = own.find((x) => x.league === r.league) ?? own[0];
     const color = colorFor(r.team);
     driverList.push({
-      id, name: r.name, number: ent?.number || r.number || (signup?.number ? String(signup.number) : ''), flag: ent?.flag || (signup ? flagOf(signup.nation) : ''),
+      id, name: r.name, number: ent?.number || r.number || '', flag: ent?.flag || (signup ? flagOf(signup.nation) : ''),
       team: r.team, teamId: slug(r.team), league: r.league, status: r.status,
       rookie: /rookie/i.test(r.notes), notes: r.notes.replace(/rookie/i, '').replace(/^[,;\s]+|[,;\s]+$/g, ''),
       color, textOn: textOn(color),

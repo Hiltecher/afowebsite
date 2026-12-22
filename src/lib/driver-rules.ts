@@ -1,11 +1,12 @@
-// Driver signup rules: Steam IDs, car numbers and nationalities. Pure functions, shared by the bot and the website.
-import { norm, samePerson } from './contract-rules';
+// Driver signup rules: Steam IDs and nationalities. Pure functions, shared by the bot and the website.
+// No car numbers here: they belong to a team's cars for the whole season, whoever drives them.
+import { norm } from './contract-rules';
 
 /** Public record (src/data/drivers.json). Steam IDs are not here: the repo is public, so the bot keeps those in KV. */
-export type DriverRecord = { discordId: string; name: string; number: number | null; nation: string; since: string };
+export type DriverRecord = { discordId: string; name: string; nation: string; since: string };
 export type DriversDoc = { drivers: DriverRecord[]; [k: string]: unknown };
-/** Someone in the entry sheets: used for numbers already in use and known Steam IDs. */
-export type SheetDriver = { name: string; number: string; guid: string };
+/** Someone in the entry list, with their Steam ID. */
+export type SheetDriver = { name: string; guid: string };
 
 const STEAM_BASE = 76561197960265728n;
 export const isSteam64 = (s: string) => /^7656119\d{10}$/.test(s);
@@ -21,28 +22,6 @@ export function parseSteam(text: string): { id: string } | { vanity: string } | 
   if (/^7656\d+$/.test(digits)) return { error: `That Steam ID has ${digits.length} digits, but it should have 17. Copy it again, or paste your Steam profile link.` };
   if (/^\d{5,10}$/.test(digits)) return { id: String(STEAM_BASE + BigInt(digits)) }; // friend code
   return { error: "I couldn't read that Steam ID. Paste your Steam profile link, your friend code, or the 17-digit ID that starts with 7656." };
-}
-
-export const MAX_NUMBER = 999;
-/** Number choices in order: "7 or 5", "14, 11, 09", "1st choice 26, 2nd choice 27". */
-export function parseNumbers(text: string): number[] {
-  const clean = text.replace(/\b\d+\s*(st|nd|rd|th)\b/gi, ' ').replace(/(^|\s)\d[.)]\s+/g, ' ');
-  return [...new Set((clean.match(/\d+/g) ?? []).map(Number).filter((n) => n >= 1 && n <= MAX_NUMBER))];
-}
-
-type Me = { discordId: string; name: string; steam: string };
-/** Who else has a number, in either league. Null if it's free (or already mine). */
-export function holder(n: number, me: Me, drivers: DriverRecord[], sheet: SheetDriver[]): string | null {
-  const isMe = (d: SheetDriver) => (!!d.guid && d.guid === me.steam) || samePerson({ driver: d.name }, { driver: me.name });
-  // A few numbers are used in both leagues from before this check: whoever has one keeps it.
-  if (drivers.some((d) => d.number === n && d.discordId === me.discordId) || sheet.some((d) => d.number !== '' && Number(d.number) === n && isMe(d))) return null;
-  const rec = drivers.find((d) => d.number === n);
-  if (rec) return rec.name;
-  return sheet.find((d) => d.number !== '' && Number(d.number) === n)?.name ?? null;
-}
-export function freeNumbers(drivers: DriverRecord[], sheet: SheetDriver[], upTo = 99) {
-  const used = new Set([...drivers.map((d) => d.number), ...sheet.filter((d) => d.number).map((d) => Number(d.number))]);
-  return Array.from({ length: upTo }, (_, k) => k + 1).filter((n) => !used.has(n));
 }
 
 // ---------- Nationalities ----------
