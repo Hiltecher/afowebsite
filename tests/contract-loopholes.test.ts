@@ -26,11 +26,11 @@ describe('Sparks Law (3.7): same league only', () => {
   });
 
   it('does not apply to a move to the other league (3.7.7)', () => {
-    expect(sign([broke], { driver: 'Ana', team: 'Hawk GP', league: 'L2', role: 'main', signed: '2026-12-02' }).gardeningLeave).toBeUndefined();
+    expect(sign([broke], { driver: 'Ana', team: 'Clark 7 Motorsport', league: 'L2', role: 'main', signed: '2026-12-02' }).gardeningLeave).toBeUndefined();
   });
 
   it('closes the league hop: L1 Team A, then League 2, then L1 Team B still sits out (3.9.6)', () => {
-    const hop = k({ driver: 'Ana', team: 'Hawk GP', league: 'L2', role: 'main', signed: '2026-12-02', status: 'ended', ended: '2026-12-06', endedBy: 'mutual' });
+    const hop = k({ driver: 'Ana', team: 'Clark 7 Motorsport', league: 'L2', role: 'main', signed: '2026-12-02', status: 'ended', ended: '2026-12-06', endedBy: 'mutual' });
     const v = sign([broke, hop], { driver: 'Ana', team: 'KV Group', league: 'L1', role: 'main', signed: '2026-12-07' });
     expect(v.gardeningLeave).toEqual([5]);
     expect(v.warnings.join(' ')).toMatch(/broke his contract with Vega Sport GP/);
@@ -39,7 +39,7 @@ describe('Sparks Law (3.7): same league only', () => {
   it('closes the league hop the other way round too (L2, then L1, then another L2 team)', () => {
     const a = k({ driver: 'Bo', team: 'Maier GP', league: 'L2', role: 'main', signed: '2026-10-01', status: 'ended', ended: '2026-12-01', endedBy: 'driver' });
     const b = k({ driver: 'Bo', team: 'Banked GP', league: 'L1', role: 'one-off', rounds: [4], signed: '2026-12-02' });
-    expect(sign([a, b], { driver: 'Bo', team: 'Hawk GP', league: 'L2', role: 'main', signed: '2026-12-06' }).gardeningLeave).toEqual([5]);
+    expect(sign([a, b], { driver: 'Bo', team: 'Clark 7 Motorsport', league: 'L2', role: 'main', signed: '2026-12-06' }).gardeningLeave).toEqual([5]);
   });
 
   it('does not apply when the driver goes back to the team he left', () => {
@@ -129,7 +129,7 @@ describe('league eligibility (3.9): one-way system and the 5-round League 1 limi
 
   it('closes the fake reserve: 6+ League 1 rounds as a "reserve" means no League 2 this season', () => {
     const res = k({ driver: 'Eve', team: 'FOX eSports', league: 'L1', role: 'reserve', signed: '2026-10-01' });
-    const v = sign([res], { driver: 'Eve', team: 'Hawk GP', league: 'L2', role: 'reserve', signed: '2026-12-21' }, l1('Eve', 1, 2, 3, 4, 5, 6));
+    const v = sign([res], { driver: 'Eve', team: 'Clark 7 Motorsport', league: 'L2', role: 'reserve', signed: '2026-12-21' }, l1('Eve', 1, 2, 3, 4, 5, 6));
     expect(v.errors.join(' ')).toMatch(/can't race in League 2 this season/);
     // and once he races in League 2, his League 1 reserve rounds count against the limit
     const back = sign([res], { driver: 'Eve', team: 'Banked GP', league: 'L1', role: 'one-off', rounds: [7], signed: '2026-12-21' }, [...l1('Eve', 1, 2, 3, 4, 5), ...l2('Eve', 6)]);
@@ -138,25 +138,25 @@ describe('league eligibility (3.9): one-way system and the 5-round League 1 limi
 
   it('lets a League 1 reserve who has never been a main sign as a League 2 main', () => {
     const res = k({ driver: 'Fin', team: 'FOX eSports', league: 'L1', role: 'reserve', signed: '2026-10-01' });
-    expect(sign([res], { driver: 'Fin', team: 'Hawk GP', league: 'L2', role: 'main', signed: '2026-12-21' }, l1('Fin', 1, 2)).ok).toBe(true);
+    expect(sign([res], { driver: 'Fin', team: 'Clark 7 Motorsport', league: 'L2', role: 'main', signed: '2026-12-21' }, l1('Fin', 1, 2)).ok).toBe(true);
   });
 
   it('lets a League 1 reserve race in League 2 in any role while keeping his League 1 contract (3.9.5)', () => {
     const res = k({ driver: 'Fin', team: 'FOX eSports', league: 'L1', role: 'reserve', signed: '2026-10-01' });
     for (const role of ['main', 'reserve', 'one-off'] as const)
-      expect(sign([res], { driver: 'Fin', team: 'Hawk GP', league: 'L2', role, signed: '2026-12-21', ...(role === 'one-off' ? { rounds: [7] } : {}) }, l1('Fin', 1, 2)).errors).toEqual([]);
+      expect(sign([res], { driver: 'Fin', team: 'Clark 7 Motorsport', league: 'L2', role, signed: '2026-12-21', ...(role === 'one-off' ? { rounds: [7] } : {}) }, l1('Fin', 1, 2)).errors).toEqual([]);
   });
 
   it('does not count rounds raced as a League 1 main driver (3.9.5)', () => {
     const main = k({ driver: 'Gus', team: 'Inforward Racing', league: 'L1', role: 'main', signed: '2026-10-01', status: 'ended', ended: '2026-12-13', endedBy: 'team' });
     expect(leagueOneRounds({ driver: 'Gus' }, l1('Gus', 1, 2, 3, 4, 5, 6), [main], races, S)).toEqual([6]);
-    expect(sign([main], { driver: 'Gus', team: 'Hawk GP', league: 'L2', role: 'main', signed: '2026-12-14' }, l1('Gus', 1, 2, 3, 4, 5)).ok).toBe(true);
+    expect(sign([main], { driver: 'Gus', team: 'Clark 7 Motorsport', league: 'L2', role: 'main', signed: '2026-12-14' }, l1('Gus', 1, 2, 3, 4, 5)).ok).toBe(true);
   });
 
   it('blocks a League 1 main driver from League 2 in any role, including one-offs and loans (3.9.2)', () => {
     const main = k({ driver: 'Hal', team: 'KV Group', league: 'L1', role: 'main', signed: '2026-10-01' });
     for (const role of ['main', 'reserve', 'one-off', 'loan'] as const) {
-      const v = sign([main], { driver: 'Hal', team: 'Hawk GP', league: 'L2', role, signed: '2026-12-21', ...(role === 'one-off' || role === 'loan' ? { rounds: [7], loanFrom: 'Maier GP' } : {}) });
+      const v = sign([main], { driver: 'Hal', team: 'Clark 7 Motorsport', league: 'L2', role, signed: '2026-12-21', ...(role === 'one-off' || role === 'loan' ? { rounds: [7], loanFrom: 'Maier GP' } : {}) });
       expect(v.errors.join(' ')).toMatch(/League 1 main driver and also drive in League 2/);
     }
   });

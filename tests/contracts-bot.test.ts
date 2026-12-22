@@ -39,9 +39,9 @@ describe('Joao Contracts bot', () => {
 
   it('runs a signing end to end: propose, driver accepts, board approves, commit', async () => {
     const d = deps();
-    const res: any = await handle(slash('sign', manager, { driver: 'drv', team: 'Hawk GP', role: 'reserve', until: 5, clause: 'Mutual agreement' }, { drv: 'New Kid' }), d);
+    const res: any = await handle(slash('sign', manager, { driver: 'drv', team: 'Clark 7 Motorsport', role: 'reserve', until: 5, clause: 'Mutual agreement' }, { drv: 'New Kid' }), d);
     expect(res.type).toBe(4);
-    expect(res.data.embeds[0].description).toBe('Hawk GP signs New Kid as a reserve driver (League 2) for the rest of Season 5. Release clause is Mutual agreement.');
+    expect(res.data.embeds[0].description).toBe('Clark 7 Motorsport signs New Kid as a reserve driver (League 2) for the rest of Season 5. Release clause is Mutual agreement.');
     const pid = pidOf(res);
 
     // Someone else can't accept for the driver, and the board can't approve before the driver has.
@@ -57,9 +57,9 @@ describe('Joao Contracts bot', () => {
     expect((await handle(press(`app:${pid}`, board), d) as any).type).toBe(6);
     await Promise.all(work);
 
-    expect(commits).toEqual(['Contracts: rumour, New Kid linked with Hawk GP', 'Contracts: Hawk GP sign New Kid (reserve), approved by mano']);
+    expect(commits).toEqual(['Contracts: rumour, New Kid linked with Clark 7 Motorsport', 'Contracts: Clark 7 Motorsport sign New Kid (reserve), approved by mano']);
     const added = doc.contracts.at(-1)!;
-    expect(added).toMatchObject({ driver: 'New Kid', discordId: 'drv', team: 'Hawk GP', role: 'reserve', signed: '2026-12-21', status: 'active', approvedBy: 'mano' });
+    expect(added).toMatchObject({ driver: 'New Kid', discordId: 'drv', team: 'Clark 7 Motorsport', role: 'reserve', signed: '2026-12-21', status: 'active', approvedBy: 'mano' });
     expect(added.id).toBe('s5-128');
     expect((edits.at(-1) as any).embeds[0].title).toBe('✅ Official');
     expect(store.size).toBe(0);
@@ -89,7 +89,7 @@ describe('Joao Contracts bot', () => {
 
   it('records Sparks Law gardening leave on approval', async () => {
     const d = deps('2026-12-21T12:00:00Z');
-    // Release Matt Gringo from Mantis, then sign him to Hawk GP mid-season.
+    // Release Matt Gringo from Mantis, then sign him to Clark 7 Motorsport mid-season.
     const rel: any = await handle(slash('release', manager, { driver: 'mg', team: 'Mantis GP', reason: 'Mutual agreement', by: 'mutual' }, { mg: 'Matt Gringo' }), d);
     await handle(press(`app:${pidOf(rel)}`, board), d);
     await Promise.all(work);
@@ -124,7 +124,7 @@ describe('Joao Contracts bot', () => {
 
   it('only managers and the board can propose; anyone can look up a contract', async () => {
     const d = deps();
-    expect((await handle(slash('sign', driver, { driver: 'drv', team: 'Hawk GP', role: 'main' }, { drv: 'X' }), d) as any).data.content).toMatch(/Only team managers/);
+    expect((await handle(slash('sign', driver, { driver: 'drv', team: 'Clark 7 Motorsport', role: 'main' }, { drv: 'X' }), d) as any).data.content).toMatch(/Only team managers/);
     const look: any = await handle(slash('contract', driver, { driver: 'p' }, { p: 'Paul Meißner #71 🇩🇪' }), d);
     expect(look.data.content).toMatch(/SKY CLAN eSPORTS.*reserve/);
     expect(look.data.content).toMatch(/Prenticality.*rumoured/);
@@ -134,12 +134,12 @@ describe('Joao Contracts bot', () => {
 describe('Joao Contracts: rumour mill', () => {
   const manager = member('mgr', [MANAGER]), board = member('mano', [BOARD]), kid = member('kid', []);
   const settle = async () => { for (let n = -1; n !== work.length;) { n = work.length; await Promise.all(work); } };
-  const propose = async (d: Deps) => { const r: any = await handle(slash('sign', manager, { driver: 'kid', team: 'Hawk GP', role: 'reserve', until: 5 }, { kid: 'New Kid' }), d); await settle(); return pidOf(r); };
+  const propose = async (d: Deps) => { const r: any = await handle(slash('sign', manager, { driver: 'kid', team: 'Clark 7 Motorsport', role: 'reserve', until: 5 }, { kid: 'New Kid' }), d); await settle(); return pidOf(r); };
   const kids = () => doc.contracts.filter((c) => c.driver === 'New Kid');
 
   it('shows a proposed signing as a rumour, then turns it into the contract', async () => {
     const d = deps(), pid = await propose(d);
-    expect(kids()).toMatchObject([{ status: 'rumoured', proposal: pid, team: 'Hawk GP' }]);
+    expect(kids()).toMatchObject([{ status: 'rumoured', proposal: pid, team: 'Clark 7 Motorsport' }]);
     const id = kids()[0].id;
     await handle(press(`acc:${pid}`, kid), d); await settle();
     expect(kids()[0].status).toBe('rumoured');
@@ -161,7 +161,7 @@ describe('Joao Contracts: rumour mill', () => {
     expect(kids()).toEqual([]);
   });
   it('replaces an older hand-written rumour of the same move on approval, without doubling it before', async () => {
-    doc.contracts.push({ id: 's5-900', driver: 'New Kid', team: 'Hawk GP', league: 'L2', role: 'main', signed: '2026-12-19', clause: null, status: 'rumoured', note: 'By hand' } as any);
+    doc.contracts.push({ id: 's5-900', driver: 'New Kid', team: 'Clark 7 Motorsport', league: 'L2', role: 'main', signed: '2026-12-19', clause: null, status: 'rumoured', note: 'By hand' } as any);
     const d = deps(), pid = await propose(d);
     expect(kids()).toHaveLength(1);
     await handle(press(`acc:${pid}`, kid), d); await handle(press(`app:${pid}`, board), d); await settle();
@@ -344,7 +344,7 @@ describe('Joao Contracts: managers keep their league role', () => {
 
 describe('Joao Contracts: signings channel only', () => {
   it('refuses /sign outside the signings channel, even for the board', async () => {
-    const i = slash('sign', member('mano', [BOARD]), { driver: 'x', team: 'Hawk GP', role: 'reserve' }, { x: 'Someone' });
+    const i = slash('sign', member('mano', [BOARD]), { driver: 'x', team: 'Clark 7 Motorsport', role: 'reserve' }, { x: 'Someone' });
     i.channel = { id: 'c2', name: 'moderator-only' };
     const res: any = await handle(i, deps());
     expect(res.data.content).toContain('only be made in the #signings channel');
