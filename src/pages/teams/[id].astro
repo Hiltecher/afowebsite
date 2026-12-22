@@ -10,6 +10,8 @@ import { teamPhoto } from '../../lib/photos';
 import Contracts from '../../components/Contracts.astro';
 import { teamSheet } from '../../lib/contracts';
 import FormChips from '../../components/FormChips.astro';
+import CarCard from '../../components/CarCard.astro';
+import { teamCars } from '../../lib/garage';
 import { getRivalries, perspective } from '../../lib/rivalries';
 
 export async function getStaticPaths() {
@@ -21,6 +23,7 @@ const l1 = team.league === 'L1';
 const ink = team.textOn === 'ink';
 const photo = teamPhoto(team.name);
 const sheet = teamSheet(team.name);
+const cars = teamCars(team.name);
 const contractRows = [...sheet.mains, ...sheet.reserves, ...sheet.short, ...sheet.future.map((c) => ({ c, role: c.role, joins: true }))];
 const rivalries = ((await getRivalries()) ?? []).filter((r) => r.a.id === team.id || r.b.id === team.id);
 // On wide screens the name shares a row with the standings panel, so shrink it to fit its longest word.
@@ -68,6 +71,16 @@ const fit = `--fs:min(10rem, calc(min(100vw - 2.5rem, 69.5rem) * 0.5 / ${(longes
           ? <div class="grid grid-cols-1 xl:grid-cols-2 gap-3">{team.drivers.map((d) => <DriverCard d={d} as={team.league} />)}</div>
           : <p class="text-xl font-medium">Line-up to be announced.</p>}
       </div>
+
+      {cars.length > 0 && (
+        <div>
+          <div class="flex flex-wrap items-end justify-between gap-4 mb-8">
+            <h2 class="display text-5xl md:text-6xl">The cars</h2>
+            <a href="/garage" class="font-semibold underline underline-offset-4 decoration-2">The whole grid</a>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">{cars.map((c) => <CarCard car={c} teamName={team.name} />)}</div>
+        </div>
+      )}
 
       {(contractRows.length > 0 || sheet.rumoured.length > 0) && (
         <div>
