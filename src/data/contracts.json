@@ -1,7 +1,7 @@
 {
   "_readme": "Official AFO contracts. Written by the Joao Contracts bot after board approval; edit by hand only to correct a mistake. See README \"Contracts\".",
   "season": 5,
-  "updated": "2026-12-21",
+  "updated": "2026-12-22",
   "source": "Season 5 contracts as posted in #signings up to 20 December 2026, cross-checked against Rounds 1-6 results. Entries marked rumoured are awaiting a board ruling.",
   "aliases": {
     "Church Ortiz": [
@@ -562,14 +562,17 @@
       "signed": "2026-10-01",
       "until": 5,
       "clause": null,
-      "status": "active",
+      "status": "ended",
       "moves": [
         {
           "date": "2026-11-17",
           "role": "reserve"
         }
       ],
-      "discordId": "705107749100585062"
+      "discordId": "705107749100585062",
+      "ended": "2026-12-22",
+      "endedBy": "team",
+      "endReason": "Released by the team: Inactivity"
     },
     {
       "id": "s5-047",
