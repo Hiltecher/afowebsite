@@ -4,7 +4,7 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import '../styles/global.css';
 
-const { title, description = 'Assetto Formula Open: two leagues, one calendar, every Saturday.', image = '/splash.png' } = Astro.props;
+const { title, description = 'Assetto Formula Open: two leagues, one calendar, every Saturday.', image = '/splash.png', noindex = false } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogImage = new URL(image, Astro.site);
 const pageTitle = title ? `${title} | AFO` : 'AFO - The official home of the Assetto Formula Open';
@@ -15,6 +15,7 @@ const pageTitle = title ? `${title} | AFO` : 'AFO - The official home of the Ass
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="description" content={description} />
+        {noindex && <meta name="robots" content="noindex" />}
         <link rel="canonical" href={canonical} />
         <meta property="og:site_name" content="Assetto Formula Open" />
         <meta property="og:type" content="website" />
