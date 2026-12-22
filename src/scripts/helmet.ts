@@ -75,7 +75,7 @@ function smooth(r: T.WebGLRenderer, src: T.Texture) {
 }
 
 /** The helmet facing left and facing right, then a small copy of the left one, as see-through WebP pictures. `glow` is the team's colour. */
-export async function drawHelmet(shapes: Shapes, model: string, file: Uint8Array, glow: string): Promise<Blob[]> {
+export async function drawHelmet(shapes: Shapes, model: string, file: Uint8Array, glow: string, turn = 0.68): Promise<Blob[]> {
   const parts = shapes.models[model];
   if (!parts) throw new Error(`this page doesn't know the helmet "${model}"`);
   const canvas = document.createElement('canvas'), r = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
@@ -94,7 +94,7 @@ export async function drawHelmet(shapes: Shapes, model: string, file: Uint8Array
     for (const x of [-3, 3]) { const l = new T.DirectionalLight(glow, 3.2); l.position.set(x, 0.6, -2.2); scene.add(l); }
     const cam = new T.PerspectiveCamera(20, W / H, 0.01, 10); cam.position.set(0, 0.05, 1.16); cam.lookAt(0, 0, 0);
     const shot = async (side: -1 | 1, tall = 860) => {
-      pivot.rotation.y = 0.68 * side; key.position.set(2 * side, 3, 2.5); fill.position.set(-3 * side, 1, 1);
+      pivot.rotation.y = turn * side; key.position.set(2 * side, 3, 2.5); fill.position.set(-3 * side, 1, 1);
       r.render(scene, cam);
       return trimmed(canvas, tall);
     };
