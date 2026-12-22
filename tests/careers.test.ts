@@ -32,19 +32,20 @@ it('puts a driver who changed teams back in the car they drove, only when the po
 });
 
 describe('helmets', () => {
-  const mano = { team: 'Northstar Racing', league: 'L2', number: '81' };
+  const mano = { name: 'Mano Manikandan', team: 'Northstar Racing', league: 'L2', number: '81' };
   it('gives a driver the helmet from their own car', () => {
     expect(carOf(mano)?.id).toBe('northstar-racing-81');
     expect(helmetOf(mano)).toMatchObject({ own: true, left: expect.stringMatching(/northstar-racing-81-\w+-l\.webp$/) });
   });
-  it('falls back to a plain one in team colours, and never borrows another league\'s or a special car', () => {
+  it('follows the driver, and otherwise falls back to a plain one in team colours', () => {
     expect(helmetOf({ team: 'FOX eSports', league: 'L1', number: '31' })).toEqual({ left: '/helmets/plain-fox-esports-l.webp?v=2', right: '/helmets/plain-fox-esports-r.webp?v=2', small: '/helmets/plain-fox-esports-s.webp?v=2', own: false });
-    expect(helmetOf({ ...mano, league: 'L1' }).own).toBe(false);
-    expect(helmetOf({ ...mano, number: '' }).own).toBe(false);
+    expect(helmetOf({ ...mano, name: undefined, league: 'L1' }).own).toBe(false);
+    expect(helmetOf({ ...mano, name: undefined, number: '' }).own).toBe(false);
     const cars = [{ id: 'a', league: 'L1', team: 'FOX eSports', number: '44', kind: 'season', helmet: ['l', 'r', 's'], driver: 'James Knox' }] as any[], fox = { team: 'FOX eSports', league: 'L1' };
     expect(helmetOf({ ...fox, name: 'James Knox', number: '' }, cars).left).toBe('l'); // named in the skin, no number on the sheet yet
     expect(helmetOf({ ...fox, name: 'Kowandoh Badu', number: '44' }, cars).own).toBe(false); // same number, but the helmet is his team-mate's
     expect(helmetOf({ ...fox, name: 'Kowandoh Badu', number: '44' }, [{ ...cars[0], driver: 'Someone Long Gone' }]).left).toBe('l'); // an old name left in the file
+    expect(helmetOf({ team: 'New Team', league: 'L2', name: 'James Knox', number: '' }, cars).left).toBe('l'); // it goes with him if he moves
     expect(helmetOf({ team: 'New Team', league: 'L1', number: '1' }).left).toBe('/helmets/plain-l.webp?v=2');
   });
   it('has every picture it points at', () => {
