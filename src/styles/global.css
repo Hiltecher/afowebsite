@@ -62,6 +62,14 @@ body { font-family: var(--font-sans); font-size: 1.0625rem; line-height: 1.55; }
   from { background: radial-gradient(circle at 50% 38%, #3a0d0d, #1b0606 70%); box-shadow: inset 0 0 0 3px #000; }
 }
 
+/* Outside race week the gantry shrinks to one row of lamps */
+.gantry:not(:has(.pod.on)) .lamp + .lamp { display: none; }
+.gantry:not(:has(.pod.on)) .pod { flex-direction: row; justify-content: center; padding: 0.5rem; gap: 0.6rem; }
+.gantry:not(:has(.pod.on)) .lamp { width: 1.1rem; }
+.gantry:not(:has(.pod.on)) .pod-day { margin: 0; }
+.gantry { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (max-width: 480px) { .gantry:not(:has(.pod.on)) .pod { gap: 0.3rem; padding: 0.45rem 0.2rem; } .gantry:not(:has(.pod.on)) .lamp { width: 0.8rem; } }
+
 /* Underlined text tabs */
 .tab-btn { font-size: 1.125rem; font-weight: 700; padding: 0.35rem 0; border-bottom: 5px solid transparent; color: rgb(0 0 0 / 0.55); }
 .tab-btn[aria-selected="true"] { color: #000; border-bottom-color: #ff0000; }
@@ -69,6 +77,7 @@ body { font-family: var(--font-sans); font-size: 1.0625rem; line-height: 1.55; }
 
 /* Session times */
 .slot { display: grid; grid-template-columns: 6.5rem 1fr 1fr; gap: 0.5rem; align-items: baseline; padding: 0.7rem 1rem; border-left: 6px solid var(--lg); background: var(--color-tarmac); }
+@media (max-width: 480px) { .slot { grid-template-columns: 1fr 1fr; row-gap: 0.1rem; } .slot > :first-child { grid-column: 1 / -1; } }
 .slot b { font-family: var(--font-display); font-weight: 800; font-size: 1.5rem; margin-left: 0.4rem; }
 
 /* Flat tiles for rounds */
