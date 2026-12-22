@@ -1,6 +1,7 @@
 ---
 import Layout from './Layout.astro';
-const { frontmatter } = Astro.props;
+import Photo from '../components/Photo.astro';
+const { frontmatter, photo } = Astro.props;
 ---
 <Layout title={frontmatter.title} description={frontmatter.summary}>
   <article class="bg-white text-black">
@@ -10,6 +11,12 @@ const { frontmatter } = Astro.props;
       <p class="mt-6 text-[17px] font-medium text-black/70">By {frontmatter.author}, {frontmatter.pubDate}</p>
       <div class="mt-4 h-2 w-28 bg-flag-red"></div>
 
+      {photo && (
+        <figure class="mt-10 -mx-5 sm:mx-0">
+          <Photo photo={photo} alt="" eager sizes="(min-width: 1152px) 1112px, 100vw" class="w-full aspect-[4/3] sm:aspect-[21/9] object-cover" />
+          <figcaption class="mt-2 px-5 sm:px-0 text-[15px] font-medium text-black/65">{photo.alt}</figcaption>
+        </figure>
+      )}
       <div class="article-content mt-12 max-w-[66ch] text-[1.25rem] leading-[1.6]">
         <slot />
       </div>

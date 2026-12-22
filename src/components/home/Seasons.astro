@@ -1,27 +1,31 @@
 ---
 import { season } from '../../lib/season';
 import { getHomeData } from '../../lib/live';
-import Photo from '../Photo.astro';
-import { photos } from '../../lib/photos';
+import Trophy from '../Trophy.astro';
 const { champions: past, champsLive } = await getHomeData();
+const last = (n: string) => n.split(' ').slice(1).join(' ') || n;
 ---
 
-<section class="relative isolate overflow-hidden bg-flag-red text-ink" id="history">
-  <Photo photo={photos.lola} alt="" widths={[640, 1024, 1600]} sizes="(min-width: 768px) 60vw, 100vw" class="absolute top-0 right-0 -z-10 h-[78%] w-full md:w-[62%] object-cover grayscale contrast-125 brightness-110 mix-blend-multiply opacity-55 md:opacity-80 [mask-image:linear-gradient(to_left,#000_35%,transparent_100%),linear-gradient(to_bottom,#000_45%,transparent_100%)] [mask-composite:intersect] [-webkit-mask-composite:source-in]" />
-  <div class="max-w-6xl mx-auto px-5 py-16 md:py-24">
-    <h2 class="display text-[clamp(3.5rem,9vw,7rem)]">Every season, on the record.</h2>
-    <p class="mt-5 text-xl font-medium max-w-[46ch] leading-snug">Final standings for seasons 1 to {past.length} are on file. Season {season.season} is racing now.</p>
-    {!champsLive && <p class="mt-4"><span class="sample-tag !bg-black !text-white">Sample data</span></p>}
-
-    <ol class="mt-14 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-x-4 gap-y-12">
-      {[...past, { season: season.season, name: 'Racing now', live: true }].map((s: any) => (
-        <li>
-          <div class:list={['w-28 h-28 sm:w-32 sm:h-32 rounded-full grid place-items-center num text-7xl', s.live ? 'bg-black text-white' : 'bg-white text-black']}>{s.season}</div>
-          <p class="mt-4 text-xl font-bold leading-tight">{s.name}</p>
-          {s.team && <p class="text-[16px] font-medium">Constructors: {s.team}</p>}
-        </li>
+<section class="shelfroom text-white overflow-hidden" id="history">
+  <div class="max-w-6xl mx-auto px-5 pt-16 md:pt-24">
+    <h2 class="display text-[clamp(3.5rem,9vw,7rem)] text-[#f0c25a]">The champions</h2>
+    <p class="mt-4 text-xl font-medium max-w-[46ch] leading-snug">{past.length} seasons are on the record. Season {season.season} is still to be won.</p>
+    {!champsLive && <p class="mt-4"><span class="sample-tag">Sample data</span></p>}
+    <ol class="mt-10 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-x-3 gap-y-8 items-end">
+      {past.map((s: any) => (
+        <li><a href="/trophy-room" class="block" aria-label={`Season ${s.season}: ${s.name}. Trophy Room`}><Trophy small top={`Season ${s.season}`} name={last(s.name)} /></a></li>
       ))}
+      <li class="hidden md:block"><Trophy small kind="empty" top={`Season ${season.season}`} name="Your name" /></li>
     </ol>
-    <a href="/history" class="mt-12 inline-block bg-black text-white px-6 py-3 font-bold text-lg hover:bg-white hover:text-black transition-colors">The full history and the legends</a>
+  </div>
+  <div class="ledge">
+    <div class="max-w-6xl mx-auto px-5 py-8 flex flex-wrap gap-3">
+      <a href="/trophy-room" class="btn" style="background:#f0c25a;border-color:#f0c25a;color:#000">Visit the Trophy Room</a>
+      <a href="/history" class="btn btn-line" style="--invert:#000"><span>History and legends</span></a>
+    </div>
   </div>
 </section>
+<style>
+  .shelfroom { background: #0d0a06 radial-gradient(90% 40rem at 50% 10%, #4a3512 0%, #21170a 45%, transparent 85%) no-repeat; }
+  .ledge { margin-top: -1.1rem; background: linear-gradient(#3a2b14, #17110a); border-top: 2px solid #8a6a2c; }
+</style>

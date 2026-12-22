@@ -22,6 +22,12 @@ import grandstand from '../assets/photos/vauxhall-istanbul-stand.jpg';
 import above from '../assets/photos/inforward-miami-above.jpg';
 import marylandMiami from '../assets/photos/maryland-miami.jpg';
 import mantis from '../assets/photos/mantis-dubai.jpg';
+import jaap from '../assets/seasons/jaap-wagenvoort.jpg';
+import jorge from '../assets/seasons/jorge-caro.jpg';
+import ryan from '../assets/seasons/ryan-hawk.jpg';
+import auge from '../assets/seasons/auge-rimkunas.jpg';
+import petar from '../assets/seasons/petar-prentic.jpg';
+import evan from '../assets/seasons/evan-pardy.jpg';
 import { slug } from './sheet';
 
 export type Photo = { src: ImageMetadata; alt: string; pos?: string };
@@ -72,3 +78,14 @@ export const teamPhoto = (team: string): Photo | undefined => byTeam[slug(team)]
 /** Photos taken at a circuit on the calendar, matched by track name. */
 const byTrack: Record<string, Photo> = { bahrain: photos.banked, miami: photos.marylandMiami, istanbul: photos.istanbul, jeddah: photos.kvJeddah, sepang: photos.sepang };
 export const trackPhoto = (track: string): Photo | undefined => byTrack[track.trim().toLowerCase()];
+
+/** Drivers' own cars in Season 3, for history pages and stories about them (matched by driver-name slug). */
+const byDriver: Record<string, Photo> = {
+  'jaap-wagenvoort': { src: jaap, alt: "Jaap Wagenvoort's number 1 Sonny GP car in Season 3", pos: '55% 55%' },
+  'jorge-caro': { src: jorge, alt: "Jorge Caro's blue Blue Ridge Racing car in Season 3", pos: '50% 68%' },
+  'ryan-hawk': { src: ryan, alt: "Ryan Hawk's yellow and black KV Group car in Season 3", pos: '50% 50%' },
+  'auge-rimkunas': { src: auge, alt: "Auge Rimkunas's dark red Out for Blood car in Season 3", pos: '50% 50%' },
+  'petar-prentic': { src: petar, alt: "Petar Prentic's yellow and black KV Group car in Season 3", pos: '50% 62%' },
+  'evan-pardy': { src: evan, alt: "Evan Pardy's blue Blue Ridge Racing car in Season 3", pos: '50% 55%' },
+};
+export const driverPhoto = (name: string): Photo | undefined => byDriver[slug(name)];

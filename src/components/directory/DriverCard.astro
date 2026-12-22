@@ -20,7 +20,7 @@ const league = d.league === 'L1' ? 'League 1' : 'League 2';
   <img src={helmetOf(d).small} alt="" width="358" height="400" loading={eager ? 'eager' : 'lazy'} decoding="async" class="relative z-[1] block h-[165px] sm:h-[250px] w-[88%] object-contain mx-auto mt-6 sm:mt-[34px] -mb-[26px]" />
   <span class="relative flex-1 block bg-black text-white px-3 sm:px-[18px] pt-9 pb-4">
     <span class="flex justify-between gap-2.5 display !leading-none text-[25px] sm:text-[32px]"><span class="group-hover:underline decoration-[3px] underline-offset-4">{d.name}</span><span>{d.number}</span></span>
-    <span class="block mt-1 text-[16px] font-medium leading-snug text-[#d0d0d0]">{d.team || 'No team yet'}</span>
+    <span class="block mt-1 text-[16px] font-medium leading-snug text-[#d0d0d0]">{d.team || 'Free agent'}</span>
     <span class="flex flex-wrap justify-between gap-x-3 mt-1 text-[15px] font-medium text-[#d0d0d0]"><span>{league}{reserve ? ' reserve' : d.pos && d.pts ? `, ${ordinal(d.pos)}` : ''}</span>{d.rating && <span>{d.rating} ELO</span>}</span>
   </span>
 </a>

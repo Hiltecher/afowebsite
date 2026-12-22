@@ -5,11 +5,14 @@ import { photos } from '../../lib/photos';
 import { season, longDate, getNextRace, isProvisional } from '../../lib/season';
 import Provisional from '../../components/Provisional.astro';
 import { getResults } from '../../lib/sheet';
+import { faces } from '../../lib/podium';
+import { textOn } from '../../lib/profiles';
 
 const results = await getResults();
-const rounds = [...new Set([...(results?.L1 ?? []), ...(results?.L2 ?? [])].map((r) => r.round))].sort((a, b) => a - b);
+const rounds = [...new Set([...(results?.L1 ?? []), ...(results?.L2 ?? [])].map((r) => r.round))].sort((a, b) => b - a); // newest first
 const info = (n: number) => (season.calendar as any[]).find((c) => c.type === 'race' && c.round === n);
-const winner = (league: 'L1' | 'L2', n: number) => results?.[league].find((r) => r.round === n)?.sessions[0]?.rows[0];
+const { face } = await faces();
+const winners = (league: 'L1' | 'L2', n: number) => (results?.[league].find((r) => r.round === n)?.sessions ?? []).flatMap((s) => (s.rows[0]?.pos === 1 ? [{ ...s.rows[0], race: /sprint\s*(\d)/i.exec(s.session)?.[1] }] : []));
 const { race: next, finished } = getNextRace();
 ---
 
@@ -20,32 +23,39 @@ const { race: next, finished } = getNextRace();
       {!results && <p class="text-xl font-semibold">Results are not available right now. Check back soon.</p>}
       {results && rounds.length === 0 && <p class="text-xl font-semibold">No results yet. The first race result appears here after race day.</p>}
 
-      <ol class="border-t-2 border-black">
+      {results && !finished && <p class="mb-10 text-xl font-medium">Next up: round {next.round}, {next.track}, {longDate(next.date)}.</p>}
+      <ol class="space-y-14 md:space-y-16">
         {rounds.map((n) => {
           const c = info(n);
-          const w1 = winner('L1', n), w2 = winner('L2', n);
           return (
-            <li class="border-b border-black/20">
-              <a href={`/results/${n}`} class="group grid grid-cols-[4rem_1fr] md:grid-cols-[5rem_1fr_1fr] gap-x-5 gap-y-3 items-start px-3 py-6 hover:bg-chalk">
-                <span class="num text-5xl">{n}</span>
-                <div>
-                  <h2 class="display text-5xl sm:text-6xl group-hover:underline decoration-4 underline-offset-4">{c?.track ?? `Round ${n}`}</h2>
-                  {isProvisional(n) && <p class="mt-2"><Provisional variant="tag" /></p>}
-                  {c && <p class="mt-1 text-[17px] font-medium text-black/70">{longDate(c.date)}</p>}
+            <li>
+              <a href={`/results/${n}`} class="group block">
+                <div class="flex flex-wrap items-end gap-x-6 gap-y-1 border-b-2 border-black pb-3">
+                  <h2 class="display text-6xl md:text-7xl group-hover:underline decoration-4 underline-offset-4">{c?.track ?? `Round ${n}`}</h2>
+                  <p class="text-[17px] font-medium text-black/70 pb-1">Round {n}{c && `, ${longDate(c.date)}`}</p>
+                  {isProvisional(n) && <p class="pb-1"><Provisional variant="tag" /></p>}
                 </div>
-                <dl class="col-start-2 md:col-start-auto grid gap-2 text-[17px]">
-                  {w1 && <div class="lg1 flex gap-3 items-baseline" style="border-left:6px solid var(--lg);padding-left:.75rem"><dt class="font-semibold w-20">League 1</dt><dd class="font-bold">{w1.name}</dd></div>}
-                  {w2 && <div class="lg2 flex gap-3 items-baseline" style="border-left:6px solid var(--lg);padding-left:.75rem"><dt class="font-semibold w-20">League 2</dt><dd class="font-bold">{w2.name}</dd></div>}
-                </dl>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-5 mt-4">
+                  {(['L1', 'L2'] as const).map((lg) => winners(lg, n).length > 0 && (
+                    <div>
+                      <p class:list={['font-semibold pl-3 border-l-[6px] leading-tight mb-2', lg === 'L1' ? 'border-flag-red' : 'border-l2']}>League {lg[1]} {winners(lg, n).length > 1 ? 'winners' : 'winner'}</p>
+                      <div class="flex gap-1.5">
+                        {winners(lg, n).map((w) => (
+                          <div class="flex-1 min-w-0 flex items-end gap-2 h-36 pl-4 pr-1 overflow-hidden" style={`background:${w.color};color:${textOn(w.color) === 'ink' ? '#000' : '#fff'}`}>
+                            <p class="flex-1 min-w-0 self-end pb-3 leading-tight">{w.race && <span class="block text-[15px] font-medium">Sprint {w.race}</span>}<span class="display block text-[1.7rem] md:text-3xl !leading-[.92]">{w.name}</span></p>
+                            <img src={face(w.name, w.team, lg)} alt="" width="118" height="131" loading="lazy" decoding="async" class:list={['h-auto shrink-0 -mb-1', winners(lg, n).length > 1 ? 'w-[74px] sm:w-[92px]' : 'w-[118px]']} />
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </a>
             </li>
           );
         })}
       </ol>
 
-      {results && !finished && (
-        <p class="mt-10 text-xl font-medium">Next up: round {next.round}, {next.track}, {longDate(next.date)}.</p>
-      )}
     </div>
   </section>
 </Layout>

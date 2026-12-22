@@ -1,9 +1,12 @@
 // Driver and team profiles, built from the live workbooks at build time.
 // Team logos come from src/assets/logos (see src/lib/logos.ts).
+import { garage } from './garage';
 import season from '../data/season5.json';
 import bios from '../data/teamBios.json';
 import { teamLogo, type TeamLogo } from './logos';
 import { canon as person } from './elo';
+import { aliases as nameAliases, contracts, races, SEASON, teamName, today } from './contracts';
+import { inForce, roleOn, samePerson } from './contract-rules';
 import { isProvisional } from './season';
 import signups from '../data/drivers.json';
 import { flagOf } from './driver-rules';
@@ -75,16 +78,40 @@ function liveLine(pos: number | undefined, field: number, pts: number | undefine
   return `After round ${done} of Season 5 they sit ${ordinal(pos)}${field ? ` of ${field}` : ''} with ${pts ?? 0} points${vs}.${isProvisional(done) ? ' These standings are provisional.' : ''}`;
 }
 
+/**
+ * Where a driver is now. The sheet's roster is typed by hand; approved moves (src/data/contracts.json) are quicker, so they win.
+ * Someone whose contract with a team has ended is off that team: on to the team they've signed for since, or a free agent.
+ */
+const deals = (name: string) => contracts.filter((c) => c.status !== 'rumoured' && samePerson(c, { driver: name }, nameAliases));
+const live = (c: (typeof contracts)[number]) => inForce(c, today(), races, SEASON);
+export function hasLeft(name: string, team: string) {
+  const here = deals(name).filter((c) => teamName(c.team) === team);
+  return here.some((c) => c.status === 'ended' && c.role !== 'one-off') && !here.some(live);
+}
+export const seatOf = (name: string) => deals(name).filter((c) => live(c) && !c.rounds?.length).sort((a, b) => Number(roleOn(b, today()) === 'main') - Number(roleOn(a, today()) === 'main'))[0];
+
 let cached: Promise<{ drivers: DriverProfile[]; teams: TeamProfile[] } | null> | undefined;
 export function getProfiles() {
   return (cached ??= build());
 }
 
 async function build() {
-  const [roster, teamRoster, elo, l1, l2, champs, entries, teamRecords, history, archive] = await Promise.all([
+  const [sheetRoster, teamRoster, elo, l1, l2, champs, entries, teamRecords, history, archive] = await Promise.all([
     getDriverRoster(), getTeamRoster(), getEloTable(), getLeague1(), getLeague2(), getChampions(), getEntries(), getTeamRecords(), getTeamHistory(), getArchive(),
   ]);
-  if (!roster || !teamRoster) return null;
+  if (!sheetRoster || !teamRoster) return null;
+  const moved = new Set<string>(); // numbers belong to a team's cars, so they don't follow a driver to a new team
+  const roster = sheetRoster.map((r) => {
+    if (!r.team || !hasLeft(r.name, r.team)) return r;
+    moved.add(norm(r.name));
+    const next = seatOf(r.name);
+    return next ? { ...r, team: teamName(next.team), league: next.league, status: roleOn(next, today()) === 'main' ? 'Race Driver' : 'Reserve' } : { ...r, team: '', status: 'Free agent' };
+  });
+  // Signed since the sheet was last typed up.
+  for (const c of contracts) {
+    if (c.status === 'rumoured' || c.rounds?.length || !live(c) || roster.some((r) => samePerson(c, { driver: r.name }, nameAliases))) continue;
+    if (teamRoster.some((t) => t.name === teamName(c.team))) roster.push({ ...sheetRoster[0], name: c.driver, team: teamName(c.team), league: c.league, status: roleOn(c, today()) === 'main' ? 'Race Driver' : 'Reserve', number: '', guid: '', notes: '' });
+  }
 
   const eloBy = new Map((elo ?? []).map((e) => [norm(e.name), e]));
   const entryByGuid = new Map((entries?.drivers ?? []).filter((e) => e.guid).map((e) => [e.guid, e]));
@@ -125,7 +152,9 @@ async function build() {
     return out;
   };
 
-  const colorFor = (team: string) => colors[team] ?? teamColor(team);
+  // No number on the sheet yet, but the team has sent in a car with their name on it.
+  const ownCar = (r: { name: string; team: string; league: string }) => garage.cars.find((c) => c.kind !== 'special' && c.driver && norm(c.driver) === norm(r.name) && c.league === r.league && norm(c.team) === norm(r.team));
+  const colorFor = (team: string) => (team ? colors[team] ?? teamColor(team) : '#3a3a3a');
   const seen = new Set<string>();
   const driverList: DriverProfile[] = [];
   for (const r of roster) {
@@ -139,7 +168,7 @@ async function build() {
     const home = own.find((x) => x.league === r.league) ?? own[0];
     const color = colorFor(r.team);
     driverList.push({
-      id, name: r.name, number: ent?.number || r.number || '', flag: ent?.flag || (signup ? flagOf(signup.nation) : ''),
+      id, name: r.name, number: (moved.has(norm(r.name)) ? '' : ent?.number || r.number) || ownCar(r)?.number || '', flag: ent?.flag || (signup ? flagOf(signup.nation) : ''),
       team: r.team, teamId: slug(r.team), league: r.league, status: r.status,
       rookie: /rookie/i.test(r.notes), notes: r.notes.replace(/rookie/i, '').replace(/^[,;\s]+|[,;\s]+$/g, ''),
       color, textOn: textOn(color),
@@ -173,7 +202,7 @@ async function build() {
       wins: names(t.name).reduce((n, k) => n + (teamRecords?.get(k)?.wins ?? 0), 0),
       podiums: names(t.name).reduce((n, k) => n + (teamRecords?.get(k)?.podiums ?? 0), 0),
       pos: standing?.pos, pts: standing?.pts, rounds: standing?.rounds ?? [],
-      drivers: lineup(driverList.filter((d) => (d.team === t.name && d.league === t.league) || d.entries.some((x) => x.league === t.league && x.team === t.name))),
+      drivers: lineup(driverList.filter((d) => (d.team === t.name && d.league === t.league) || (d.entries.some((x) => x.league === t.league && x.team === t.name) && !hasLeft(d.name, t.name)))),
     };
   });
   const colorOf = new Map(teamList.map((t) => [t.name, t.color]));

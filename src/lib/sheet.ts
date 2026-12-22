@@ -74,13 +74,18 @@ export function parseCsv(text: string): string[][] {
 }
 
 const cache = new Map<Tab, Promise<string[][] | null>>();
+/** Names the sheet spells wrongly, shown the right way everywhere (driverNames in season5.json: wrong -> right). */
+const renameDrivers = (rows: string[][]) => {
+  const names = ((data as any).driverNames ?? {}) as Record<string, string>;
+  return rows.map((r) => r.map((c) => names[c.trim()] ?? c));
+};
 function tab(name: Tab) {
   if (!cache.has(name)) {
     cache.set(name, (async () => {
       try {
         const res = await fetch(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${GID[name]}`);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return renameTeams(parseCsv(await res.text()));
+        return renameDrivers(renameTeams(parseCsv(await res.text())));
       } catch (e) {
         return fail(`could not load tab "${name}" (gid ${GID[name]})`, e);
       }
@@ -250,7 +255,7 @@ export async function getTrophies(minRaces = 10) {
 /** Lowercase, accent-free, punctuation-free key for matching names across tabs. */
 export const norm = (n: string) =>
   n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-export const slug = (n: string) => norm(n).replace(/ /g, '-');
+export const slug = (n: string) => norm(n.replace(/ß/g, 'ss')).replace(/ /g, '-');
 
 export type RosterDriver = { guid: string; name: string; league: 'L1' | 'L2'; team: string; number: string; status: string; notes: string };
 export type RosterTeam = { name: string; league: 'L1' | 'L2'; principal: string };

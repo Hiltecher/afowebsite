@@ -1,8 +1,10 @@
 ---
 import Layout from '../../../layouts/Layout.astro';
 import PageHeader from '../../../components/PageHeader.astro';
+import Photo from '../../../components/Photo.astro';
+import Trophy from '../../../components/Trophy.astro';
 import Stats from '../../../components/Stats.astro';
-import { photos } from '../../../lib/photos';
+import { photos, driverPhoto } from '../../../lib/photos';
 import { getHistory } from '../../../lib/history';
 import { getProfiles, ordinal } from '../../../lib/profiles';
 
@@ -12,16 +14,30 @@ export async function getStaticPaths() {
   return (h?.drivers ?? []).filter((d) => d.legend).map((driver) => ({ params: { id: driver.id }, props: { driver, profile: have.has(driver.id) } }));
 }
 const { driver, profile } = Astro.props;
+const pic = driverPhoto(driver.name), won = driver.seasons.filter((s) => s.pos === 1);
 ---
 
 <Layout title={`${driver.name} | History`} description={`${driver.name}: an Assetto Formula Open legend. ${driver.why.join(', ')}.`}>
-  <PageHeader photo={photos.vauxhall} title={driver.name} intro={`Legend. ${driver.why.join(', ')}.`} tone="gold" />
+  <PageHeader photo={pic ? undefined : photos.vauxhall} title={driver.name} intro={`Legend. ${driver.why.join(', ')}.`} tone="gold" />
   <section class="bg-white text-ink">
     <div class="max-w-6xl mx-auto px-5 py-14 md:py-20 space-y-16">
       <div class="flex flex-wrap gap-x-8 gap-y-2">
         <a href="/history" class="font-semibold underline underline-offset-4 decoration-2">History</a>
         {profile && <a href={`/drivers/${driver.id}`} class="font-semibold underline underline-offset-4 decoration-2">Season 5 profile</a>}
       </div>
+
+      {pic && (
+        <figure class="!-mt-4">
+          <Photo photo={pic} alt="" eager sizes="(min-width: 1152px) 1112px, 100vw" widths={[768, 1280, 1920]} class="w-full aspect-[4/3] sm:aspect-[21/9] object-cover" />
+          <figcaption class="mt-2 text-[15px] font-medium text-black/65">{pic.alt}</figcaption>
+        </figure>
+      )}
+
+      {won.length > 0 && (
+        <div class="bg-[#0d0a06] flex flex-wrap justify-center gap-x-4 gap-y-6 px-4 pt-8 pb-6">
+          {won.map((s) => <Trophy small top={`Season ${s.season} champion`} name={driver.name} sub={s.team} class="w-[46%] max-w-[15rem]" />)}
+        </div>
+      )}
 
       <div>
         <h2 class="display text-5xl md:text-6xl mb-8">The story</h2>

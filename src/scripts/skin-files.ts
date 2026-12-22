@@ -55,11 +55,11 @@ export function findSkins(items: Item[]): Skin[] {
   return dirs.map((r) => ({ name: r.split('/').pop() || 'skin', files: useful.filter((x) => r === '' || x.path.startsWith(`${r}/`)).map((x) => ({ ...x, path: r === '' ? x.path : x.path.slice(r.length + 1) })) }));
 }
 
-export type Packed = { blob: Blob; list: Uint8Array; picture: Uint8Array | null; fixed: string[]; left: string[] };
+export type Packed = { blob: Blob; list: Uint8Array; picture: Uint8Array | null; /** The driver named in the skin's info file. */ driver: string; fixed: string[]; left: string[] };
 /** Pack a skin as content/cars/<car>/skins/<folder>/…, mending what can be mended. */
 export async function packSkin(skin: Skin, car: { car: string; folder: string; team: string; number: string }, opts: { picture?: Uint8Array; progress?: (share: number) => void } = {}): Promise<Packed> {
   const root = rootOf(car.car, car.folder), fixed: string[] = [], left: string[] = [], out: BlobPart[] = [], heads: Uint8Array[] = [], enc = new TextEncoder();
-  let at = 0, picture: Uint8Array | null = null, sawInfo = false;
+  let at = 0, picture: Uint8Array | null = null, sawInfo = false, driver = '';
   const add = async (path: string, data: Uint8Array) => {
     const name = enc.encode(root + path), crc = crc32(data), small = await stream(data, new CompressionStream('deflate-raw'));
     const store = small.size >= data.length, body = store ? new Blob([data as BlobPart]) : small;
@@ -88,7 +88,7 @@ export async function packSkin(skin: Skin, car: { car: string; folder: string; t
     if (low === 'preview.jpg') { picture = data; path = low; }
     if (low === 'ui_skin.json') {
       sawInfo = true; path = low;
-      try { if (typeof JSON.parse(new TextDecoder().decode(data).replace(/^\uFEFF/, '')) !== 'object') throw 0; } catch { data = info(car); fixed.push('The skin\'s info file (ui_skin.json) was broken, so it was rewritten.'); }
+      try { const x = JSON.parse(new TextDecoder().decode(data).replace(/^\uFEFF/, '')); if (typeof x !== 'object') throw 0; driver = String(x?.drivername ?? '').trim(); } catch { data = info(car); fixed.push('The skin\'s info file (ui_skin.json) was broken, so it was rewritten.'); }
     }
     await add(path, data);
   }
@@ -98,6 +98,6 @@ export async function packSkin(skin: Skin, car: { car: string; folder: string; t
   heads.reduce((n, h) => { list.set(h, n); return n + h.length; }, 0);
   end.setUint32(0, 0x06054b50, true); end.setUint16(8, heads.length, true); end.setUint16(10, heads.length, true); end.setUint32(12, size, true); end.setUint32(16, at, true);
   opts.progress?.(1);
-  return { blob: new Blob([...out, list as BlobPart, end.buffer]), list, picture, fixed, left };
+  return { blob: new Blob([...out, list as BlobPart, end.buffer]), list, picture, driver, fixed, left };
 }
 const info = (c: { team: string; number: string }) => new TextEncoder().encode(JSON.stringify({ skinname: `${c.team} ${c.number}`.trim(), drivername: '', country: '', team: c.team, number: c.number, priority: 0 }, null, 2));

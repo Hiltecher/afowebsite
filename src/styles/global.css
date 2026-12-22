@@ -69,6 +69,7 @@ body { font-family: var(--font-sans); font-size: 1.0625rem; line-height: 1.55; }
 
 /* Session times */
 .slot { display: grid; grid-template-columns: 6.5rem 1fr 1fr; gap: 0.5rem; align-items: baseline; padding: 0.7rem 1rem; border-left: 6px solid var(--lg); background: var(--color-tarmac); }
+@media (max-width: 480px) { .slot { grid-template-columns: 1fr 1fr; row-gap: 0.1rem; } .slot > :first-child { grid-column: 1 / -1; } }
 .slot b { font-family: var(--font-display); font-weight: 800; font-size: 1.5rem; margin-left: 0.4rem; }
 
 /* Flat tiles for rounds */

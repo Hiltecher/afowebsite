@@ -188,7 +188,7 @@ describe('helmets', () => {
   const lids = async (token: string, version: string) => Promise.all([1, 2, 3].map(async () => (await call(`picture?v=${version}`, token, { method: 'PUT', body: WEBP })).image));
   const sendIn = async (helmet: (t: string, v: string) => Promise<unknown>, o: any = kv) => {
     const t = tokenOf(await cmd('livery', mgr, o)), up = await send(t, (await call('info', t)).car), pic = await call(`picture?v=${up.version}`, t, { method: 'PUT', body: WEBP });
-    expect((await post('submit', t, { version: up.version, image: pic.image, helmet: await helmet(t, up.version) })).ok).toBe(true);
+    expect((await post('submit', t, { version: up.version, image: pic.image, helmet: await helmet(t, up.version), driver: ' James  *Knox* ' })).ok).toBe(true);
     return press(posts.at(-1).body.components[0].components[0].custom_id, admin);
   };
   const now = () => doc.cars.find((c) => c.id === 'kv-7')!;
@@ -196,13 +196,13 @@ describe('helmets', () => {
   it('arrive with the livery once an administrator, who sees it on the card, approves', async () => {
     let made: string[] = [];
     await sendIn(async (t, v) => (made = await lids(t, v)));
-    expect(posts[0].body.embeds[1].image.url).toBe(made[0]); expect(now().helmet).toEqual(made);
+    expect(posts[0].body.embeds[1].image.url).toBe(made[0]); expect(now().helmet).toEqual(made); expect(now().driver).toBe('James Knox'); expect(posts[0].body.embeds[1].description).toBe("The helmet for James Knox's page.");
     clock = '2026-12-30T12:00:00Z'; await sweep(d()); for (const m of made) expect(files.has(m.slice(F.length + 1))).toBe(true);
   });
   it('go when a skin has none, and stay when one could not be drawn or was tampered with', async () => {
     await sendIn(async () => undefined); expect(now().helmet![0]).toBe('/helmets/old-l.webp'); expect(posts[0].body.embeds).toHaveLength(1);
     await sendIn(async () => ['https://evil.test/a.webp', 'x', 'y']); expect(now().helmet![0]).toBe('/helmets/old-l.webp');
-    await sendIn(async () => null); expect(now().helmet).toBeUndefined();
+    await sendIn(async () => null); expect(now().helmet).toBeUndefined(); expect(now().driver).toBeUndefined();
   });
   it('are not taken from special liveries', async () => {
     await sendIn(lids, { ...kv, type: 'special', round: 7 }); expect(doc.cars.at(-1)!.helmet).toBeUndefined(); expect(now().helmet![0]).toBe('/helmets/old-l.webp');

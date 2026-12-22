@@ -63,7 +63,7 @@ const named = (rows: (typeof now)[number]['drivers']) => rows.map((r) => ({ ...r
 const line = (s: (typeof now)[number]) => named(s.drivers).map((r) => {
   const d = who(r.key), mine = everyone[r.key]?.entries.find((x) => x.league === s.league);
   const pts = mine && r.rounds.reduce((n, g, i) => n + (g.cells.some((c) => c.mark !== null && c.mark !== 'next') ? mine.rounds[i]?.pts ?? 0 : 0), 0); // only the rounds they drove for this team
-  return { ...r, helmet: helmetOf({ number: d?.number ?? '', league: s.league, team: team.name }).small, pts };
+  return { ...r, helmet: helmetOf({ name: d?.name, number: d?.number ?? '', league: s.league, team: team.name }).small, pts };
 });
 const finishes = Array.from({ length: SEASON - joined }, (_, i) => ({ season: joined + i, s: team.seasons.find((x) => x.season === joined + i) }));
 ---

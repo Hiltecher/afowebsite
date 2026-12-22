@@ -27,7 +27,7 @@ import Layout from '../../layouts/Layout.astro';
 
       <div class="hidden mt-10" data-review>
         <img class="w-full bg-black" width="960" height="540" alt="The livery you are sending" data-picture />
-        <figure class="hidden mt-5 flex items-center gap-6 bg-chalk p-5" data-lid><img class="h-44 w-auto" width="385" height="430" alt="The driver's helmet" data-lid-picture /><figcaption class="text-[17px] font-medium">This is how the helmet will look on the driver's page.</figcaption></figure>
+        <figure class="hidden mt-5 flex items-center gap-6 bg-chalk p-5" data-lid><img class="h-44 w-auto" width="385" height="430" alt="The driver's helmet" data-lid-picture /><figcaption class="text-[17px] font-medium" data-lid-text></figcaption></figure>
         <ul class="mt-5 space-y-1 text-[17px] font-medium" data-notes></ul>
         <div class="mt-6 flex flex-wrap items-center gap-5">
           <button type="button" class="btn btn-red cursor-pointer" data-send>Send for approval</button>
@@ -99,7 +99,7 @@ import Layout from '../../layouts/Layout.astro';
   async function helmet(skin: Skin, car: Car): Promise<{ made?: Blob[] | null; why?: string }> {
     if (car.kind === 'special') return {};
     const s = await (shapes ??= call('shapes').catch(() => null));
-    if (!s) return {};
+    if (!s) return { why: 'the helmet shapes aren\'t loaded yet, so ask an admin' };
     try { return { made: await (await import('../../scripts/helmet')).helmetFor(s, skin, (season.teamColors as Record<string, string>)[car.team] ?? '#ff0000') }; }
     catch (e: any) { console.warn(e); return { why: String(e?.message ?? e) }; }
   }
@@ -157,6 +157,7 @@ import Layout from '../../layouts/Layout.astro';
       if (packed.picture) img.src = URL.createObjectURL(new Blob([packed.picture as BlobPart]));
       line(`${skin.name}, ${mb(packed.blob.size)}`);
       show('lid', !!lid.made);
+      $('lid-text').textContent = packed.driver ? `This helmet goes on ${packed.driver}'s page. If that's the wrong driver, change "drivername" in the skin's ui_skin.json and drop it again.` : 'This is how the helmet will look on the driver\'s page.';
       const lidPicture = $<HTMLImageElement>('lid-picture');
       URL.revokeObjectURL(lidPicture.src);
       if (lid.made) lidPicture.src = URL.createObjectURL(lid.made[0]);
@@ -185,7 +186,7 @@ import Layout from '../../layouts/Layout.astro';
       if (working) return;
       show('review', false); busy(true); meter('Sending.', 0);
       const version = await send(packed, undefined, (s) => meter('Sending.', s * 0.95));
-      await post('submit', { version, image: await sendPicture(packed.picture!, version), helmet: await sendHelmet(lid.made, version) });
+      await post('submit', { version, image: await sendPicture(packed.picture!, version), helmet: await sendHelmet(lid.made, version), driver: packed.driver });
       busy(false);
       $('title').textContent = 'Sent'; $('intro').textContent = 'An admin will check it, and the bot will message you on Discord either way. You can close this page.';
     }));
@@ -214,7 +215,9 @@ import Layout from '../../layouts/Layout.astro';
       if (lids) { // the helmet shapes, sent once so new liveries can bring their helmet with them
         const { helmets } = await call('shapes', { method: 'POST', body: (await lids.bytes()) as BodyInit });
         busy(false); show('pick', true);
-        $('intro').textContent = `Helmet shapes saved: ${helmets} helmets. New liveries now bring their helmet with them.`;
+        $('title').textContent = 'Helmets saved';
+        $('intro').textContent = `All ${helmets} helmet shapes are loaded, and you only need to do this once. New liveries now bring their helmet with them. You can close this page.`;
+        show('pick', false);
         return;
       }
       const work: { car: Car; skin: Skin }[] = [];
@@ -253,7 +256,7 @@ import Layout from '../../layouts/Layout.astro';
           // First time round the Garage keeps the pictures it has. After that, a changed skin brings its own.
           const image = car.ready && version !== car.version && p.picture ? await sendPicture(p.picture, version) : undefined;
           const lid = car.ready && version !== car.version ? await helmet(skin, car) : {};
-          ready.push({ id: car.id, version, image, helmet: await sendHelmet(lid.made, version) });
+          ready.push({ id: car.id, version, image, helmet: await sendHelmet(lid.made, version), driver: p.driver });
           mark(car, 'Uploaded');
           if (ready.length === 36) await save(); // two saves for the whole grid, so the website isn't rebuilt 72 times
         } catch (e: any) { bad++; mark(car, String(e?.message ?? e)); if (/link has expired|storage is full/.test(e?.message)) { await save().catch(() => {}); throw e; } }
