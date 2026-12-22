@@ -23,7 +23,7 @@ const linkButton = (label: string, url: string) => [{ type: 1, components: [{ ty
 export type Target = { id: string; by: string; name: string; exp: number } & (
   | { mode: 'livery'; car: Omit<Car, 'version' | 'size' | 'updated'>; replaces?: string; round?: number }
   | { mode: 'drop' });
-type Pending = { target: Extract<Target, { mode: 'livery' }>; version: string; size: number; image: string; sent: string; helmet?: string[] | null };
+type Pending = { target: Extract<Target, { mode: 'livery' }>; version: string; size: number; image: string; sent: string; helmet?: string[] | null; driver?: string };
 type Ticket = { key: string; upload: string; size: number; version: string; exp: number };
 
 // ---------- Signed links and tickets ----------
@@ -160,7 +160,9 @@ async function garage(i: Interaction, d: Deps, o: Record<string, any>) {
   return `Removed ${title(gone!)}. It leaves the Garage in a couple of minutes.`;
 }
 /** What an upload says about the helmet: new pictures, null for none of its own, or nothing at all if it couldn't be drawn (the old one stays). */
-const wear = (h: string[] | null | undefined) => (h === undefined ? {} : { helmet: h ?? undefined });
+const wear = (h: string[] | null | undefined, driver?: string) => (h === undefined ? {} : { helmet: h ?? undefined, driver: h ? driver : undefined });
+/** The driver's name inside the skin, which says whose helmet it is. */
+const nameIn = (x: unknown) => (typeof x === 'string' && x.replace(/[@#`*_~|<>\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40)) || undefined;
 function drop(doc: GarageDoc, id: string) {
   doc.cars = doc.cars.filter((c) => c.id !== id);
   for (const r of Object.values(doc.rounds)) if (r.specials) r.specials = r.specials.filter((x) => x !== id);
@@ -179,7 +181,7 @@ function card(p: Pending, state?: { text: string; ok: boolean }) {
       title: title(car), color: state ? (state.ok ? GREEN : 0x777777) : RED, image: { url: p.image },
       description: [round ? `For Round ${round}.` : '', `Sent by <@${p.target.by}>, ${Math.max(1, Math.round(p.size / 1e6))} MB.`].filter(Boolean).join(' '),
       ...(state ? { footer: { text: state.text } } : {}),
-    }, ...(p.helmet ? [{ description: "The helmet for the driver's page.", image: { url: p.helmet[0] } }] : [])],
+    }, ...(p.helmet ? [{ description: p.driver ? `The helmet for ${p.driver}'s page.` : "The helmet for the driver's page.", image: { url: p.helmet[0] } }] : [])],
     components: state ? [] : [{ type: 1, components: [button(`lva:${p.target.id}`, 'Approve', 3), button(`lvr:${p.target.id}`, 'Reject', 4)] }],
     allowed_mentions: { parse: [] },
   };
@@ -197,7 +199,7 @@ export async function liveryButton(i: Interaction, d: Deps, action: string, id: 
     const { car, round, replaces } = p.target;
     await commit(d, (doc) => {
       if (replaces) drop(doc, replaces);
-      const next: Car = { ...car, version: p.version, size: p.size, updated: today(d), image: p.image, ready: true, ...wear(p.helmet) }, k = doc.cars.findIndex((c) => c.id === car.id);
+      const next: Car = { ...car, version: p.version, size: p.size, updated: today(d), image: p.image, ready: true, ...wear(p.helmet, p.driver) }, k = doc.cars.findIndex((c) => c.id === car.id);
       if (k >= 0) doc.cars[k] = next; else doc.cars.push(next);
       if (round) { const r = (doc.rounds[round] ??= {}); r.specials = [...new Set([...(r.specials ?? []), car.id])]; }
       return `Garage: ${title(car)}${round ? ` for Round ${round}` : ''}, approved by ${who}`;
@@ -329,18 +331,18 @@ export async function uploads(req: Request, url: URL, d: Deps): Promise<Response
     if (!pic.startsWith(`${files}/pics/${x.version}-`) || !(await b.head(pic.slice(files.length + 1)))) return no('The picture is missing. Please try again.');
     const p: Pending = { target: t, version: String(x.version), size: seen.size, image: pic, sent: d.now().toISOString() };
     const h = await helmetOf(b, files, p.version, x.helmet);
-    if (h !== undefined && t.car.kind !== 'special') p.helmet = h;
+    if (h !== undefined && t.car.kind !== 'special') { p.helmet = h; if (h) p.driver = nameIn(x.driver); }
     await b.put(pendingKey(t.id), JSON.stringify(p));
     try { await d.discord.post('admins', card(p)); } catch (e) { await b.delete(pendingKey(t.id)); throw e; }
     return json({ ok: true });
   }
   if (step === 'drop' && t.mode === 'drop') {
-    const got = new Map<string, { size: number; version: string; image?: string; helmet?: string[] }>(), { doc: now } = await d.garage.read(), bad: string[] = [];
+    const got = new Map<string, { size: number; version: string; image?: string; helmet?: string[]; driver?: string }>(), { doc: now } = await d.garage.read(), bad: string[] = [];
     for (const c of (Array.isArray(x.cars) ? x.cars : []).slice(0, 40)) {
       const car = now.cars.find((y) => y.id === c.id), seen = car && (await inspect(d, String(c.version), car, false));
       if (!car || !seen || 'error' in seen) { bad.push(String(c.id)); continue; }
       const pic = String(c.image ?? ''), ok = pic.startsWith(`${now.files}/pics/${c.version}-`) && (await b.head(pic.slice(now.files.length + 1)));
-      got.set(car.id, { size: seen.size, version: String(c.version), ...(ok ? { image: pic } : {}), ...(car.kind === 'special' ? {} : wear(await helmetOf(b, now.files, String(c.version), c.helmet))) });
+      got.set(car.id, { size: seen.size, version: String(c.version), ...(ok ? { image: pic } : {}), ...(car.kind === 'special' ? {} : wear(await helmetOf(b, now.files, String(c.version), c.helmet), nameIn(c.driver))) });
     }
     if (got.size) await commit(d, (doc) => {
       for (const c of doc.cars) { const n = got.get(c.id); if (n) Object.assign(c, n, { ready: true }, c.ready && n.version !== c.version ? { updated: today(d) } : {}); }
