@@ -125,11 +125,11 @@
       "label": "SRT special",
       "folder": "BANKED LOTUS SRT - 65",
       "car": "rss_formula_rss_3_v6_2026",
-      "version": "56c157e7",
-      "size": 28764737,
+      "version": "a8c511c6",
+      "size": 28771456,
       "updated": "2026-12-22",
       "image": "/garage/banked-gp-65-srt-special-56c157e7.webp",
-      "ready": false
+      "ready": true
     },
     {
       "id": "banked-gp-76-srt-special",
@@ -140,11 +140,11 @@
       "label": "SRT special",
       "folder": "BANKED LOTUS SRT - 76",
       "car": "rss_formula_rss_3_v6_2026",
-      "version": "f1733f59",
-      "size": 28763784,
+      "version": "b99f9b80",
+      "size": 28770453,
       "updated": "2026-12-22",
       "image": "/garage/banked-gp-76-srt-special-f1733f59.webp",
-      "ready": false
+      "ready": true
     },
     {
       "id": "camber-powerhouse-11",
@@ -306,11 +306,11 @@
       "kind": "season",
       "folder": "S5_ManthexEsports_99",
       "car": "rss_formula_rss_3_v6_2026",
-      "version": "5efcbda1",
-      "size": 13981456,
+      "version": "3ce2e149",
+      "size": 13985472,
       "updated": "2026-12-22",
       "image": "/garage/manthex-99-5efcbda1.webp",
-      "ready": false
+      "ready": true
     },
     {
       "id": "manthex-00-reserve",
@@ -334,11 +334,11 @@
       "kind": "reserve",
       "folder": "S5_ManthexEsports_58_reserve",
       "car": "rss_formula_rss_3_v6_2026",
-      "version": "90a900f6",
-      "size": 14927994,
+      "version": "d50d1b39",
+      "size": 14931604,
       "updated": "2026-12-22",
       "image": "/garage/manthex-58-reserve-90a900f6.webp",
-      "ready": false
+      "ready": true
     },
     {
       "id": "maryland-simsport-14",
@@ -492,11 +492,11 @@
       "label": "Sepang special",
       "folder": "SKY CLAN BMW - FREDERICK - MAY",
       "car": "rss_formula_rss_3_v6_2026",
-      "version": "02495182",
-      "size": 20759999,
+      "version": "7988f42e",
+      "size": 20760250,
       "updated": "2026-12-22",
       "image": "/garage/sky-clan-esports-15-sepang-special-02495182.webp",
-      "ready": false
+      "ready": true
     },
     {
       "id": "sky-clan-esports-19-sepang-special",
@@ -507,11 +507,11 @@
       "label": "Sepang special",
       "folder": "SKY CLAN BMW - GAZ - MAY",
       "car": "rss_formula_rss_3_v6_2026",
-      "version": "53c54f10",
-      "size": 20200030,
+      "version": "280763c9",
+      "size": 20200313,
       "updated": "2026-12-22",
       "image": "/garage/sky-clan-esports-19-sepang-special-53c54f10.webp",
-      "ready": false
+      "ready": true
     },
     {
       "id": "sky-clan-esports-15-silverstone-special",
@@ -522,11 +522,11 @@
       "label": "Silverstone special",
       "folder": "SKY CLAN BMW - FREDERICK - BGT",
       "car": "rss_formula_rss_3_v6_2026",
-      "version": "d01a94c1",
-      "size": 20045239,
+      "version": "dc62ce32",
+      "size": 20045341,
       "updated": "2026-12-22",
       "image": "/garage/sky-clan-esports-15-silverstone-special-d01a94c1.webp",
-      "ready": false
+      "ready": true
     },
     {
       "id": "sky-clan-esports-63-silverstone-special",
@@ -537,11 +537,11 @@
       "label": "Silverstone special",
       "folder": "SKY CLAN BMW - JETTZ - BGT",
       "car": "rss_formula_rss_3_v6_2026",
-      "version": "b2dc3895",
-      "size": 21065640,
+      "version": "6ad8ad03",
+      "size": 21065692,
       "updated": "2026-12-22",
       "image": "/garage/sky-clan-esports-63-silverstone-special-b2dc3895.webp",
-      "ready": false
+      "ready": true
     },
     {
       "id": "888-vauxhall-6",
@@ -635,10 +635,10 @@
       "label": "Doom special",
       "folder": "VGS_29MVD_DOOM",
       "car": "rss_formula_rss_3_v6_2026",
-      "version": "c0a8052e",
-      "size": 34933434,
+      "version": "3f7c5203",
+      "size": 34935345,
       "updated": "2026-12-22",
-      "ready": false
+      "ready": true
     },
     {
       "id": "vega-sport-gp-84-doom-special",
@@ -649,10 +649,10 @@
       "label": "Doom special",
       "folder": "VGS_84JN_DOOM",
       "car": "rss_formula_rss_3_v6_2026",
-      "version": "fefdd97c",
-      "size": 34328217,
+      "version": "36bfc260",
+      "size": 34330187,
       "updated": "2026-12-22",
-      "ready": false
+      "ready": true
     },
     {
       "id": "insideways-racing-5",
