@@ -104,6 +104,15 @@ Managers run `/lineup`, pick the team, and choose from that team's contracted dr
 - Data: `src/data/lineups.json`, rules: `src/lib/lineup-rules.ts`, Discord side: `contracts-bot/src/lineups.ts`. Lineup commits carry `[CF-Pages-Skip]` so they don't rebuild the site.
 - The bot needs View Channel, Send Messages (create posts), Send Messages in Threads and Read Message History in the registration forum.
 
+### Joining and driver signup
+
+- **Verify:** the button in #non-verified gives the Member role at once. Discord accounts under 7 days old (`NEW_ACCOUNT_DAYS` in `join.ts`) wait for a click from an admin in #admins.
+- **Signup:** the button in #driver-signup opens a form for name, up to three numbers, Steam and nationality. Steam accepts a profile link, friend code or ID and is checked against the profile page; one Steam account per person. The first free number is given. Pressing it again edits the details.
+- **Numbers** must be free in both leagues (entry list, Driver Roster and signups). A few are shared across leagues from before this check, and those drivers keep theirs. `/numbers` lists free ones.
+- **Admins:** `/join-setup` posts either button in its channel, `/driver` adds or corrects someone's details.
+- **Data:** name, number and nationality are in `src/data/drivers.json`, which fills gaps on the driver pages. Steam IDs stay in KV (`steam:<discord id>`), because this repo is public. `/sign` uses the signed-up name and `/entrylist` the signed-up Steam ID.
+- The bot needs Manage Roles, with its own role above Member (`/setup` checks this).
+
 ### Race week
 
 An administrator runs `/raceweek` with the format and laps, checks the preview, and presses **Post and schedule**. That posts attendance (with the four reactions) and opens both lineup posts. Nothing goes out for a round before that. Running it again edits the attendance post and the schedule without pinging anyone. The bot then does the rest on a five-minute timer (`contracts-bot/src/raceweek.ts`):
