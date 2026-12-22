@@ -4,11 +4,12 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pack, type Bucket } from '../contracts-bot/src/garage';
+import { CARS } from '../src/lib/skin';
 import { carsFor, garage, needed, teamCars } from '../src/lib/garage';
 import { existsSync } from 'node:fs';
 import season from '../src/data/season5.json';
 import rules from '../src/data/contract-rules.json';
-import { findList, joinLists, names } from '../src/lib/pack';
+import { entries, findList, joinLists } from '../src/lib/pack';
 
 const py = (code: string, ...a: string[]) => execFileSync('python3', ['-c', code, ...a], { maxBuffer: 1 << 28 });
 /** A real zip, made by Python: `n` files under content/cars/x/skins/<name>/. */
@@ -17,12 +18,12 @@ import zipfile,io,sys
 b=io.BytesIO();z=zipfile.ZipFile(b,'w',zipfile.ZIP_DEFLATED)
 for i in range(int(sys.argv[2])): z.writestr(f'content/cars/x/skins/{sys.argv[1]}/file{i}.dds',(sys.argv[1]+str(i))*500)
 z.comment=sys.argv[3].encode();z.close();sys.stdout.buffer.write(b.getvalue())`, name, String(n), comment));
-const bucket = (o: Record<string, Uint8Array>, gets: string[] = []): Bucket => ({ get: async (k, { range }) => {
+const bucket = (o: Record<string, Uint8Array>, gets: string[] = []) => ({ get: async (k: string, { range }: any) => {
   const b = o[k]; if (!b) return null; gets.push(k);
   const s = 'suffix' in range ? b.slice(Math.max(0, b.length - range.suffix)) : b.slice(range.offset, range.offset + range.length);
   return { size: b.length, body: new Blob([s]).stream() as any, arrayBuffer: async () => s.buffer as ArrayBuffer };
-} });
-const get = (f: string, b?: Bucket) => pack(new URL(`https://x/pack?f=${f}`), b, () => {});
+} }) as unknown as Bucket;
+const get = (f: string, b?: Bucket) => pack(new URL(`https://x/pack?v=${f}`), b, () => {});
 const check = (bytes: Uint8Array) => {
   const f = join(mkdtempSync(join(tmpdir(), 'pk')), 'a.zip'); writeFileSync(f, bytes);
   return JSON.parse(py(`import zipfile,sys,json
@@ -31,9 +32,9 @@ print(json.dumps({n:z.read(n).decode()[:12] for n in z.namelist()}))`, f).toStri
 };
 
 describe('joining skins into one download', () => {
-  const store = { 'skins/aeron-2.zip': zip('AERON 2'), 'skins/kv-7.zip': zip('KV', 4, 'made by a team'), 'skins/big.zip': zip('BIG', 1500) };
+  const store = { 'skins/aaaaaaa2.zip': zip('AERON 2'), 'skins/bbbbbbb7.zip': zip('KV', 4, 'made by a team'), 'skins/cccccccc.zip': zip('BIG', 1500) };
   it('makes a zip that opens, with every file intact', async () => {
-    const r = await get('aeron-2,kv-7,big', bucket(store)), b = new Uint8Array(await r.arrayBuffer());
+    const r = await get('aaaaaaa2-bbbbbbb7-cccccccc', bucket(store)), b = new Uint8Array(await r.arrayBuffer());
     expect(r.headers.get('content-length')).toBe(String(b.length));
     expect(r.headers.get('content-disposition')).toContain('AFO-skins-3-cars.zip');
     const files = check(b);
@@ -42,23 +43,23 @@ describe('joining skins into one download', () => {
     expect(files['content/cars/x/skins/BIG/file1499.dds']).toBe('BIG1499BIG14');
   });
   it('sends a file once however often it is asked for', async () => {
-    const r = await get('kv-7,kv-7', bucket(store)); expect(Object.keys(check(new Uint8Array(await r.arrayBuffer())))).toHaveLength(4);
+    const r = await get('bbbbbbb7-bbbbbbb7', bucket(store)); expect(Object.keys(check(new Uint8Array(await r.arrayBuffer())))).toHaveLength(4);
   });
   it('refuses anything that is not a skin on the list', async () => {
-    for (const f of ['', '../secret', 'a/b', 'KV-7', 'x'.repeat(81), Array.from({ length: 121 }, (_, i) => `a${i}`).join()]) expect((await get(f, bucket(store))).status).toBe(400);
-    const r = await get('kv-7,gone', bucket(store)); expect(r.status).toBe(404); expect(await r.text()).toMatch(/Refresh/);
-    expect((await get('kv-7')).status).toBe(503);
+    for (const f of ['', '../secret', 'a/b', 'AAAAAAA2', 'aaaaaaa2,bbbbbbb7', Array.from({ length: 121 }, (_, i) => String(10000000 + i)).join('-')]) expect((await get(f, bucket(store))).status).toBe(400);
+    const r = await get('bbbbbbb7-dddddddd', bucket(store)); expect(r.status).toBe(404); expect(await r.text()).toMatch(/Refresh/);
+    expect((await get('bbbbbbb7')).status).toBe(503);
   });
   it('fails the download instead of sending half a zip', async () => {
     const gets: string[] = [], b = bucket(store, gets);
-    const flaky: Bucket = { get: async (k, o) => (gets.filter((x) => x === 'skins/kv-7.zip').length === 1 && k === 'skins/kv-7.zip' ? null : b.get(k, o)) };
-    const r = await get('aeron-2,kv-7', flaky); await expect(r.arrayBuffer()).rejects.toThrow();
+    const flaky = { get: async (k: string, o: any) => (gets.filter((x) => x === 'skins/bbbbbbb7.zip').length === 1 && k === 'skins/bbbbbbb7.zip' ? null : b.get(k, o)) } as unknown as Bucket;
+    const r = await get('aaaaaaa2-bbbbbbb7', flaky); await expect(r.arrayBuffer()).rejects.toThrow();
   });
   it('says so when it is too big, or not a zip', () => {
     const p = { key: 'a', dataEnd: 2_500_000_000, count: 0, list: new Uint8Array() };
     expect(() => joinLists([p, p])).toThrow(/one league at a time/);
     expect(() => findList(new Uint8Array(100))).toThrow(/not a zip/);
-    const z = store['skins/aeron-2.zip'], l = findList(z); expect(names(z.slice(l.offset, l.offset + l.length))[0]).toBe('content/cars/x/skins/AERON 2/file0.dds');
+    const z = store['skins/aaaaaaa2.zip'], l = findList(z); expect(entries(z.slice(l.offset, l.offset + l.length))[0].name).toBe('content/cars/x/skins/AERON 2/file0.dds');
   });
 });
 
@@ -67,8 +68,8 @@ describe('garage.json', () => {
     const show = (t: string) => (season.displayNames as Record<string, string>)[t] ?? t;
     for (const t of (rules as any).teams) expect(teamCars(show(t.name)).filter((c) => c.kind === 'season' && c.league === t.league).length, t.name).toBeGreaterThan(0);
     for (const c of garage.cars) {
-      expect(c.file, c.id).toBe(`${c.id}-${c.version}`); expect(c.file).toMatch(/^[a-z0-9-]{1,80}$/);
-      expect(!c.image || existsSync(`public${c.image}`), c.id).toBe(true);
+      expect(c.version, c.id).toMatch(/^[0-9a-f]{8}$/); expect(c.car).toBe(CARS[c.league]);
+      expect(!c.image || c.image.startsWith(`${garage.files}/pics/`) || existsSync(`public${c.image}`), c.id).toBe(true);
     }
     for (const r of Object.values(garage.rounds)) for (const id of r.specials ?? []) expect(garage.cars.some((c) => c.id === id), id).toBe(true);
   });
