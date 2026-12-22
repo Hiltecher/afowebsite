@@ -28,26 +28,23 @@ export async function loadRoster(fetcher: typeof fetch = fetch, timeoutMs = 5000
 }
 
 const ENTRY_URLS = [482645064, 64158555].map((g) => `https://docs.google.com/spreadsheets/d/1Y8FivjMrGyKsdcXpnfoearUAtoFw2CF16WQkkzLlt0w/export?format=csv&gid=${g}`);
-/** Drivers in an entry-list tab. A Steam ID always follows its driver's name; race drivers have their number two cells before it. */
+/** Drivers in an entry-list tab. A Steam ID always follows its driver's name. */
 export function entriesFromRows(rows: string[][]): SheetDriver[] {
   const out: SheetDriver[] = [];
   for (const r of rows) r.forEach((c, k) => {
-    if (k > 0 && /^7656\d{13}$/.test(c.trim()) && r[k - 1]?.trim()) out.push({ name: r[k - 1].trim(), guid: c.trim(), number: k === 6 && /^\d+$/.test(r[3]?.trim() ?? '') ? r[3].trim() : '' });
+    if (k > 0 && /^7656\d{13}$/.test(c.trim()) && r[k - 1]?.trim()) out.push({ name: r[k - 1].trim(), guid: c.trim() });
   });
   return out;
 }
-/** Everyone in the Driver Roster and both entry-list tabs, or null if any can't be read (a number might then look free when it isn't). */
+/** Everyone in both entry-list tabs, reserves included, or null if they can't be read. */
 export async function loadEntries(fetcher: typeof fetch = fetch, timeoutMs = 6000): Promise<SheetDriver[] | null> {
   try {
-    const [roster, ...tabs] = await Promise.all([loadRoster(fetcher, timeoutMs), ...ENTRY_URLS.map(async (u) => {
+    const tabs = await Promise.all(ENTRY_URLS.map(async (u) => {
       const res = await fetcher(u, { signal: AbortSignal.timeout(timeoutMs) });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return entriesFromRows(parseCsv(await res.text()));
-    })]);
-    if (!roster || tabs.some((t) => !t.length)) return null;
-    // The entry list is the newer source, so a number there replaces an old one in the roster.
-    const list = tabs.flat(), current = new Set(list.filter((x) => x.number).map((x) => x.guid));
-    return [...list, ...roster.map((r) => ({ name: r.name, guid: r.guid, number: current.has(r.guid) ? '' : r.number }))];
+    }));
+    return tabs.flat();
   } catch (e) {
     console.error('[roster] could not read the entry list', e);
     return null;

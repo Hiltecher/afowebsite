@@ -107,10 +107,10 @@ Managers run `/lineup`, pick the team, and choose from that team's contracted dr
 ### Joining and driver signup
 
 - **Verify:** the button in #non-verified gives the Member role at once. Discord accounts under 7 days old (`NEW_ACCOUNT_DAYS` in `join.ts`) wait for a click from an admin in #admins.
-- **Signup:** the button in #driver-signup opens a form for name, up to three numbers, Steam and nationality. Steam accepts a profile link, friend code or ID and is checked against the profile page; one Steam account per person. The first free number is given. Pressing it again edits the details.
-- **Numbers** must be free in both leagues (entry list, Driver Roster and signups). A few are shared across leagues from before this check, and those drivers keep theirs. `/numbers` lists free ones.
+- **Signup:** the button in #driver-signup opens a form for name, Steam and nationality. Steam accepts a profile link, friend code or ID and is checked against the profile page; one Steam account per person. Pressing it again edits the details.
+- **Car numbers** aren't part of signup. They belong to a team's two cars for the season, whoever drives, and come from the entry list.
 - **Admins:** `/join-setup` posts either button in its channel, `/driver` adds or corrects someone's details.
-- **Data:** name, number and nationality are in `src/data/drivers.json`, which fills gaps on the driver pages. Steam IDs stay in KV (`steam:<discord id>`), because this repo is public. `/sign` uses the signed-up name and `/entrylist` the signed-up Steam ID.
+- **Data:** name and nationality are in `src/data/drivers.json`, which fills in missing flags on the driver pages. Steam IDs stay in KV (`steam:<discord id>`), because this repo is public. `/sign` uses the signed-up name and `/entrylist` the signed-up Steam ID.
 - The bot needs Manage Roles, with its own role above Member (`/setup` checks this).
 
 ### Race week

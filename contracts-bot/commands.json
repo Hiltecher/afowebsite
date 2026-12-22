@@ -656,10 +656,6 @@
     ]
   },
   {
-    "name": "numbers",
-    "description": "See which car numbers are free."
-  },
-  {
     "name": "join-setup",
     "description": "Admins: post the Verify button or the signup form in its channel.",
     "default_member_permissions": "0",
@@ -698,13 +694,6 @@
         "name": "name",
         "description": "Driver name",
         "max_length": 40
-      },
-      {
-        "type": 4,
-        "name": "number",
-        "description": "Car number",
-        "min_value": 1,
-        "max_value": 999
       },
       {
         "type": 3,
