@@ -763,11 +763,17 @@
       "kind": "season",
       "folder": "5_Insideways_Racing_MvtL",
       "car": "rss_formula_rss_4_2024",
-      "version": "0e1df59c",
-      "size": 23382491,
+      "version": "49fc69b4",
+      "size": 17141323,
       "updated": "2026-12-22",
-      "image": "/garage/insideways-racing-5-764e9e83.webp",
-      "ready": true
+      "image": "https://files.afoleague.uk/pics/49fc69b4-KLygxnLDw79x.webp",
+      "ready": true,
+      "helmet": [
+        "https://files.afoleague.uk/pics/49fc69b4-cS2M6GSzhbSa.webp",
+        "https://files.afoleague.uk/pics/49fc69b4-kd-oxHvrK1z5.webp",
+        "https://files.afoleague.uk/pics/49fc69b4-qLhyPqgJhz3g.webp"
+      ],
+      "driver": "Martijn van 't Land"
     },
     {
       "id": "insideways-racing-63",
