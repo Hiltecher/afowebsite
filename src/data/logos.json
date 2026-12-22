@@ -72,8 +72,6 @@
     "file": "mantis.png"
   },
   "Prenticality": {
-    "file": "prenticality.png",
-    "colour": true,
-    "bg": "light"
+    "file": "prenticality.png"
   }
 }
