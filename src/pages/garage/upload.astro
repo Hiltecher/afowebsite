@@ -160,7 +160,7 @@ import Layout from '../../layouts/Layout.astro';
       const lidPicture = $<HTMLImageElement>('lid-picture');
       URL.revokeObjectURL(lidPicture.src);
       if (lid.made) lidPicture.src = URL.createObjectURL(lid.made[0]);
-      if (lid.made === null) line('This skin uses the game\'s stock helmet, so the driver\'s page shows a plain one in team colours.');
+      if (lid.made === null) line('This skin uses the game\'s stock helmet, so the driver\'s page shows the team-colour one.');
       if (lid.why) line(`The helmet couldn't be drawn (${lid.why}), so the driver's page keeps the one it has. The livery itself is fine.`);
       packed.fixed.forEach(line);
       if (packed.left.length) line(`Left out, because skins don't need them: ${packed.left.slice(0, 5).join(', ')}${packed.left.length > 5 ? ` and ${packed.left.length - 5} more` : ''}.`);
