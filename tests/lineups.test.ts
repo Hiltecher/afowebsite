@@ -150,6 +150,7 @@ describe('board commands', () => {
     contracts[1].status = 'ended'; contracts[1].ended = '2027-01-05';
     const t = await run(slash('entrylist', board, { league: 'L1' }));
     expect(t).toContain('76561198000000001  Ann One (KV Group, #7)');
+    expect(edits.at(-1).embeds[0].description).toMatch(/7  Ann One: KV_7_PST\n.*90  Bob Two: KV_90_PST/);
     expect(t).toMatch(/Bob Two has no valid Steam ID/); expect(t).toMatch(/Bob Two has no contract/); expect(t).toMatch(/Manthex haven't sent/);
   });
   it('/lineups-open opens both leagues once and pings managers only then', async () => {
