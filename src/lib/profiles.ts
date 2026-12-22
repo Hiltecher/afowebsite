@@ -4,6 +4,8 @@ import season from '../data/season5.json';
 import bios from '../data/teamBios.json';
 import { teamLogo, type TeamLogo } from './logos';
 import { isProvisional } from './season';
+import signups from '../data/drivers.json';
+import { flagOf } from './driver-rules';
 import {
   getDriverRoster, getTeamRoster, getEloTable, getLeague1, getLeague2, getChampions, getEntries, getTeamRecords, getTeamHistory, getArchive, type TeamSeason,
   teamColors as colors, teamColor, norm, slug, type RoundPts,
@@ -131,11 +133,12 @@ async function build() {
     seen.add(id);
     const e = eloBy.get(norm(r.name));
     const ent = (r.guid && entryByGuid.get(r.guid)) || entryByName.get(norm(r.name));
+    const signup = signups.drivers.find((d) => norm(d.name) === norm(r.name)); // fills gaps in the entry list
     const own = entriesFor(r.name);
     const home = own.find((x) => x.league === r.league) ?? own[0];
     const color = colorFor(r.team);
     driverList.push({
-      id, name: r.name, number: ent?.number || r.number || '', flag: ent?.flag ?? '',
+      id, name: r.name, number: ent?.number || r.number || (signup?.number ? String(signup.number) : ''), flag: ent?.flag || (signup ? flagOf(signup.nation) : ''),
       team: r.team, teamId: slug(r.team), league: r.league, status: r.status,
       rookie: /rookie/i.test(r.notes), notes: r.notes.replace(/rookie/i, '').replace(/^[,;\s]+|[,;\s]+$/g, ''),
       color, textOn: textOn(color),

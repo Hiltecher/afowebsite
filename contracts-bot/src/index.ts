@@ -8,7 +8,9 @@
 import { handle, postRoundup, syncRumours, londonToday, type ContractsDoc, type Deps, type Interaction } from './bot';
 import { norm } from '../../src/lib/contract-rules';
 import { loadStarts } from '../../src/lib/starts';
-import { loadRoster } from '../../src/lib/roster';
+import { loadEntries, loadRoster } from '../../src/lib/roster';
+import { steamLookup } from './join';
+import type { DriversDoc } from '../../src/lib/driver-rules';
 import type { LineupsDoc } from '../../src/lib/lineup-rules';
 import { accessProblems, findStream, permsIn, tick, type ChannelInfo } from './raceweek';
 import commands from '../commands.json';
@@ -24,6 +26,7 @@ export interface Env {
   GITHUB_BRANCH: string;    // main
   BOARD_ROLE_IDS: string;   // comma-separated, optional: server admins and Manage Server members are always board
   SITE_URL: string;
+  MEMBER_ROLE_NAME?: string; // role the Verify button gives (default "Member")
   ADMIN_ROLE_NAME?: string;  // role that can approve contract moves, besides anyone with the Administrator permission
   REGISTRATION_CHANNEL_NAME?: string; // forum the lineup posts go in (default "registration")
   YOUTUBE_CHANNEL_ID?: string; // channel the race streams go out on
@@ -33,6 +36,7 @@ export interface Env {
 
 const PATH = 'src/data/contracts.json';
 const LINEUPS_PATH = 'src/data/lineups.json';
+const DRIVERS_PATH = 'src/data/drivers.json';
 
 const hex = (h: string) => new Uint8Array(h.match(/../g)!.map((b) => parseInt(b, 16)));
 
@@ -160,6 +164,14 @@ function discordDeps(env: Env): NonNullable<Deps['discord']> {
       const res = await discordRetry(env, `/channels/${channel}`, { method: 'DELETE' });
       if (!res.ok) console.error(`could not delete duplicate post ${channel} (${res.status})`);
     },
+    async addRole(userId, roleId, reason) {
+      const res = await discordRetry(env, `${g}/members/${userId}/roles/${roleId}`, { method: 'PUT', headers: { 'x-audit-log-reason': encodeURIComponent(reason) } });
+      if (!res.ok) throw new Error(res.status === 404 ? 'they have left the server.' : `Discord refused the role (${res.status}).`);
+    },
+    async channelId(name) {
+      const res = await discordRetry(env, `${g}/channels`);
+      return res.ok ? ((await res.json()) as ChannelInfo[]).find((c) => [0, 5, 15].includes(c.type) && norm(c.name) === norm(name))?.id ?? null : null;
+    },
     async react(channel, message, emoji) {
       const res = await discordRetry(env, `/channels/${channel}/messages/${message}/reactions/${encodeURIComponent(emoji)}/@me`, { method: 'PUT' });
       if (!res.ok) throw new Error(`Discord refused the ${emoji} reaction (${res.status}).`);
@@ -201,6 +213,9 @@ function deps(env: Env, ctx: ExecutionContext, roles: RoleSet): Deps {
     github: github(env),
     lineups: github<LineupsDoc>(env, LINEUPS_PATH),
     stream: async (round, league) => (env.YOUTUBE_CHANNEL_ID ? findStream(fetch, env.YOUTUBE_CHANNEL_ID, round, league) : null),
+    drivers: github<DriversDoc>(env, DRIVERS_PATH),
+    entries: () => loadEntries(fetch),
+    steam: (p) => steamLookup(fetch, p),
     roster: () => loadRoster(fetch),
     now: () => new Date(),
     defer: (p) => ctx.waitUntil(p.catch((e) => console.error('deferred work failed', e))),
@@ -212,6 +227,7 @@ function deps(env: Env, ctx: ExecutionContext, roles: RoleSet): Deps {
     config: {
       managerRoleIds: roles.manager,
       managerRoleName: env.MANAGER_ROLE_NAME,
+      memberRoleName: env.MEMBER_ROLE_NAME || 'Member',
       adminRoleIds: roles.admin,
       boardRoleIds: env.BOARD_ROLE_IDS.split(',').map((s) => s.trim()).filter(Boolean),
       registrationChannel: env.REGISTRATION_CHANNEL_NAME || 'registration',
@@ -231,6 +247,12 @@ async function checkAccess(env: Env): Promise<string> {
   const g = `/guilds/${env.GUILD_ID}`;
   const [me, roles, channels] = await Promise.all([get(`${g}/members/${env.DISCORD_APP_ID}`), get(`${g}/roles`), get(`${g}/channels`) as Promise<ChannelInfo[]>]);
   const bad = accessProblems(channels, (c) => permsIn(c, env.GUILD_ID, { id: env.DISCORD_APP_ID, roles: me.roles }, roles), (a, b) => norm(a) === norm(b));
+  // Discord only lets a bot give roles that sit below its own highest role.
+  const top = Math.max(0, ...roles.filter((r: any) => me.roles.includes(r.id)).map((r: any) => r.position));
+  const all = roles.filter((r: any) => r.id === env.GUILD_ID || me.roles.includes(r.id)).reduce((a: bigint, r: any) => a | BigInt(r.permissions), 0n);
+  const member = roles.find((r: any) => r.name.trim().toLowerCase() === (env.MEMBER_ROLE_NAME || 'Member').toLowerCase());
+  if (!member) bad.push(`no role named "${env.MEMBER_ROLE_NAME || 'Member'}" for the Verify button`);
+  else if (!(all & ((1n << 28n) | (1n << 3n))) || member.position >= top) bad.push(`can't give the ${member.name} role (needs Manage Roles, and the bot's role above it)`);
   return bad.length ? `Channel access to fix: ${bad.join('; ')}.` : 'Channel access: all good.';
 }
 

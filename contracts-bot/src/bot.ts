@@ -8,6 +8,8 @@ import rulesJson from '../../src/data/contract-rules.json';
 import { candidates, displayNames, earned, keptLeagues, plan, roleIds, withManaged, ROLE_LABEL, type GuildMember, type RoleIds, type RoleKey } from './roles';
 import season from '../../src/data/season5.json';
 import { LINEUP_COMMANDS, lineupAutocomplete, lineupButton, lineupCommand } from './lineups';
+import { JOIN_BUTTONS, JOIN_COMMANDS, joinButton, joinCommand, joinModal } from './join';
+import type { DriversDoc, SheetDriver } from '../../src/lib/driver-rules';
 import { RACEWEEK_COMMANDS, raceweekButton, raceweekCommand } from './raceweek';
 import type { LineupsDoc } from '../../src/lib/lineup-rules';
 import type { RosterEntry } from '../../src/lib/roster';
@@ -37,12 +39,16 @@ export type Deps = {
   lineups?: { read(): Promise<{ doc: LineupsDoc; sha: string }>; write(doc: LineupsDoc, sha: string, message: string): Promise<void> };
   /** This league's YouTube stream for a round, once it is on the channel. */
   stream?: (round: number, league: 'L1' | 'L2') => Promise<string | null>;
+  /** Signed-up drivers (src/data/drivers.json), everyone in the entry sheets, and Steam profile lookups, for join.ts. */
+  drivers?: { read(): Promise<{ doc: DriversDoc; sha: string }>; write(doc: DriversDoc, sha: string, message: string): Promise<void> };
+  entries?: () => Promise<SheetDriver[] | null>;
+  steam?: (p: { id: string } | { vanity: string }) => Promise<{ id: string; name: string } | 'none' | null>;
   roster?: () => Promise<RosterEntry[] | null>;
   editOriginal(token: string, body: unknown): Promise<void>;
   defer(work: Promise<unknown>): void;
   now(): Date;
   /** managerRoleIds: roles allowed to propose moves. boardRoleIds: extra board roles; members with Administrator or Manage Server are always board. */
-  config: { managerRoleIds: string[]; boardRoleIds: string[]; adminRoleIds?: string[]; managerRoleName?: string; registrationChannel?: string; siteUrl: string; signingsChannel?: string; newsChannel?: string };
+  config: { managerRoleIds: string[]; boardRoleIds: string[]; adminRoleIds?: string[]; managerRoleName?: string; memberRoleName?: string; registrationChannel?: string; siteUrl: string; signingsChannel?: string; newsChannel?: string };
   /** Who started which round in each league (Results tabs), for the 5-round League 1 limit (3.9.3). Null if unreadable. */
   starts?: (timeoutMs?: number) => Promise<Start[] | null>;
   /** Server access for role housekeeping. Optional so tests and older setups still run without it. */
@@ -60,6 +66,8 @@ export type Deps = {
     send(channel: string, body: unknown): Promise<void>;
     /** Delete a forum post this bot has just opened by mistake. */
     remove(channel: string): Promise<void>;
+    addRole(userId: string, roleId: string, reason: string): Promise<void>;
+    channelId(name: string): Promise<string | null>;
     react(channel: string, message: string, emoji: string): Promise<void>;
     /** Rename a forum post this bot opened. */
     rename(channel: string, name: string): Promise<void>;
@@ -146,6 +154,7 @@ export async function handle(i: Interaction, d: Deps): Promise<unknown> {
   if (i.type === 4) return autocomplete(i, d);
   if (i.type === 2) return command(i, d);
   if (i.type === 3) return button(i, d);
+  if (i.type === 5) return joinModal(i, d);
   return reply('Unsupported interaction.');
 }
 
@@ -180,6 +189,7 @@ async function command(i: Interaction, d: Deps) {
 
   if (name && LINEUP_COMMANDS.includes(name)) return lineupCommand(i, d);
 
+  if (name && JOIN_COMMANDS.includes(name)) return joinCommand(i, d);
   if (name && RACEWEEK_COMMANDS.includes(name)) return raceweekCommand(i, d);
 
   if (name === 'contract') {
@@ -247,7 +257,10 @@ async function command(i: Interaction, d: Deps) {
         ...(role === 'loan' ? { loanFrom: o.loan_from as string } : {}),
       },
     };
-    const [{ doc }, results] = await Promise.all([d.github.read(), loadStarts(d)]);
+    const [{ doc }, results, signups] = await Promise.all([d.github.read(), loadStarts(d), d.drivers?.read().catch(() => null) ?? null]);
+    // Use the name they signed up with, not whatever their Discord nickname is today.
+    const registered = signups?.doc.drivers.find((x) => x.discordId === driverId)?.name;
+    if (registered && !o.name) contract.contract.driver = registered;
     const c0 = contract.contract;
     let extension = false;
     if (starts && starts > doc.season) {
@@ -354,6 +367,7 @@ async function command(i: Interaction, d: Deps) {
 async function button(i: Interaction, d: Deps) {
   const [action, pid] = String(i.data?.custom_id ?? '').split(':');
   if (action === 'lapp' || action === 'lrej') return lineupButton(i, d, action, pid);
+  if (JOIN_BUTTONS.includes(action)) return joinButton(i, d, action, pid);
   if (action === 'rwgo' || action === 'rwno') return raceweekButton(i, d, action, pid);
   const p = await load(d, pid);
   if (!p) return { type: 7, data: { content: 'This proposal has expired or was already settled.', components: [] } };
