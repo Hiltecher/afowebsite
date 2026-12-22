@@ -662,11 +662,11 @@
       "kind": "season",
       "folder": "5_Insideways_Racing_MvtL",
       "car": "rss_formula_rss_4_2024",
-      "version": "764e9e83",
-      "size": 23389142,
+      "version": "0e1df59c",
+      "size": 23382491,
       "updated": "2026-12-22",
       "image": "/garage/insideways-racing-5-764e9e83.webp",
-      "ready": false
+      "ready": true
     },
     {
       "id": "insideways-racing-63",
@@ -676,11 +676,11 @@
       "kind": "season",
       "folder": "63_Insideways_Racing_Jettz",
       "car": "rss_formula_rss_4_2024",
-      "version": "ee25b10b",
-      "size": 16080111,
+      "version": "56cc60c7",
+      "size": 16077935,
       "updated": "2026-12-22",
       "image": "/garage/insideways-racing-63-ee25b10b.webp",
-      "ready": false
+      "ready": true
     },
     {
       "id": "insideways-racing-08-reserve",
@@ -690,11 +690,11 @@
       "kind": "reserve",
       "folder": "71_Insideways_Racing_Nico",
       "car": "rss_formula_rss_4_2024",
-      "version": "4b7571eb",
-      "size": 23358875,
+      "version": "b0c383d5",
+      "size": 23352625,
       "updated": "2026-12-22",
       "image": "/garage/insideways-racing-08-reserve-4b7571eb.webp",
-      "ready": false
+      "ready": true
     },
     {
       "id": "hawk-gp-8",
@@ -704,11 +704,11 @@
       "kind": "season",
       "folder": "HAWK_GP_Jake_Payne_8",
       "car": "rss_formula_rss_4_2024",
-      "version": "1b8d8cf6",
-      "size": 4671839,
+      "version": "78667fbc",
+      "size": 4674929,
       "updated": "2026-12-22",
       "image": "/garage/hawk-gp-8-1b8d8cf6.webp",
-      "ready": false
+      "ready": true
     },
     {
       "id": "hawk-gp-9",
@@ -718,11 +718,11 @@
       "kind": "season",
       "folder": "HAWK_GP_Ben_Mertes_9",
       "car": "rss_formula_rss_4_2024",
-      "version": "963dcf67",
-      "size": 4677651,
+      "version": "be4537db",
+      "size": 4680719,
       "updated": "2026-12-22",
       "image": "/garage/hawk-gp-9-963dcf67.webp",
-      "ready": false
+      "ready": true
     },
     {
       "id": "hawk-gp-90-reserve",
@@ -732,11 +732,11 @@
       "kind": "reserve",
       "folder": "HAWK_GP_Ryan_Hawk_90",
       "car": "rss_formula_rss_4_2024",
-      "version": "79846203",
-      "size": 4646052,
+      "version": "af316dad",
+      "size": 4649171,
       "updated": "2026-12-22",
       "image": "/garage/hawk-gp-90-reserve-79846203.webp",
-      "ready": false
+      "ready": true
     },
     {
       "id": "redline-motorsports-19",
@@ -746,11 +746,11 @@
       "kind": "season",
       "folder": "Nando - Redline",
       "car": "rss_formula_rss_4_2024",
-      "version": "94aa8b80",
-      "size": 7485676,
+      "version": "031469a5",
+      "size": 7486361,
       "updated": "2026-12-22",
       "image": "/garage/redline-motorsports-19-94aa8b80.webp",
-      "ready": false
+      "ready": true
     },
     {
       "id": "redline-motorsports-65",
@@ -760,11 +760,11 @@
       "kind": "season",
       "folder": "M.TakaHashi - Redline",
       "car": "rss_formula_rss_4_2024",
-      "version": "4fef98bb",
-      "size": 7491851,
+      "version": "987e40e1",
+      "size": 7492488,
       "updated": "2026-12-22",
       "image": "/garage/redline-motorsports-65-4fef98bb.webp",
-      "ready": false
+      "ready": true
     },
     {
       "id": "maier-gp-10",
@@ -774,11 +774,11 @@
       "kind": "season",
       "folder": "Maier GP - 10",
       "car": "rss_formula_rss_4_2024",
-      "version": "d0d34598",
-      "size": 16998948,
+      "version": "62bcc9aa",
+      "size": 16998710,
       "updated": "2026-12-22",
       "image": "/garage/maier-gp-10-d0d34598.webp",
-      "ready": false
+      "ready": true
     },
     {
       "id": "maier-gp-11",
@@ -788,11 +788,11 @@
       "kind": "season",
       "folder": "Maier GP - 11",
       "car": "rss_formula_rss_4_2024",
-      "version": "21aaa30e",
-      "size": 16999085,
+      "version": "2b2fd855",
+      "size": 16998746,
       "updated": "2026-12-22",
       "image": "/garage/maier-gp-11-21aaa30e.webp",
-      "ready": false
+      "ready": true
     },
     {
       "id": "mandelbaum-motorsport-47",
@@ -802,10 +802,10 @@
       "kind": "season",
       "folder": "Mandelbaum_M_47",
       "car": "rss_formula_rss_4_2024",
-      "version": "9134a764",
-      "size": 13576176,
+      "version": "9b824230",
+      "size": 13578761,
       "updated": "2026-12-22",
-      "ready": false
+      "ready": true
     },
     {
       "id": "mandelbaum-motorsport-51",
@@ -815,10 +815,10 @@
       "kind": "season",
       "folder": "Mandelbaum_M_51",
       "car": "rss_formula_rss_4_2024",
-      "version": "b42512f9",
-      "size": 25616955,
+      "version": "4d59ec33",
+      "size": 25625019,
       "updated": "2026-12-22",
-      "ready": false
+      "ready": true
     },
     {
       "id": "mantis-gp-21",
@@ -828,11 +828,11 @@
       "kind": "season",
       "folder": "Mantis_AFO_21",
       "car": "rss_formula_rss_4_2024",
-      "version": "6af56939",
-      "size": 13738620,
+      "version": "a9c6d9a3",
+      "size": 13740448,
       "updated": "2026-12-22",
       "image": "/garage/mantis-gp-21-6af56939.webp",
-      "ready": false
+      "ready": true
     },
     {
       "id": "mantis-gp-58",
@@ -842,11 +842,11 @@
       "kind": "season",
       "folder": "Mantis_AFO_58",
       "car": "rss_formula_rss_4_2024",
-      "version": "c0c9dbad",
-      "size": 10346873,
+      "version": "2d3de2b0",
+      "size": 10348897,
       "updated": "2026-12-22",
       "image": "/garage/mantis-gp-58-c0c9dbad.webp",
-      "ready": false
+      "ready": true
     },
     {
       "id": "northstar-racing-26",
@@ -856,11 +856,11 @@
       "kind": "season",
       "folder": "NR_26",
       "car": "rss_formula_rss_4_2024",
-      "version": "3e2cdb8a",
-      "size": 8421723,
+      "version": "37ac2dcc",
+      "size": 8423097,
       "updated": "2026-12-22",
       "image": "/garage/northstar-racing-26-3e2cdb8a.webp",
-      "ready": false
+      "ready": true
     },
     {
       "id": "northstar-racing-81",
@@ -870,11 +870,11 @@
       "kind": "season",
       "folder": "NR_81",
       "car": "rss_formula_rss_4_2024",
-      "version": "07799a07",
-      "size": 8717981,
+      "version": "11d960ac",
+      "size": 8719580,
       "updated": "2026-12-22",
       "image": "/garage/northstar-racing-81-07799a07.webp",
-      "ready": false
+      "ready": true
     },
     {
       "id": "prenticality-27",
@@ -884,11 +884,11 @@
       "kind": "season",
       "folder": "PRENTICALITY - David Xiong",
       "car": "rss_formula_rss_4_2024",
-      "version": "ba927d2c",
-      "size": 20038929,
+      "version": "a3f3ccc4",
+      "size": 20040455,
       "updated": "2026-12-22",
       "image": "/garage/prenticality-27-ba927d2c.webp",
-      "ready": false
+      "ready": true
     },
     {
       "id": "prenticality-95",
@@ -898,11 +898,11 @@
       "kind": "season",
       "folder": "PRENTICALITY - Dimitrije Badjevic",
       "car": "rss_formula_rss_4_2024",
-      "version": "c1d107c6",
-      "size": 20042640,
+      "version": "44853021",
+      "size": 20044170,
       "updated": "2026-12-22",
       "image": "/garage/prenticality-95-c1d107c6.webp",
-      "ready": false
+      "ready": true
     },
     {
       "id": "redwing-racing-car",
@@ -912,10 +912,10 @@
       "kind": "season",
       "folder": "Redwing Racing non Numbered",
       "car": "rss_formula_rss_4_2024",
-      "version": "eadbc37a",
-      "size": 11399346,
+      "version": "b7fbbe9c",
+      "size": 11404139,
       "updated": "2026-12-22",
-      "ready": false
+      "ready": true
     },
     {
       "id": "clark-7-motorsport-22",
@@ -925,11 +925,11 @@
       "kind": "season",
       "folder": "ROKiT CLARK7 MOTORSPORT - 22",
       "car": "rss_formula_rss_4_2024",
-      "version": "21fde387",
-      "size": 34843813,
+      "version": "a525523b",
+      "size": 34845607,
       "updated": "2026-12-22",
       "image": "/garage/clark-7-motorsport-22-21fde387.webp",
-      "ready": false
+      "ready": true
     },
     {
       "id": "clark-7-motorsport-93",
@@ -939,11 +939,11 @@
       "kind": "season",
       "folder": "ROKiT CLARK7 MOTORSPORT - 93",
       "car": "rss_formula_rss_4_2024",
-      "version": "5b7d785a",
-      "size": 34715484,
+      "version": "aa3da2d8",
+      "size": 34717498,
       "updated": "2026-12-22",
       "image": "/garage/clark-7-motorsport-93-5b7d785a.webp",
-      "ready": false
+      "ready": true
     },
     {
       "id": "k2-vortex-89",
@@ -953,10 +953,10 @@
       "kind": "season",
       "folder": "S5 K2 FIRST VERSION",
       "car": "rss_formula_rss_4_2024",
-      "version": "2307d9ef",
-      "size": 17145325,
+      "version": "b7db1f10",
+      "size": 17148411,
       "updated": "2026-12-22",
-      "ready": false
+      "ready": true
     },
     {
       "id": "vsdda-29",
@@ -966,11 +966,11 @@
       "kind": "season",
       "folder": "VGSDDA_MV29",
       "car": "rss_formula_rss_4_2024",
-      "version": "52fff8ef",
-      "size": 31787769,
+      "version": "79fdba35",
+      "size": 31790361,
       "updated": "2026-12-22",
       "image": "/garage/vsdda-29-52fff8ef.webp",
-      "ready": false
+      "ready": true
     },
     {
       "id": "vsdda-92",
@@ -980,11 +980,11 @@
       "kind": "season",
       "folder": "VGSDDA_YK92",
       "car": "rss_formula_rss_4_2024",
-      "version": "d0f02d97",
-      "size": 31457376,
+      "version": "0909e10b",
+      "size": 31460238,
       "updated": "2026-12-22",
       "image": "/garage/vsdda-92-d0f02d97.webp",
-      "ready": false
+      "ready": true
     },
     {
       "id": "vsdda-29-sepang-special",
@@ -995,11 +995,11 @@
       "label": "Sepang special",
       "folder": "VGSDDA_MV29_Sepang",
       "car": "rss_formula_rss_4_2024",
-      "version": "3d851e0e",
-      "size": 29732186,
+      "version": "7314d401",
+      "size": 29734060,
       "updated": "2026-12-22",
       "image": "/garage/vsdda-29-sepang-special-3d851e0e.webp",
-      "ready": false
+      "ready": true
     },
     {
       "id": "vsdda-92-sepang-special",
@@ -1010,11 +1010,11 @@
       "label": "Sepang special",
       "folder": "VGSDDA_YK92_Sepang",
       "car": "rss_formula_rss_4_2024",
-      "version": "2449f6d3",
-      "size": 29392779,
+      "version": "b447f2de",
+      "size": 29394700,
       "updated": "2026-12-22",
       "image": "/garage/vsdda-92-sepang-special-2449f6d3.webp",
-      "ready": false
+      "ready": true
     }
   ],
   "rounds": {
