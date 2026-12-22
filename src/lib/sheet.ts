@@ -409,6 +409,12 @@ export async function getResults(): Promise<{ L1: RoundResult[]; L2: RoundResult
   return { L1: resultsFor(l1, scale), L2: resultsFor(l2, scale) };
 }
 
+/** Every round on this season's Results tab with how many races it has, raced or not. */
+export async function getSeasonShape(): Promise<{ round: number; track: string; races: number }[]> {
+  const t = await tab('l1Results'), RT = t ? resultTable(t) : null;
+  return (RT?.groups ?? []).map((g) => ({ round: g.round, track: g.track, races: g.cols.length }));
+}
+
 // ---------- Records split by league (for the Trophy Room) ----------
 export type DriverRecord = { name: string; races: number; wins: number; podiums: number };
 

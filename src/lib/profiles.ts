@@ -3,6 +3,7 @@
 import season from '../data/season5.json';
 import bios from '../data/teamBios.json';
 import { teamLogo, type TeamLogo } from './logos';
+import { canon as person } from './elo';
 import { isProvisional } from './season';
 import signups from '../data/drivers.json';
 import { flagOf } from './driver-rules';
@@ -109,7 +110,7 @@ async function build() {
   for (const [t, as] of Object.entries(aliasMap)) { canon.set(norm(t), t); as.forEach((a) => canon.set(norm(a), t)); }
   const teamIds = new Set(teamRoster.map((t) => slug(t.name)));
   const careerFor = (name: string, now: string): Stint[] => {
-    const rows = (archive?.drivers ?? []).filter((d) => norm(d.name) === norm(name) && d.team).sort((a, b) => a.season - b.season);
+    const rows = (archive?.drivers ?? []).filter((d) => person(d.name) === person(name) && d.team).sort((a, b) => a.season - b.season);
     const seasons: { season: number; team: string; pos: number | null }[] = rows.map((d) => ({ season: d.season, team: canon.get(norm(d.team)) ?? d.team, pos: d.pos }));
     if (now) seasons.push({ season: 5, team: canon.get(norm(now)) ?? now, pos: null });
     const out: Stint[] = [];
@@ -131,7 +132,7 @@ async function build() {
     const id = slug(r.name);
     if (seen.has(id)) continue;
     seen.add(id);
-    const e = eloBy.get(norm(r.name));
+    const e = eloBy.get(norm(r.name)) ?? (elo ?? []).find((x) => person(x.name) === person(r.name)); // older seasons spell a few names differently
     const ent = (r.guid && entryByGuid.get(r.guid)) || entryByName.get(norm(r.name));
     const signup = signups.drivers.find((d) => norm(d.name) === norm(r.name)); // for a flag the entry list doesn't have
     const own = entriesFor(r.name);
