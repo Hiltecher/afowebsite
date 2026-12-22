@@ -10,7 +10,7 @@ const { race, finished } = getNextRace();
 const s = season.sessions;
 ---
 <Layout title="Live timing" description="The running order for League 1 and League 2 while a session is on.">
-  <PageHeader photo={photos.night} title="Live timing" tone="black" intro="The running order from the race servers while a session is on." />
+  <PageHeader photo={photos.northstar} title="Live timing" tone="black" intro="The running order from the race servers while a session is on." />
   <section class="bg-ink text-white">
     <div class="max-w-6xl mx-auto px-5 pb-20 md:pb-28 pt-4">
       {url ? <LiveBoard url={url} /> : <p class="text-xl font-semibold">Live timing is not switched on yet.</p>}
