@@ -1,7 +1,7 @@
 {
   "_readme": "Official AFO contracts. Written by the Joao Contracts bot after board approval; edit by hand only to correct a mistake. See README \"Contracts\".",
   "season": 5,
-  "updated": "2026-12-22",
+  "updated": "2026-12-23",
   "source": "Season 5 contracts as posted in #signings up to 20 December 2026, cross-checked against Rounds 1-6 results. Entries marked rumoured are awaiting a board ruling.",
   "aliases": {
     "Church Ortiz": [
@@ -491,18 +491,6 @@
       "clause": null,
       "status": "active",
       "discordId": "840198855785185292"
-    },
-    {
-      "id": "s5-040",
-      "driver": "Eliott Roeckel-Zimpfer",
-      "team": "KV Group",
-      "league": "L1",
-      "role": "main",
-      "signed": "2026-12-19",
-      "until": 5,
-      "clause": "Mutual agreement",
-      "status": "rumoured",
-      "note": "Released by K2 Vortex on 20 December. Awaiting a completed signing with KV."
     },
     {
       "id": "s5-041",
@@ -1669,6 +1657,19 @@
       "fromSeason": 6,
       "status": "active",
       "approvedBy": "chestaa_"
+    },
+    {
+      "id": "s5-138",
+      "driver": "Eliott Roeckel-Zimpfer",
+      "discordId": "812376201083093003",
+      "team": "KV Group",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-12-23",
+      "until": 5,
+      "clause": "Mutual agreement",
+      "status": "active",
+      "approvedBy": "pika3821"
     }
   ]
 }
