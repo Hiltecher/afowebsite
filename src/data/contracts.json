@@ -1670,6 +1670,20 @@
       "clause": "Mutual agreement",
       "status": "active",
       "approvedBy": "pika3821"
+    },
+    {
+      "id": "s5-139",
+      "driver": "Anthony Smith",
+      "discordId": "321037609189113856",
+      "team": "FOX eSports",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-12-23",
+      "until": 5,
+      "clause": null,
+      "status": "rumoured",
+      "proposal": "nab27rtg",
+      "note": "Proposed, but not confirmed yet."
     }
   ]
 }
