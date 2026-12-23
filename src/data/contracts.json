@@ -1681,9 +1681,8 @@
       "signed": "2026-12-23",
       "until": 5,
       "clause": null,
-      "status": "rumoured",
-      "proposal": "nab27rtg",
-      "note": "Proposed, but not confirmed yet."
+      "status": "active",
+      "approvedBy": "pika3821"
     }
   ]
 }
