@@ -459,14 +459,17 @@
       "signed": "2026-09-15",
       "until": 5,
       "clause": "Mutual agreement (one-season extension option)",
-      "status": "active",
+      "status": "ended",
       "moves": [
         {
           "date": "2026-12-20",
           "role": "reserve"
         }
       ],
-      "discordId": "526768645834014762"
+      "discordId": "526768645834014762",
+      "ended": "2026-12-23",
+      "endedBy": "mutual",
+      "endReason": "Exit clause triggered"
     },
     {
       "id": "s5-038",
