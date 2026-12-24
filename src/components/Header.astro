@@ -1,9 +1,10 @@
 ---
 import { isOpen } from '../lib/garage';
 // src/components/Header.astro
-// The nav is grouped so the bar stays short: Season, Paddock, Records, News (+ Live on race days).
+// The nav is grouped so the bar stays short: Season, Paddock, Records, News and the Race Centre, which turns red while a round is on.
 // Every page keeps its own address; the groups only change how the links are shown.
-import { season } from '../lib/season';
+import { season, getNextRace } from '../lib/season';
+import { londonToUtc } from '../lib/racelights';
 
 type Link = { href: string; label: string; note?: string };
 type Group = { label: string; href?: string; items?: Link[] };
@@ -29,6 +30,8 @@ const groups: Group[] = [
   { label: 'News', href: '/news' },
 ];
 
+// From half an hour before League 1 qualifying until League 2's race is over.
+const { race, finished } = getNextRace(), on = finished ? 0 : londonToUtc(race.date, season.sessions.league1.quali) - 30 * 60000, off = finished ? 0 : londonToUtc(race.date, season.sessions.league2.race) + 40 * 60000;
 const here = Astro.url.pathname.replace(/\/$/, '');
 const current = (href: string) => here === href || here.startsWith(href + '/');
 const groupCurrent = (g: Group) => (g.href ? current(g.href) : (g.items ?? []).some((l) => current(l.href)));
@@ -67,9 +70,7 @@ const topClass = (on: boolean) => ['text-[15px] font-semibold py-1 border-b-[3px
         </div>
       ))}
       {season.liveUrl && (
-        <a href="/live" aria-current={current('/live') ? 'page' : undefined} class="flex items-center gap-2 text-[15px] font-semibold text-white bg-flag-red px-3 py-1">
-          <span class="w-2 h-2 rounded-full bg-white animate-pulse" aria-hidden="true"></span>Live
-        </a>
+        <a href="/race-centre" data-rc data-on={on} data-off={off} aria-current={current('/race-centre') ? 'page' : undefined} class:list={[...topClass(current('/race-centre')), 'rc-link']}>Race Centre</a>
       )}
     </nav>
 
@@ -86,7 +87,7 @@ const topClass = (on: boolean) => ['text-[15px] font-semibold py-1 border-b-[3px
   <nav id="mobile-nav" class="hidden lg:hidden bg-ink border-t border-white/15 px-5 py-6 max-h-[calc(100vh-4rem)] overflow-y-auto" aria-label="Mobile">
     <div class="max-w-6xl mx-auto grid gap-7">
       {season.liveUrl && (
-        <a href="/live" class="display text-4xl text-flag-red flex items-center gap-3"><span class="w-3 h-3 rounded-full bg-flag-red animate-pulse" aria-hidden="true"></span>Live</a>
+        <a href="/race-centre" data-rc data-on={on} data-off={off} class:list={['rc-link display text-4xl block', current('/race-centre') ? 'text-flag-red' : 'text-white']}>Race Centre</a>
       )}
       {groups.map((g) => g.href ? (
         <a href={g.href} class:list={['display text-4xl block', current(g.href) ? 'text-flag-red' : 'text-white']}>{g.label}</a>
@@ -104,7 +105,13 @@ const topClass = (on: boolean) => ['text-[15px] font-semibold py-1 border-b-[3px
   </nav>
 </header>
 
+<style>
+  .rc-link.live { background: #ff0000; color: #000; border-color: #ff0000; padding: .25rem .75rem; width: max-content; }
+  .rc-link.live::before { content: ''; display: inline-block; width: .5em; height: .5em; margin-right: .45em; border-radius: 50%; background: #000; }
+</style>
+
 <script>
+  document.querySelectorAll<HTMLElement>('[data-rc]').forEach((a) => { const now = Date.now(); if (now >= Number(a.dataset.on) && now <= Number(a.dataset.off)) { a.classList.add('live'); a.textContent = 'Race Centre: live'; } });
   const btn = document.getElementById('menu-toggle');
   const menu = document.getElementById('mobile-nav');
   btn?.addEventListener('click', () => {
