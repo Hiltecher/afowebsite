@@ -1,0 +1,10 @@
+---
+const { color, class: c } = Astro.props as { color: string; class?: string };
+const dark = `color-mix(in srgb, ${color} 72%, #000)`, mid = `color-mix(in srgb, ${color} 88%, #000)`;
+---
+<svg class={c} viewBox="0 0 300 220" aria-hidden="true">
+  <path d="M138 98 92 214l34-16 20 22 14-106zM162 98l46 116-34-16-20 22-14-106z" fill={mid} />
+  <path d="M150 88C118 20 44-4 18 26c-24 30 14 92 132 74z" fill={color} /><path d="M150 88C182 20 256-4 282 26c24 30-14 92-132 74z" fill={color} />
+  <path d="M146 90C112 52 72 34 52 46c-16 14 22 46 94 50zM154 90c34-38 74-56 94-44 16 14-22 46-94 50z" fill={dark} />
+  <rect x="126" y="68" width="48" height="50" rx="12" fill={mid} /><path d="M140 70q-6 22 0 46M160 70q6 22 0 46" stroke={dark} stroke-width="4" fill="none" />
+</svg>

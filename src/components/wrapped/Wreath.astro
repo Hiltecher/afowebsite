@@ -1,0 +1,12 @@
+---
+// A race tyre dressed as a wreath, with whatever is slotted in shown in the middle.
+import Bow from './Bow.astro';
+const leaf = 'M0 0C-9-8-13-20-7-30-4-26-3-24 0-38 3-24 4-26 7-30 13-20 9-8 0 0z';
+const ring = Array.from({ length: 44 }, (_, i) => ({ a: i * (360 / 44), out: i % 2, tilt: i % 2 ? 24 : -20 }));
+const lamps = Array.from({ length: 16 }, (_, i) => ({ a: i * 22.5 + 8, c: ['#ffd500', '#ffffff', '#ff2a2a'][i % 3] }));
+---
+<div class="wreath"><svg viewBox="-200 -200 400 400" aria-hidden="true">
+  <circle r="150" fill="none" stroke="#18181a" stroke-width="58" /><circle r="172" fill="none" stroke="#2c2c30" stroke-width="5" /><circle r="131" fill="none" stroke="#2c2c30" stroke-width="4" />
+  {ring.map((l) => <g transform={`rotate(${l.a}) translate(0 ${l.out ? -160 : -140}) rotate(${l.tilt + 90})`}><path d={leaf} transform="scale(1.18)" fill={l.out ? '#1b8a55' : '#0f6a3e'} /></g>)}
+  {lamps.map((l, i) => <circle class="lamp-x" style={`--i:${i}`} cx={Math.sin((l.a * Math.PI) / 180) * 151} cy={-Math.cos((l.a * Math.PI) / 180) * 151} r="9" fill={l.c} />)}
+</svg><Bow color="#ffffff" class="wr-bow" /><div class="wr-mid"><slot /></div></div>
