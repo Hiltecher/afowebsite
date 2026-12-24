@@ -15,6 +15,7 @@ import { fit, outsRate, score, study } from '../../src/lib/market/pricing';
 import { against, clamp, makeBoard, oddsOf, parseLeg, price, teamKey, type Crew, type Entrant, type Facts, type Market, type Option, type RaceFact, type Sims, type TitleFact } from '../../src/lib/market/markets';
 import { tabUrl, withdrawn, type Tab } from '../../src/lib/sheet';
 import { champions, type SeasonRuns } from '../../src/lib/market/titles';
+import type { Over } from '../../src/lib/market/words';
 import { Book, type BetRow, type Db } from './market-book';
 import { openPost, paidPost, fixedPost, setLinks } from './market-posts';
 
@@ -33,6 +34,7 @@ type State = 'open' | 'locked' | 'settled' | 'cancelled';
 export type RoundDoc = { track: string; date: string; markets: Market[]; ids: string[]; field: string[]; made: string; races: number; opened: number;
   /** Results last seen in the workbook, and since when they have read the same. */ seen?: { hash: string; at: number };
   facts?: { races: Record<string, RaceFact>; title?: TitleFact };
+  /** Names and teams of those in the results, by key, for showing them. Kept out of `facts`, so that a new spelling never looks like a new result. */ who?: Record<string, { name: string; team: string }>;
   /** Level on points and wins at the end of the season, waiting for an administrator to say who takes it. */ tied?: { driver?: { key: string; name: string }[]; team?: { key: string; name: string }[] }; paidOn?: string; version: number };
 /** Race wins this season in one league, by driver and by team. The workbook gives a driver one team for the whole season, so a mover's wins go with them. */
 function teamWins(L: LeagueData) {
@@ -93,6 +95,9 @@ export class Engine {
   private lockAt = async (race: Race, l: League) => (await startOf({ kv: this.out.kv } as Deps, race, l).catch(() => londonTime(race.date, DEFAULT_START[l]))).getTime();
   /** The report window closes at 23:59 the day after the race. Results are final after that, unless the round is marked provisional. */
   private finalAt = (date: string) => londonTime(new Date(Date.parse(`${date}T12:00:00Z`) + DAY).toISOString().slice(0, 10), '23:59').getTime();
+
+  /** When a closed round is expected to be paid: once its results are final and have read the same for an hour. Null while nobody can say. A test round: when its race is run. */
+  private dueAt = (r: Row) => (this.trial ? this.trial.lock + TRIAL_RACE : this.season_.provisionalRound === r.round ? null : this.finalAt(r.doc.date) + STEADY);
 
   private tell(id: string, content: string) { this.book.post(`tell:${this.name}:${id}`, 'admins', { content: `Paddock Market: ${content}`, allowed_mentions: { parse: [] } }, this.out.now()); }
 
@@ -325,16 +330,17 @@ export class Engine {
     return (round: number): Facts => ({ races: Object.assign({}, ...rows.filter((r) => r.round === round).map((r) => r.doc.facts?.races ?? {})), titles });
   };
   /** The workbook's results for a round, if they are all there. */
-  private factsFrom(sheet: SheetData, r: Row): { facts: NonNullable<RoundDoc['facts']>; tied?: RoundDoc['tied'] } | null {
+  private factsFrom(sheet: SheetData, r: Row): { facts: NonNullable<RoundDoc['facts']>; who: NonNullable<RoundDoc['who']>; tied?: RoundDoc['tied'] } | null {
     const L = sheet[r.league], round = L.rounds.find((x) => x.round === r.round);
     if (!roundIsIn(round)) return null;
     const races: Record<string, RaceFact> = {}, before: string[] = L.rounds.filter((x) => x.round < r.round).flatMap((x) => x.races.flatMap((y) => y.cars.filter((c) => c.place === 1).map((c) => c.key)));
     round!.races.forEach((x, i) => { races[`${r.league}.${i}`] = { place: Object.fromEntries(x.cars.map((c) => [c.key, c.place])), before: [...new Set(before)].sort() }; before.push(x.cars.find((c) => c.place === 1)!.key); });
+    const who = Object.fromEntries(round!.races.flatMap((x) => x.cars.map((c) => [c.key, { name: c.name, team: teamName(c.team) }])));
     // The season is over when its last round is in.
     const off = new Set(this.rows().filter((x) => x.league === r.league && x.state === 'cancelled').map((x) => x.round)), last = Math.max(...this.races.map((x) => x.round).filter((n) => !off.has(n))) === r.round;
-    if (!last || !L.drivers.length || !L.teams.length) return { facts: { races } };
+    if (!last || !L.drivers.length || !L.teams.length) return { facts: { races }, who };
     const { title, tied } = this.season(L, r);
-    return { facts: { races, title }, tied };
+    return { facts: { races, title }, who, tied };
   }
   /** Season champions: most points, then most race wins in this league. Level on both is for an administrator (decide), and that title waits. */
   private season(L: LeagueData, r: Row): { title: TitleFact; tied: NonNullable<RoundDoc['tied']> } {
@@ -364,12 +370,12 @@ export class Engine {
       if (!(r.state === 'locked' || r.state === 'settled') || now < this.finalAt(r.doc.date) || this.season_.provisionalRound === r.round) continue;
       const read = this.factsFrom(sheet, r);
       if (!read) { if (r.state === 'locked') this.tell(`late:${r.round}:${r.league}`, `${leagueName(r.league)} results for Round ${r.round} aren't in the workbook yet. I'll pay out once they are.`); continue; }
-      const { facts, tied } = read, id = hash(JSON.stringify(facts));
-      if (r.doc.paidOn === id) { if (r.doc.seen?.hash !== id) { r.doc.seen = { hash: id, at: now }; this.save(r); } continue; }
+      const { facts, who, tied } = read, id = hash(JSON.stringify(facts));
+      if (r.doc.paidOn === id) { const named = JSON.stringify(r.doc.who) === JSON.stringify(who); if (r.doc.seen?.hash !== id || !named) { if (r.doc.seen?.hash !== id) r.doc.seen = { hash: id, at: now }; r.doc.who = who; this.save(r); } continue; }
       // Someone may be halfway through typing them in, so they have to read the same for an hour.
       if (r.doc.seen?.hash !== id) { r.doc.seen = { hash: id, at: now }; this.save(r); continue; }
       if (now - r.doc.seen.at < STEADY) continue;
-      r.doc.tied = tied;
+      r.doc.tied = tied; r.doc.who = who;
       for (const [kind, who] of Object.entries(tied ?? {})) this.tell(`tie:${r.league}:${kind}`, `${who!.map((x) => x.name).join(' and ')} are level on points and on race wins for the ${leagueName(r.league)} ${kind === 'driver' ? "drivers'" : "teams'"} title, so I haven't paid out bets on it. Once it is decided, use \`/marketadmin\` with "Name a champion".`);
       this.payOut(r, facts, id, now, log);
     }
@@ -426,8 +432,23 @@ export class Engine {
   board() {
     const rows = this.current(), shown = (o: Option) => ({ id: o.id, label: o.label, short: o.short, q: Math.round(clamp(o.q, this.s) * 1000) / 10, odds: oddsOf(o.q, this.s), n: this.numberOf(o.id, rows), driver: o.driver, team: o.team });
     const next = raceOnOrAfter(new Date(this.out.now()).toISOString().slice(0, 10), this.races);
-    return { ...(this.trial ? { trial: true } : {}), round: rows[0]?.round ?? null, track: rows[0]?.doc.track ?? null, limits: this.limits(), next: next ? { round: next.round, track: next.track, opens: this.opensAt(next) } : null,
-      leagues: rows.map((r) => ({ league: r.league, state: this.isOpen(r) ? 'open' : r.state === 'open' ? 'locked' : r.state, lock: r.lock, markets: this.isOpen(r) || r.state !== 'cancelled' ? r.doc.markets.map((m) => ({ id: m.id, kind: m.kind, title: m.title, options: m.options.map(shown) })) : [] })) };
+    return { ...(this.trial ? { trial: true } : {}), round: rows[0]?.round ?? null, track: rows[0]?.doc.track ?? null, limits: this.limits(), next: next ? { round: next.round, track: next.track, opens: this.opensAt(next) } : null, results: this.results(rows),
+      leagues: rows.map((r) => ({ league: r.league, state: this.isOpen(r) ? 'open' : r.state === 'open' ? 'locked' : r.state, lock: r.lock, due: this.dueAt(r), markets: this.isOpen(r) || r.state !== 'cancelled' ? r.doc.markets.map((m) => ({ id: m.id, kind: m.kind, title: m.title, options: m.options.map(shown) })) : [] })) };
+  }
+  /**
+   * The newest results that have been paid on: the facts the bets were settled by, so what people read is what they were paid by, corrections included.
+   * Public, so it holds only what a results sheet does: names, teams and places.
+   */
+  private results(now: Row[]) {
+    const at = now.some((r) => r.state === 'settled') ? now[0].round : this.db.exec<{ n: number | null }>("SELECT MAX(round) AS n FROM rounds WHERE book = ? AND state = 'settled'", this.name)[0]?.n;
+    if (at == null) return null;
+    const rows = (at === now[0]?.round ? now : this.rows(at)).filter((r) => r.state === 'settled');
+    return { round: at, track: rows[0].doc.track, leagues: rows.map((r) => ({ league: r.league, races: Object.keys(r.doc.facts?.races ?? {}).sort().flatMap((id) => {
+      const f = r.doc.facts!.races[id]; if ('off' in f) return [];
+      const board = r.doc.markets.find((m) => m.id === `${id}:win`)?.options.map((o) => ({ key: o.id.split(':')[2], name: o.short, team: o.team ?? '' })) ?? [], who = (k: string) => { const d = r.doc.who?.[k] ?? board.find((x) => x.key === k); return { name: d?.name ?? k.replace(/-/g, ' '), team: d?.team ?? '' }; };
+      const cars = Object.entries(f.place), names = (l: string[]) => l.map((k) => who(k).name);
+      return [{ top: cars.flatMap(([k, p]) => (typeof p === 'number' ? [{ place: p, ...who(k) }] : [])).sort((a, b) => a.place - b.place).slice(0, 10), out: names(cars.filter(([, p]) => p === 'DNF').map(([k]) => k)), away: names(board.map((d) => d.key).filter((k) => !(k in f.place))) }];
+    }) })) };
   }
   private pickRow(id: string) { const rows = this.current(), l = parseLeg(id), row = rows.find((r) => r.league === l?.league), option = row?.doc.markets.flatMap((m) => m.options).find((o) => o.id === id); return { row, option }; }
   /** Finds the picks on the open board and prices them for this person. */
@@ -465,10 +486,21 @@ export class Engine {
   coins(u: { id: string; name: string }) { this.enter(u); return this.book.balance(this.name, u.id); }
   private enter(u: { id: string; name: string }) { const c = this.current(); this.book.join(this.name, u.id, u.name, c.some((r) => r.state === 'open') ? c[0].round : null, this.out.now()); }
   private shown(b: BetRow) { return { id: b.id, round: b.round, labels: JSON.parse(b.labels) as string[], outs: b.outs ? JSON.parse(b.outs) as (string | null)[] : null, stake: b.stake, odds: b.odds, q: Math.round(b.q * 1000) / 10, status: b.status, paid: b.paid, at: b.at, note: b.dead }; }
+  /**
+   * How somebody's newest finished round came out. Season title bets are only settled with the season, so those from earlier rounds count in the round that settled them.
+   */
+  private over(bets: BetRow[]): Over | null {
+    const round = this.db.exec<{ n: number | null }>("SELECT MAX(round) AS n FROM rounds WHERE book = ? AND state IN ('settled', 'cancelled')", this.name)[0]?.n;
+    if (round == null) return null;
+    const season = (b: BetRow) => { const outs = JSON.parse(b.outs ?? '[]') as (string | null)[]; return b.round !== round && b.status !== 'open' && (JSON.parse(b.legs) as string[]).some((l, i) => l.slice(2, 4) === '.T' && outs[i]); };
+    const older = bets.filter(season), all = [...bets.filter((b) => b.round === round), ...older], done = all.filter((b) => b.status !== 'open'), n = (s: BetRow['status']) => all.filter((b) => b.status === s).length, sum = (f: (b: BetRow) => number) => done.reduce((t, b) => t + f(b), 0);
+    return { round, stake: sum((b) => b.stake), back: sum((b) => b.paid), won: n('won'), lost: n('lost'), off: n('void'), open: n('open'), ...(older.length ? { season: older.length } : {}) };
+  }
   me(u: { id: string; name: string }) {
     this.enter(u);
+    const bets = this.book.bets(this.name, { user: u.id });
     const crew = this.crewOf(u), ids = crew.mine ? this.current().flatMap((r) => r.doc.markets.flatMap((m) => m.options.map((o) => o.id))) : [], rows = this.rows_();
-    return { ok: true as const, name: u.name, coins: this.book.balance(this.name, u.id), place: rows.findIndex((r) => r.user === u.id) + 1, players: rows.length, bets: this.book.bets(this.name, { user: u.id }).reverse().slice(0, 60).map((b) => this.shown(b)), barred: ids.filter((id) => against([id], crew, this.s.driversMayBackRivals)) };
+    return { ok: true as const, name: u.name, coins: this.book.balance(this.name, u.id), place: rows.findIndex((r) => r.user === u.id) + 1, players: rows.length, over: this.over(bets), bets: bets.reverse().slice(0, 60).map((b) => this.shown(b)), barred: ids.filter((id) => against([id], crew, this.s.driversMayBackRivals)) };
   }
   private rows_() { if (!this.tableCache || this.out.now() - this.tableCache.at > MIN) this.tableCache = { at: this.out.now(), rows: this.book.table(this.name) }; return this.tableCache.rows; }
   /** The coin table, and past seasons'. Names only: no account ever leaves here. */
