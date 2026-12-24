@@ -1,6 +1,27 @@
 {
   "_readme": "Race lineups, written by the Joao Contracts bot (/lineup). See README \"Lineups\".",
   "season": 5,
-  "rounds": {},
+  "rounds": {
+    "7": {
+      "L1": {
+        "teams": {
+          "Camber Powerhouse": {
+            "drivers": [
+              {
+                "name": "Gabriele Grossi",
+                "discordId": "995337317202010145"
+              },
+              {
+                "name": "Patricio Arroyo",
+                "discordId": "1299918880638111784"
+              }
+            ],
+            "by": "manobhaga",
+            "at": "2026-12-24T14:28:46.693Z"
+          }
+        }
+      }
+    }
+  },
   "bans": []
 }
