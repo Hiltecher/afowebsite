@@ -1,0 +1,10 @@
+[
+  { "name": "market", "description": "Paddock Market: see the prices and place a bet with play coins.", "options": [{ "type": 3, "name": "league", "description": "Which league to start with", "required": false, "choices": [{ "name": "League 1", "value": "L1" }, { "name": "League 2", "value": "L2" }] }] },
+  { "name": "bets", "description": "Paddock Market: your coins and your bets." },
+  { "name": "marketadmin", "description": "Administrators only: look after Paddock Market.", "default_member_permissions": "0", "options": [
+    { "type": 3, "name": "action", "description": "What to do", "required": true, "choices": [{ "name": "How is it doing?", "value": "status" }, { "name": "Call off a round and give coins back", "value": "cancel" }, { "name": "Name a champion (level on points and wins)", "value": "champion" }, { "name": "Sign everyone out of the website", "value": "signout" }] },
+    { "type": 4, "name": "round", "description": "The round to call off", "required": false, "min_value": 1, "max_value": 30 },
+    { "type": 3, "name": "league", "description": "Only one league (both if left empty)", "required": false, "choices": [{ "name": "League 1", "value": "L1" }, { "name": "League 2", "value": "L2" }] },
+    { "type": 3, "name": "champion", "description": "The driver or team that takes the title", "required": false }
+  ] }
+]

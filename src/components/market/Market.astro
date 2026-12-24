@@ -1,0 +1,223 @@
+---
+// The market itself: prices on the left, the slip on the right (a sheet at the bottom of the screen on a phone). Drawn in the browser from what the bot says.
+import Coin from './Coin.astro';
+import settings from '../../data/market.json';
+import { marketApi, marketMode, teamDress } from '../../lib/market/dress';
+const dress = await teamDress(), steps = [50, 100, 250].filter((x) => x <= settings.maxStake);
+---
+<div class="pm" data-market data-api={marketApi} data-mode={marketMode} data-picks={settings.maxPicks}>
+  <template data-coin><Coin /></template>
+  <script is:inline type="application/json" data-dress set:html={JSON.stringify(dress).replace(/</g, '\\u003c')} />
+  <div class="pm-in">
+    <header class="pm-top">
+      <div><h1 class="display">Paddock Market</h1><p class="pm-sub" data-sub></p></div>
+      <div class="pm-lock" data-lock hidden><span data-lock-says></span><b class="num" data-lock-at></b></div>
+    </header>
+
+    <div class="pm-me" data-who hidden>
+      <span class="pm-purse num" data-purse></span><span data-place></span><a class="pm-link" href="#pm-mine" data-jump hidden>Your bets</a><button type="button" class="pm-link" data-out>Sign out</button>
+    </div>
+    <div class="pm-hello" data-hello hidden>
+      {marketMode === 'hidden' ? <p><b>Not open yet.</b> Administrators can sign in to try it.</p> : <p><b>Everyone gets {settings.roundCoins} coins a round.</b> Back your picks, and see who reads the grid best.</p>}
+      <button type="button" class="btn btn-red" data-in>Sign in with Discord</button>
+    </div>
+    <p class="pm-note" data-note role="status" hidden></p>
+    <noscript><p class="pm-note">This page needs JavaScript switched on.</p></noscript>
+
+    <div data-body hidden>
+      <div class="pm-bar">
+        <div class="pm-tabs" role="group" aria-label="Which market" data-tabs></div>
+        <a class="pm-to" href="/market/table/">Coin table</a>
+      </div>
+      <div class="pm-cols">
+        <div class="pm-main" data-main></div>
+        <aside class="pm-slip" data-slip aria-label="Your slip">
+          <button type="button" class="pm-grab" data-grab aria-expanded="false" aria-controls="pm-slip-in"><b data-grab-says></b><span data-grab-pays></span></button>
+          <div class="pm-slip-in" id="pm-slip-in">
+            <h2 class="display" data-slip-title tabindex="-1">Your bet</h2>
+            <p class="pm-empty" data-empty>Tap a price to add it here. Two or more make a parlay.</p>
+            <ul data-list></ul>
+            <form data-form novalidate>
+              <label for="pm-stake">Your stake</label>
+              <div class="pm-stake"><input id="pm-stake" type="number" inputmode="numeric" min={settings.minStake} max={settings.maxStake} step="1" value="50" />{steps.map((x) => <button type="button" data-set={x} aria-label={`Stake ${x} coins`}>{x}</button>)}</div>
+              <div class="pm-if"><div><b>If it comes in</b><span data-odds></span></div><output class="num" for="pm-stake" data-back></output></div>
+              <p class="pm-wrong" data-wrong role="alert" hidden></p>
+              <button type="submit" class="pm-go" data-go>Place bet</button>
+            </form>
+            <p class="pm-small">Play coins only. They can't be bought, sold or swapped for anything.</p>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <section class="pm-sec" id="pm-mine" data-mine hidden><h2 class="display">Your bets</h2><div data-mine-list></div></section>
+    <section class="pm-sec" data-all hidden><h2 class="display">Everyone's bets</h2><p class="pm-sub">Shown once qualifying has started.</p><div data-all-list></div></section>
+  </div>
+</div>
+
+<style is:global>
+  .pm { background: #000; color: #fff; font-weight: 500; } .pm-in { max-width: 72rem; margin: 0 auto; padding: 2.25rem 1.25rem 5rem; }
+  .pm button { cursor: pointer; } .pm [hidden] { display: none !important; }
+  .pm-coin { display: inline-block; height: .68em; width: calc(.68em * 1.15); fill: currentColor; flex: none; } .pm-coins { display: inline-flex; align-items: center; gap: .14em; white-space: nowrap; }
+  .pm-top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1.25rem 2.5rem; } .pm-top h1 { font-size: clamp(3.5rem, 9vw, 7rem); font-weight: 900; }
+  .pm-sub { margin-top: .8rem; font-size: 1.1875rem; font-weight: 600; } .pm-lock span { display: block; font-weight: 600; } .pm-lock b { font-size: 2.75rem; color: #ff0000; }
+  .pm-me { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.25rem; margin-top: 1.5rem; font-weight: 600; } .pm-purse { background: #fff; color: #000; padding: .45rem .9rem; font-size: 1.75rem; }
+  .pm-link { min-height: 44px; display: inline-flex; align-items: center; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; } .pm-link:hover { color: #ff0000; }
+  .pm-hello { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; margin-top: 1.75rem; padding: 1.1rem 1.25rem; background: #161616; } .pm-hello p { font-size: 1.125rem; max-width: 44ch; }
+  .pm-note { margin-top: 1.75rem; padding: 1rem 1.25rem; background: #fff; color: #000; font-size: 1.125rem; font-weight: 600; }
+  .pm-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.5rem; margin-top: 1.75rem; } .pm-tabs { display: flex; flex-wrap: wrap; gap: .5rem; } .pm-to { font-weight: 700; text-decoration: underline; text-decoration-color: #ff0000; text-decoration-thickness: 3px; text-underline-offset: 6px; padding: .6rem 0; }
+  .pm-tabs button { min-height: 48px; padding: 0 1.25rem; background: #161616; color: #fff; font-weight: 700; border-bottom: 6px solid var(--lg, #444); } .pm-tabs button[aria-pressed='true'] { background: #fff; color: #000; }
+  .pm-cols { display: flex; align-items: flex-start; gap: 2rem; margin-top: 1.75rem; } .pm-main { flex: 1 1 0; min-width: 0; display: grid; gap: 2.5rem; }
+  .pm-q-top { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; border-bottom: 6px solid var(--lg, #444); padding-bottom: .5rem; } .pm-q h2 { font-size: 2.5rem; font-weight: 900; line-height: 1; } .pm-q-top span { font-weight: 600; text-align: right; }
+  .pm-row { display: flex; align-items: center; gap: .875rem; padding: .55rem 0; border-bottom: 1px solid #2b2b2b; } .pm-badge { flex: none; width: 44px; height: 44px; display: grid; place-items: center; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .16); } .pm-badge img { width: 30px; height: 30px; object-fit: contain; }
+  .pm-name { flex: 1 1 0; min-width: 0; } .pm-name b { display: block; font-weight: 700; font-size: 1.125rem; line-height: 1.2; } .pm-name span { display: block; font-size: .875rem; color: #bdbdbd; line-height: 1.3; }
+  .pm-meter { flex: 0 1 150px; min-width: 30px; height: 10px; background: #262626; } .pm-meter i { display: block; height: 10px; background: #fff; }
+  .pm-pick { background: #262626; color: #fff; font-weight: 700; min-height: 48px; padding: 0 .875rem; display: flex; align-items: center; justify-content: space-between; gap: .75rem; text-align: left; transition: background-color .12s; } .pm-pick b { font-family: var(--font-display); font-weight: 900; font-size: 1.625rem; line-height: 1; }
+  .pm-pick:hover:not(:disabled) { background: #3d3d3d; } .pm-pick[aria-pressed='true'], .pm-pick[aria-pressed='true']:hover { background: #ff0000; color: #000; } .pm-pick:disabled { cursor: not-allowed; background: #161616; color: #8c8c8c; } .pm-row .pm-pick { flex: none; min-width: 124px; } .pm-pick span { font-size: .9375rem; }
+  .pm-duel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding-top: 10px; } .pm-duel .pm-pick { min-height: 64px; padding: .5rem .875rem; flex-wrap: wrap; gap: 0 .6rem; } .pm-duel .pm-pick span { font-size: 1.0625rem; line-height: 1.2; }
+  .pm-yn { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; padding: .625rem 0; border-bottom: 1px solid #2b2b2b; } .pm-yn > p { flex: 1 1 240px; font-weight: 700; font-size: 1.125rem; line-height: 1.25; } .pm-yn > div { display: flex; gap: 6px; } .pm-yn .pm-pick { min-width: 108px; }
+  .pm-more { margin-top: .75rem; min-height: 48px; font-weight: 700; text-decoration: underline; text-underline-offset: 5px; } .pm-more:hover { color: #ff0000; }
+  .pm-slip { flex: 0 0 340px; background: #fff; color: #000; position: sticky; top: 5rem; max-height: calc(100vh - 6rem); overflow-y: auto; } .pm-slip-in { padding: 1.375rem; } .pm-slip h2 { font-size: 2.75rem; font-weight: 900; line-height: 1; } .pm-grab { display: none; } .pm-empty { margin-top: .9rem; font-weight: 600; }
+  .pm-slip li { display: flex; align-items: center; gap: .625rem; padding: .7rem 0; border-bottom: 1px solid #cfcfcf; } .pm-slip li div { flex: 1; min-width: 0; } .pm-slip li b { display: block; font-weight: 700; line-height: 1.2; } .pm-slip li span { font-size: .875rem; color: #555; } .pm-slip li button { flex: none; width: 44px; height: 44px; background: #ececec; font-size: 1.375rem; line-height: 1; } .pm-slip li button:hover { background: #000; color: #fff; }
+  .pm-slip label { display: block; margin-top: 1.1rem; font-weight: 700; } .pm-stake { display: flex; gap: 6px; margin-top: 6px; } .pm-stake input { flex: 1; min-width: 0; height: 48px; padding: 0 .75rem; border: 2px solid #000; border-radius: 0; background: #fff; color: #000; font-weight: 700; font-size: 1.25rem; } .pm-stake button { width: 56px; height: 48px; background: #ececec; font-weight: 700; } .pm-stake button:hover { background: #000; color: #fff; }
+  .pm-if { display: flex; justify-content: space-between; align-items: flex-end; gap: .75rem; margin-top: 1.25rem; } .pm-if b { display: block; font-weight: 600; } .pm-if > div span { font-size: .875rem; color: #555; } .pm-if output { font-size: 3.25rem; font-weight: 900; line-height: .9; }
+  .pm-go { width: 100%; min-height: 56px; margin-top: 1rem; background: #ff0000; color: #000; font-weight: 700; font-size: 1.1875rem; } .pm-go:hover:not(:disabled) { background: #000; color: #fff; } .pm-go:disabled { background: #ececec; color: #595959; cursor: not-allowed; } .pm-wrong { margin-top: 1rem; padding: .7rem .875rem; background: #000; color: #fff; font-weight: 600; line-height: 1.35; } .pm-small { margin-top: .75rem; font-size: .875rem; color: #444; }
+  .pm-sec { margin-top: 3.5rem; scroll-margin-top: 5rem; } .pm-note { scroll-margin: 5rem 0 8rem; } .pm-sec h2 { font-size: 2.5rem; font-weight: 900; line-height: 1; border-bottom: 6px solid #ff0000; padding-bottom: .5rem; } .pm-bet { padding: .875rem 0; border-bottom: 1px solid #2b2b2b; } .pm-bet > div { display: flex; justify-content: space-between; gap: .75rem; font-weight: 700; } .pm-bet ul { margin-top: .4rem; color: #d0d0d0; } .pm-bet small { display: block; margin-top: .3rem; font-size: .875rem; color: #bdbdbd; } .pm-won { color: #fff; } .pm-lost { color: #bdbdbd; }
+  @media (max-width: 899px) {
+    .pm-in { padding-top: 1.5rem; padding-bottom: 8rem; } .pm-lock b { font-size: 2.25rem; } .pm-meter { display: none; } .pm-row .pm-pick { min-width: 118px; } .pm-q h2 { font-size: 2.25rem; }
+    .pm-slip { position: fixed; inset: auto 0 0; z-index: 40; max-height: 86dvh; border-top: 6px solid #ff0000; } .pm-slip:not(.on) { display: none; }
+    .pm-grab { display: flex; width: 100%; min-height: 60px; align-items: center; justify-content: space-between; gap: 1rem; padding: 0 1.25rem; font-weight: 700; font-size: 1.125rem; position: sticky; top: 0; background: #fff; z-index: 1; } .pm-grab span::after { content: ''; display: inline-block; width: .6em; height: .6em; margin-left: .7em; border: solid #000; border-width: 3px 3px 0 0; transform: translateY(.15em) rotate(-45deg); } .pm-grab[aria-expanded='true'] span::after { transform: translateY(-.15em) rotate(135deg); }
+    .pm-slip-in { padding: .25rem 1.25rem max(1.25rem, env(safe-area-inset-bottom)); } .pm-slip:not(.up) .pm-slip-in { display: none; } .pm-slip h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  }
+  @media (max-width: 420px) { .pm-tabs { flex: 1 1 100%; } .pm-tabs button { flex: 1 1 auto; padding: 0 .6rem; } .pm-yn > div { flex: 1 1 100%; } .pm-yn .pm-pick { flex: 1; } .pm-badge { width: 40px; height: 40px; } .pm-row { gap: .7rem; } }
+</style>
+
+<script>
+  import { api, comeBack, coins, el, forget, num, pct, signedIn, signIn, times, type Bet, type Board, type Market, type Me, type Option } from '../../scripts/market';
+  import { teamKey } from '../../lib/market/names';
+
+  const root = document.querySelector<HTMLElement>('[data-market]');
+  if (root) {
+    const $ = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector<T>(`[data-${s}]`)!, base = root.dataset.api!, ask = api(base), most = Number(root.dataset.picks), hidden = root.dataset.mode === 'hidden';
+    const dress = JSON.parse($('dress').textContent!) as Record<string, { bg: string; filter: string; logo?: string }>, stake = root.querySelector<HTMLInputElement>('#pm-stake')!, slip = $('slip');
+    type Quote = { ok: true; q: number; odds: number; coins: number };
+    let board: Board | null = null, me: Me | null = null, tab = 'L1', picks: Option[] = [], quote: { q: number; odds: number } | null = null, wrong = '', busy = false, key = '', at = 0, turn = 0, timer = 0, whole = new Set<string>(), other: Bet[] = [];
+    const say = (t: string | null) => { $('note').hidden = !t; $('note').textContent = t ?? ''; };
+    const when = (ms: number) => { const z = Intl.DateTimeFormat().resolvedOptions().timeZone === 'Europe/London'; return { at: new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(ms), own: !z }; };
+    const league = () => board?.leagues.find((l) => l.league === (tab === 'T' ? 'L1' : tab)), openNow = (id: string) => { const l = board?.leagues.find((x) => x.league === id.slice(0, 2)); return !!l && l.state === 'open' && Date.now() < l.lock; };
+    const fresh = () => { key = crypto.randomUUID(); };
+
+    // ---------- Prices ----------
+    const button = (o: Option, ...kids: (Node | string)[]) => {
+      const b = el('button', 'pm-pick', ...kids), on = picks.some((p) => p.id === o.id), no = me?.barred.includes(o.id);
+      b.type = 'button'; b.dataset.id = o.id; b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', `${o.label}, ${pct(o.q)} chance, pays ${times(o.odds).slice(1)} times`);
+      b.disabled = !openNow(o.id) || !!no; if (no) b.title = "Drivers can't bet against themselves or their team-mates.";
+      b.addEventListener('click', () => toggle(o)); return b;
+    };
+    const head = (m: string, note = '') => el('div', 'pm-q-top', el('h2', 'display', m), note && el('span', '', note));
+    /** Two sides of one question always read as 100% together. */
+    const side = (m: Market, i: number) => { const a = Math.round(m.options[0].q); return i && a >= 10 && a <= 90 ? `${100 - a}%` : pct(m.options[i].q); };
+    const big = (t: string) => el('b', '', t), badge = (team?: string) => { const d = dress[teamKey(team ?? '')], b = el('span', 'pm-badge'); b.style.background = d?.bg ?? '#444'; if (d?.logo) { const i = el('img'); i.src = d.logo; i.alt = ''; i.style.filter = d.filter; i.loading = 'lazy'; b.append(i); } return b; };
+    function list(m: Market) {
+      const s = el('section', 'pm-q', head(m.title, m === league()?.markets[0] ? 'Chance, and what it pays' : '')), top = m.options[0]?.q || 1, few = m.kind === 'win' ? 8 : 6, all = whole.has(m.id) || m.options.length <= few + 2;
+      for (const o of all ? m.options : m.options.filter((x, i) => i < few || picks.some((p) => p.id === x.id))) {
+        const meter = el('div', 'pm-meter', el('i')); meter.setAttribute('aria-hidden', 'true'); (meter.firstChild as HTMLElement).style.width = `${(100 * o.q) / top}%`;
+        s.append(el('div', 'pm-row', badge(o.team), el('div', 'pm-name', el('b', '', o.short), o.team && o.team !== o.short && el('span', '', o.team)), meter, button(o, big(pct(o.q)), el('span', '', times(o.odds)))));
+      }
+      if (!all) { const b = el('button', 'pm-more', `Show all ${m.options.length}`); b.type = 'button'; b.addEventListener('click', () => { whole.add(m.id); prices(); (root!.querySelectorAll(`[data-id^="${m.id}:"]`)[few] as HTMLElement)?.focus(); }); s.append(b); }
+      return s;
+    }
+    function prices() {
+      const main = $('main'), l = league(); main.replaceChildren(); main.className = `pm-main ${tab === 'L2' ? 'lg2' : 'lg1'}`;
+      const ms = (tab === 'T' ? board!.leagues.flatMap((x) => x.markets.filter((m) => m.kind === 'title')) : l?.markets.filter((m) => m.kind !== 'title')) ?? [];
+      if (!ms.length) { main.append(el('p', 'pm-sub', tab === 'L2' ? "League 2's market isn't open yet. It opens once enough lineups are in." : "This market isn't open yet. It opens once enough lineups are in.")); return; }
+      const races = new Map<string, Market[]>(); for (const m of ms) { const r = m.id.split(':')[0]; races.set(r, [...(races.get(r) ?? []), m]); }
+      for (const [r, group] of races) {
+        const big_ = group.filter((m) => ['win', 'pod', 'title'].includes(m.kind)), duels = group.filter((m) => m.kind === 'h2h'), yn = group.filter((m) => m.kind === 'yn'), nth = races.size > 1 && tab !== 'T' ? ` in race ${Number(r.slice(3)) + 1}` : '';
+        const parts = big_.map(list);
+        if (duels.length) parts.splice(1, 0, el('section', 'pm-q', head(`Who finishes ahead${nth}?`), ...duels.map((m) => el('div', 'pm-duel', ...m.options.map((o, i) => button(o, el('span', '', o.short), big(side(m, i))))))));
+        if (yn.length) parts.splice(2, 0, el('section', 'pm-q', head(`Yes or no${nth}`), ...yn.map((m) => el('div', 'pm-yn', el('p', '', m.title), el('div', '', ...m.options.map((o, i) => button(o, el('span', '', o.short), big(side(m, i)))))))));
+        main.append(...parts);
+      }
+    }
+    function tabs() {
+      const t = $('tabs'), had = (document.activeElement as HTMLElement)?.dataset?.tab; t.replaceChildren(...([['L1', 'League 1', 'lg1'], ['L2', 'League 2', 'lg2'], ['T', 'Season titles', '']] as const).map(([k, label, cls]) => { const b = el('button', cls, label); b.type = 'button'; b.dataset.tab = k; b.setAttribute('aria-pressed', String(tab === k)); b.addEventListener('click', () => { tab = k; draw(); }); return b; }));
+      if (had) t.querySelector<HTMLElement>(`[data-tab="${had}"]`)?.focus();
+    }
+    function top() {
+      const l = league(), on = !!l && l.state === 'open' && Date.now() < l.lock, w = l && when(l.lock);
+      $('sub').textContent = board?.round ? `Round ${board.round}, ${board.track}` : board?.next ? `Next up: Round ${board.next.round}, ${board.next.track}` : '';
+      $('lock').hidden = !l; if (l && w) { $('lock-says').textContent = on ? `Locks at qualifying${w.own ? ', your time' : ''}` : l.state === 'settled' ? 'This round is' : l.state === 'cancelled' ? 'This round was' : 'Betting is'; $('lock-at').textContent = on ? w.at : l.state === 'settled' ? 'Paid out' : l.state === 'cancelled' ? 'Called off' : 'Closed'; }
+      const s = !!me; $('who').hidden = !s; $('hello').hidden = s;
+      if (me) { $('purse').replaceChildren(coins(me.coins)); $('place').textContent = `${me.name}, number ${me.place} of ${me.players}`; }
+    }
+
+    // ---------- The slip ----------
+    function toggle(o: Option) {
+      const had = picks.some((p) => p.id === o.id), pair = board!.leagues.flatMap((l) => l.markets).find((m) => ['h2h', 'yn'].includes(m.kind) && m.options.some((x) => x.id === o.id));
+      // The other side of the same question swaps with it, and so does another winner of the same race.
+      const win = /^L\d\.\d:win:/.test(o.id) ? o.id.replace(/[^:]+$/, '') : null;
+      wrong = '';
+      if (had) picks = picks.filter((p) => p.id !== o.id);
+      else { picks = picks.filter((p) => !(pair?.options.some((x) => x.id === p.id)) && !(win && p.id.startsWith(win))); if (picks.length >= most) { wrong = `A parlay can have ${most} picks at most. Take one out first.`; } else picks = [...picks, o]; }
+      changed();
+    }
+    function changed() { fresh(); quote = picks.length === 1 ? { q: picks[0].q, odds: picks[0].odds } : null; mark(); draw_(); if (picks.length > 1) later(); }
+    /** Parlays are priced by the bot, once the person has stopped tapping. */
+    function later() { clearTimeout(timer); const mine = ++turn; if (!me) return; timer = window.setTimeout(async () => { const r = await ask<Quote>('quote', { legs: picks.map((p) => p.id) }); if (mine !== turn) return; if (r.ok) { quote = r; wrong = ''; } else { quote = null; wrong = r.error; if (r.status === 401) out(); } draw_(); }, 350); }
+    const mark = () => root!.querySelectorAll<HTMLElement>('.pm-pick').forEach((b) => b.setAttribute('aria-pressed', String(picks.some((p) => p.id === b.dataset.id))));
+    function draw_() {
+      const n = picks.length, amount = Number(stake.value), title = n > 1 ? `${n}-pick parlay` : 'Your bet', back = quote && amount > 0 ? Math.round((amount * quote.odds) / 100) : 0;
+      slip.classList.toggle('on', n > 0); slip.hidden = !n && !board?.leagues.some((l) => openNow(l.league)); if (!n) up(false);
+      $('slip-title').textContent = title; $('empty').hidden = n > 0; $('grab-says').textContent = n > 1 ? title : picks[0]?.label ?? ''; $('grab-pays').textContent = quote ? times(quote.odds) : '';
+      $('list').replaceChildren(...picks.map((p) => { const x = el('button', '', '×'); x.type = 'button'; x.setAttribute('aria-label', `Remove ${p.label}`); x.addEventListener('click', () => { const i = picks.indexOf(p); picks = picks.filter((q) => q !== p); wrong = ''; changed(); ($('list').querySelectorAll('button')[Math.min(i, picks.length - 1)] as HTMLElement ?? $('slip-title')).focus(); }); return el('li', '', el('div', '', el('b', '', p.label), el('span', '', `${pct(p.q)} chance`)), x); }));
+      $('odds').textContent = quote ? `${pct(quote.q)} chance, pays ${times(quote.odds)}` : n > 1 && !me ? 'Sign in to see what a parlay pays' : n > 1 && !wrong ? 'Working it out' : n ? '' : 'No picks yet'; $('back').replaceChildren(coins(back));
+      $('wrong').hidden = !wrong; $('wrong').textContent = wrong;
+      const go = $<HTMLButtonElement>('go'); go.disabled = busy || !n || (!!me && !quote); go.textContent = busy ? 'Placing your bet' : me || !n ? 'Place bet' : 'Sign in to place it';
+    }
+    function up(on: boolean) { slip.classList.toggle('up', on); $('grab').setAttribute('aria-expanded', String(on)); }
+    $('grab').addEventListener('click', () => { const on = !slip.classList.contains('up'); up(on); if (on) $('slip-title').focus({ preventScroll: true }); });
+    slip.addEventListener('keydown', (e) => { if (e.key === 'Escape' && slip.classList.contains('up')) { up(false); $('grab').focus(); } });
+    stake.addEventListener('input', () => { fresh(); wrong = ''; draw_(); }); root.querySelectorAll<HTMLElement>('[data-set]').forEach((b) => b.addEventListener('click', () => { stake.value = b.dataset.set!; fresh(); wrong = ''; draw_(); }));
+    $('form').addEventListener('submit', async (e) => {
+      e.preventDefault(); if (busy || !picks.length) return;
+      if (!me) { sessionStorage.setItem('afo-market-slip', JSON.stringify(picks.map((p) => p.id))); return void signIn(base); }
+      const amount = Number(stake.value), { minStake, maxStake } = board!.limits; if (!quote) return;
+      if (!Number.isInteger(amount) || amount < minStake || amount > maxStake) { wrong = `Stake a whole number of coins from ${minStake} to ${maxStake}.`; draw_(); stake.focus(); return; }
+      if (amount > me.coins) { wrong = `You have ${num(me.coins)} coins.`; draw_(); stake.focus(); return; }
+      busy = true; draw_();
+      const r = await ask<{ ok: true; bet: Bet; coins: number }>('bet', { legs: picks.map((p) => p.id), stake: amount, odds: quote.odds, key });
+      busy = false;
+      // No answer at all: the same key goes again, so trying twice can never place it twice.
+      if (!r.ok) { wrong = r.error; if (r.odds) { quote = { q: 10_000 / r.odds, odds: r.odds }; fresh(); } if (r.status === 401) out(); draw_(); return; }
+      picks = []; quote = null; fresh(); draw_(); mark(); say(`Bet placed: ${num(r.bet.stake)} coins, paying ${num((r.bet.stake * r.bet.odds) / 100)} if it comes in.`); $('note').scrollIntoView({ block: 'nearest' }); await mine();
+    });
+
+    // ---------- Bets ----------
+    const line = (b: Bet) => { const n = b.labels.length, back = Math.round((b.stake * b.odds) / 100), end = b.status === 'open' ? el('span', '', `${num(b.stake)} pays `, coins(back)) : b.status === 'won' ? el('span', 'pm-won', 'Won ', coins(b.paid)) : b.status === 'void' ? el('span', '', 'Given back ', coins(b.stake)) : el('span', 'pm-lost', `Lost ${num(b.stake)}`); const mark_ = (k: number) => ({ won: ', came in', lost: ', missed', void: ', does not count' })[b.outs?.[k] ?? ''] ?? ''; return el('div', 'pm-bet', el('div', '', el('span', '', `${b.name ? `${b.name}: ` : ''}${n > 1 ? `${n}-pick parlay` : b.labels[0]}`), end), n > 1 && el('ul', '', ...b.labels.map((x, k) => el('li', '', x + mark_(k)))), b.note && el('small', '', b.note)); };
+    function bets() { const l = me?.bets ?? [], o = l.filter((b) => b.status === 'open'), d = l.filter((b) => b.status !== 'open'); $('mine').hidden = $('jump').hidden = !me || !l.length; $('mine-list').replaceChildren(...o.map(line), ...d.slice(0, 20).map(line)); $('all').hidden = !other.length; $('all-list').replaceChildren(...other.slice(-40).reverse().map(line)); }
+    async function mine() { if (!signedIn()) { me = null; return; } const r = await ask<Me>('me'); if (r.ok) me = r; else { if (r.status === 401) me = null; say(r.error); } top(); bets(); prices(); draw_(); }
+    const out = () => { forget(); me = null; top(); bets(); if (hidden) { board = null; draw(); } };
+    $('in').addEventListener('click', () => signIn(base)); $('out').addEventListener('click', async () => { await ask('logout', {}); out(); prices(); draw_(); });
+
+    const draw = () => { $('body').hidden = !board?.leagues.length; top(); bets(); if (board?.leagues.length) { tabs(); prices(); draw_(); } else if (board) say(board.next ? board.next.opens > Date.now() ? `The market opens on the Monday of race week. Round ${board.next.round}, ${board.next.track}: ${when(board.next.opens).at}.` : `The market for Round ${board.next.round}, ${board.next.track}, opens once enough lineups are in.` : 'The season is over. See you at the next one.'); };
+    async function load() {
+      at = Date.now();
+      if (hidden && !signedIn()) { draw(); return; }
+      const r = await ask<Board>('board'); if (!r.ok) { say(r.error); if (!board) draw(); return; }
+      board = r; if (!board.leagues.some((l) => l.league === tab) && tab !== 'T' && board.leagues[0]) tab = board.leagues[0].league;
+      // Prices may have moved since these were picked.
+      const now = new Map(board.leagues.flatMap((l) => l.markets.flatMap((m) => m.options.map((o) => [o.id, o] as const)))), was = picks; picks = picks.flatMap((p) => (now.has(p.id) && openNow(p.id) ? [now.get(p.id)!] : [])); if (was.length !== picks.length || was.some((p) => now.get(p.id)?.odds !== p.odds)) { quote = null; if (picks.length) changed(); }
+      if (board.leagues.some((l) => !openNow(l.league))) { const x = await ask<{ ok: true; bets: Bet[] }>('locked'); if (x.ok) other = x.bets; }
+      draw();
+    }
+    (async () => {
+      fresh(); const problem = await comeBack(base); if (problem) say(problem);
+      await load(); if (signedIn()) await mine();
+      try { const kept = JSON.parse(sessionStorage.getItem('afo-market-slip') ?? '[]') as string[]; sessionStorage.removeItem('afo-market-slip'); if (kept.length && board) { const all = board.leagues.flatMap((l) => l.markets.flatMap((m) => m.options)); picks = [...new Set(kept)].flatMap((id) => all.find((o) => o.id === id) ?? []).filter((o) => openNow(o.id)); if (picks.length) { changed(); up(true); } } } catch { /* nothing kept */ }
+    })();
+    // Prices change a few times a week, not a minute: look again when someone comes back to the page, and as each league locks.
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - at > 180_000) load(); });
+    setInterval(() => { if (document.hidden) return; const locks = board?.leagues.some((l) => l.state === 'open' && Date.now() >= l.lock && at < l.lock + 60_000); if (locks && Date.now() - at > 60_000) load(); else if (board) top(); }, 30_000);
+  }
+</script>

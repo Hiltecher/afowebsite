@@ -20,6 +20,10 @@ import { emperor } from './emperor';
 import { serverStatus, serverTick } from './server';
 import { live } from './live';
 export { LiveHub } from './live';
+import { marketTick } from './market-tick';
+import { ask, marketWeb, mode as marketMode } from './market-web';
+import { marketCommands } from './market-discord';
+export { MarketHub } from './market';
 import sync from '../../src/data/server-sync.json';
 import commands from '../commands.json';
 
@@ -42,6 +46,8 @@ export interface Env {
   PENDING: KVNamespace;
   SERVER_USERNAME?: string;  // the bot's own account on the Emperor servers
   SERVER_PASSWORD?: string;
+  MARKET?: DurableObjectNamespace; // Paddock Market (market.ts)
+  DISCORD_CLIENT_SECRET?: string; // signing in to it on the website (market-web.ts)
   LIVE?: DurableObjectNamespace; // the Race Centre's live hub (live.ts)
   VERSION?: { id: string }; // which build this is, so the hub knows when a newer one is out
   LIVERIES?: R2Bucket; // skins for the Garage page (wrangler.toml)
@@ -187,6 +193,11 @@ function discordDeps(env: Env): NonNullable<Deps['discord']> {
       const res = await discordRetry(env, `${g}/channels`);
       return res.ok ? ((await res.json()) as ChannelInfo[]).find((c) => [0, 5, 15].includes(c.type) && norm(c.name) === norm(name))?.id ?? null : null;
     },
+    async emojis() {
+      const res = await discordApi(env, `${g}/emojis`, { signal: AbortSignal.timeout(1500) }); // someone is waiting for an answer, and it is only a picture
+      if (!res.ok) throw new Error(`Discord emoji list failed (${res.status}).`);
+      return res.json();
+    },
     async dm(userId, body) {
       const res = await discordRetry(env, '/users/@me/channels', { method: 'POST', body: JSON.stringify({ recipient_id: userId }) });
       if (!res.ok) throw new Error(`Discord refused the private message (${res.status}).`);
@@ -239,6 +250,7 @@ function deps(env: Env, ctx: ExecutionContext, roles: RoleSet): Deps {
     garage: github<GarageDoc>(env, GARAGE_PATH),
     bucket: env.LIVERIES as unknown as Bucket | undefined,
     secret: env.DISCORD_BOT_TOKEN,
+    market: marketMode !== 'off' && env.MARKET ? (x) => ask(env, x) : undefined,
     entries: () => loadEntries(fetch),
     steam: (p) => steamLookup(fetch, p),
     roster: () => loadRoster(fetch),
@@ -286,6 +298,7 @@ export default {
   async scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext) {
     const d = deps(env, ctx, { manager: [], admin: [] });
     if (event.cron === LEAGUE2_CRON) {
+      if (d.market) ctx.waitUntil(marketTick(d).then((log) => log.length && console.log(log.join('\n'))).catch((e) => console.error('market failed', e)));
       ctx.waitUntil(serverTick(d, ['L2']).then((log) => log.length && console.log(log.join('\n'))).catch((e) => console.error('League 2 server failed', e)));
       return;
     }
@@ -304,14 +317,14 @@ export default {
     if (req.method === 'GET' && url.pathname === '/setup') {
       // Registers the slash commands on the AFO server. Safe to run again: it replaces them with commands.json.
       if (!env.DISCORD_BOT_TOKEN) return new Response('Add the DISCORD_BOT_TOKEN secret first.', { status: 500 });
-      const res = await discordApi(env, `/applications/${env.DISCORD_APP_ID}/guilds/${env.GUILD_ID}/commands`, { method: 'PUT', body: JSON.stringify(commands) });
+      const res = await discordApi(env, `/applications/${env.DISCORD_APP_ID}/guilds/${env.GUILD_ID}/commands`, { method: 'PUT', body: JSON.stringify([...commands, ...marketCommands()]) });
       const roles = await namedRoles(env);
       const rumours = await syncRumours(deps(env, ctx, roles)).catch((e) => `Rumours: failed (${String(e?.message ?? e).slice(0, 200)}).`);
       const access = await checkAccess(env).catch((e) => `Channel access: could not check (${String(e?.message ?? e).slice(0, 200)}).`);
       const stream = env.YOUTUBE_CHANNEL_ID ? await findStream(fetch, env.YOUTUBE_CHANNEL_ID, 6, 'L1').then((u) => `YouTube feed: readable${u ? ', race streams recognised' : ''}.`).catch((e) => `YouTube feed: failed (${String(e?.message ?? e).slice(0, 100)}).`) : 'YouTube feed: no channel set.';
       const servers = await serverStatus(deps(env, ctx, roles));
       return new Response(res.ok
-        ? `Registered ${commands.length} commands on the server. Manager role found: ${roles.manager.length ? 'yes' : `no (no role named "${env.MANAGER_ROLE_NAME}")`}. Administrator role found: ${roles.admin.length ? 'yes' : 'no (members with the Administrator permission can still approve)'}. ${rumours}\n${access}\n${stream}\n${servers}`
+        ? `Registered ${commands.length + marketCommands().length} commands on the server. Manager role found: ${roles.manager.length ? 'yes' : `no (no role named "${env.MANAGER_ROLE_NAME}")`}. Administrator role found: ${roles.admin.length ? 'yes' : 'no (members with the Administrator permission can still approve)'}. ${rumours}\n${access}\n${stream}\n${servers}`
         : `Discord refused (${res.status}): ${await res.text()}`, { status: res.ok ? 200 : 502 });
     }
     if (req.method === 'GET' && url.pathname === '/live') return live(req, env.LIVE, env.VERSION?.id);
@@ -322,6 +335,8 @@ export default {
         return Response.json({ error: 'Something went wrong on our side. Please try again.' }, { status: 500, headers: { 'access-control-allow-origin': '*' } });
       });
     }
+    const market = await marketWeb(req, url, env);
+    if (market) return market;
     if (req.method !== 'POST') return new Response('Joao Contracts is running.', { status: 200 });
     const body = await req.text();
     if (!(await verify(req, body, env.DISCORD_PUBLIC_KEY))) return new Response('Bad signature', { status: 401 });

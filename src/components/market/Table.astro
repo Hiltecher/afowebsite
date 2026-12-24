@@ -1,0 +1,42 @@
+---
+// The coin table: gold for the leader, white for you.
+import Coin from './Coin.astro';
+import settings from '../../data/market.json';
+import { marketApi, marketMode } from '../../lib/market/dress';
+---
+<div class="pt" data-coin-table data-api={marketApi} data-mode={marketMode}>
+  <template data-coin><Coin /></template>
+  <div class="pt-top"><div class="pt-in"><h1 class="display">Coin table</h1><p data-sub>Play coins only, for bragging rights.</p></div></div>
+  <div class="pt-in pt-body">
+    <p class="pt-back"><a href="/market/">Back to the market</a></p>
+    <p class="pt-note" data-note role="status">Loading the table.</p>
+    <noscript><p class="pt-note">This page needs JavaScript switched on.</p></noscript>
+    <ol data-rows></ol>
+    <div data-past></div>
+    <div class="pt-end"><b>Run out? You're never out.</b><span>Everyone gets {settings.roundCoins} more coins each round.</span></div>
+  </div>
+</div>
+<style is:global>
+  .pt { background: #000; font-weight: 500; } .pt-in { max-width: 48rem; margin: 0 auto; padding: 0 1.25rem; } .pt-top { background: #ff0000; color: #000; padding: 1.75rem 0 1.4rem; } .pt-top h1 { font-size: clamp(5.25rem, 14vw, 9rem); font-weight: 900; } .pt-top p { margin-top: .75rem; font-weight: 700; font-size: 1.0625rem; }
+  .pt-body { padding-bottom: 4rem; } .pt-back { padding: 1rem 0; } .pt-back a { font-weight: 700; text-decoration: underline; text-underline-offset: 5px; } .pt [hidden] { display: none; } .pt-note { font-size: 1.125rem; font-weight: 600; padding: .5rem 0 1rem; }
+  .pt li { display: flex; align-items: center; gap: .75rem; min-height: 64px; border-bottom: 1px solid #2b2b2b; margin: 0 -1.25rem; padding: 0 1.25rem; } .pt li.top { background: #ffd500; color: #000; } .pt li.me { background: #fff; color: #000; }
+  .pt-pos { width: 2.6rem; font-size: 2rem; } .pt-who { flex: 1; min-width: 0; line-height: 1.3; } .pt-who b { display: block; font-weight: 700; font-size: 1.125rem; overflow-wrap: anywhere; } .pt-who span { font-size: .875rem; color: #bdbdbd; } .pt li.top .pt-who span, .pt li.me .pt-who span { color: #333; } .pt-n { font-size: 2rem; }
+  .pt .pm-coin { display: inline-block; height: .68em; width: calc(.68em * 1.15); fill: currentColor; flex: none; } .pt .pm-coins { display: inline-flex; align-items: center; gap: .14em; white-space: nowrap; }
+  .pt-end { margin-top: 2.5rem; padding: 1.25rem; background: #161616; } .pt-end b { display: block; font-weight: 700; font-size: 1.125rem; } .pt-end span { color: #d0d0d0; } .pt h2 { margin-top: 3rem; border-bottom: 6px solid #ff0000; padding-bottom: .5rem; font-size: 2.5rem; font-weight: 900; line-height: 1; }
+</style>
+<script>
+  import { api, coins, el, signedIn, type Me, type Row } from '../../scripts/market';
+  const root = document.querySelector<HTMLElement>('[data-coin-table]');
+  if (root) (async () => {
+    const $ = (s: string) => root.querySelector<HTMLElement>(`[data-${s}]`)!, ask = api(root.dataset.api!), note = $('note');
+    if (root.dataset.mode === 'hidden' && !signedIn()) { note.textContent = 'Sign in on the market page first.'; return; }
+    const r = await ask<{ ok: true; season: number; after: number | null; rows: Row[]; past: { season: number; rows: Row[] }[] }>('table');
+    if (!r.ok) { note.textContent = r.error; return; }
+    const me = signedIn() ? await ask<Me>('me') : null, mine = me?.ok ? me.place - 1 : -1;
+    $('sub').textContent = `Season ${r.season}${r.after ? `, after Round ${r.after}` : ''}. Coins on open bets are counted.`;
+    const row = (x: Row, i: number, own = false) => { const l = el('li', `${i === 0 ? 'top' : own ? 'me' : ''}`, el('span', 'pt-pos num', String(i + 1)), el('span', 'pt-who', el('b', '', own ? `${x.name} (you)` : x.name), el('span', '', x.of ? `${x.right} of ${x.of} right` : 'No finished bets yet')), el('span', 'pt-n num', coins(x.coins))); return l; };
+    note.hidden = r.rows.length > 0; note.textContent = 'Nobody has played yet. Be the first.';
+    $('rows').replaceChildren(...r.rows.map((x, i) => row(x, i, i === mine)));
+    for (const p of r.past) $('past').append(el('h2', 'display', `Season ${p.season}`), el('ol', '', ...p.rows.slice(0, 10).map((x, i) => row(x, i))));
+  })();
+</script>

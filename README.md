@@ -210,6 +210,20 @@ An administrator runs `/raceweek` with the format and laps, checks the preview, 
 
 Fix mistakes directly in `contracts.json` and push. Each contract has an `id`, `driver`, `team`, `league`, `role` (`main`, `reserve`, `one-off`, `loan`), `signed`, either `until` (last season) or `rounds`, `clause`, and `status` (`active`, `ended`, `rumoured`). Optional: `ended`, `endReason` and `endedBy` (`team`, `driver`, `mutual` or `clause`; records without it are read from `endReason`, and an unknown one counts as broken), `moves` (role changes), `gardeningLeave` (rounds), `loanFrom`, `fromSeason` (deals signed ahead for a later season), `note` (shown for rumours), `discordId`. Rumoured contracts never count towards seats or conflicts.
 
+## Paddock Market
+
+A predictions game with play coins. They can't be bought, sold, sent to anyone or swapped for anything. It runs itself: nothing needs doing from one round to the next.
+
+- **The switch:** `mode` in `src/data/market.json`, for the website and the bot together. `off`: no pages, commands or addresses exist. `hidden`: administrators only (checked by the bot, not the page), posts go to #admins, and its coins are kept apart and never count. `open`: everyone with the Member role. Push the change, wait for both deploys, then open `/setup` so that the commands follow.
+- **The week:** a league opens on the Monday of race week at 18:00, once last round's results are in the workbook and 8 drivers are in declared lineups. It locks at that league's qualifying (`/raceweek` and `/delay` move it). It pays out after the report window closes and the results have read the same for an hour, unless the round is `provisionalRound` in `season5.json`. If something is missing, #admins is told once and it carries on by itself when it can.
+- **Prices** (`src/lib/market/pricing.ts`) come from ELO and form over the last five races. How much each counts is worked out again from every past race each time results arrive. `tests/market-pricing.test.ts` checks them against every race on record.
+- **Season titles** go to the most points, then the most race wins in that league (`champions` in `src/lib/market/titles.ts`). Level on both, bets on that title wait until an administrator uses `/marketadmin`, "Name a champion".
+- **Corrections:** change the result in the workbook. Bets on that round are worked out again and the difference is paid or taken back; nobody goes below nothing. Every change is a new line in a ledger that can't be edited.
+- **Settings** in the same file: coins a round, stakes, `resetEachSeason`, `showBetsAfterLock`, `driversMayBackRivals`, the `channel` it posts in and the `emoji` it shows as a coin (words are used if the server has none by that name).
+- **`/marketadmin`:** how it is doing (it checks its own books), call off a round and give coins back, name a champion, sign everyone out of the website.
+- **Sign-in** on the website needs the secret `DISCORD_CLIENT_SECRET` on the Worker, and `https://<worker url>/market/callback` as a redirect in the Discord Developer Portal (OAuth2).
+- **Where it lives:** one Durable Object, `MarketHub`. `market-book.ts` is the coins and bets, `market.ts` the weekly work, `market-web.ts` the website's side, `market-discord.ts` Discord's.
+
 ## Commands
 
 | Command | What it does |
