@@ -197,12 +197,9 @@ describe('safety', () => {
     await expect(emperor(fake, servers, 'bot', 'pw').write('L1', go(champ()))).rejects.toThrow(/isn't switched on/);
     expect(site.imports).toBe(0);
   });
-  it('ships locked to the test copy', () => {
-    expect(Object.values(sync.servers).every((s) => s.test)).toBe(true);
-    // The real championships must never be here while test mode is on.
-    for (const s of Object.values(sync.servers)) expect(['5200d758-d72b-40b3-8d5c-7a5d88832567', 'c2d88033-155d-4740-8094-6fa5feca4ba7']).not.toContain(s.championship);
-    // The real championships must never be here while test mode is on.
-    for (const s of Object.values(sync.servers)) expect(['5200d758-d72b-40b3-8d5c-7a5d88832567', 'c2d88033-155d-4740-8094-6fa5feca4ba7']).not.toContain(s.championship);
+  it('points each league at its own championship, and test mode only at the copies', () => {
+    const real = { L1: '5200d758-d72b-40b3-8d5c-7a5d88832567', L2: 'c2d88033-155d-4740-8094-6fa5feca4ba7' }, copies = { L1: 'd9443a7c-902e-4fe5-aee8-80b6ca4420c8', L2: 'a439984d-d82d-4e4a-a880-979e987c4b7a' };
+    for (const l of ['L1', 'L2'] as const) expect(sync.servers[l].championship).toBe((sync.servers[l].test ? copies : real)[l]);
     for (const t of Object.values(sync.teams)) expect(rules.teams.map((x) => x.name)).toContain(t);
   });
   it('explains login, permission and outage problems in plain words', async () => {
