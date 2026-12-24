@@ -6,7 +6,7 @@ import { cleanName, raceOnOrAfter, samePerson, type Contract, type League, type 
 import { lockOf } from './raceweek';
 import { isSteam64, type SheetDriver } from '../../src/lib/driver-rules';
 import type { RosterEntry } from '../../src/lib/roster';
-import { offerList } from './server';
+import { queueLineup } from './server';
 import { carsFor } from '../../src/lib/garage';
 import { available, BAN_LABEL, checkLineup, pick, type BanKind, type Entry, type LineupDriver, type LineupsDoc } from '../../src/lib/lineup-rules';
 
@@ -179,7 +179,9 @@ async function submit(i: Interaction, d: Deps, race: Race, o: Record<string, any
     slot(x, race.round, league).teams[team] = entry;
   });
   const at = await refresh(d, saved, race, league);
-  return `✅ **${teamName(team)}**, Round ${race.round} (${race.track}): **${list(drivers)}**.${notes}\nYou can change it with /lineup until ${stamp(lock)}.${at.link ? ` All lineups: ${at.link}` : `\n⚠️ ${at.problem}`}`;
+  const server = await queueLineup(d, race, league, { team, drivers: drivers.map((x) => x.name), by: user.id, token: i.token })
+    .catch((e) => { console.error('server queue failed', e); return "It's saved, but I couldn't line it up for the race server. Please tell an administrator."; });
+  return `✅ **${teamName(team)}**, Round ${race.round} (${race.track}): **${list(drivers)}**.${notes}${server ? `\n${server}` : ''}\nYou can change it with /lineup until ${stamp(lock)}.${at.link ? ` All lineups: ${at.link}` : `\n⚠️ ${at.problem}`}`;
 }
 
 function lateCard(p: LatePending, title: string, footer: string, before?: Entry, notes: string[] = []) {
@@ -217,8 +219,7 @@ export async function lineupButton(i: Interaction, d: Deps, action: string, id: 
       await d.kv.delete(`lu:${id}`);
       const at = await refresh(d, saved, race, p.league);
       await d.editOriginal(i.token, { embeds: [lateCard(p, '✅ Late change approved', `Approved by ${who}`, undefined, at.problem ? [at.problem] : [])], components: [] });
-      // The server list went out at the lock, so it needs this change too. Its own card in #admins, with its own button.
-      await offerList(d, race, p.league, `late change by ${teamName(p.team)}`).catch((e) => console.error('server list failed', e));
+      await queueLineup(d, race, p.league, { team: p.team, drivers: p.entry.drivers.map((x) => x.name), by: p.proposer }).catch((e) => console.error('server queue failed', e));
     } catch (e) {
       await d.editOriginal(i.token, { embeds: [lateCard(p, 'Late change blocked', 'Nothing was changed.', undefined, [message(e)])] });
     }

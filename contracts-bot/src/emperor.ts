@@ -19,14 +19,14 @@ const WAIT = 12_000;
 
 export function emperor(fetcher: typeof fetch, servers: Settings, user?: string, password?: string, settle = 3000): ServerClient {
   const cookies = new Map<string, Promise<string>>();
-  const target = (l: League): Target | null => { const s = servers[l]; return s?.championship ? { url: s.url, championship: s.championship, test: s.test !== false } : null; };
-  const need = (l: League) => { const t = target(l); if (!t) throw new Error(`${l === 'L1' ? 'League 1' : 'League 2'}'s server isn't switched on yet.`); return t; };
+  // Off until the bot has its own login, so nothing is queued or promised before then.
+  const target = (l: League): Target | null => { const s = servers[l]; return s?.championship && user && password ? { url: s.url, championship: s.championship, test: s.test !== false } : null; };
+  const need = (l: League) => { const t = target(l); if (!t) throw new Error(`${l === 'L1' ? 'League 1' : 'League 2'}'s server isn't switched on yet. It needs a championship in server-sync.json, and SERVER_USERNAME and SERVER_PASSWORD in Cloudflare.`); return t; };
 
   async function login(url: string): Promise<string> {
-    if (!user || !password) throw new Error("The bot's server login isn't set up yet (SERVER_USERNAME and SERVER_PASSWORD in Cloudflare).");
     const res = await fetcher(`${url}/login`, {
       method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(WAIT),
-      headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ Username: user, Password: password }).toString(),
+      headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ Username: user!, Password: password! }).toString(),
     });
     if (res.status >= 500) throw new Error(`The race server answered ${res.status}.`);
     if (res.status < 300 || res.status >= 400) throw new Error("The race server didn't accept the bot's username or password.");

@@ -17,7 +17,7 @@ import type { DriversDoc } from '../../src/lib/driver-rules';
 import type { LineupsDoc } from '../../src/lib/lineup-rules';
 import { accessProblems, findStream, permsIn, tick, type ChannelInfo } from './raceweek';
 import { emperor } from './emperor';
-import { practiceTick, serverStatus } from './server';
+import { serverStatus, serverTick } from './server';
 import sync from '../../src/data/server-sync.json';
 import commands from '../commands.json';
 
@@ -259,7 +259,7 @@ function deps(env: Env, ctx: ExecutionContext, roles: RoleSet): Deps {
   };
 }
 
-const ROUNDUP_CRON = '45 22 * * *';
+const ROUNDUP_CRON = '45 22 * * *', LEAGUE2_CRON = '2-57/5 * * * *';
 
 /** What the bot can't do yet in the channels it posts in, for /setup. */
 async function checkAccess(env: Env): Promise<string> {
@@ -277,12 +277,16 @@ async function checkAccess(env: Env): Promise<string> {
 }
 
 export default {
-  // Two timers (wrangler.toml): race-week jobs every five minutes, and a nightly one at 22:45 UTC: rumours, the Garage clean-up, and on Sundays the transfer round-up.
+  // Three timers (wrangler.toml): race-week jobs and the League 1 server every five minutes, the League 2 server two minutes later, and a nightly one at 22:45 UTC: rumours, the Garage clean-up, and on Sundays the transfer round-up.
   async scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext) {
     const d = deps(env, ctx, { manager: [], admin: [] });
+    if (event.cron === LEAGUE2_CRON) {
+      ctx.waitUntil(serverTick(d, ['L2']).then((log) => log.length && console.log(log.join('\n'))).catch((e) => console.error('League 2 server failed', e)));
+      return;
+    }
     if (event.cron !== ROUNDUP_CRON) {
       ctx.waitUntil(tick(d).then((log) => log.length && console.log(log.join('\n'))).catch((e) => console.error('race week failed', e))
-        .then(() => practiceTick(d)).then((log) => log?.length && console.log(log.join('\n'))).catch((e) => console.error('practice restart failed', e)));
+        .then(() => serverTick(d, ['L1'])).then((log) => log?.length && console.log(log.join('\n'))).catch((e) => console.error('League 1 server failed', e)));
       return;
     }
     ctx.waitUntil(weeklyRoundup(d, londonToday(new Date())).then((r) => console.log(r)).catch((e) => console.error('round-up failed', e))
