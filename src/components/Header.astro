@@ -106,12 +106,12 @@ const topClass = (on: boolean) => ['text-[15px] font-semibold py-1 border-b-[3px
 </header>
 
 <style>
-  :global(.rc-live) { white-space: nowrap; margin-left: .45em; } :global(.rc-live)::before { content: ''; display: inline-block; width: .55em; height: .55em; margin-right: .3em; border-radius: 50%; background: #ff0000; animation: rc-live 1.4s ease-in-out infinite; }
-  @keyframes -global-rc-live { 50% { opacity: .25; } } @media (prefers-reduced-motion: reduce) { :global(.rc-live)::before { animation: none; } }
+  :global(.nav-live) { white-space: nowrap; margin-left: .45em; } :global(.nav-live)::before { content: ''; display: inline-block; width: .55em; height: .55em; margin-right: .3em; border-radius: 50%; background: #ff0000; animation: nav-live 1.4s ease-in-out infinite; }
+  @keyframes -global-nav-live { 50% { opacity: .25; } } @media (prefers-reduced-motion: reduce) { :global(.nav-live)::before { animation: none; } }
 </style>
 
 <script>
-  document.querySelectorAll<HTMLElement>('[data-rc]').forEach((a) => { const now = Date.now(); if (now >= Number(a.dataset.on) && now <= Number(a.dataset.off)) { const s = document.createElement('span'); s.className = 'rc-live'; s.textContent = 'Live'; a.append(s); } });
+  document.querySelectorAll<HTMLElement>('[data-rc]').forEach((a) => { const now = Date.now(); if (now >= Number(a.dataset.on) && now <= Number(a.dataset.off)) { const s = document.createElement('span'); s.className = 'nav-live'; s.textContent = 'Live'; a.append(s); } });
   const btn = document.getElementById('menu-toggle');
   const menu = document.getElementById('mobile-nav');
   btn?.addEventListener('click', () => {
