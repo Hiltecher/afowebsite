@@ -44,7 +44,7 @@ const fake = (async (url: string, o: any = {}) => {
   if (start) { site.starts.push(start[1]); if (!site.stuck) { site.elapsed = 0; site.drivers = 0; } return res(302, '', { location: '/' }); }
   if (path === `/championship/${ID}/export`) return res(200, site.text);
   if (path === '/championship/import') {
-    const t = await (o.body.get('ChampionshipFile') as File).text(), c = JSON.parse(t), events = t.slice(t.indexOf('\n  "Events": ['));
+    const form = await new Response(o.body, { headers: { 'content-type': o.headers['content-type'] } }).formData(), t = await (form.get('ChampionshipFile') as File).text(), c = JSON.parse(t), events = t.slice(t.indexOf('\n  "Events": ['));
     if (c.Version === 0) c.PracticeEntryListType = 1; // what the real server does
     c.Version = 2; c.Updated = new Date(++site.imports).toISOString(); c.Stats = { NumEntrants: Object.keys(c.Classes[0].Entrants).length };
     c.Classes[0].Entrants = Object.fromEntries(Object.entries(c.Classes[0].Entrants).sort());
@@ -215,6 +215,15 @@ describe('safety', () => {
     await serverTick(deps(), ['L2']); await Promise.all(work);
     expect(site.imports + site.logins).toBe(0); expect(store.has('srvq:L2:7:Northstar Racing')).toBe(true);
     expect(await serverStatus(deps())).toMatch(/^Team managers: no list yet/);
+  });
+  it('gives the upload much longer than a page, since the file holds a season of results', async () => {
+    const waits: Record<string, number> = {}, real = AbortSignal.timeout; let last = 0;
+    AbortSignal.timeout = ((ms: number) => { last = ms; return real.call(AbortSignal, ms); }) as typeof AbortSignal.timeout;
+    try {
+      const spy = (async (u: string, o: any) => { waits[u.replace(U, '')] = last; return fake(u, o); }) as unknown as typeof fetch;
+      await emperor(spy, servers, 'bot', 'pw', 0).write('L2', go(champ()));
+    } finally { AbortSignal.timeout = real; }
+    expect(waits['/login']).toBeLessThanOrEqual(15_000); expect(waits['/championship/import']).toBeGreaterThanOrEqual(60_000);
   });
   it('explains login, permission and outage problems in plain words', async () => {
     enter('Northstar Racing', 8, 2);
