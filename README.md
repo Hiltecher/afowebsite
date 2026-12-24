@@ -120,6 +120,22 @@ A lineup that passes the rules goes onto its Emperor server by itself, within ab
 - **Test mode:** `test: true` in `server-sync.json` only allows a championship called BOT TEST. Hidden copies are on both servers: `d9443a7c-902e-4fe5-aee8-80b6ca4420c8` (League 1) and `a439984d-d82d-4e4a-a880-979e987c4b7a` (League 2).
 - **Login:** the bot has its own account on each server, with the same username and password on both, stored as `SERVER_USERNAME` and `SERVER_PASSWORD`. `/setup` says whether it can log in.
 
+### Which rules the bot enforces (rulebook 2.5, checked 24 December 2026)
+
+| Rule | Where |
+|---|---|
+| 3.1 two drivers a team; new reserves at least 1 hour before qualifying (administrators can still ask) | `/lineup` |
+| 3.1.1 three reserves, two main seats | `/sign`, `/move` |
+| 3.7 to 3.7.7 Sparks Law, vague release clauses, league hops | `/sign`, `/release`, `/lineup`, race server |
+| 3.8 liveries by Thursday 23:59 GMT. Late ones go in the night after the round; late specials for that round are refused | `/livery`, uploads |
+| 3.9.1 to 3.9.6 league eligibility and the 5-round limit | `/sign`, `/move`, `/lineup`, race server |
+| 5.4 race bans, and season bans in both leagues (`/ban`). A banned driver also comes off the race server. Strikes aren't counted | `/ban`, `/lineup`, race server |
+| 9.1 contract format, consent, "release clause is none" | `/sign` |
+| Loans: only the team holding the driver can lend him; the approver is asked to check it agreed | `/sign` |
+| 1.4.1 feature race of 14 to 18 laps (a note, not a block) | `/raceweek` |
+
+Left to people: 3.2 to 3.6 (ownership, mergers, votes, two rounds without a finisher), 3.10 (spirit of the rules), 1.7 (promotion), 2.9 (107%), and everything decided from driving or behaviour (sections 4, 5 except bans, 6, 7, 8 and 9.2). Any manager can use `/lineup` for any team: the bot has no record of who runs which team.
+
 ### Joining and driver signup
 
 - **Verify:** the button in #non-verified gives the Member role at once. Discord accounts under 7 days old (`NEW_ACCOUNT_DAYS` in `join.ts`) wait for a click from an admin in #admins.
