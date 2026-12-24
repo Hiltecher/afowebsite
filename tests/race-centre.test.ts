@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { Feed, leanUntil, split } from '../src/lib/racecentre/feed';
-import { gapText, lapTime, clock } from '../src/lib/racecentre/board';
+import { Feed, leanUntil, split, type Car } from '../src/lib/racecentre/feed';
+import { byText, gapText, lapTime, clock, places } from '../src/lib/racecentre/board';
 import { simulate } from '../src/lib/racecentre/sim';
 
 const GUID = '76561190000000001';
@@ -136,4 +136,150 @@ describe('Race Centre feed', () => {
     });
     it('needs the full page first', () => { expect(new Feed().basic(short(['Ann', 1, 0, '']), 0)).toBe(true); });
   });
+
+  describe('up or down on the own best lap', () => {
+    // One driver, heard ten times a second, with a picture every three seconds. prog says how far he has driven, in laps.
+    type Say = { best?: number; last?: number; pit?: boolean; type?: number; name?: string; id?: number; silent?: [number, number] };
+    const drive = (f: Feed, prog: (t: number) => number, from: number, to: number, say: (t: number) => Say = () => ({})) => {
+      const out: (number | undefined)[] = [];
+      for (let i = Math.round(from * 10); i <= to * 10; i++) {
+        const t = i / 10, x = say(t), p = prog(t), s = ((p % 1) + 1) % 1, id = x.id ?? 1;
+        if (x.silent && t > x.silent[0] && t < x.silent[1]) { out.push(undefined); continue; }
+        if (i % 30 === 0) f.take(full(x.type ?? 2, [driver(id, x.name ?? 'Ann', 1, Math.floor(p), s, { IsInPits: !!x.pit, DeltaToSelf: 811, DeltaToBest: 834, Cars: { m: { BestLap: (x.best ?? 0) * 1e9, LastLap: (x.last ?? 0) * 1e9 } } })]), t * 1000);
+        f.take(car(id, s, 1, { IsInPits: !!x.pit }), t * 1000); out.push(f.cars()[0]?.[9]);
+      }
+      return (t: number) => out[Math.round((t - from) * 10)];
+    };
+    // Out of the pits at 0, over the line at 20 s. Then a lap of 80 s, and one that goes a second quicker at a steady rate.
+    const prog = (t: number) => (t < 20 ? 0.8 + t / 100 : t < 100 ? 1 + (t - 20) / 80 : 2 + (t - 100) / 79), say = (t: number): Say => ({ pit: t < 5, ...(t >= 101 && { best: 80, last: 80 }) });
+    it('times it from the car, against the lap the server calls his best', () => {
+      const at = drive(new Feed(), prog, 0, 170, say);
+      expect([at(3), at(15), at(60), at(99)]).toEqual([undefined, undefined, undefined, undefined]); // in the pits, on the out lap, and with no best lap yet
+      expect(at(100.5)).toBeUndefined(); expect(at(139.5)).toBeGreaterThan(-560); expect(at(139.5)).toBeLessThan(-440); expect(at(169)).toBeLessThan(-800); expect(byText(at(139.5)!)).toBe('−0.5');
+    });
+    it('is a plus when he is slower, and stops when the lap is thrown away', () => {
+      const slow = (t: number) => (t < 100 ? prog(t) : 2 + (t - 100) / 84), at = drive(new Feed(), slow, 0, 150, say); expect(at(142)).toBeGreaterThan(1900); expect(at(142)).toBeLessThan(2100);
+      const crawl = (t: number) => (t < 100 ? prog(t) : 2 + (t - 100) / 160), off = drive(new Feed(), crawl, 0, 150, say); expect(off(115)).toBeGreaterThan(5000); expect(off(140)).toBeUndefined();
+    });
+    it('says nothing against a best lap it did not see', () => {
+      expect(drive(new Feed(), prog, 60, 170, say)(140)).toBeUndefined(); // began listening halfway round it
+      expect(drive(new Feed(), prog, 0, 170, (t) => ({ ...say(t), best: 78.2, last: 80 }))(140)).toBeUndefined(); // his best is an older lap
+      expect(drive(new Feed(), prog, 0, 170, (t) => ({ ...say(t), best: 79.9, last: 80 }))(140)).toBeUndefined(); // even one that was nearly the same
+      expect(drive(new Feed(), prog, 0, 170, (t) => ({ ...say(t), ...(t >= 101 && { best: 81, last: 81 }) }))(140)).toBeUndefined(); // our watch and the server's differ
+      expect(drive(new Feed(), prog, 0, 170, (t) => ({ ...say(t), silent: [50, 53] }))(140)).toBeUndefined(); // part of it was missed
+    });
+    it('says nothing in the pits, after a gap, in a race, or in the next session', () => {
+      const f = new Feed(), at = drive(f, prog, 0, 170, (t) => ({ ...say(t), pit: t < 5 || t > 130 })); expect(at(129)).toBeDefined(); expect(at(131)).toBeUndefined();
+      expect(drive(new Feed(), prog, 0, 170, (t) => ({ ...say(t), pit: t < 5 || (t > 130 && t < 140) }))(150)).toBeUndefined(); // the rest of a lap that went through the pits
+      expect(drive(new Feed(), prog, 0, 170, (t) => ({ ...say(t), silent: [120, 123] }))(140)).toBeUndefined();
+      expect(drive(new Feed(), prog, 0, 170, (t) => ({ ...say(t), type: 3 }))(140)).toBeUndefined();
+      const g = new Feed(); drive(g, prog, 0, 140, say); expect(g.cars()[0][9]).toBeDefined(); expect(drive(g, prog, 140.1, 200, (t) => ({ ...say(t), type: 1 }))(195)).toBeUndefined();
+      expect(drive(new Feed(), prog, 0, 185, (t) => ({ ...say(t), ...(t > 179.5 && { best: 79, last: 79 }) }))(179.5)).toBeUndefined(); // over the line, and the server hasn't counted the lap yet
+    });
+    it('keeps his best lap when he leaves and comes back in another car slot', () => {
+      const two = (t: number) => (t < 180 ? prog(t) : t < 200 ? 2.8 + (t - 180) / 100 : 3 + (t - 200) / 80), f = new Feed(), who = (t: number): Say => ({ ...say(t), best: t < 101 ? 0 : 80, last: t < 101 ? 0 : 80, id: t < 180 ? 1 : 5, pit: t < 5 || (t >= 180 && t < 190) });
+      const at = drive(f, two, 0, 250, who); expect(at(195)).toBeUndefined(); expect(Math.abs(at(240)!)).toBeLessThan(60);
+      // Somebody else in his old slot isn't measured against his lap.
+      const h = new Feed(); drive(h, prog, 0, 140, say); expect(drive(h, prog, 140.1, 170, (t) => ({ ...say(t), name: 'Bob' }))(168)).toBeUndefined();
+    });
+  });
+
+  describe('starting order and stops', () => {
+    type Who = { n: string; s: number; laps?: number; pit?: boolean; stops?: number; tyre?: string; done?: boolean };
+    const D = (w: Who, i: number) => ({ ...driver(i + 1, w.n, i + 1, w.laps ?? 0, w.s, { IsInPits: !!w.pit, NumPits: w.stops ?? 0, HasCompletedSession: !!w.done }), CarInfo: { CarID: i + 1, DriverName: w.n, CarModel: 'm', Tyres: w.tyre ?? 'S' } });
+    const pic = (f: Feed, t: number, on: Who[], off: Who[] = [], start = 0) => f.take(full(3, on.map(D), off.map(D), { ElapsedMilliseconds: t - start }), t);
+    const see = (f: Feed, k: 'grid' | 'made' | 'age') => Object.fromEntries(f.session!.cars.map((c) => [c.name, c[k]]));
+    const GRID: Who[] = [{ n: 'Ann', s: 0.996 }, { n: 'Bob', s: 0.998 }, { n: 'Cat', s: 0.994 }, { n: 'Dan', s: 0.001 }]; // Dan's slot is over the line
+    const at = (laps: number, s = 0.5, more: Partial<Record<string, Partial<Who>>> = {}): Who[] => GRID.map((g) => ({ ...g, laps, s, ...more[g.n] }));
+    const begin = (f = new Feed(), start = 0) => { pic(f, start + 1000, GRID, [], start); pic(f, start + 4000, GRID, [], start); pic(f, start + 7000, at(0, 0.1), [], start); return f; };
+    const ORDER = { Dan: 1, Bob: 2, Ann: 3, Cat: 4 };
+    /** From the socket: Ann in the pits from a to b, standing still from c for d ms. */
+    const visit = (f: Feed, a: number, b: number, c = 0, d = 0) => { for (let t = a; t <= b; t += 250) f.take(car(1, 0.99, 1, { IsInPits: true, Velocity: { X: t >= c && t < c + d ? 0 : 20 } }), t); };
+
+    it('reads the starting order off the grid, whatever order the server gives', () => {
+      const f = begin(); expect(see(f, 'grid')).toEqual(ORDER); pic(f, 200_000, at(2)); expect(see(f, 'grid')).toEqual(ORDER); expect(see(f, 'made')).toEqual({ Ann: 0, Bob: 0, Cat: 0, Dan: 0 }); expect(see(f, 'age')).toEqual({ Ann: 2, Bob: 2, Cat: 2, Dan: 2 });
+    });
+    it('needs to see the cars standing still, twice', () => {
+      const none = { Ann: undefined, Bob: undefined, Cat: undefined, Dan: undefined };
+      const once = new Feed(); pic(once, 1000, GRID); pic(once, 4000, at(0, 0.1)); expect(see(once, 'grid')).toEqual(none);
+      const soon = new Feed(); pic(soon, 1000, GRID); pic(soon, 1500, GRID); pic(soon, 4000, at(0, 0.1)); expect(see(soon, 'grid')).toEqual(none);
+      const mid = new Feed(); pic(mid, 600_000, at(7)); pic(mid, 603_000, at(7)); expect(see(mid, 'grid')).toEqual(none); // the page opened on lap 8, and they happen not to move
+      const load = new Feed(), late = [...GRID.slice(0, 3), { n: 'Dan', s: 0 }]; pic(load, 1000, late); pic(load, 4000, late); expect(see(load, 'grid')).toEqual(none); // Dan is still loading
+      pic(load, 7000, GRID); pic(load, 10_000, GRID); expect(see(load, 'grid')).toEqual(ORDER);
+    });
+    it('leaves out a pit lane start, a late arrival, and two cars side by side', () => {
+      const f = new Feed(), g = GRID.map((w) => (w.n === 'Bob' ? { ...w, pit: true, s: 0.97 } : w)); pic(f, 1000, g); pic(f, 4000, g); pic(f, 7000, at(0, 0.2)); pic(f, 100_000, [...at(1), { n: 'Eve', s: 0.2, laps: 0 }]);
+      expect(see(f, 'grid')).toEqual({ Dan: 1, Bob: undefined, Ann: 2, Cat: 3, Eve: undefined }); expect(see(f, 'made').Bob).toBe(0); // leaving the pits at the start isn't a stop
+      const p = new Feed(), box = GRID.map((w) => (w.n === 'Ann' ? { ...w, pit: true } : w)); pic(p, 1000, box); pic(p, 4000, box); visit(p, 4250, 40_000, 0, 30_000); pic(p, 41_000, at(0, 0.2, { Ann: { stops: 1 } })); expect(see(p, 'made').Ann).toBe(0); // nor is waiting there for the lights
+      const h = new Feed(), two = GRID.map((w) => (w.n === 'Ann' ? { ...w, s: 0.99802 } : w)); pic(h, 1000, two); pic(h, 4000, two); expect(see(h, 'grid')).toEqual({ Dan: 1, Ann: undefined, Bob: undefined, Cat: 4 });
+    });
+    it('starts afresh for a second race under the same name, even a reversed one', () => {
+      const f = begin(); pic(f, 1_500_000, at(20)); const back: Who[] = [{ n: 'Ann', s: 0.998 }, { n: 'Bob', s: 0.996 }, { n: 'Cat', s: 0.999 }, { n: 'Dan', s: 0.994 }];
+      pic(f, 1_600_000, back, [], 1_600_000); expect(see(f, 'grid').Dan).toBeUndefined(); pic(f, 1_603_000, back, [], 1_600_000); expect(see(f, 'grid')).toEqual({ Cat: 1, Ann: 2, Bob: 3, Dan: 4 });
+      // If the changeover was missed altogether, the later start gives it away.
+      const g = begin(); pic(g, 300_000, at(3)); pic(g, 2_000_000, at(4), [], 1_600_000); expect(see(g, 'grid').Dan).toBeUndefined();
+    });
+    it('remembers across a restart of the hub, and only for the same race', () => {
+      const f = begin(); pic(f, 99_000, at(1)); visit(f, 100_000, 120_000, 105_000, 5000); pic(f, 122_000, at(2, 0.1, { Ann: { stops: 1 } })); const note = JSON.parse(JSON.stringify(f.memory.note));
+      const g = new Feed(); g.memory.note = structuredClone(note); pic(g, 400_000, at(5, 0.5, { Ann: { stops: 1 }, Cat: { stops: 1 } })); // Cat went in while nobody was listening
+      expect(see(g, 'grid')).toEqual(ORDER); expect(see(g, 'made')).toEqual({ Ann: 1, Bob: 0, Cat: undefined, Dan: 0 }); expect(see(g, 'age')).toEqual({ Ann: 3, Bob: 5, Cat: undefined, Dan: 5 });
+      const h = new Feed(); h.memory.note = structuredClone(note); pic(h, 900_000_000, at(5), [], 899_600_000); expect(see(h, 'grid').Dan).toBeUndefined(); // another day
+      const early = begin(), i = new Feed(); i.memory.note = structuredClone(early.memory.note); pic(i, 30_000, at(0, 0.4)); pic(i, 33_000, at(0, 0.45)); expect(see(i, 'grid')).toEqual(ORDER); // a restart on lap one
+    });
+    it('counts a stop only when the car stands still in the pits', () => {
+      const f = begin(); pic(f, 100_000, at(1)); visit(f, 101_000, 125_000, 110_000, 3000); pic(f, 118_000, at(1, 0.99, { Ann: { pit: true } })); expect(see(f, 'age').Ann).toBeUndefined();
+      pic(f, 126_000, at(2, 0.05, { Ann: { stops: 1 } })); expect([see(f, 'made').Ann, see(f, 'age').Ann]).toEqual([1, 0]); pic(f, 300_000, at(4, 0.05, { Ann: { stops: 1 } })); expect([see(f, 'made').Ann, see(f, 'age').Ann]).toEqual([1, 2]);
+      const g = begin(); pic(g, 100_000, at(1)); visit(g, 101_000, 125_000); pic(g, 126_000, at(2, 0.05, { Ann: { stops: 1 } })); expect([see(g, 'made').Ann, see(g, 'age').Ann]).toEqual([0, 2]); // straight through
+      const h = begin(); pic(h, 100_000, at(1)); visit(h, 101_000, 125_000, 110_000, 1000); pic(h, 126_000, at(2)); expect(see(h, 'made').Ann).toBe(0); // a moment's hold-up
+    });
+    it('does not guess when it came in late', () => {
+      const f = new Feed(); pic(f, 600_000, at(7, 0.5, { Bob: { stops: 2 }, Cat: { pit: true } })); expect(see(f, 'made')).toEqual({ Ann: 0, Bob: undefined, Cat: undefined, Dan: 0 });
+      pic(f, 603_000, at(7, 0.55, { Bob: { stops: 2 }, Cat: { stops: 1 } })); expect(see(f, 'age')).toEqual({ Ann: 7, Bob: undefined, Cat: undefined, Dan: 7 });
+      visit(f, 604_000, 620_000, 606_000, 5000); pic(f, 622_000, at(8, 0.1, { Ann: { stops: 1 }, Bob: { stops: 2 } })); expect(see(f, 'made').Ann).toBe(1);
+    });
+    it('forgets the tyres of a driver who leaves and comes back, not his start', () => {
+      const f = begin(); pic(f, 300_000, at(3)); pic(f, 310_000, at(3).slice(1), at(3).slice(0, 1)); pic(f, 340_000, at(4, 0.5, { Ann: { laps: 3 } }));
+      expect(f.session!.cars.find((c) => c.name === 'Ann')).toMatchObject({ grid: 3, on: true }); expect([see(f, 'made').Ann, see(f, 'age').Ann]).toEqual([undefined, undefined]);
+    });
+    it('takes no notice of the pits after the flag', () => {
+      const f = begin(), end = { Ann: { done: true, stops: 0 } }; pic(f, 1_500_000, at(20, 0.01, end)); f.take(car(1, 0.02, 1, { HasCompletedSession: true }), 1_500_100);
+      for (let t = 1_501_000; t < 1_510_000; t += 250) f.take(car(1, 0.9, 1, { IsInPits: true, HasCompletedSession: true, Velocity: { X: 0 } }), t); pic(f, 1_512_000, at(20, 0.9, { Ann: { done: true, stops: 1 } })); expect(see(f, 'made').Ann).toBe(0);
+      pic(f, 1_514_000, at(20, 0.05, { Ann: { done: true, stops: 1 } })); expect(see(f, 'made').Ann).toBe(0);
+      const g = begin(); pic(g, 1_400_000, at(19)); pic(g, 1_404_000, at(19, 0.99, { Ann: { pit: true } })); visit(g, 1_404_250, 1_407_750, 1_404_250, 3000); pic(g, 1_408_000, at(20, 0.01, { Ann: { done: true } })); expect(see(g, 'made').Ann).toBe(0); // took the flag in the pit lane
+    });
+    it('sorts out a gap at the next picture, even if a car is heard first', () => {
+      const f = begin(); pic(f, 100_000, at(1)); f.take(car(4, 0.5, 4), 160_000); pic(f, 161_000, at(2, 0.5, { Bob: { stops: 1 } })); expect([see(f, 'made').Ann, see(f, 'made').Bob]).toEqual([0, undefined]);
+    });
+    it('shows places only once a lap is done, and only for drivers still in it', () => {
+      const f = begin(), c = (n: string) => f.session!.cars.find((x) => x.name === n) as Car; expect(places(f.session!, c('Dan'), 4)).toBeNull();
+      pic(f, 200_000, at(2, 0.5, { Cat: { laps: 1 } }).slice(0, 3), at(1).slice(3)); // Cat a lap down, Dan out
+      expect([places(f.session!, c('Ann'), 1), places(f.session!, c('Bob'), 2), places(f.session!, c('Cat'), 3), places(f.session!, c('Dan'), 4)]).toEqual([2, 0, 1, null]);
+      pic(f, 1_500_000, at(20, 0.1, { Ann: { done: true }, Bob: { done: true } })); f.take(full(1, [driver(1, 'Ann', 1, 0, 0.1)]), 1_600_000); // the race is over: finishers keep theirs
+      const l = f.last!; expect(['Ann', 'Cat'].map((n) => places(l, l.cars.find((x) => x.name === n)!, 1))).toEqual([2, null]);
+    });
+    it('works from the official feed too, where only a change of tyre proves a stop', () => {
+      const f = new Feed(), page = (t: number, on: Who[]) => f.board({ ServerName: 'AFO - Round 7', Track: 't', Type: 3, Laps: 20, ElapsedMilliseconds: t, ConnectedDrivers: on.map(D) }, t);
+      const quick = (t: number, on: Who[]) => f.basic({ ConnectedDrivers: on.map((w, i) => ({ DriverName: w.n, Position: i + 1, NumLaps: w.laps ?? 0, IsInPits: !!w.pit, NumPits: w.stops ?? 0, Tyres: w.tyre ?? 'S' })) }, t);
+      page(2000, GRID); for (let t = 4000; t < 32_000; t += 2000) quick(t, GRID); expect(see(f, 'grid').Dan).toBeUndefined(); page(32_000, GRID); expect(see(f, 'grid')).toEqual(ORDER);
+      for (let t = 34_000; t < 100_000; t += 2000) quick(t, at(1)); for (let t = 100_000; t < 120_000; t += 2000) quick(t, at(1, 0, { Ann: { pit: true }, Bob: { pit: true } }));
+      quick(120_000, at(2, 0, { Ann: { stops: 1, tyre: 'H' }, Bob: { stops: 1 } })); expect(see(f, 'made')).toEqual({ Ann: 1, Bob: undefined, Cat: 0, Dan: 0 }); expect(see(f, 'age')).toEqual({ Ann: 0, Bob: undefined, Cat: 2, Dan: 2 }); expect(see(f, 'grid')).toEqual(ORDER);
+      quick(122_000, at(0)); expect(see(f, 'grid').Dan).toBeUndefined(); // the next race
+    });
+    it('has a new top speed only with a new best lap', () => {
+      const T = (kmh: number) => ({ ...driver(1, 'Ann', 1, 4, 0.5), Cars: { m: { BestLap: 75e9, LastLap: 76e9, TopSpeedBestLap: kmh, TopSpeedThisLap: 310 } } }), f = new Feed(), top = () => f.session!.cars[0].top;
+      f.board({ ServerName: 'x', Track: 't', Type: 1, ConnectedDrivers: [T(293.6)] }, 0); expect(top()).toBe(294);
+      f.basic({ ConnectedDrivers: [{ DriverName: 'Ann', Position: 1, NumLaps: 5, BestLap: 75e9 }] }, 2000); expect(top()).toBe(294); f.basic({ ConnectedDrivers: [{ DriverName: 'Ann', Position: 1, NumLaps: 6, BestLap: 74e9 }] }, 4000); expect(top()).toBeUndefined();
+      f.board({ ServerName: 'x', Track: 't', Type: 1, ConnectedDrivers: [T(0)] }, 6000); expect(top()).toBeUndefined();
+    });
+    it('sends no names or Steam IDs beyond the running order, and little extra', () => {
+      const f = begin(); pic(f, 200_000, at(2)); const { cars } = f.session!, bare = cars.map(({ grid, made, age, top, ...c }) => c);
+      expect(JSON.stringify([f.session, f.memory.note])).not.toMatch(/7656|secret|Ping/i); expect((JSON.stringify(cars).length - JSON.stringify(bare).length) / cars.length).toBeLessThan(45);
+    });
+  });
+  it('has every new figure in the demo', () => {
+    const who = Array.from({ length: 14 }, (_, i) => ({ name: `D${i}`, team: 'T', number: String(i + 1) })), r = new Feed(), q = new Feed(); simulate(r, who, 'race'); simulate(q, who, 'qualifying');
+    const c = r.session!.cars; expect(c.map((x) => x.grid).sort((a, b) => a! - b!)).toEqual(who.map((_, i) => i + 1)); expect(new Set(c.map((x) => x.made))).toEqual(new Set([0, 1])); expect(c.every((x) => !x.top || (x.top > 280 && x.top < 300))).toBe(true);
+    const by = q.cars().map((d) => d[9]).filter((x) => x !== undefined) as number[]; expect(by.length).toBeGreaterThan(5); expect(by.every((x) => Math.abs(x) < 3000)).toBe(true); expect(r.cars().every((d) => d.length === 9)).toBe(true);
+  });
+  it('writes the gap to a tenth, with a sign', () => { expect([-312, 280, 40, -40, 1250].map(byText)).toEqual(['−0.3', '+0.3', '0.0', '0.0', '+1.3']); });
 });
