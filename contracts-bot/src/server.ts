@@ -6,10 +6,10 @@
 //
 // Cars are fixed for the season, so only the driver's name and Steam ID change (src/lib/server-list.ts). Each send keeps a backup,
 // reads the list back and compares it. No AI is involved.
-import { isAdmin, newId, opts, races, reply, rules, teamName, today, type Deps, type Interaction } from './bot';
+import { isAdmin, loadStarts, newId, opts, races, reply, rules, teamName, today, type Deps, type Interaction } from './bot';
 import { steamIdOf } from './lineups';
 import { apply, nextRound, plan, seatsOf, split, undo, verify, type Change, type Problem, type TeamLineup } from '../../src/lib/server-list';
-import { checkLineup } from '../../src/lib/lineup-rules';
+import { banApplies, checkLineup } from '../../src/lib/lineup-rules';
 import { inForce, raceOnOrAfter, roleOn, samePerson, type League, type Race } from '../../src/lib/contract-rules';
 import sync from '../../src/data/server-sync.json';
 
@@ -39,20 +39,27 @@ async function work(d: Deps, race: Race, league: League, held: Record<string, st
   const { aliases, contracts, season } = cdoc;
   const teams = rules.teams.filter((t) => t.league === league).map((t) => t.name), entered = doc.rounds[race.round]?.[league]?.teams ?? {};
   const lineups: TeamLineup[] = [], none: string[] = [];
+  // A lineup entered before the last round was run: count League 1 rounds again (3.9.3), because that round may have used one up.
+  const last5 = races.filter((r) => r.date < race.date).at(-1)?.date ?? '';
+  const starts = league === 'L1' && Object.values(entered).some((e) => e.at.slice(0, 10) <= last5) ? await loadStarts(d, 5000) : undefined;
   for (const team of teams) {
     const e = entered[team];
     if (!e) { none.push(teamName(team)); continue; }
     if (held[team] === e.at) continue; // an administrator undid this one: leave it until the team sends another
     // Contracts, bans and Sparks Law may have changed since the lineup went in.
-    const blocked = checkLineup({ team, league, race, drivers: e.drivers, contracts, doc, rules, races, season, aliases }).errors;
+    const blocked = checkLineup({ team, league, race, drivers: e.drivers, contracts, doc, rules, races, season, aliases, starts }).errors;
     lineups.push({ team, blocked, drivers: await Promise.all(e.drivers.map(async (p) => ({
       name: p.name, discordId: p.discordId, guid: (await steamIdOf(d, p, league, aliases, roster, entries)).guid,
       main: contracts.some((c) => c.team === team && samePerson(c, { driver: p.name, discordId: p.discordId }, aliases) && inForce(c, race.date, races, season) && roleOn(c, race.date) === 'main'),
     }))) });
   }
   const seats = seatsOf(split(text).classes);
+  const barred = [
+    ...doc.bans.filter((b) => banApplies(b, league, race.round) && (b.kind === 'race' || b.kind === 'season')).map((b) => ({ name: b.name, why: b.kind === 'season' ? 'is banned for the season' : 'has a race ban' })),
+    ...contracts.filter((c) => c.league === league && c.status !== 'rumoured' && c.gardeningLeave?.includes(race.round)).map((c) => ({ name: c.driver, why: 'has to sit this round out under Sparks Law' })),
+  ];
   const out = plan({
-    seats, league, teams, lineups, names: sync.teams, aliases, label: teamName, last: JSON.parse(last ?? '{}'),
+    seats, league, teams, lineups, names: sync.teams, aliases, label: teamName, barred, last: JSON.parse(last ?? '{}'),
     owner: (skin) => cars.find((c) => c.league === league && c.folder === skin)?.driver,
   });
   return { ...out, text, none, seats, entered: lineups.length };
@@ -301,7 +308,10 @@ export async function queueLineup(d: Deps, race: Race, league: League, who: { te
   return "It goes on the race server within about five minutes. I'll tell you when it's there.";
 }
 /** Look at a league again without a new lineup, at the lock for instance. */
-export const queueCheck = (d: Deps, race: Race, league: League) => d.kv.put(`srvq:${newId()}`, JSON.stringify({ league, round: race.round, at: d.now().toISOString() } satisfies Job), { expirationTtl: 3 * DAY });
+export async function queueCheck(d: Deps, race: Race, league: League): Promise<void> {
+  if (!d.server?.target(league) || race.round !== nextRace(d)?.round) return;
+  await d.kv.put(`srvq:${newId()}`, JSON.stringify({ league, round: race.round, at: d.now().toISOString() } satisfies Job), { expirationTtl: 3 * DAY });
+}
 
 /**
  * Every five minutes: send waiting lineups for the next round, one update per league, then see to practice.
@@ -376,7 +386,7 @@ async function autoSend(d: Deps, race: Race, league: League, jobs: Job[]): Promi
       else { queued = false; await d.kv.delete(waitKey(league)); practice = `**Practice:** ${why}`; }
     }
     await d.discord!.post('admins', {
-      ...plain(`✅ ${title}: updated`, `${lines(w.changes)}\n\nRead back and checked. Results and settings are unchanged.\n\n${practice}`, GREEN,
+      ...plain(`✅ ${title}: updated`, `${lines(w.changes)}${w.notes.length ? `\n${bullets(w.notes)}` : ''}\n\nRead back and checked. Results and settings are unchanged.\n\n${practice}${teams.length ? `\n\nSent in by ${teams.map((j) => `<@${j.by}> (${teamName(j.team!)})`).join(', ')}.` : ''}`, GREEN,
         row(...(queued ? [button(`srvrs:${league}`, 'Restart practice now', 2)] : []), button(`srvun:${id}`, 'Undo', 2))),
     });
     out = `${w.changes.length} changed`;

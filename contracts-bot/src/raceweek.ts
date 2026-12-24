@@ -56,6 +56,12 @@ const raceOf = (round: number) => races.find((r) => r.round === round)!;
 export const loadPlan = async (d: Deps, round: number): Promise<Plan | null> => { const s = await d.kv.get(`rw:${round}`); return s ? JSON.parse(s) : null; };
 const savePlan = (d: Deps, p: Plan) => d.kv.put(`rw:${p.round}`, JSON.stringify(p), { expirationTtl: 60 * 60 * 24 * 60 });
 
+/** When a league's qualifying starts: the round's own time once /raceweek is run, otherwise the usual one. */
+export async function startOf(d: Deps, race: Race, league: League): Promise<Date> {
+  const plan = await loadPlan(d, race.round);
+  return plan ? new Date(plan.start[league]) : londonTime(race.date, DEFAULT_START[league]);
+}
+
 /** Lineups lock 24 hours before League 1 starts. */
 export async function lockOf(d: Deps, race: Race): Promise<Date> {
   const plan = await loadPlan(d, race.round);
@@ -250,6 +256,8 @@ async function preview(i: Interaction, d: Deps, o: Record<string, any>) {
   const site = (season as any).sessions, notes: string[] = [];
   const uk = (l: League) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(start[l]));
   if (uk('L1') !== site.league1.quali || uk('L2') !== site.league2.quali) notes.push(`The website shows ${site.league1.quali} and ${site.league2.quali}. This uses ${uk('L1')} and ${uk('L2')} UK time.`);
+  // 1.4.1: a feature race is 14 to 18 laps.
+  if (plan.format === 'feature') for (const l of LEAGUES) if (plan.laps[l] < 14 || plan.laps[l] > 18) notes.push(`${leagueName(l)} is set to ${plan.laps[l]} laps. The rulebook says a feature race is 14 to 18 (1.4.1).`);
   for (const l of LEAGUES) if (!timing[l]) notes.push(`No live timing link for ${leagueName(l)}. Add one with the ${l === 'L1' ? 'league1_timing' : 'league2_timing'} option.`);
   return {
     type: 4, data: {

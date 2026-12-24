@@ -7,7 +7,7 @@ import { isAdmin, isManager, leagueOf, opts, races, reply, teamName, today, type
 import { listing, type Bucket } from './garage';
 import { entries } from '../../src/lib/pack';
 import { kit, teamCars, type Car, type GarageDoc } from '../../src/lib/garage';
-import { norm } from '../../src/lib/contract-rules';
+import { norm, raceOnOrAfter } from '../../src/lib/contract-rules';
 import { CARS, MAX_PICTURE, MAX_STORED, MAX_ZIP, problem, slug, versionOf } from '../../src/lib/skin';
 
 const EPHEMERAL = 64, RED = 0xe2001a, GREEN = 0x1a9b4b, DAY = 86_400_000;
@@ -20,10 +20,11 @@ const button = (custom_id: string, label: string, style: number) => ({ type: 2, 
 const linkButton = (label: string, url: string) => [{ type: 1, components: [{ type: 2, style: 5, label, url }] }];
 
 /** What an upload link is for. Signed into the link itself, so nobody can change it. */
-export type Target = { id: string; by: string; name: string; exp: number } & (
+export type Target = { id: string; by: string; name: string; exp: number; /** Sent by an administrator, who may go past the deadline. */ admin?: true } & (
   | { mode: 'livery'; car: Omit<Car, 'version' | 'size' | 'updated'>; replaces?: string; round?: number }
   | { mode: 'drop' });
-type Pending = { target: Extract<Target, { mode: 'livery' }>; version: string; size: number; image: string; sent: string; helmet?: string[] | null; driver?: string };
+type Pending = { target: Extract<Target, { mode: 'livery' }>; version: string; size: number; image: string; sent: string; helmet?: string[] | null; driver?: string;
+  /** Too late for this round (3.8), so it goes in once the round has been run. ok: who has approved it already. */ after?: number; ok?: string };
 type Ticket = { key: string; upload: string; size: number; version: string; exp: number };
 
 // ---------- Signed links and tickets ----------
@@ -64,7 +65,7 @@ function later(i: Interaction, d: Deps, work: Promise<unknown>) {
 export async function liveryCommand(i: Interaction, d: Deps) {
   if (!d.garage || !d.bucket || !d.discord || !d.secret) return reply('The Garage is not set up on this Worker.');
   const name = i.data!.name, o = opts(i);
-  if (name === 'livery') return isManager(i.member, d) ? later(i, d, livery(i, d, o)) : reply('Only team managers can send in a livery.');
+  if (name === 'livery') return isManager(i.member, d) || isAdmin(i.member, d) ? later(i, d, livery(i, d, o)) : reply('Only team managers can send in a livery.');
   if (!isAdmin(i.member, d)) return reply('Only administrators can use this command.');
   return later(i, d, name === 'track' ? track(d, o) : garage(i, d, o));
 }
@@ -106,15 +107,24 @@ export function aim(doc: GarageDoc, team: string, league: 'L1' | 'L2', o: { numb
   return { car: make('season') };
 }
 
+/** 3.8: liveries are due by 23:59 GMT on the Thursday before a Saturday round. The round it is now too late for, if any. */
+export function lateFor(d: Deps): number | undefined {
+  const race = raceOnOrAfter(today(d), races);
+  return race && d.now().getTime() >= Date.parse(`${race.date}T00:00:00Z`) - DAY ? race.round : undefined;
+}
+const LATE = 'Liveries are due by 23:59 GMT on the Thursday before the round (3.8)';
+
 async function livery(i: Interaction, d: Deps, o: Record<string, any>) {
   const key = String(o.team ?? ''), league = leagueOf(key);
   if (!league) return `"${key}" is not a registered team. Pick one from the list.`;
   const { doc } = await d.garage!.read();
   const t = aim(doc, teamName(key), league, o as any, today(d), isAdmin(i.member, d));
   if ('error' in t) return t.error;
-  const token = await sign(d, { mode: 'livery', id: randomId(), by: i.member!.user.id, name: i.member!.user.username, exp: d.now().getTime() + LINK_HOURS * 3_600_000, ...t });
+  const admin = isAdmin(i.member, d), late = admin ? undefined : lateFor(d);
+  if (late && t.round === late) return `It's too late for a Round ${late} special. ${LATE}.`;
+  const token = await sign(d, { mode: 'livery', id: randomId(), by: i.member!.user.id, name: i.member!.user.username, exp: d.now().getTime() + LINK_HOURS * 3_600_000, ...(admin ? { admin: true as const } : {}), ...t });
   return {
-    content: `**${title(t.car)}**${t.round ? `, for Round ${t.round}` : ''}\nOpen the link and drop in the skin folder or a .zip. It's private to you and works for ${LINK_HOURS} hours. An admin checks it before drivers get it.`,
+    content: `**${title(t.car)}**${t.round ? `, for Round ${t.round}` : ''}\nOpen the link and drop in the skin folder or a .zip. It's private to you and works for ${LINK_HOURS} hours. An admin checks it before drivers get it.${late && !t.round ? `\n\n${LATE}, so this one takes effect after Round ${late}.` : ''}`,
     components: linkButton('Upload the livery', `${d.config.siteUrl}/garage/upload/#${token}`), allowed_mentions: { parse: [] },
   };
 }
@@ -179,7 +189,7 @@ function card(p: Pending, state?: { text: string; ok: boolean }) {
   return {
     embeds: [{
       title: title(car), color: state ? (state.ok ? GREEN : 0x777777) : RED, image: { url: p.image },
-      description: [round ? `For Round ${round}.` : '', `Sent by <@${p.target.by}>, ${Math.max(1, Math.round(p.size / 1e6))} MB.`].filter(Boolean).join(' '),
+      description: [round ? `For Round ${round}.` : '', p.after ? `**Late for Round ${p.after} (3.8):** once approved, it goes in after that round.` : '', `Sent by <@${p.target.by}>, ${Math.max(1, Math.round(p.size / 1e6))} MB.`].filter(Boolean).join(' '),
       ...(state ? { footer: { text: state.text } } : {}),
     }, ...(p.helmet ? [{ description: p.driver ? `The helmet for ${p.driver}'s page.` : "The helmet for the driver's page.", image: { url: p.helmet[0] } }] : [])],
     components: state ? [] : [{ type: 1, components: [button(`lva:${p.target.id}`, 'Approve', 3), button(`lvr:${p.target.id}`, 'Reject', 4)] }],
@@ -187,6 +197,20 @@ function card(p: Pending, state?: { text: string; ok: boolean }) {
   };
 }
 const tell = (d: Deps, p: Pending, text: string) => d.discord!.dm(p.target.by, { content: text, allowed_mentions: { parse: [] } }).then(() => '', () => " I couldn't message them, so let them know.");
+
+/** Put an approved livery in the Garage. The website rebuilds itself. */
+async function publish(d: Deps, id: string, p: Pending, who: string): Promise<string> {
+  const { car, round, replaces } = p.target;
+  await commit(d, (doc) => {
+    if (replaces) drop(doc, replaces);
+    const next: Car = { ...car, version: p.version, size: p.size, updated: today(d), image: p.image, ready: true, ...wear(p.helmet, p.driver) }, k = doc.cars.findIndex((c) => c.id === car.id);
+    if (k >= 0) doc.cars[k] = next; else doc.cars.push(next);
+    if (round) { const r = (doc.rounds[round] ??= {}); r.specials = [...new Set([...(r.specials ?? []), car.id])]; }
+    return `Garage: ${title(car)}${round ? ` for Round ${round}` : ''}, approved by ${who}`;
+  });
+  await d.bucket!.delete(pendingKey(id));
+  return tell(d, p, `✅ Your livery for **${title(car)}** is ${p.ok ? 'in' : 'approved. It\'s in'} the Garage in a couple of minutes: ${d.config.siteUrl}/garage`);
+}
 
 export async function liveryButton(i: Interaction, d: Deps, action: string, id: string) {
   if (!d.garage || !d.bucket || !d.discord) return reply('The Garage is not set up on this Worker.');
@@ -196,16 +220,14 @@ export async function liveryButton(i: Interaction, d: Deps, action: string, id: 
   d.defer((async () => {
     const p = await load(d, id);
     if (!p) { await d.editOriginal(i.token, { content: 'This livery has already been settled.', components: [] }); return; }
-    const { car, round, replaces } = p.target;
-    await commit(d, (doc) => {
-      if (replaces) drop(doc, replaces);
-      const next: Car = { ...car, version: p.version, size: p.size, updated: today(d), image: p.image, ready: true, ...wear(p.helmet, p.driver) }, k = doc.cars.findIndex((c) => c.id === car.id);
-      if (k >= 0) doc.cars[k] = next; else doc.cars.push(next);
-      if (round) { const r = (doc.rounds[round] ??= {}); r.specials = [...new Set([...(r.specials ?? []), car.id])]; }
-      return `Garage: ${title(car)}${round ? ` for Round ${round}` : ''}, approved by ${who}`;
-    });
-    await d.bucket!.delete(pendingKey(id));
-    const note = await tell(d, p, `✅ Your livery for **${title(car)}** is approved. It's in the Garage in a couple of minutes: ${d.config.siteUrl}/garage`);
+    const race = p.after ? races.find((r) => r.round === p.after) : undefined;
+    if (race && race.date >= today(d)) { // late: keep it, and let the nightly job put it in once the round has been run
+      if (!p.ok) await d.bucket!.put(pendingKey(id), JSON.stringify({ ...p, ok: who }));
+      const note = p.ok ? '' : await tell(d, p, `✅ Your livery for **${title(p.target.car)}** is approved. It came in after the deadline for Round ${p.after} (3.8), so it goes in the Garage after that round.`);
+      await d.editOriginal(i.token, card(p, { ok: true, text: `Approved by ${p.ok ?? who}. It goes in after Round ${p.after}.${note}` }));
+      return;
+    }
+    const note = await publish(d, id, p, who);
     await d.editOriginal(i.token, card(p, { ok: true, text: `Approved by ${who}.${note}` }));
   })().catch((e) => { console.error(e); return d.editOriginal(i.token, { content: `Couldn't approve this yet: ${message(e)} Try again.` }); }));
   return { type: 6 };
@@ -329,7 +351,9 @@ export async function uploads(req: Request, url: URL, d: Deps): Promise<Response
     if ('error' in seen) return no(seen.error);
     const pic = String(x.image);
     if (!pic.startsWith(`${files}/pics/${x.version}-`) || !(await b.head(pic.slice(files.length + 1)))) return no('The picture is missing. Please try again.');
-    const p: Pending = { target: t, version: String(x.version), size: seen.size, image: pic, sent: d.now().toISOString() };
+    const after = t.admin ? undefined : lateFor(d);
+    if (after && t.round === after) return no(`It's too late for a Round ${after} special. ${LATE}.`);
+    const p: Pending = { target: t, version: String(x.version), size: seen.size, image: pic, sent: d.now().toISOString(), ...(after && !t.round ? { after } : {}) };
     const h = await helmetOf(b, files, p.version, x.helmet);
     const driver = nameIn(x.driver);
     // A one-off livery only brings a helmet when it says whose it is.
@@ -356,9 +380,23 @@ export async function uploads(req: Request, url: URL, d: Deps): Promise<Response
 }
 
 // ---------- Timed jobs ----------
+/** Nightly, after racing: put in approved liveries that missed the deadline for the round just run (3.8). */
+async function publishLate(d: Deps): Promise<number> {
+  let n = 0, cursor: string | undefined;
+  const keys: string[] = [];
+  do { const r = await d.bucket!.list({ cursor }); keys.push(...r.objects.map((o) => o.key).filter((k) => k.startsWith('pending/'))); cursor = r.truncated ? r.cursor : undefined; } while (cursor);
+  for (const k of keys) {
+    const id = k.slice(8, -5), p = await load(d, id), race = p?.ok && p.after ? races.find((r) => r.round === p.after) : undefined;
+    if (!p?.ok || (race && race.date > today(d))) continue;
+    try { await publish(d, id, p, p.ok); n++; } catch (e) { console.error(`late livery ${id} failed`, e); }
+  }
+  return n;
+}
+
 /** Daily: delete zips and pictures nothing uses any more (old versions, rejected or abandoned uploads), after a couple of days' grace. */
 export async function sweep(d: Deps): Promise<string> {
   if (!d.garage || !d.bucket) return 'Garage: not set up.';
+  const late = await publishLate(d);
   const { doc } = await d.garage.read(), now = d.now().getTime(), all: { key: string; uploaded: Date }[] = [];
   let cursor: string | undefined;
   do { const r = await d.bucket.list({ cursor }); all.push(...r.objects); cursor = r.truncated ? r.cursor : undefined; } while (cursor);
@@ -370,7 +408,7 @@ export async function sweep(d: Deps): Promise<string> {
   }
   dead.push(...all.filter((x) => /^(skins|pics)\/./.test(x.key) && !used.has(x.key) && now - x.uploaded.getTime() > KEEP_DAYS * DAY).map((x) => x.key));
   for (let k = 0; k < dead.length; k += 900) await d.bucket.delete(dead.slice(k, k + 900));
-  return `Garage: deleted ${dead.length} old files.`;
+  return `Garage: deleted ${dead.length} old files${late ? `, put in ${late} late liveries` : ''}.`;
 }
 
 /** The once-a-round reminder in the Garage post, or null if there is nothing to say yet. */
