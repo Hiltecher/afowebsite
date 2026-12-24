@@ -1,11 +1,12 @@
 // Lineups: /lineup, /lineups, /lineups-open, /entrylist and /ban.
 // Each league has one post per round in the registration channel. The bot edits it in place, so the latest lineup is
 // always the only one on show. Before the lock a valid lineup counts at once; after it, a board member must approve.
-import { isBoard, isManager, leagueOf, nameOf, newId, opts, races, reply, rules, teamName, today, loadStarts, type Deps, type Interaction } from './bot';
+import { isBoard, leagueOf, nameOf, newId, opts, races, reply, rules, teamName, today, loadStarts, type Deps, type Interaction } from './bot';
 import { cleanName, raceOnOrAfter, roleOn, samePerson, type Contract, type League, type Race } from '../../src/lib/contract-rules';
 import { lockOf, startOf } from './raceweek';
 import { isSteam64, type SheetDriver } from '../../src/lib/driver-rules';
 import type { RosterEntry } from '../../src/lib/roster';
+import { managesAny, notTheirs } from './managers';
 import { queueCheck, queueLineup } from './server';
 import { carsFor } from '../../src/lib/garage';
 import { available, BAN_LABEL, banApplies, checkLineup, pick, type BanKind, type Entry, type LineupDriver, type LineupsDoc } from '../../src/lib/lineup-rules';
@@ -120,7 +121,11 @@ export async function lineupAutocomplete(i: Interaction, d: Deps) {
 export async function lineupCommand(i: Interaction, d: Deps) {
   const name = i.data!.name!, o = opts(i);
   if (!d.lineups) return reply('Lineups are not set up on this Worker.');
-  if (name === 'lineup' && !isManager(i.member, d)) return reply('Only team managers and the board can submit a lineup.');
+  if (name === 'lineup') {
+    if (!(await managesAny(i, d))) return reply('Only team managers and administrators can submit a lineup.');
+    const team = String(opts(i).team ?? ''), no = leagueOf(team) ? await notTheirs(i, d, team) : null;
+    if (no) return reply(no);
+  }
   if (['lineups-open', 'entrylist', 'ban'].includes(name) && !isBoard(i.member, d)) return reply('Only the board can use this command.');
   const race = roundOf(o, d);
   if (typeof race === 'string') return reply(race);

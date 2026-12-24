@@ -8,6 +8,7 @@
 // reads the list back and compares it. No AI is involved.
 import { isAdmin, loadStarts, newId, opts, races, reply, rules, teamName, today, type Deps, type Interaction } from './bot';
 import { steamIdOf } from './lineups';
+import { loadManagers } from './managers';
 import { apply, nextRound, plan, seatsOf, split, undo, verify, type Change, type Problem, type TeamLineup } from '../../src/lib/server-list';
 import { banApplies, checkLineup } from '../../src/lib/lineup-rules';
 import { inForce, raceOnOrAfter, roleOn, samePerson, type League, type Race } from '../../src/lib/contract-rules';
@@ -300,7 +301,8 @@ async function tellManager(d: Deps, j: Pick<Job, 'by' | 'token'> & { at?: string
 
 /** A lineup has been saved. Queue it for the server, and say when it will get there. Empty when that league's server is off. */
 export async function queueLineup(d: Deps, race: Race, league: League, who: { team: string; drivers: string[]; by: string; token?: string }): Promise<string> {
-  if (!d.server?.target(league)) return '';
+  // Nothing goes in by itself until the bot knows who runs which team.
+  if (!d.server?.target(league) || !(await loadManagers(d))) return '';
   const next = nextRace(d);
   if (next && race.round > next.round) return `This goes on the server once Round ${race.round - 1} has been run.`;
   const j: Job = { league, round: race.round, team: who.team, drivers: joined(who.drivers), by: who.by, token: who.token, at: d.now().toISOString() };
@@ -319,7 +321,7 @@ export async function queueCheck(d: Deps, race: Race, league: League): Promise<v
  */
 export async function serverTick(d: Deps, leagues: League[] = ['L1', 'L2']): Promise<string[]> {
   const log: string[] = [], race = nextRace(d);
-  if (!d.server || !d.discord || !d.kv.list || !race) return log;
+  if (!d.server || !d.discord || !d.kv.list || !race || !leagues.some((l) => d.server!.target(l)) || !(await loadManagers(d))) return log;
   // Lineups sent early wait for their round to be next.
   for (const l of leagues) if (d.server.target(l) && (await d.kv.get(`srvl:${l}`)) !== String(race.round)) {
     await queueCheck(d, race, l);
@@ -402,7 +404,7 @@ async function autoSend(d: Deps, race: Race, league: League, jobs: Job[]): Promi
 
 /** One line per league for /setup: can the bot log in and see its championship? Changes nothing. */
 export async function serverStatus(d: Deps): Promise<string> {
-  return (await Promise.all((['L1', 'L2'] as League[]).map(async (l) => {
+  return (await loadManagers(d) ? '' : 'Team managers: no list yet, so lineups are not sent to the servers. Load it with /manager.\n') + (await Promise.all((['L1', 'L2'] as League[]).map(async (l) => {
     if (!d.server?.target(l)) return `${leagueName(l)} server: not switched on (needs SERVER_USERNAME and SERVER_PASSWORD).`;
     try { return `${where(d, l)}: logged in, ${seatsOf(split(await d.server.read(l)).classes).length} cars${await d.server.state(l).then((s) => (s.racing ? ', a race is running' : `, ${s.practice ? 'practice is on' : 'no practice running'}, ${count(s.drivers)} on`))}.`; }
     catch (e) { return `${where(d, l)}: ${message(e)}`; }

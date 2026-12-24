@@ -16,6 +16,7 @@ import type { GarageDoc } from '../../src/lib/garage';
 import { RACEWEEK_COMMANDS, raceweekButton, raceweekCommand } from './raceweek';
 import { SERVER_BUTTONS, SERVER_COMMANDS, serverButton, serverCommand } from './server';
 import type { ServerClient } from './emperor';
+import { MANAGER_COMMANDS, managerButton, managerCommand, managesAny, notTheirs, teamsFor } from './managers';
 import type { LineupsDoc } from '../../src/lib/lineup-rules';
 import type { RosterEntry } from '../../src/lib/roster';
 
@@ -192,7 +193,9 @@ async function autocomplete(i: Interaction, d: Deps) {
     }
     return { type: 8, data: { choices: out.sort((a, b) => a.name.localeCompare(b.name)).slice(0, 25) } };
   }
-  const choices = rules.teams.filter((t) => norm(t.name).includes(q)).slice(0, 25).map((t) => ({ name: `${teamName(t.name)} (${t.league})`, value: t.name }));
+  // Commands that change a team only offer the ones this person manages.
+  const mine = focused?.name === 'team' && ['sign', 'release', 'move', 'lineup', 'livery'].includes(i.data?.name ?? '') ? await teamsFor(i, d) : rules.teams;
+  const choices = mine.filter((t) => norm(t.name).includes(q) || norm(teamName(t.name)).includes(q)).slice(0, 25).map((t) => ({ name: `${teamName(t.name)} (${t.league})`, value: t.name }));
   return { type: 8, data: { choices } };
 }
 
@@ -207,6 +210,7 @@ async function command(i: Interaction, d: Deps) {
   if (name && LIVERY_COMMANDS.includes(name)) return liveryCommand(i, d);
   if (name && RACEWEEK_COMMANDS.includes(name)) return raceweekCommand(i, d);
   if (name && SERVER_COMMANDS.includes(name)) return serverCommand(i, d);
+  if (name && MANAGER_COMMANDS.includes(name)) return managerCommand(i, d);
 
   if (name === 'contract') {
     const { doc } = await d.github.read();
@@ -250,7 +254,8 @@ async function command(i: Interaction, d: Deps) {
     return reply(lines.join('\n'));
   }
 
-  if (!isManager(i.member, d)) return reply('Only team managers and the board can propose contract moves.');
+  const board = ['ruling', 'roles', 'eligibility', 'roundup'].includes(name ?? '') && isBoard(i.member, d);
+  if (!board && !(await managesAny(i, d))) return reply('Only team managers and administrators can propose contract moves.');
   // Moves only count when made in the signings channel (Discord's own command lock doesn't apply to admins).
   const want = norm(d.config.signingsChannel ?? 'signings');
   if (['sign', 'release', 'move'].includes(name ?? '') && !norm(i.channel?.name ?? '').includes(want))
@@ -261,6 +266,8 @@ async function command(i: Interaction, d: Deps) {
     const team = String(o.team ?? '');
     const league = leagueOf(team);
     if (!league) return reply(`"${team}" is not a registered team. Pick one from the list.`);
+    const no = await notTheirs(i, d, team);
+    if (no) return reply(no);
     const role = o.role as Role;
     const driverId = String(o.driver);
     const starts = o.starts ? Number(o.starts) : undefined;
@@ -306,6 +313,8 @@ async function command(i: Interaction, d: Deps) {
 
   if (name === 'release' || name === 'move') {
     const team = String(o.team ?? '');
+    const no = leagueOf(team) ? await notTheirs(i, d, team) : null;
+    if (no) return reply(no);
     const driverId = o.driver ? String(o.driver) : undefined;
     if (!driverId && !o.name) return reply('Pick the driver, or choose their name from the name option (for drivers who have left the server).');
     const { doc } = await d.github.read();
@@ -387,6 +396,7 @@ async function button(i: Interaction, d: Deps) {
   if (LIVERY_BUTTONS.includes(action)) return liveryButton(i, d, action, pid);
   if (action === 'rwgo' || action === 'rwno') return raceweekButton(i, d, action, pid);
   if (SERVER_BUTTONS.includes(action)) return serverButton(i, d, action, pid);
+  if (action === 'mgrok' || action === 'mgrno') return managerButton(i, d, action, pid);
   const p = await load(d, pid);
   if (!p) return { type: 7, data: { content: 'This proposal has expired or was already settled.', components: [] } };
   const user = i.member?.user.id ?? '';

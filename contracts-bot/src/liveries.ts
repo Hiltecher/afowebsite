@@ -3,8 +3,9 @@
 // /livery gives a manager a private, signed link to afoleague.uk/garage/upload. That page packs the skin in the browser and
 // sends it here in pieces, straight into the afo-liveries bucket as skins/<version>.zip. An administrator then approves it in
 // #admins, which updates src/data/garage.json, and the website rebuilds itself. No AI and no paid service is involved.
-import { isAdmin, isManager, leagueOf, opts, races, reply, teamName, today, type Deps, type Interaction } from './bot';
+import { isAdmin, leagueOf, opts, races, reply, teamName, today, type Deps, type Interaction } from './bot';
 import { listing, type Bucket } from './garage';
+import { managesAny, notTheirs } from './managers';
 import { entries } from '../../src/lib/pack';
 import { kit, teamCars, type Car, type GarageDoc } from '../../src/lib/garage';
 import { norm, raceOnOrAfter } from '../../src/lib/contract-rules';
@@ -65,7 +66,7 @@ function later(i: Interaction, d: Deps, work: Promise<unknown>) {
 export async function liveryCommand(i: Interaction, d: Deps) {
   if (!d.garage || !d.bucket || !d.discord || !d.secret) return reply('The Garage is not set up on this Worker.');
   const name = i.data!.name, o = opts(i);
-  if (name === 'livery') return isManager(i.member, d) || isAdmin(i.member, d) ? later(i, d, livery(i, d, o)) : reply('Only team managers can send in a livery.');
+  if (name === 'livery') return (await managesAny(i, d)) ? later(i, d, livery(i, d, o)) : reply('Only team managers can send in a livery.');
   if (!isAdmin(i.member, d)) return reply('Only administrators can use this command.');
   return later(i, d, name === 'track' ? track(d, o) : garage(i, d, o));
 }
@@ -117,6 +118,8 @@ const LATE = 'Liveries are due by 23:59 GMT on the Thursday before the round (3.
 async function livery(i: Interaction, d: Deps, o: Record<string, any>) {
   const key = String(o.team ?? ''), league = leagueOf(key);
   if (!league) return `"${key}" is not a registered team. Pick one from the list.`;
+  const no = await notTheirs(i, d, key);
+  if (no) return no;
   const { doc } = await d.garage!.read();
   const t = aim(doc, teamName(key), league, o as any, today(d), isAdmin(i.member, d));
   if ('error' in t) return t.error;
