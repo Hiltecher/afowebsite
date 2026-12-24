@@ -17,6 +17,10 @@ r2_buckets = [
 name = "LIVE"
 class_name = "LiveHub"
 
+# Which build is running (live.ts).
+[version_metadata]
+binding = "VERSION"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["LiveHub"]
