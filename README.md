@@ -55,6 +55,14 @@ DISCORD_MEDIA_ROLE_ID=    # only posts by this role are published
 
 The bot needs View Channel and Read Message History on the news channel, and the **Message Content Intent** switched on in the Discord Developer Portal. To try the feature without Discord, run with `NEWS_MOCK=1` (it serves `tests/fixtures/discord.json`).
 
+## AFO Wrapped
+
+`/wrapped` asks "Which driver are you?" and gives everyone who raced in 2026 their own year in slides, with a card to save or share. The home page banner is `<Wrapped />` in `src/pages/index.astro`: delete that line to take it down, and the pages keep working.
+
+- Results, rivals, team-mates and points come from the sheet, so they update with it. ELO is left out if the replay stops matching the sheet.
+- Laps, hours, poles, fastest laps, laps led and closest finishes are in `src/data/wrapped-2026.json`, read once from the race servers on 24 December 2026. They cover sessions since 4 March, the oldest the servers still hold.
+- `src/lib/wrapped.ts` does the counting, `src/lib/wrappedCopy.ts` the wording. For next year, change `YEAR` and `SEASONS`, add the seasons' circuits to `CIRCUIT`, and make a new data file.
+
 ## Live timing
 
 `/live` shows the running order for both leagues while a session is on. The browser cannot call the Emperor servers directly (no CORS headers, a tight rate limit, and the raw data carries Steam IDs), so a small Cloudflare Worker in `worker/` sits in between: it fetches each league's `leaderboard.json` at most once every 10 seconds, strips it down (`worker/src/normalise.ts`, tested), and serves `/live` as JSON. The page (`src/components/LiveBoard.astro`) refreshes every 15 seconds while a session is live, every 60 seconds otherwise, and pauses while the tab is hidden. The home page badge checks once on load, only in the race window.
