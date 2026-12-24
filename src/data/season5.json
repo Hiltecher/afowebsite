@@ -6,12 +6,12 @@
   "rulebook": "https://discord.gg/5qSnFtQsdq",
   "sessions": {
     "league1": {
-      "quali": "19:00",
-      "race": "19:20"
+      "quali": "18:00",
+      "race": "18:20"
     },
     "league2": {
-      "quali": "20:30",
-      "race": "20:45"
+      "quali": "19:30",
+      "race": "19:45"
     }
   },
   "teamColors": {
