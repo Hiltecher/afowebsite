@@ -61,6 +61,11 @@ describe('helmets', () => {
     expect(h.own).toBe(true); for (const f of [h.left, h.right, h.small]) expect(existsSync(`public${f}`), f).toBe(true);
     expect(helmetOf(jaap, [{ id: 'x', league: 'L1', team: 'Inforward Racing', number: '1', kind: 'season', helmet: ['n', 'n', 'n'], driver: 'Jaap Wagenvoort', updated: '2027-01-01' }] as any).left).toBe('n');
   });
+  it("shows Arda Simsek's own helmet until one comes in with his livery", () => {
+    const h = helmetOf({ name: 'Arda Simsek', team: '888 Vauxhall', league: 'L1', number: '6' });
+    expect(h.own).toBe(true); for (const f of [h.left, h.right, h.small]) expect(existsSync(`public${f}`), f).toBe(true);
+    expect(helmetOf({ name: 'Angel Arevalo', team: '888 Vauxhall', league: 'L1', number: '8' }).left).toContain('888-vauxhall-8');
+  });
   it('has every picture it points at', () => {
     for (const c of garage.cars as any[]) for (const h of c.helmet ?? []) if (h.startsWith('/')) expect(existsSync(`public${h}`), h).toBe(true);
   });
