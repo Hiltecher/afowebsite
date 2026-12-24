@@ -52,6 +52,24 @@
           "channel": "1585665555531042990",
           "message": "1585665555531042990"
         }
+      },
+      "L2": {
+        "teams": {
+          "Prenticality": {
+            "drivers": [
+              {
+                "name": "David Xiong",
+                "discordId": "1507503477054767265"
+              },
+              {
+                "name": "TheBolt95",
+                "discordId": "1185871387957665835"
+              }
+            ],
+            "by": "pyotr5602",
+            "at": "2026-12-24T15:56:42.612Z"
+          }
+        }
       }
     }
   },
