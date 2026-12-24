@@ -63,21 +63,18 @@ The bot needs View Channel and Read Message History on the news channel, and the
 - Laps, hours, poles, fastest laps, laps led and closest finishes are in `src/data/wrapped-2026.json`, read once from the race servers on 24 December 2026. They cover sessions since 4 March, the oldest the servers still hold. The Sheet always wins: a charge or close finish only shows if the Sheet has the same drivers finishing in that place.
 - `src/lib/wrapped.ts` does the counting, `src/lib/wrappedCopy.ts` the wording. For next year, change `YEAR` and `SEASONS`, add the seasons' circuits to `CIRCUIT`, and make a new data file.
 
-## Live timing
+## Race Centre (live timing)
 
-`/live` shows the running order for both leagues while a session is on. The browser cannot call the Emperor servers directly (no CORS headers, a tight rate limit, and the raw data carries Steam IDs), so a small Cloudflare Worker in `worker/` sits in between: it fetches each league's `leaderboard.json` at most once every 10 seconds, strips it down (`worker/src/normalise.ts`, tested), and serves `/live` as JSON. The page (`src/components/LiveBoard.astro`) refreshes every 15 seconds while a session is live, every 60 seconds otherwise, and pauses while the tab is hidden. The home page badge checks once on load, only in the race window.
+`/race-centre` shows the next round and its lineups, and switches to live timing by itself while anyone is on a race server: tower, track map, gaps, sectors, tyres, and a card for the driver you tap. After a race the order stays up, marked unofficial, until the Sheet has that round.
 
-League 2's timing page is public. League 1's needs the shared read-only login, which only the Worker holds (as secrets).
-
-Switching it on:
-
-1. `cd worker && npx wrangler deploy`
-2. `npx wrangler secret put L1_USERNAME` and `npx wrangler secret put L1_PASSWORD` (never put these in a file)
-3. Put the Worker's URL, ending `/live`, in `liveUrl` in `src/data/season5.json` and deploy the site. While `liveUrl` is empty the page, nav link and badge are hidden.
-
-To preview the page without deploying or waiting for a race: run `node worker/mock-server.mjs` in one terminal and `LIVE_URL=http://127.0.0.1:8788/live npm run dev` in another, then open `/live`. (`LIVE_URL` overrides `liveUrl` for that run only.) To preview with the real servers instead, run `node worker/local-server.mjs` (League 2 is public; add `L1_USERNAME=... L1_PASSWORD=...` in front to include League 1, typed by you, never saved).
-
-The Worker does not redeploy with the site; run step 1 again after changing `worker/`. Timing is not official: results and points still come from the sheet.
+- **Where it comes from.** The bot's Worker holds one live hub (`contracts-bot/src/live.ts`, a Durable Object, free plan). It logs in to both race servers with the bot's account (`SERVER_USERNAME`, `SERVER_PASSWORD`), listens to the same live feed as Emperor's own timing page (`/api/race-control`), and passes an update a second to everyone watching. However many people watch, each race server sees one connection. It hangs up a minute after the last viewer leaves, and only answers pages on afoleague.uk and its previews.
+- **What leaves the hub** is decided in `src/lib/racecentre/feed.ts`. Steam IDs, chat and pings never do.
+- **Race gaps** are worked out from the cars: how long ago the car ahead was where you are now. **The map** draws itself from cars on track, so a new circuit needs one lap by anyone before it appears.
+- **Names, numbers, colours and helmets** come from the site's own data. The server's spelling is only used for guests.
+- **To look at it without a race:** open a preview with `/race-centre?demo=race` or `?demo=practice`. The demo doesn't run on afoleague.uk.
+- `liveUrl` in `src/data/season5.json` is the hub's address. Empty it to take the Race Centre out of the menu. The menu link turns red from half an hour before League 1 qualifying until League 2's race is over.
+- Emperor's live feed isn't a documented API, so an update on their side could change it. Results and points still come from the Sheet.
+- `worker/` and `src/components/LiveBoard.astro` are the older version of live timing, never switched on. They can be deleted.
 
 ## Contracts and transfers
 
