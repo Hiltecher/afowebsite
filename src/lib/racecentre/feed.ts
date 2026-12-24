@@ -1,5 +1,7 @@
 // Turns the Emperor server's live messages into the small, public-safe picture the Race Centre shows.
-// The server sends the whole session every few seconds (type 200) and every car's position several times a second (type 53).
+// Two ways in, one picture out:
+//   take()            the server's own live socket: the whole session every few seconds (type 200), every car several times a second (type 53).
+//   board(), basic()  the server's official web API (wiki.emperorservers.com, Web API): no positions on track, so no map, speed or gear.
 // Steam IDs, chat, admin flags and pings are in there too: only the fields named below ever leave this file.
 // Used by the bot's live hub (contracts-bot/src/live.ts) and, with made-up messages, by the demo (sim.ts).
 
@@ -10,11 +12,15 @@ export type Car = {
   id: number; name: string; team: string; no: number | null; tyre: string;
   pos: number; laps: number; best: number | null; last: number | null; now: Sector[];
   pit: boolean; stops: number; done: boolean; on: boolean;
+  /** From the official feed only: ms to the car ahead and to the leader, or whole laps down (negative). */
+  gap?: [number | null, number | null];
 };
 export type Session = {
   key: string; round: number | null; name: string; kind: Kind; track: string;
   laps: number; mins: number; elapsed: number; air: number; road: number; best: number | null;
   live: boolean; cars: Car[]; at: number;
+  /** From the official feed: no map, speed, gear or sectors. */
+  lite?: boolean;
 };
 /** One car, now: id, x, z, position, km/h, gear, in the pits, ms to the car ahead, ms to the leader (or whole laps down, negative). */
 export type Dot = [number, number, number, number, number, number, 0 | 1, number | null, number | null];
@@ -43,6 +49,19 @@ function toCar(d: Raw, on: boolean, id: number): Car | null {
   };
 }
 
+/** A gap as the server writes it: "2.345s", "1m2.3s", "00:02.345", "1 lap", "3 laps". Laps come back negative. */
+export function split(t: unknown): number | null {
+  const s = String(t ?? '').trim(), laps = /^(\d+) laps?$/.exec(s);
+  if (laps) return -Number(laps[1]);
+  const c = /^(?:(\d+):)?(\d+):(\d+(?:\.\d+)?)$/.exec(s);
+  if (c) return Math.round((Number(c[1] ?? 0) * 3600 + Number(c[2]) * 60 + Number(c[3])) * 1000);
+  const g = /^(?:(\d+)h)?(?:(\d+)m(?!s))?(?:(\d+(?:\.\d+)?)(ms|s))?$/.exec(s);
+  if (!s || !g) return null;
+  return Math.round(Number(g[1] ?? 0) * 3_600_000 + Number(g[2] ?? 0) * 60_000 + Number(g[3] ?? 0) * (g[4] === 'ms' ? 1 : 1000));
+}
+/** "ks_red_bull_ring" as a person would write it, for a track the calendar doesn't know. */
+const plain = (t: string) => t.replace(/^(ks|aa|rt|acu|fn|csp)_/i, '').replace(/[_-]+/g, ' ').replace(/\b[a-z]/g, (x) => x.toUpperCase());
+
 type Track = { lap: number; spline: number; off: number; seen: [number, number][] }; // seen: [progress, time], oldest first
 const KEEP = 200_000;
 
@@ -56,6 +75,54 @@ export class Feed {
   lineKey = '';
   /** Goes up when the drawn track has changed enough to send again. */
   lineAt = 0;
+
+  /** Official feed: when the session began, by our clock, and the names last seen on track. */
+  private began = 0;
+  /** What the calendar calls the track in that round. */
+  constructor(private place: (round: number) => string | undefined = () => undefined) {}
+
+  /** The official feed's full page (leaderboard.json). It may only be asked for now and then; basic() keeps it fresh in between. */
+  board(j: Raw, now: number) {
+    if (!j || typeof j !== 'object' || !('Track' in j)) return;
+    const was = this.session;
+    this.full({ SessionInfo: j, ConnectedDrivers: { Drivers: j.ConnectedDrivers ?? [] }, DisconnectedDrivers: { Drivers: j.DisconnectedDrivers ?? [] } }, now);
+    const s = this.session!;
+    s.lite = true; s.track = (s.round && this.place(s.round)) || plain(text(j.Track));
+    // The server's own clock only moves every so often, so the earliest start it has implied is the right one.
+    const start = now - s.elapsed;
+    this.began = was?.key === s.key && was.lite && Math.abs(start - this.began) < 60_000 ? Math.min(this.began, start) : start;
+    for (const c of s.cars) { c.now = []; const old = was?.key === s.key ? was.cars.find((x) => x.name === c.name) : undefined; if (old) { c.gap = old.gap; c.team ||= old.team; } }
+    this.tick(now);
+  }
+
+  /** The official feed's short page (basic.json). Returns true when the full page is needed too: somebody came or went, or a new session began. */
+  basic(j: Raw, now: number): boolean {
+    const s = this.session, list = (Array.isArray(j?.ConnectedDrivers) ? j.ConnectedDrivers : []) as Raw[];
+    if (!s) return true;
+    const race = s.kind === 'race', here = new Set<string>();
+    let ask = false, fell = 0, lead: number | null = 0;
+    for (const d of list.filter((x) => text(x.DriverName)).sort((a, b) => (num(a.Position) || 999) - (num(b.Position) || 999))) {
+      const name = text(d.DriverName); here.add(name);
+      let c = s.cars.find((x) => x.name === name);
+      if (!c) { ask = true; c = { id: -1, name, team: '', no: null, tyre: '', pos: 0, laps: 0, best: null, last: null, now: [], pit: false, stops: 0, done: false, on: true }; s.cars.push(c); }
+      if (!c.on) ask = true;
+      const laps = num(d.NumLaps); if (laps < c.laps) fell++;
+      const ahead = here.size === 1 ? null : split(d.Split);
+      // The gap to the leader is every gap in front added up, until somebody is a lap down.
+      if (here.size > 1) lead = ahead === null || lead === null ? null : ahead < 0 ? Math.min(0, lead) + ahead : lead < 0 ? lead : lead + ahead;
+      Object.assign(c, { on: true, team: text(d.TeamName) || c.team, no: num(d.RaceNumber) || c.no, tyre: text(d.Tyres).slice(0, 4) || c.tyre, pos: num(d.Position), laps, best: ms(d.BestLap), last: ms(d.LastLap), pit: !!d.IsInPits, stops: num(d.NumPits), gap: race ? [ahead, here.size === 1 ? null : lead] : undefined });
+      if (race && s.laps > 0 && laps >= s.laps) c.done = true;
+    }
+    for (const c of s.cars) if (c.on && !here.has(c.name)) { c.on = false; ask = true; }
+    s.cars.sort((a, b) => (a.pos || 999) - (b.pos || 999) || Number(b.on) - Number(a.on));
+    s.live = here.size > 0;
+    this.tick(now);
+    return ask || (fell > 0 && fell * 2 >= here.size);
+  }
+  private tick(now: number) {
+    const s = this.session!; s.at = now; s.elapsed = Math.max(0, now - this.began);
+    s.best = s.cars.reduce<number | null>((b, c) => (c.best && (!b || c.best < b) ? c.best : b), null);
+  }
 
   /** Takes one message as it came. Returns what it was, or null if it is nothing we use. */
   take(raw: string, now: number): 'session' | 'car' | null {
@@ -175,4 +242,19 @@ export class Feed {
 export type Update =
   | { t: 'session'; league: 'L1' | 'L2'; session: Session | null; last: Session | null; line: Point[] | null }
   | { t: 'cars'; league: 'L1' | 'L2'; cars: Dot[] }
-  | { t: 'down'; league: 'L1' | 'L2' };
+  | { t: 'down'; league: 'L1' | 'L2' }
+  /** Practice timing is resting until then, so the day's free allowance lasts for the races. */
+  | { t: 'rest'; until: number };
+
+/** Cloudflare's free plan allows 100,000 a day, and counts 20 live messages as one. The day turns over at midnight UTC. */
+export const DAILY = 100_000, PER = 20;
+/**
+ * Should the hub stop listening for now? On a race day, once half the day's allowance has gone before qualifying, it rests until ten
+ * minutes before qualifying, and nothing stops it after that. On any other day it only stops short of the limit.
+ */
+export function restUntil(now: number, messages: number, races: number[]): number | null {
+  const used = messages / PER, day = 86_400_000, midnight = (Math.floor(now / day) + 1) * day;
+  const quali = races.find((q) => Math.floor(q / day) === Math.floor(now / day));
+  if (quali !== undefined) return now < quali - 600_000 && used > DAILY * 0.5 ? quali - 600_000 : null;
+  return used > DAILY * 0.9 ? midnight : null;
+}
