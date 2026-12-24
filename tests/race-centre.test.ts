@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Feed, restUntil } from '../src/lib/racecentre/feed';
+import { Feed, restUntil, split } from '../src/lib/racecentre/feed';
 import { gapText, lapTime, clock } from '../src/lib/racecentre/board';
 import { simulate } from '../src/lib/racecentre/sim';
 
@@ -64,5 +64,31 @@ describe('Race Centre feed', () => {
   });
   it('writes times the way timing screens do', () => {
     expect([lapTime(75236), lapTime(31806), lapTime(null), gapText(412), gapText(12345), gapText(-1), gapText(-3), gapText(null), clock(5_393_000)]).toEqual(['1:15.236', '31.806', '', '+0.412', '+12.3', '1 lap', '3 laps', '', '1:29:53']);
+  });
+  describe('official feed', () => {
+    const page = (type: number, on: any[], more = {}) => ({ ServerName: 'AFO - Round 7 @ Indianapolis', Track: 'aa_ims', TrackConfig: 'f1', Name: 'x', Type: type, Laps: 20, Time: 0, ElapsedMilliseconds: 60_000, AmbientTemp: 26, RoadTemp: 61, CurrentSessionIndex: 0, ConnectedDrivers: on, DisconnectedDrivers: null, ...more });
+    const short = (...d: [string, number, number, string, object?][]) => ({ ConnectedDrivers: d.map(([DriverName, Position, NumLaps, Split, more]) => ({ DriverName, DriverGUID: GUID, TeamName: 'T', RaceNumber: Position, Tyres: 'M', Position, IsInPits: false, NumPits: 0, Split, NumLaps, BestLap: (75000 + Position) * 1e6, LastLap: 76000e6, ...more })) });
+    const begin = (type = 3) => { const f = new Feed((r) => (r === 7 ? 'Indianapolis' : undefined)); f.board(page(type, [driver(1, 'Ann', 1, 4, 0.5), driver(2, 'Bob', 2, 4, 0.4), driver(3, 'Cat', 3, 3, 0.4)]), 1_000_000); return f; };
+    it('reads gaps however the server writes them', () => {
+      expect(['0s', '2.345s', '1m2.3s', '850ms', '00:02.345', '01:02.345', '1 lap', '3 laps', '', 'x'].map(split)).toEqual([0, 2345, 62300, 850, 2345, 62345, -1, -3, null, null]);
+    });
+    it('builds the order, adds the gaps up, and lets no Steam ID through', () => {
+      const f = begin(); expect(f.session).toMatchObject({ round: 7, track: 'Indianapolis', kind: 'race', lite: true, live: true });
+      expect(f.basic(short(['Bob', 1, 6, '0s'], ['Ann', 2, 6, '1.5s'], ['Cat', 3, 5, '1 lap']), 1_002_000)).toBe(false);
+      expect(f.session!.cars.map((c) => [c.name, c.gap])).toEqual([['Bob', [null, null]], ['Ann', [1500, 1500]], ['Cat', [-1, -1]]]);
+      expect(f.session).toMatchObject({ best: 75001, elapsed: 62_000 }); expect(JSON.stringify(f.session)).not.toMatch(/7656|Ping/i);
+    });
+    it('asks for the full page when somebody comes, goes, or the session starts again', () => {
+      const f = begin(), all = [['Ann', 1, 6, '0s'], ['Bob', 2, 6, '1s'], ['Cat', 3, 6, '1s']] as [string, number, number, string][];
+      expect(f.basic(short(...all), 0)).toBe(false); expect(f.basic(short(all[0], all[1]), 0)).toBe(true); expect(f.session!.cars.find((c) => c.name === 'Cat')!.on).toBe(false);
+      expect(f.basic(short(all[0], all[1], ['Dan', 3, 0, '']), 0)).toBe(true); expect(f.basic(short(['Ann', 1, 0, ''], ['Bob', 2, 0, '']), 0)).toBe(true);
+      expect(f.basic({ ConnectedDrivers: null }, 0)).toBe(true); expect(f.session!.live).toBe(false);
+    });
+    it('marks the finish, keeps the race afterwards, and holds the clock steady', () => {
+      const f = begin(); f.board(page(3, [driver(1, 'Ann', 1, 5, 0.5)]), 1_020_000); expect(f.session!.elapsed).toBe(80_000); // the server still said 60 s
+      f.basic(short(['Ann', 1, 20, '0s'], ['Bob', 2, 19, '1 lap']), 1_030_000); expect(f.session!.cars.map((c) => c.done)).toEqual([true, false]);
+      f.board(page(1, []), 1_040_000); expect(f.last).toMatchObject({ kind: 'race', live: false }); expect(f.last!.cars[0].laps).toBe(20);
+    });
+    it('needs the full page first', () => { expect(new Feed().basic(short(['Ann', 1, 0, '']), 0)).toBe(true); });
   });
 });

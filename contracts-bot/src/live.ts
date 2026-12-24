@@ -1,8 +1,10 @@
 // The Race Centre's live hub. One Durable Object listens to both race servers and passes what it hears to everyone watching,
 // so a hundred viewers cost the race servers the same as one. It only listens while somebody has the page open.
+// How it listens is FEED below: 'api' is the servers' official web API, asked every couple of seconds. 'socket' is the full version, with
+// the map: it needs Emperor to turn off "Block Cross Origin Live Timings Requests" on both servers first.
 // The page connects to wss://<worker>/live. Nothing it sends is acted on; it can only listen.
 import { emperorLogin } from './emperor';
-import { Feed, restUntil, type Update } from '../../src/lib/racecentre/feed';
+import { Feed, PER, restUntil, type Update } from '../../src/lib/racecentre/feed';
 import { londonTime } from '../../src/lib/lineup-rules';
 import season from '../../src/data/season5.json';
 import sync from '../../src/data/server-sync.json';
@@ -10,14 +12,21 @@ import sync from '../../src/data/server-sync.json';
 type League = 'L1' | 'L2';
 const LEAGUES: League[] = ['L1', 'L2'];
 const EVERY = 1000, SESSION = 5000, LINGER = 60_000, QUIET = 20_000, MAX_VIEWERS = 500;
+/** basic.json may be asked for once a second, leaderboard.json 5 times in 20 seconds; Emperor would rather we asked for that one twice a minute. */
+const BASIC = 2000, BASIC_IDLE = 5000, BOARD = 30_000, BOARD_SOON = 6000, RUN = 20_000, WAIT = 8000;
+const FEED = 'api' as 'api' | 'socket';
 const DAY = 86_400_000;
 export const LIVE_ORIGINS = /^https:\/\/((www\.)?afoleague\.uk|([a-z0-9-]+\.)?afowebsite\.pages\.dev)$|^http:\/\/localhost:\d+$/;
 
+const place = (round: number) => (season.calendar as { type: string; round?: number; track?: string }[]).find((c) => c.type === 'race' && c.round === round)?.track;
+const sleep = (t: number) => new Promise((r) => setTimeout(r, t));
 /** When each round's League 1 qualifying starts. */
 const QUALI = (season.calendar as { type: string; date?: string }[]).filter((c) => c.type === 'race' && c.date).map((c) => londonTime(c.date!, season.sessions.league1.quali).getTime());
 const today = (t: number) => Math.floor(t / DAY);
 
-type Link = { feed: Feed; ws: WebSocket | null; opening: boolean; heard: number; retry: number; wait: number; sent: number; line: number; lineSent: number; lastSaved: string };
+type Link = { feed: Feed; ws: WebSocket | null; opening: boolean; heard: number; retry: number; wait: number; sent: number; line: number; lineSent: number; lastSaved: string;
+  /** Official feed: the login, when the full page was last asked for, whether there is news to pass on, and misses in a row. */
+  cookie: string; boardAt: number; news: boolean; misses: number };
 type LiveEnv = { SERVER_USERNAME?: string; SERVER_PASSWORD?: string };
 
 export class LiveHub {
@@ -29,9 +38,11 @@ export class LiveHub {
   private count = { day: 0, n: 0 };
   private counted = 0;
   private rest: number | null = null;
+  /** Official feed: when the current run of asking began, or 0. */
+  private run = 0;
 
   constructor(private state: DurableObjectState, private env: LiveEnv) {
-    const link = (): Link => ({ feed: new Feed(), ws: null, opening: false, heard: 0, retry: 0, wait: 2000, sent: 0, line: 0, lineSent: 0, lastSaved: '' });
+    const link = (): Link => ({ feed: new Feed(place), ws: null, opening: false, heard: 0, retry: 0, wait: 2000, sent: 0, line: 0, lineSent: 0, lastSaved: '', cookie: '', boardAt: 0, news: false, misses: 0 });
     this.links = { L1: link(), L2: link() };
     // What it learned before it last slept: the shape of the track, and the last race.
     state.blockConcurrencyWhile(async () => {
@@ -75,8 +86,14 @@ export class LiveHub {
     if (rest && (!this.rest || now % 30_000 < EVERY)) this.all({ t: 'rest', until: rest });
     this.rest = rest;
     if (!this.viewers.size && now - this.empty > LINGER) { this.sleep(); return; }
+    if (FEED === 'api' && !rest && now - this.run > RUN * 3) { this.run = now; this.state.waitUntil(this.state.storage.setAlarm(now)); }
     for (const l of LEAGUES) {
       const k = this.links[l];
+      if (FEED === 'api') {
+        if (!k.feed.session || k.misses > 2 || (!k.news && now - k.sent < SESSION)) continue;
+        k.news = false; k.sent = now; this.all(this.picture(l, false)); this.keep(l);
+        continue;
+      }
       if (!rest && !k.ws && !k.opening && now >= k.retry) this.state.waitUntil(this.open(l));
       if (k.ws && now - k.heard > QUIET) this.drop(l, 'went quiet');
       if (!k.ws || !k.feed.session) continue;
@@ -85,11 +102,55 @@ export class LiveHub {
         const line = k.feed.lineAt !== k.line && now - k.lineSent > 15_000;
         if (line) { k.line = k.feed.lineAt; k.lineSent = now; this.save(l); }
         k.sent = now; this.all(this.picture(l, line));
-        if (k.feed.last && k.feed.last.key !== k.lastSaved) { k.lastSaved = k.feed.last.key; this.state.waitUntil(this.state.storage.put(`last:${l}`, k.feed.last)); }
+        this.keep(l);
       }
       if (k.feed.session.live) this.all({ t: 'cars', league: l, cars: k.feed.cars() });
     }
   }
+  /** The last race is kept, so its order is still there tomorrow. */
+  private keep(l: League) { const k = this.links[l], last = k.feed.last; if (last && last.key !== k.lastSaved) { k.lastSaved = last.key; this.state.waitUntil(this.state.storage.put(`last:${l}`, last)); } }
+
+  /**
+   * Official feed. Cloudflare allows 50 outside requests per run, so the asking is done in runs of 20 seconds, one after the other,
+   * each woken by an alarm. A run counts as one request against the day's allowance.
+   */
+  async alarm() {
+    if (FEED !== 'api' || !this.timer || this.rest) { this.run = 0; return; }
+    const begun = (this.run = Date.now());
+    this.count.n += PER;
+    await Promise.all(LEAGUES.map(async (l) => {
+      while (this.timer && !this.rest && Date.now() - begun < RUN) {
+        const t = Date.now(); await this.ask(l);
+        const k = this.links[l], every = k.misses ? Math.min(RUN, 2000 * 2 ** k.misses) : k.feed.session?.live ? BASIC : BASIC_IDLE;
+        await sleep(Math.max(500, every - (Date.now() - t)));
+      }
+    }));
+    if (this.timer && !this.rest) { this.run = Date.now(); await this.state.storage.setAlarm(Date.now()); } else this.run = 0;
+  }
+
+  private async ask(l: League) {
+    const k = this.links[l], base = (sync.servers as Record<string, { url: string }>)[l].url;
+    const get = async (page: string) => {
+      const res = await fetch(`${base}/api/live-timings/${page}.json`, { redirect: 'manual', signal: AbortSignal.timeout(WAIT), headers: { cookie: k.cookie } });
+      if (res.status === 429) { await res.body?.cancel(); return null; } // asked too soon: the next one will do
+      if (!res.ok) { await res.body?.cancel(); k.cookie = ''; throw new Error(`${page} answered ${res.status}`); }
+      return (await res.json()) as Record<string, unknown>;
+    };
+    try {
+      if (!this.env.SERVER_USERNAME || !this.env.SERVER_PASSWORD) throw new Error('no login set');
+      k.cookie ||= await emperorLogin(fetch, base, this.env.SERVER_USERNAME, this.env.SERVER_PASSWORD);
+      let more = !k.feed.session;
+      if (!more) { const j = await get('basic'); if (j) { more = k.feed.basic(j, Date.now()); k.news = true; } }
+      const since = Date.now() - k.boardAt;
+      if (since > (more ? BOARD_SOON : BOARD)) { k.boardAt = Date.now(); const j = await get('leaderboard'); if (j) { k.feed.board(j, Date.now()); k.news = true; } }
+      k.misses = 0;
+    } catch (e) {
+      k.misses++;
+      console.log(`live ${l}: ${String((e as Error)?.message ?? e)} (${k.misses} in a row)`);
+      if (k.misses === 3) this.all({ t: 'down', league: l });
+    }
+  }
+
   private save(l: League) { const f = this.links[l].feed; this.state.waitUntil(this.state.storage.put(`line:${l}`, { key: f.lineKey, line: f.line })); }
 
   private async open(l: League) {
@@ -123,7 +184,7 @@ export class LiveHub {
     this.all({ t: 'down', league: l });
   }
 
-  private hang(l: League) { const k = this.links[l], ws = k.ws; if (k.feed.session) this.save(l); k.ws = null; k.retry = 0; k.feed.session = null; try { ws?.close(); } catch { /* already gone */ } }
+  private hang(l: League) { const k = this.links[l], ws = k.ws; if (k.feed.session) this.save(l); k.ws = null; k.retry = 0; k.boardAt = 0; k.misses = 0; k.feed.session = null; try { ws?.close(); } catch { /* already gone */ } }
 
   private sleep() {
     if (this.timer) clearInterval(this.timer);

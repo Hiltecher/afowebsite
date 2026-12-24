@@ -75,11 +75,11 @@ export function start(root: HTMLElement) {
       const out = race && s.live && !c.on && !c.done, tag = c.done ? 'Finished' : out ? 'Out' : c.pit && s.live && c.on ? 'Pit' : '';
       put(cell.tag, tag); cell.tag.dataset.k = tag;
       put(cell.tyre, c.tyre); cell.tyre.style.color = TYRE[c.tyre] ?? '#fff'; cell.tyre.hidden = !c.tyre;
-      if (race) { put(cell.a, i === 0 ? (s.live ? 'Leader' : '') : gapText(d?.[7] ?? null)); put(cell.b, i === 0 ? '' : gapText(d?.[8] ?? null)); }
+      if (race) { put(cell.a, i === 0 ? (s.live ? 'Leader' : '') : gapText(d?.[7] ?? c.gap?.[0] ?? null)); put(cell.b, i === 0 ? '' : gapText(d?.[8] ?? c.gap?.[1] ?? null)); }
       else { put(cell.a, lapTime(c.best)); put(cell.b, i && c.best && top !== null && c.best >= top ? `+${((c.best - top) / 1000).toFixed(3)}` : ''); }
       put(cell.last, lapTime(c.last)); put(cell.best, race ? lapTime(c.best) : ''); put(cell.laps, String(c.laps));
       cell.best.classList.toggle('rc-top', !!c.best && c.best === s.best); if (!race) cell.a.classList.toggle('rc-top', !!c.best && c.best === top); else cell.a.classList.remove('rc-top');
-      const fight = race && s.live && i > 0 && d?.[7] != null && d[7] >= 0 && d[7] < 1000 && !c.pit;
+      const near = d?.[7] ?? (c.on ? c.gap?.[0] : null), fight = race && s.live && i > 0 && near != null && near >= 0 && near < 1000 && !c.pit;
       r.root.classList.toggle('rc-fight', fight); r.root.classList.toggle('rc-off', !c.on && s.live && !c.done); r.root.setAttribute('aria-pressed', String(follow === c.name));
       const next: Element | null = before ? before.nextElementSibling : tower.firstElementChild;
       if (next !== r.root) tower.insertBefore(r.root, next);
@@ -135,14 +135,15 @@ export function start(root: HTMLElement) {
     const c = follow ? sd.session?.cars.find((x) => x.name === follow) : undefined;
     panel.hidden = !c;
     if (!c) { shown = null; return; }
-    const k = looks(c), d = c.on ? sd.dots.find((x) => x[0] === c.id) : undefined;
+    const k = looks(c), d = c.on ? sd.dots.find((x) => x[0] === c.id) : undefined, lite = !!sd.session?.lite;
+    for (const f of ['[data-f=speedbox]', '[data-f=gearbox]', '[data-f=sectors]']) $(f).hidden = lite;
     if (shown !== c.name) {
       shown = c.name; panel.style.background = k.color; panel.style.color = k.ink ? '#000' : '#fff';
       const img = $<HTMLImageElement>('[data-f=helmet]'); img.hidden = !k.helmet; if (k.helmet) img.src = k.helmet;
       put($('[data-f=name]'), k.name); put($('[data-f=team]'), k.team);
     }
     put($('[data-f=speed]'), d ? String(d[4]) : '0'); put($('[data-f=gear]'), d ? (d[5] <= 0 ? 'R' : d[5] === 1 ? 'N' : String(d[5] - 1)) : '-');
-    put($('[data-f=stops]'), String(c.stops)); put($('[data-f=lapsdone]'), String(c.laps));
+    put($('[data-f=stops]'), String(c.stops)); put($('[data-f=lapsdone]'), String(c.laps)); put($('[data-f=lastlap]'), lapTime(c.last) || '-'); put($('[data-f=bestlap]'), lapTime(c.best) || '-');
     const box = $('[data-f=sectors]'), sig = c.now.map((x) => `${x.ms}/${x.best}`).join();
     if (box.dataset.sig !== sig) { box.dataset.sig = sig; box.replaceChildren(...[0, 1, 2].map((i) => { const x = c.now[i], e = el('span', `rc-sec${x ? ` rc-s${x.best}` : ''}`); e.append(el('small', '', `S${i + 1}`), el('b', '', x ? (x.ms / 1000).toFixed(3) : '')); return e; })); }
   }
@@ -172,7 +173,8 @@ export function start(root: HTMLElement) {
     const either = any || (['L1', 'L2'] as League[]).some((l) => S[l].last && (S[l].last!.round ?? 99) > done);
     document.body.classList.toggle('rc-on', either); wrap.hidden = !either; idle.classList.toggle('rc-second', either);
     $('[data-empty]').hidden = !!s; $('[data-has]').hidden = !s; $('[data-unofficial]').hidden = !s || (s.live && s.kind !== 'race');
-    if (s) { drawStrip(s, s.at === sd.session?.at ? sd.at : Date.now()); drawTower(s, new Map(sd.dots.map((d) => [d[0], d]))); drawMap(s.live ? sd : { ...sd, line: null }); drawFollow(sd); }
+    $('[data-grid]').classList.toggle('rc-wide', !!s && (!!s.lite || !s.live) && !(follow && sd.session?.cars.some((c) => c.name === follow)));
+    if (s) { drawStrip(s, s.at === sd.session?.at ? sd.at : Date.now()); drawTower(s, new Map(sd.dots.map((d) => [d[0], d]))); drawMap(s.live && !s.lite ? sd : { ...sd, line: null }); drawFollow(sd); }
     if (rest > Date.now()) { note.hidden = false; put(note, `Live timing is resting until ${new Date(rest).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}, to leave room for the races.`); return; }
     const quiet = heard && Date.now() - heard > 12_000, lost = quiet || sd.down;
     note.hidden = !lost; put(note, quiet ? 'Lost the connection. Trying again.' : `Lost the ${league === 'L1' ? 'League 1' : 'League 2'} server for a moment. Trying again.`);
@@ -198,8 +200,14 @@ export function start(root: HTMLElement) {
       const grid = (l: League) => { const own = all.filter((d) => d.league === l && d.number); return (own.length > 5 ? own : all.filter((d) => d.league === l)).slice(0, l === 'L1' ? 22 : 9); };
       const go = [simulate(feeds.L1, grid('L1'), demo !== 'practice'), simulate(feeds.L2, grid('L2'), false, 11)];
       setInterval(() => go.forEach((f) => f()), 250);
-      const send = (l: League, line: boolean) => take({ t: 'session', league: l, session: structuredClone(feeds[l].session), last: null, line: line ? feeds[l].outline() : null });
+      const lite = demo === 'official';
+      const send = (l: League, line: boolean) => {
+        const session = structuredClone(feeds[l].session);
+        if (session && lite) { session.lite = true; const d = new Map(feeds[l].cars().map((x) => [x[0], x])); for (const c of session.cars) { c.now = []; const x = d.get(c.id); if (x) { c.pos = x[3]; if (session.kind === 'race') c.gap = [x[7], x[8]]; } } }
+        take({ t: 'session', league: l, session, last: null, line: line && !lite ? feeds[l].outline() : null });
+      };
       send('L1', true); send('L2', true);
+      if (lite) { setInterval(() => { send('L1', false); send('L2', false); }, 2000); return; }
       setInterval(() => { send('L1', false); send('L2', false); }, 5000);
       setInterval(() => (['L1', 'L2'] as League[]).forEach((l) => take({ t: 'cars', league: l, cars: feeds[l].cars() })), 1000);
       take({ t: 'cars', league: 'L1', cars: feeds.L1.cars() });
