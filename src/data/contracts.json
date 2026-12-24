@@ -1708,6 +1708,20 @@
       "gardeningLeave": [
         7
       ]
+    },
+    {
+      "id": "s5-141",
+      "driver": "Talut Çiftçi",
+      "discordId": "500982554283868160",
+      "team": "SKY CLAN SIM eSPORTS",
+      "league": "L1",
+      "role": "reserve",
+      "signed": "2026-12-24",
+      "until": 5,
+      "clause": null,
+      "status": "rumoured",
+      "proposal": "ogk1fgo2",
+      "note": "Proposed, but not confirmed yet."
     }
   ]
 }
