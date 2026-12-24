@@ -96,6 +96,20 @@
             ],
             "by": "jaapwgt",
             "at": "2026-12-24T17:13:33.673Z"
+          },
+          "Mantis GP": {
+            "drivers": [
+              {
+                "name": "Piotr Syldatk",
+                "discordId": "610496919185260548"
+              },
+              {
+                "name": "Matt Gringo",
+                "discordId": "726804294409519155"
+              }
+            ],
+            "by": "cuff34",
+            "at": "2026-12-24T18:10:12.162Z"
           }
         },
         "board": {
