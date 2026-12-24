@@ -17,8 +17,8 @@ type Who = { name?: string; team: string; league: string; number: string };
 const theirs = (c: Car, d: { team: string; league: string }) => c.league === d.league && norm(c.team) === norm(d.team);
 const names = (c: Car, d: Who) => !!c.driver && !!d.name && norm(c.driver) === norm(d.name);
 const byNumber = (d: Who, cars: Car[]) => (d.number ? cars.find((c) => c.kind !== 'special' && c.number !== '' && theirs(c, d) && Number(c.number) === Number(d.number)) : undefined);
-/** Helmets added by hand, for drivers with no car in the Garage. A helmet that comes in with a livery takes over. */
-const BY_HAND: Record<string, string> = { 'jaap-wagenvoort': 'jaap-wagenvoort-9c67710a' };
+/** Helmets added by hand, for drivers whose car in the Garage has none. A helmet that comes in with a livery takes over. */
+const BY_HAND: Record<string, string> = { 'jaap-wagenvoort': 'jaap-wagenvoort-9c67710a', 'arda-simsek': 'arda-simsek-42dde298' };
 const byHand = (name = ''): string[] | undefined => { const f = BY_HAND[slug(name)]; return f ? ['l', 'r', 's'].map((x) => `/helmets/${f}-${x}.webp`) : undefined; };
 
 /** Cars whose skin names this driver: season cars before one-off liveries, newest first. */
