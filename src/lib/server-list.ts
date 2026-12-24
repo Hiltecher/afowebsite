@@ -12,9 +12,10 @@ const CLASSES = '\n  "Classes": [', EVENTS = '\n  "Events": [';
 export type Target = { url: string; championship: string; test: boolean };
 export type Driver = { name: string; guid: string };
 export type Seat = Driver & { id: string; team: string; skin: string; pit: number };
-/** team: the name on the server. of: the bot's name for the same team. */
-export type Change = { seat: string; team: string; of?: string; skin: string; from: Driver; to: Driver };
-export type Problem = { team: string; text: string };
+/** team: the name on the server. of: the bot's name for the same team. for: the team whose lineup took this driver, when it's another one. */
+export type Change = { seat: string; team: string; of?: string; for?: string; skin: string; from: Driver; to: Driver };
+/** driver: who isn't in because of this. steam: it's his Steam ID that's missing. part: the rest of the lineup still goes in. */
+export type Problem = { team: string; text: string; driver?: { name: string; discordId?: string }; steam?: boolean; part?: boolean };
 type Entrant = { InternalUUID: string; Name: string; Team: string; GUID: string; Skin: string; PitBox: number; [k: string]: unknown };
 type Klass = { Entrants: Record<string, Entrant>; [k: string]: unknown };
 
@@ -77,15 +78,22 @@ export type PlanInput = {
   label?: (team: string) => string;
   /** Drivers who may not race this round, and why. They come out of whatever car they are in. */
   barred?: { name: string; why: string }[];
+  /** Only look for them in the cars of teams with a lineup here. */
+  barredInLineupsOnly?: boolean;
 };
 
-/** Who goes in which car. Teams with no lineup, or a problem, keep the drivers they have. */
-export function plan(x: PlanInput): { changes: Change[]; fix: Problem[]; notes: string[] } {
+/**
+ * Who goes in which car. Teams with no lineup, or one that breaks a rule, keep the drivers they have. A driver with no Steam ID
+ * doesn't hold up his team mate: his car waits as it is. seated: the drivers from each lineup who have a car.
+ */
+export function plan(x: PlanInput): { changes: Change[]; fix: Problem[]; notes: string[]; seated: Record<string, string[]> } {
   const fix: Problem[] = [], notes: string[] = [], label = x.label ?? ((t: string) => t);
   const known = Object.fromEntries(Object.entries(x.names).map(([k, v]) => [norm(k), v]));
   const teamOf = (s: Seat) => x.teams.find((t) => norm(t) === norm(known[norm(s.team)] ?? s.team));
   const same = (a: string, b: string) => samePerson({ driver: a }, { driver: b }, x.aliases);
-  const to = new Map<string, Driver>(), settled = new Set<string>();
+  const to = new Map<string, Driver>(), settled = new Set<string>(), seated: Record<string, string[]> = {};
+  const racing = new Map<string, string>(), takenBy = new Map<string, string>(); // Steam ID to its team, and car to the team that has its driver now
+  const waiting = new Map<string, { name: string; mate: (s: Seat) => boolean }>(); // cars kept for a driver with no Steam ID yet
 
   for (const l of x.lineups) {
     const stop = (...texts: string[]) => fix.push(...texts.map((text) => ({ team: l.team, text })));
@@ -94,11 +102,13 @@ export function plan(x: PlanInput): { changes: Change[]; fix: Problem[]; notes: 
     const inIt = (s: Seat, d: TeamLineup['drivers'][number]) => (!!d.guid && s.guid === d.guid) || (!!s.name && same(s.name, d.name));
     // Someone already on the server doesn't need to have signed up: their Steam ID is there.
     const drivers = l.drivers.map((d) => ({ ...d, guid: d.guid ?? seats.find((s) => inIt(s, d))?.guid ?? null }));
-    const missing = drivers.filter((d) => !d.guid);
-    if (missing.length) { stop(...missing.map((d) => `${label(l.team)}: ${d.name} has no valid Steam ID, so the team's cars were left as they are.`)); continue; }
+    const missing = drivers.filter((d) => !d.guid), ready = drivers.filter((d) => d.guid).map((d) => d.name);
+    const noSteam = (d: (typeof drivers)[number], text: string, part = false) => fix.push({ team: l.team, text, driver: { name: d.name, discordId: d.discordId }, steam: true, ...(part ? { part } : {}) });
+    const allWait = () => missing.forEach((d) => noSteam(d, `${label(l.team)}: ${d.name} has no valid Steam ID, so the team's cars were left as they are.`));
+    if (missing.length && !ready.length) { allWait(); continue; }
     if (!seats.length) { stop(`${label(l.team)} have no car on the server. Add one there first.`); continue; }
     const marshal = drivers.map((d) => ({ d, s: x.seats.find((s) => s.guid === d.guid && !teamOf(s)) })).find((m) => m.s);
-    if (marshal) { stop(`${label(l.team)}: ${marshal.d.name} is in the ${marshal.s!.team || 'spare'} car on the server, so the team's cars were left as they are.`); continue; }
+    if (marshal) { stop(`${label(l.team)}: ${marshal.d.name} is in the ${marshal.s!.team || 'spare'} car on the server, so the team's cars were left as they are.`); allWait(); continue; }
 
     const free = [...seats], placed = new Map<number, Seat>();
     const put = (want: (d: (typeof drivers)[number]) => Seat | undefined) => drivers.forEach((d, i) => {
@@ -112,28 +122,39 @@ export function plan(x: PlanInput): { changes: Change[]; fix: Problem[]; notes: 
     put(now);                                                                                   // anyone else stays where they are
     put(before);
     put(() => free[0]);                                                                         // then in lineup order
+    // Too few cars: one that would only wait goes to the driver who can race.
+    drivers.forEach((d, i) => {
+      const k = d.guid && !placed.has(i) ? drivers.findIndex((m, j) => !m.guid && placed.has(j)) : -1;
+      if (k >= 0) { placed.set(i, placed.get(k)!); placed.delete(k); }
+    });
+    seated[l.team] = drivers.filter((d, i) => d.guid && placed.has(i)).map((d) => d.name);
     drivers.forEach((d, i) => {
       const s = placed.get(i);
-      if (!s) { stop(`${label(l.team)} have ${seats.length === 1 ? 'only one car' : `only ${seats.length} cars`} on the server, so ${d.name} was left out. Add the car there, then run /server again.`); return; }
-      to.set(s.id, { name: s.guid === d.guid ? s.name || d.name : d.name, guid: d.guid! });
+      if (!s) { fix.push({ team: l.team, driver: { name: d.name, discordId: d.discordId }, part: true, text: `${label(l.team)} have ${seats.length === 1 ? 'only one car' : `only ${seats.length} cars`} on the server, so ${d.name} was left out. Add the car there, then run /server again.${d.guid ? '' : ` ${d.name} has no valid Steam ID either.`}` }); return; }
+      if (d.guid) { to.set(s.id, { name: s.guid === d.guid ? s.name || d.name : d.name, guid: d.guid }); racing.set(d.guid, l.team); return; }
+      waiting.set(s.id, { name: d.name, mate: (o) => drivers.some((m) => m.guid && inIt(o, m)) });
+      noSteam(d, `${label(l.team)}: ${d.name} has no valid Steam ID, so that car is waiting. ${ready.join(' and ')} ${ready.length > 1 ? "aren't" : "isn't"} affected.`, true);
     });
     for (const s of free) to.set(s.id, { name: '', guid: '' });
-    for (const s of seats) settled.add(s.id);
+    for (const s of seats) if (!waiting.has(s.id)) settled.add(s.id);
   }
 
   // Nobody can be on the list twice: a driver who has moved comes out of a car their old team hasn't updated.
-  const racing = new Set([...to.values()].map((d) => d.guid).filter(Boolean));
-  for (const s of x.seats) if (!settled.has(s.id) && s.guid && racing.has(s.guid)) {
+  for (const s of x.seats) {
+    if (settled.has(s.id)) continue;
+    const w = waiting.get(s.id), moved = !!w?.mate(s);
+    if (!moved && !(s.guid && racing.has(s.guid))) continue;
     to.set(s.id, { name: '', guid: '' });
-    notes.push(`${s.name} is racing for another team now, so ${s.team}'s old car for them is left empty.`);
+    if (!moved) takenBy.set(s.id, racing.get(s.guid)!);
+    notes.push(moved ? `${s.name} is in ${s.team}'s other car now, so this one is left empty until ${w!.name} can go in.` : `${s.name} is racing for another team now, so ${s.team}'s old car for them is left empty.`);
   }
   for (const s of x.seats) {
-    const b = !to.has(s.id) && s.name && teamOf(s) ? (x.barred ?? []).find((y) => same(y.name, s.name)) : undefined;
-    if (b) { to.set(s.id, { name: '', guid: '' }); notes.push(`${s.name} ${b.why}, so ${s.team}'s car is left empty until they enter someone else.`); }
+    const b = !to.has(s.id) && s.name && teamOf(s) && (!x.barredInLineupsOnly || x.lineups.some((l) => l.team === teamOf(s))) ? (x.barred ?? []).find((y) => same(y.name, s.name)) : undefined;
+    if (b) { to.set(s.id, { name: '', guid: '' }); notes.push(`${s.name} ${b.why}, so ${s.team}'s car is left empty until ${waiting.has(s.id) ? `${waiting.get(s.id)!.name} can go in` : 'they enter someone else'}.`); }
   }
   const changes = x.seats.filter((s) => { const t = to.get(s.id); return t && (t.name !== s.name || t.guid !== s.guid); })
-    .map((s) => ({ seat: s.id, team: s.team, of: teamOf(s), skin: s.skin, from: { name: s.name, guid: s.guid }, to: to.get(s.id)! }));
-  return { changes, fix, notes };
+    .map((s) => ({ seat: s.id, team: s.team, of: teamOf(s), ...(takenBy.has(s.id) ? { for: takenBy.get(s.id) } : {}), skin: s.skin, from: { name: s.name, guid: s.guid }, to: to.get(s.id)! }));
+  return { changes, fix, notes, seated };
 }
 
 export type Round = { id: string; track: string; layout: string };
