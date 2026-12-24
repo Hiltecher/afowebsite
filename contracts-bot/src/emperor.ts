@@ -16,6 +16,8 @@ export type ServerClient = {
 };
 type Settings = Record<string, { url: string; championship: string | null; test: boolean }>;
 const WAIT = 12_000;
+/** The file holds every result of the season: 5 MB by Round 6, and it grows. Uploading it takes far longer than a page. */
+const UPLOAD = 90_000;
 
 export function emperor(fetcher: typeof fetch, servers: Settings, user?: string, password?: string, settle = 3000): ServerClient {
   const cookies = new Map<string, Promise<string>>();
@@ -71,9 +73,15 @@ export function emperor(fetcher: typeof fetch, servers: Settings, user?: string,
     async write(l, text) {
       const t = need(l);
       guard(text, t);
+      const jar = await cookie(t.url); // before the clock starts
       const form = new FormData();
       form.append('ChampionshipFile', new File([text], 'championship.json', { type: 'application/json' }));
-      const res = await fetcher(`${t.url}/championship/import`, { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(WAIT), headers: { cookie: await cookie(t.url) }, body: form });
+      // As one block, so the server is told the size up front instead of being fed a stream.
+      const whole = new Response(form), type = whole.headers.get('content-type')!, body = await whole.arrayBuffer();
+      const from = Date.now();
+      const res = await fetcher(`${t.url}/championship/import`, { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(UPLOAD), headers: { cookie: jar, 'content-type': type }, body })
+        .catch((e) => { throw e?.name === 'TimeoutError' ? new Error("The race server took too long to save the list, so I don't know if it did.") : e; });
+      console.log(`${l} server: sent ${(text.length / 1e6).toFixed(1)} MB in ${Date.now() - from} ms`);
       // Success sends you to the championship. Anything else is a refusal, or a page saying what went wrong.
       if (res.status < 300 || res.status >= 400 || !(res.headers.get('location') ?? '').includes(t.championship)) throw new Error(`The race server refused the new list (${res.status}). The bot's account may not have permission to import championships.`);
     },
