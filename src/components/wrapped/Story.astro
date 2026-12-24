@@ -161,8 +161,10 @@ const treeKey = treeNote.length ? ` One bauble each: ${list(treeNote)}.` : ' One
 
   /* With JavaScript: one scene at a time, over the whole screen */
   .wr.on { position: fixed; inset: 0; z-index: 60; } .wr.on .sl { position: absolute; inset: 0; min-height: 0; overflow: hidden auto; visibility: hidden; } .wr.on .sl.now, .wr.on .sl.rip { visibility: visible; } .wr.on .wr-in { min-height: 100%; height: max-content; } @media (min-height: 560px) { .wr.on .wr-in { height: 100%; } }
+  /* Links and buttons sit above the tap areas; everything else lets the tap through */
+  .wr.on .wr-in { z-index: 4; pointer-events: none; } .wr.on .wr-in :is(a, button) { pointer-events: auto; }
   .wr.on .wr-snow { display: block; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-  .wr.on .wr-top { display: block; position: absolute; inset: 0 0 auto; z-index: 5; padding: .7rem 1rem 0; pointer-events: none; }
+  .wr.on .wr-top { display: block; position: absolute; inset: 0 0 auto; z-index: 6; padding: .7rem 1rem 0; pointer-events: none; }
   /* Progress is a string of lights */
   .wr-bars { position: relative; display: flex; justify-content: space-between; max-width: 40rem; margin: 0 auto; } .wr-bars::before { content: ''; position: absolute; left: 0; right: 0; top: 2px; height: 2px; background: #123; opacity: .8; } .wr-bars i { width: 10px; height: 15px; border-radius: 40% 40% 50% 50%; background: #3a4a44; box-shadow: 0 0 0 1px rgb(255 255 255 / .5); position: relative; }
   .wr-bars i.done { background: var(--c); box-shadow: 0 0 0 1px rgb(0 0 0 / .25), 0 0 12px 3px var(--c); }
@@ -178,7 +180,7 @@ const treeKey = treeNote.length ? ` One bauble each: ${list(treeNote)}.` : ' One
     .lamp-x { animation: twinkle 1.6s calc(var(--i) * -.37s) ease-in-out infinite alternate; }
     .wr.on .now .slip { animation: slip .6s cubic-bezier(.2, 1.2, .4, 1) both; } .wr.on .gift-go { animation: nudge 1.2s ease-in-out infinite alternate; }
     /* The paper tears off sideways, along a ragged edge */
-    .wr.on .sl.rip { z-index: 4; animation: rip .95s cubic-bezier(.5, 0, .3, 1) both; }
+    .wr.on .sl.rip { z-index: 5; animation: rip .95s cubic-bezier(.5, 0, .3, 1) both; }
   }
   @keyframes wr-up { from { opacity: 0; transform: translateY(28px); } } @keyframes ball { from { opacity: 0; scale: 0; } } @keyframes drop { from { opacity: 0; transform: translateY(-60px); } } @keyframes drive { from { transform: translateX(-110vw); } } @keyframes spin { from { rotate: -900deg; } }
   @keyframes pull-l { from { transform: translateX(90px); } } @keyframes pull-r { from { transform: translateX(-90px); } } @keyframes twinkle { from { opacity: .55; } to { opacity: 1; } } @keyframes slip { from { opacity: 0; transform: translateY(80px) rotate(8deg); } } @keyframes nudge { to { transform: translate(-50%, -6px); } }
