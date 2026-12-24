@@ -1,12 +1,22 @@
 ---
-// The way into AFO Wrapped from the home page. Take <Wrapped /> out of src/pages/index.astro when the season is over.
+// The way into AFO Wrapped from the home page. Take <Wrapped /> out of src/pages/index.astro when Christmas is over.
 import { getWrapped, YEAR } from '../../lib/wrapped';
+import Paper from '../wrapped/Paper.astro';
+import Hang from '../wrapped/Hang.astro';
+import Snow from '../wrapped/Snow.astro';
 const w = await getWrapped();
 const own = (w?.drivers ?? []).filter((d) => d.helmet.own).sort((a, b) => b.races - a.races).slice(0, 5);
+const drop = [7, 15, 3, 12, 5];
 ---
-{w && <section class="bg-flag-red text-ink overflow-hidden"><a href="/wrapped" class="group block max-w-6xl mx-auto px-5 py-12 md:py-16 md:grid md:grid-cols-[1.1fr_1fr] md:items-center md:gap-8">
-  <span class="block"><span class="display block text-[clamp(4rem,11vw,8.5rem)]">Your {YEAR}, wrapped.</span>
-    <span class="mt-5 block max-w-[34ch] text-xl md:text-2xl font-medium leading-snug">Your best day, your rival, your laps. Which driver are you?</span>
-    <span class="mt-7 inline-flex min-h-12 items-center bg-black px-6 py-3 text-lg font-bold text-white group-hover:underline underline-offset-4 decoration-2">See your year</span></span>
-  <span class="mt-10 md:mt-0 flex justify-center" aria-hidden="true">{own.map((d, i) => <img src={d.helmet.small} alt="" width="358" height="400" loading="lazy" class="w-[28%] -ml-[9%] first:ml-0 object-contain" style={`z-index:${5 - Math.abs(2 - i)};scale:${1.15 - Math.abs(2 - i) * 0.1}`} />)}</span>
-</a></section>}
+{w && <section class="xm relative overflow-hidden text-white"><Paper id="home" number={String(YEAR).slice(2)} strength={0.15} /><Snow back="#ffc9c9" />
+  <a href="/wrapped" class="group relative z-[1] mx-auto block max-w-6xl px-5 pb-32 md:grid md:grid-cols-[1fr_1.15fr] md:items-center md:gap-6 md:pb-28">
+    <span class="flex justify-center md:order-2" aria-hidden="true">{own.map((d, i) => <span class="xm-h" style={`padding-top:${drop[i]}rem;z-index:${i % 2 ? 1 : 2}`}><Hang src={d.helmet.small} i={i} /></span>)}</span>
+    <span class="mt-8 block md:mt-0 md:pt-14"><span class="display block text-[clamp(4rem,10vw,7.5rem)]">Your {YEAR}, wrapped.</span>
+      <span class="mt-5 block max-w-[32ch] text-xl font-semibold leading-snug md:text-2xl">There's a present under the tree for every AFO driver. Which one's yours?</span>
+      <span class="mt-7 inline-flex min-h-12 items-center bg-black px-6 py-3 text-lg font-bold text-white decoration-2 underline-offset-4 group-hover:underline">Find your present</span></span>
+  </a></section>}
+<style>
+  .xm { background: radial-gradient(110% 90% at 70% 10%, #ee0000, #b00000); }
+  .xm-h { flex: 1; min-width: 0; margin: 0 -1.6%; } .xm-h :global(img) { width: 100%; height: auto; } .xm-h :global(.hang) { font-size: clamp(.6rem, 1.4vw, 1rem); }
+  @media (max-width: 767px) { .xm-h { zoom: .999; } .xm-h:nth-child(2) { padding-top: 9rem !important; } .xm-h:nth-child(4) { padding-top: 8rem !important; } }
+</style>
