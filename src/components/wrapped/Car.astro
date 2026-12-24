@@ -1,0 +1,18 @@
+---
+// A formula car home for Christmas: the driver's colour and number, presents strapped on the back.
+const { color, ink, number } = Astro.props as { color: string; ink: string; number: string };
+const dark = `color-mix(in srgb, ${color} 70%, #000)`;
+---
+<svg class="car" viewBox="0 0 700 260" aria-hidden="true">
+  <g><rect x="150" y="46" width="74" height="70" fill="#e00000" /><rect x="181" y="46" width="12" height="70" fill="#fff" /><path d="M187 46c-26-30-40-10-24 0zM187 46c26-30 40-10 24 0z" fill="#fff" />
+    <rect x="228" y="70" width="54" height="50" fill="#ffd500" /><rect x="228" y="90" width="54" height="9" fill="#15794a" /><rect x="112" y="78" width="36" height="42" fill="#15794a" /><rect x="126" y="78" width="8" height="42" fill="#fff" /></g>
+  <path d="M34 62h70v14H46v60h-12z" fill={dark} /><path d="M30 58h84v12H30z" fill={color} />
+  <path d="M70 152c30-28 90-40 170-40h60c14-20 40-28 66-28 22 0 34 10 40 30l120 22c60 10 110 20 134 44l8 18H70z" fill={color} />
+  <path d="M250 176c20-26 70-30 150-26 90 4 190 8 250 34l18 14H210z" fill={dark} />
+  <path d="M306 112c20-40 78-46 104-6" fill="none" stroke="#15151a" stroke-width="9" stroke-linecap="round" />
+  <circle cx="352" cy="92" r="27" fill="#fff" /><path d="M356 82h25a27 27 0 0 1-2 20h-23z" fill="#15151a" />
+  <path d="M326 80c4-34 34-44 58-22-8-2-14 2-10 20z" fill="#e00000" /><rect x="322" y="72" width="56" height="13" rx="6.500" fill="#fff" /><circle cx="388" cy="60" r="8" fill="#fff" />
+  <path d="M618 206h74v-12c-10-8-40-10-74-10z" fill={color} /><rect x="676" y="170" width="12" height="38" fill={dark} />
+  <text x="262" y="170" font-family="var(--font-display)" font-weight="900" font-size="62" fill={ink} text-anchor="middle">{number}</text>
+  {[[150, 190, 50], [560, 194, 46]].map(([x, y, r]) => <g><circle cx={x} cy={y} r={r} fill="#17171a" /><circle cx={x} cy={y} r={r - 9} fill="none" stroke="#ff0000" stroke-width="5" /><g class="spin" style={`transform-origin:${x}px ${y}px`}><circle cx={x} cy={y} r={r - 20} fill="#8d9298" />{[0, 72, 144, 216, 288].map((a) => <rect x={x - 3} y={y - r + 20} width="6" height={r - 24} fill="#3a3d42" transform={`rotate(${a} ${x} ${y})`} />)}</g></g>)}
+</svg>

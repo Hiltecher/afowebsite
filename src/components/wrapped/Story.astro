@@ -1,128 +1,188 @@
 ---
-// One driver's year as full-screen slides. Without JavaScript the slides simply stack down the page.
-import { YEAR, type Story } from '../../lib/wrapped';
+// One driver's year as a present: unwrap it, then full-screen Christmas scenes. Without JavaScript the scenes stack down the page.
+import { YEAR, type Look, type Story } from '../../lib/wrapped';
 import { tell, n } from '../../lib/wrappedCopy';
 import { ordinal } from '../../lib/profiles';
-import { ghost } from '../../lib/careers';
+import Paper from './Paper.astro';
+import Bow from './Bow.astro';
+import Tree from './Tree.astro';
+import Wreath from './Wreath.astro';
+import Car from './Car.astro';
+import Stockings from './Stockings.astro';
+import Cracker from './Cracker.astro';
+import Hang from './Hang.astro';
+import Snow from './Snow.astro';
 const { d, drivers } = Astro.props as { d: Story; drivers: number };
-const { the, list, first, s, race, secs, extras, tally, up, line, team, dark, red, white, pop, bright, bestLine, rivalLine, charge, hasLaps, time, present, blink, more, hasTally, card } = tell(d, drivers);
+const { the, list, first, s, race, secs, extras, tally, up, bulbs, lit, garland, bright, ink, ribbon, reddish, bestLine, rivalLine, charge, hasLaps, time, present, blink, more, hasTally, card } = tell(d, drivers);
+const you: Look = { name: d.name, color: d.color, textOn: d.textOn, number: d.number, helmet: d.helmet.small }, { rival, mate, close } = d.looks;
+const no = d.number || String(YEAR).slice(2);
+const LAMPS = ['#ff2a2a', '#ffd500', '#ffffff', '#35d07f'];
+const hello = d.team && d.number ? `${d.team}'s number ${d.number}. ` : d.team ? `${d.team}'s own. ` : '';
+const boxes = ['red', 'green', 'team', 'white', 'gold', 'red', 'green'];
+const treeNote = [d.wins ? 'gold for a win' : '', d.podiums - d.wins ? 'silver for a podium' : '', d.top10 - d.podiums ? 'your colours for a top ten' : ''].filter(Boolean);
+const treeKey = treeNote.length ? ` One bauble each: ${list(treeNote)}.` : ' One bauble each on your tree.';
 ---
-<div class="wr" data-story data-card={JSON.stringify(card)} aria-roledescription="carousel" aria-label={`${d.name}'s AFO Wrapped`}>
+<div class="wr" data-story data-card={JSON.stringify(card)} style={`--team:${d.color};--ink:${ink};--bright:${bright};--ribbon:${ribbon}`} aria-roledescription="carousel" aria-label={`${d.name}'s AFO Wrapped`}>
   <div class="wr-top"><div class="wr-bars" data-bars aria-hidden="true"></div>
     <div class="wr-bar"><span class="font-bold">AFO Wrapped {YEAR}</span><a href="/wrapped" class="wr-x" aria-label="Close, back to all drivers">Close</a></div>
   </div>
+  <canvas class="wr-snow" data-snow aria-hidden="true"></canvas>
 
-  <section class="sl" style={team} data-slide>
-    <div class="wr-back" aria-hidden="true"><span class="wr-ghost" style={`color:${ghost(d.color, d.textOn)}`}>{d.number || '26'}</span></div>
-    <img class="wr-helmet" src={d.helmet.left} alt="" width="895" height="1000" />
-    <div class="wr-in wr-low"><p class="wr-k">{YEAR} belonged to</p><h1 class="display wr-xl">{d.name}</h1><p class="wr-p">Here's your year in AFO. Tap to start.</p></div>
+  <section class="sl s-gift" data-slide>
+    <Paper id="p0" number={no} tone={ink} strength={d.textOn === 'ink' ? 0.13 : 0.2} />
+    <span class="rb rb-v" aria-hidden="true"></span><span class="rb rb-h" aria-hidden="true"></span><Bow color={ribbon} class="gift-bow" />
+    <div class="tag"><i aria-hidden="true"></i><p>To</p><h1 class="display">{d.name}</h1><p>From everyone at AFO</p></div>
+    <p class="gift-go">Tap to unwrap your {YEAR}</p>
   </section>
 
-  <section class="sl" style={dark} data-slide><div class="wr-in">
-    <p class="wr-k">You lined up for</p><p class="num wr-huge" style={`color:${bright}`}><span data-count>{n(d.races)}</span></p><h2 class="display wr-l">{d.races === 1 ? 'race' : 'races'} in {YEAR}</h2>
-    <p class="wr-p">{d.tracks.length === 1 ? `At ${the(d.tracks[0])}` : `At ${d.tracks.length} different tracks`}, {d.seasons.length === 1 ? `in Season ${d.seasons[0]}` : `across Seasons ${list(d.seasons.map(String))}`}{d.teams.length ? `, for ${list(d.teams)}` : ''}.{present}</p>
-  </div></section>
+  <section class="sl s-night" data-slide><Snow back="#9fc3b0" />
+    <div class="wr-in"><div class="art"><Hang src={d.helmet.left} class="hang-xl" eager /></div>
+    <div class="txt"><p class="wr-k">Merry Christmas,</p><h2 class="display wr-xl">{d.name}</h2><p class="wr-p">{hello}This is the year you had.</p></div></div>
+  </section>
 
-  {hasLaps && <section class="sl" style={pop} data-slide data-pale={pop === white || undefined}><div class="wr-in">
-    <p class="wr-k">Races, practice, all of it</p><p class="num wr-huge"><span data-count>{n(s.laps)}</span></p><h2 class="display wr-l">laps on the AFO servers</h2>
-    <p class="wr-p">{time}, and nowhere more than {s.home}.{more}</p>
-  </div></section>}
+  <section class="sl s-dusk" data-slide><Snow back="#8fb3d9" />
+    <div class="wr-in"><div class="art"><Tree marks={d.marks} color={bright} label={`A Christmas tree with ${d.races} baubles, one for each race`} /></div>
+    <div class="txt"><p class="num wr-huge wr-trees"><span data-count>{n(d.races)}</span></p><h2 class="display wr-l">{d.races === 1 ? 'race' : 'races'} on your tree</h2>
+    <p class="wr-p">{d.tracks.length === 1 ? `At ${the(d.tracks[0])}` : `At ${d.tracks.length} different tracks`}, {d.seasons.length === 1 ? `in Season ${d.seasons[0]}` : `across Seasons ${list(d.seasons.map(String))}`}{d.teams.length ? `, for ${list(d.teams)}` : ''}.{present}</p><p class="wr-s">{treeKey}</p></div></div>
+  </section>
 
-  {d.best && <section class="sl" style={team} data-slide>
-    <div class="wr-back" aria-hidden="true"><span class="wr-ghost" style={`color:${ghost(d.color, d.textOn)}`}>{d.best.pos}</span></div>
-    <div class="wr-in"><p class="wr-k">Your best day</p><h2 class="display wr-xl">{ordinal(d.best.pos)} at {the(d.best.where)}</h2>
-    <p class="wr-p">{bestLine}</p></div>
+  {s && hasLaps && <section class="sl s-red" data-slide><Paper id="p3" number={no} tone="#fff" strength={0.16} />
+    <div class="wr-in"><div class="art"><Wreath><p class="num"><span data-count>{n(s.laps)}</span></p><p class="wr-mids">laps</p></Wreath></div>
+    <div class="txt"><h2 class="display wr-l">Round and round the AFO servers</h2><p class="wr-p">{time}, and nowhere more than {s.home}.{more}</p></div></div>
   </section>}
 
-  {hasTally && <section class="sl" style={dark} data-slide><div class="wr-in">
-    <h2 class="display wr-l">What you took home</h2>
-    <dl class="wr-grid">{[...tally, ...extras].map(([one, many, v]) => <div style={`border-color:${bright}`}><dd class="num">{n(v)}</dd><dt>{v === 1 ? one : many}</dt></div>)}</dl>
-  </div></section>}
+  {d.best && <section class="sl s-team" data-slide><Paper id="p4" number={no} tone={ink} strength={d.textOn === 'ink' ? 0.1 : 0.14} />
+    <div class="wr-in"><div class="art"><div class="hang star"><i></i><b></b><svg viewBox="0 0 400 390" aria-hidden="true"><path d="M200 8l54 122 134 14-100 90 29 132-117-68-117 68 29-132-100-90 134-14z" fill={d.best.pos === 1 ? '#ffd500' : d.best.pos === 2 ? '#e6ecf0' : d.best.pos === 3 ? '#d98a4b' : '#ffffff'} stroke="#fff" stroke-width="8" stroke-linejoin="round" /><text x="200" y="268" text-anchor="middle" font-family="var(--font-display)" font-weight="900" font-size={d.best.pos > 9 ? 138 : 168} fill="#000">{d.best.pos}</text></svg></div></div>
+    <div class="txt"><p class="wr-k">The star on top</p><h2 class="display wr-xl">{ordinal(d.best.pos)} at {the(d.best.where)}</h2><p class="wr-p">{bestLine}</p></div></div>
+  </section>}
 
-  {charge && <section class="sl" style={white} data-slide data-pale><div class="wr-in">
-    <p class="wr-k">Your biggest charge</p>
-    <p class="num wr-move"><span>{ordinal(charge.from)}</span><i aria-label="to"></i><span>{ordinal(charge.to)}</span></p>
-    <h2 class="display wr-l">{charge.from - charge.to} places at {charge.track}</h2><p class="wr-p">Season {charge.season}, from the grid to the flag.</p>
-  </div></section>}
+  {hasTally && <section class="sl s-night" data-slide><Snow back="#9fc3b0" />
+    <div class="wr-in wr-one"><h2 class="display wr-l">What Santa left you</h2>
+    <dl class="gifts">{[...tally, ...extras].map(([one, many, v], i) => <div class={`box b-${boxes[i]}`} style={`--i:${i}`}><Bow color={boxes[i] === 'white' ? '#e00000' : boxes[i] === 'team' ? ribbon : boxes[i] === 'gold' ? '#0f6a3e' : '#ffffff'} class="box-bow" /><dd class="num">{n(v)}</dd><dt>{v === 1 ? one : many}</dt></div>)}</dl></div>
+  </section>}
 
-  {s?.close && <section class="sl" style={red} data-slide><div class="wr-in">
-    <p class="wr-k">Your closest finish</p><p class="num wr-huge wr-sec">{secs(s.close.ms)}<small>s</small></p>
-    <h2 class="display wr-l">You and {s.close.with}</h2><p class="wr-p">That's all there was between you at the flag at {s.close.track} in Season {s.close.season}.{blink && ' Quicker than a blink.'}</p>
-  </div></section>}
+  {charge && <section class="sl s-snow" data-slide data-pale><Paper id="p6" number={no} tone="#8fb9cf" strength={0.22} /><Snow back="#c3d9e4" />
+    <div class="wr-in"><div class="art"><Car color={d.color} ink={ink} number={d.number} /></div>
+    <div class="txt"><p class="wr-k">Your biggest charge</p><p class="num wr-move"><span>{ordinal(charge.from)}</span><i aria-label="to"></i><span>{ordinal(charge.to)}</span></p>
+    <h2 class="display wr-l">{charge.from - charge.to} places at {charge.track}</h2><p class="wr-p">Season {charge.season}. Home before Santa.</p></div></div>
+  </section>}
 
-  {d.elo && <section class="sl" style={dark} data-slide><div class="wr-in">
-    <p class="wr-k">Your rating peaked at</p><p class="num wr-huge" style={`color:${bright}`}><span data-count>{n(d.elo.peak)}</span></p>
-    <h2 class="display wr-l">{up ? `Up ${up.gain} ELO points this year` : `After ${the(d.elo.where)}`}</h2>
-    {up && <svg class="wr-line" viewBox="0 0 1000 300" preserveAspectRatio="none" role="img" aria-label={`ELO rating from ${Math.round(up.line[0])} to ${Math.round(up.line[up.line.length - 1])}`}><polyline points={line} fill="none" stroke={bright} stroke-width="6" vector-effect="non-scaling-stroke" stroke-linejoin="round" pathLength="1" /></svg>}
-    {up && <p class="wr-p">Your high point came after {the(d.elo.where)}.</p>}
-  </div></section>}
+  {s?.close && <section class="sl s-red" data-slide><Paper id="p7" number={no} tone="#fff" strength={0.16} />
+    <div class="wr-in"><div class="art pair"><Hang src={d.helmet.small} />{close && <Hang src={close.helmet} i={2} />}</div>
+    <div class="txt"><p class="wr-k">Your closest finish</p><p class="num wr-huge wr-sec">{secs(s.close.ms)}<small>s</small></p>
+    <h2 class="display wr-l">You and {s.close.with}</h2><p class="wr-p">That's all there was between you at the flag at {s.close.track} in Season {s.close.season}.{blink && ' Quicker than a blink.'}</p></div></div>
+  </section>}
 
-  {d.rival && <section class="sl" style={white} data-slide data-pale><div class="wr-in">
-    <p class="wr-k">Your rival</p><h2 class="display wr-xl">{d.rival.name}</h2>
+  {d.elo && <section class="sl s-dusk" data-slide><Snow back="#8fb3d9" />
+    <div class="wr-in"><div class="art">{up ? <svg class="lights" viewBox="0 0 1000 300" role="img" aria-label={`Your ELO rating as a string of lights, from ${Math.round(up.line[0])} to ${Math.round(up.line[up.line.length - 1])}`}><polyline points={bulbs.map((b) => b.join(',')).join(' ')} fill="none" stroke="#3d6b57" stroke-width="7" stroke-linejoin="round" />{lit.map((b, i) => <g class="lamp-x" style={`--i:${i};color:${LAMPS[i % 4]}`}><circle cx={b[0]} cy={b[1] + 6} r="30" fill="currentColor" opacity=".2" /><rect x={b[0] - 6} y={b[1] - 8} width="12" height="10" fill="#21402f" /><ellipse cx={b[0]} cy={b[1] + 14} rx="11" ry="15" fill="currentColor" /></g>)}</svg>
+      : <svg class="lights" viewBox="0 0 1000 300" aria-hidden="true"><path d="M0 60Q250 330 500 90Q750 330 1000 60" fill="none" stroke="#3d6b57" stroke-width="7" />{garland.map((b, i) => <g class="lamp-x" style={`--i:${i};color:${LAMPS[i % 4]}`}><circle cx={b[0]} cy={b[1] + 8} r="34" fill="currentColor" opacity=".2" /><ellipse cx={b[0]} cy={b[1] + 14} rx="13" ry="18" fill="currentColor" /></g>)}</svg>}</div>
+    <div class="txt"><p class="wr-k">Your brightest moment</p><p class="num wr-huge"><span data-count>{n(d.elo.peak)}</span></p><h2 class="display wr-l">{up ? `Up ${up.gain} ELO points this year` : `ELO, after ${the(d.elo.where)}`}</h2>
+    {up && <p class="wr-p">Your rating peaked after {the(d.elo.where)}.</p>}</div></div>
+  </section>}
+
+  {d.rival && rival && <section class="sl s-snow" data-slide data-pale><Paper id="p9" number={rival.number || no} tone="#8fb9cf" strength={0.22} /><Snow back="#c3d9e4" />
+    <div class="wr-in"><div class="art"><Cracker you={you} them={rival} /></div>
+    <div class="txt"><p class="wr-k">On the other end of your cracker</p><h2 class="display wr-xl">{d.rival.name}</h2>
     <p class="wr-p">You two finished within two places of each other {d.rival.close === 2 ? 'twice' : `${d.rival.close} times`}. {rivalLine}</p>
-    {d.pages[d.rival.key] && <p class="mt-6"><a class="wr-link" href={`/wrapped/${d.pages[d.rival.key]}`}>See their year</a></p>}
-  </div></section>}
+    {d.pages[d.rival.key] && <p class="mt-5"><a class="wr-link" href={`/wrapped/${d.pages[d.rival.key]}`}>Open their present</a></p>}</div></div>
+  </section>}
 
-  {d.mate && <section class="sl" style={team} data-slide><div class="wr-in">
-    <p class="wr-k">In your corner</p><h2 class="display wr-xl">{d.mate.name}</h2>
-    <p class="wr-p">Your team-mate for {race(d.mate.races)} at {d.mate.team}. Maybe drop them a thank you.</p>
-  </div></section>}
+  {d.mate && mate && <section class={`sl ${reddish ? 's-night' : 's-red'}`} data-slide>{!reddish && <Paper id="p10" number={no} tone="#fff" strength={0.16} />}
+    <div class="wr-in"><div class="art"><Stockings you={you} them={mate} /></div>
+    <div class="txt"><p class="wr-k">Hung up next to yours</p><h2 class="display wr-xl">{d.mate.name}</h2><p class="wr-p">Your team-mate for {race(d.mate.races)} at {d.mate.team}. Send them a Merry Christmas.</p></div></div>
+  </section>}
 
-  <section class="sl" style={pop} data-slide data-pale={pop === white || undefined}><div class="wr-in"><p class="wr-k">Which makes you</p><h2 class="display wr-xxl">{d.trait.name}</h2><p class="wr-p">{d.trait.line}</p></div></section>
+  <section class="sl s-team" data-slide><Paper id="p11" number={no} tone={ink} strength={d.textOn === 'ink' ? 0.1 : 0.14} />
+    <div class="wr-in wr-one"><div class="slip"><svg class="crown" viewBox="0 0 400 130" aria-hidden="true"><path d="M10 124V34l48 40 45-66 48 62L200 4l49 66 48-62 45 66 48-40v90z" fill={reddish ? '#0f6a3e' : '#e00000'} /><path d="M10 124V104H390v20z" fill="#000" opacity=".2" /></svg>
+      <p class="wr-k">What was in your cracker?</p><h2 class="display wr-xxl">{d.trait.name}</h2><p class="wr-p">{d.trait.line}</p></div></div>
+  </section>
 
-  <section class="sl" style={dark} data-slide><div class="wr-in wr-end">
+  <section class="sl s-night" data-slide><Snow back="#9fc3b0" /><div class="wr-in wr-end">
     <canvas data-canvas width="1080" height="1350" role="img" aria-label={`${d.name}, ${d.trait.name}: ${card.stats.map((x) => x!.join(' ')).join(', ')}`}></canvas>
-    <div><h2 class="display wr-l">Thanks for racing, {first}.</h2><p class="wr-p">See you on the grid in {YEAR + 1}.</p>
-      <div class="wr-acts"><button type="button" data-save class="wr-btn" style={team}>Save my card</button><button type="button" data-share class="wr-btn wr-alt" hidden>Share</button><a class="wr-btn wr-alt" href="/wrapped">Another driver</a></div>
-      <p class="wr-p" data-said aria-live="polite"></p></div>
+    <div class="txt"><h2 class="display wr-l wr-wide">Merry Christmas, {first}.</h2><p class="wr-p">Thanks for racing with us. See you on the grid in {YEAR + 1}.</p>
+      <div class="wr-acts"><button type="button" data-save class="wr-btn wr-go">Save my card</button><button type="button" data-share class="wr-btn" hidden>Share</button><a class="wr-btn" href="/wrapped">Another driver</a></div>
+      <p class="wr-said" data-said aria-live="polite"></p></div>
   </div></section>
 
   <button type="button" class="wr-nav wr-prev" data-prev aria-label="Back" hidden></button>
   <button type="button" class="wr-nav wr-next" data-next aria-label="Next" hidden></button>
 </div>
 
-<style>
-  .wr { position: relative; background: #000; }
-  .sl { position: relative; overflow: hidden; min-height: 100svh; display: flex; }
-  .wr-in { position: relative; z-index: 1; width: 100%; max-width: 72rem; margin: auto; padding: 6.5rem 1.5rem 4rem; }
-  .wr-low { margin-bottom: 0; }
-  .wr-k { font-size: 1.375rem; font-weight: 700; line-height: 1.2; margin-bottom: .75rem; }
-  .wr-p { margin-top: 1.25rem; font-size: clamp(1.25rem, 2.6vw, 1.625rem); font-weight: 500; line-height: 1.35; max-width: 34ch; }
-  .wr-l { font-size: clamp(2.5rem, 7vw, 5rem); max-width: 16ch; }
-  .wr-xl { font-size: clamp(3.75rem, 13vw, 9.5rem); max-width: 12ch; overflow-wrap: break-word; }
-  .wr-xxl { font-size: clamp(4.5rem, 18vw, 14rem); }
-  .wr-huge { font-size: clamp(9rem, min(38vw, 34svh), 24rem); font-weight: 900; line-height: .8; letter-spacing: -.02em; margin: .5rem 0 .19em -.03em; }
-  .wr-sec { font-size: clamp(7rem, min(30vw, 34svh), 20rem); } .wr-sec small { font-size: .35em; }
-  .wr-back { position: absolute; inset: 0; overflow: hidden; }
-  .wr-ghost { position: absolute; right: -.04em; top: 5rem; font: 900 clamp(22rem, 80vw, 54rem)/.74 var(--font-display); letter-spacing: -.03em; user-select: none; }
-  .wr-helmet { position: absolute; z-index: 1; left: 50%; top: 5.5rem; transform: translateX(-50%); height: calc(100svh - 24rem); min-height: 12rem; width: auto; object-fit: contain; }
-  @media (min-width: 900px) { .wr-l { max-width: 26ch; } .wr-low .wr-xl { font-size: min(8vw, 7.5rem); } .wr-helmet { left: auto; right: 5vw; transform: none; height: 74svh; top: 13svh; } }
-  .wr-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem 1.25rem; margin-top: 2rem; max-width: 56rem; }
-  @media (min-width: 700px) { .wr-grid { grid-template-columns: repeat(4, 1fr); } }
-  .wr-grid div { border-top: 6px solid; padding-top: .75rem; } .wr-grid dd { font-size: clamp(3.5rem, 13vw, 6.5rem); } .wr-grid dt { font-size: 1.125rem; font-weight: 600; margin-top: .25rem; }
-  .wr-move { display: flex; align-items: center; gap: .18em; font-size: clamp(4.5rem, 21vw, 15rem); font-weight: 900; margin-bottom: 1.5rem; } .wr-move span:first-child { opacity: .35; }
-  .wr-move i { flex: none; width: .5em; height: .09em; background: #f00; position: relative; } .wr-move i::after { content: ''; position: absolute; right: -.02em; top: 50%; width: .24em; height: .24em; border: solid #f00; border-width: .09em .09em 0 0; transform: translateY(-50%) rotate(45deg); }
-  .wr-line { width: 100%; height: clamp(6rem, 18svh, 15rem); margin-top: 1.5rem; overflow: visible; }
+<style is:global>
+  .wr { position: relative; background: #04120c; }
+  .sl { position: relative; overflow: hidden; min-height: 100svh; display: flex; color: #fff; }
+  .s-night { background: radial-gradient(120% 80% at 70% 0%, #14583a 0%, #0a3322 45%, #04150e 100%); }
+  .s-dusk { background: linear-gradient(#050b1c 0%, #0d2146 55%, #1f4a80 100%); }
+  .s-red { background: radial-gradient(110% 80% at 60% 20%, #e60000, #b80000 100%); }
+  .s-snow { background: linear-gradient(#dcecf5, #f7fbfd 60%); color: #000; }
+  .s-team { background: var(--team); color: var(--ink); }
+  .s-gift { background: var(--team); color: #000; z-index: 1; }
+  .wr-in { position: relative; z-index: 1; width: 100%; max-width: 78rem; margin: 0 auto; padding: 5.75rem 1.5rem clamp(5rem, 14svh, 8.5rem); display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 1.25rem; min-height: 100svh; }
+  .s-red .wr-in, .s-team .wr-in { padding-bottom: 3.5rem; }
+  .art { position: relative; min-height: 11rem; display: flex; align-items: center; justify-content: center; } .art > svg { max-height: 100%; width: 100%; height: 100%; position: absolute; inset: 0; }
+  .wr-one { display: flex; flex-direction: column; justify-content: center; }
+  .wr-k { font-size: 1.25rem; font-weight: 700; line-height: 1.2; margin-bottom: .5rem; }
+  .wr-p { margin-top: .9rem; font-size: clamp(1.125rem, 2.1vw, 1.5rem); font-weight: 600; line-height: 1.35; max-width: 36ch; } .wr-s { margin-top: .5rem; font-size: 1rem; font-weight: 600; max-width: 44ch; opacity: .85; }
+  .wr-l { font-size: clamp(2.25rem, 5.4vw, 4.25rem); max-width: 18ch; } .wr-xl { font-size: clamp(3.25rem, 8vw, 7rem); overflow-wrap: break-word; } .wr-wide { max-width: none; } .wr-xxl { font-size: clamp(4rem, 13vw, 9.5rem); }
+  .wr-huge { font-size: clamp(6rem, min(27vw, 24svh), 13rem); font-weight: 900; line-height: .82; letter-spacing: -.02em; margin-bottom: .14em; } .wr-sec small { font-size: .35em; }
+  @media (max-width: 899px) { .wr-trees { font-size: clamp(4.5rem, 21vw, 6rem); } }
+  @media (min-width: 900px) { .wr-in { grid-template: 1fr / 1fr 1fr; gap: 4rem; align-items: center; padding-left: 3rem; padding-right: 3rem; } .wr-in > .art { order: 2; height: 100%; } .wr-k { font-size: 1.5rem; } .wr-in.wr-one { align-items: stretch; } .s-night .wr-one .wr-l { max-width: none; } .gifts { width: 100%; max-width: none; } }
+
+  /* The present */
+  .rb { position: absolute; background: var(--ribbon); box-shadow: 0 0 22px rgb(0 0 0 / .28); } .rb::before, .rb::after { content: ''; position: absolute; background: conic-gradient(#000 25%, #fff 0 50%, #000 0 75%, #fff 0) 0 0 / 14px 14px; }
+  .rb-v { top: 0; bottom: 0; left: 50%; width: clamp(4.5rem, 11vw, 8rem); transform: translateX(-50%); } .rb-v::before, .rb-v::after { top: 0; bottom: 0; width: 14px; } .rb-v::before { left: 0; } .rb-v::after { right: 0; }
+  .rb-h { left: 0; right: 0; top: 36%; height: clamp(4.5rem, 11vw, 8rem); transform: translateY(-50%); } .rb-h::before, .rb-h::after { left: 0; right: 0; height: 14px; } .rb-h::before { top: 0; } .rb-h::after { bottom: 0; }
+  .gift-bow { position: absolute; z-index: 1; left: 50%; top: 36%; width: min(74vw, 30rem); transform: translate(-50%, -47%); filter: drop-shadow(0 10px 14px rgb(0 0 0 / .35)); }
+  .tag { position: absolute; z-index: 2; left: 50%; top: 53%; width: min(84vw, 30rem); transform: translateX(-50%) rotate(-3deg); background: #fff; color: #000; padding: 2.75rem 1.5rem 1.5rem; text-align: center; clip-path: polygon(12% 0, 88% 0, 100% 16%, 100% 100%, 0 100%, 0 16%); } .tag i { position: absolute; top: .8rem; left: 50%; width: 1.25rem; height: 1.25rem; margin-left: -.625rem; border-radius: 50%; background: var(--ribbon); box-shadow: 0 0 0 4px #c9a227; } .s-gift:has(.tag) .tag i { background: var(--team); }
+  .tag p { font-weight: 700; font-size: 1.125rem; } .tag h1 { font-size: clamp(3rem, 12vw, 4.75rem); margin: .4rem 0 .6rem; }
+  .gift-go { position: absolute; z-index: 2; left: 50%; bottom: max(1.75rem, 4svh); transform: translateX(-50%); white-space: nowrap; background: #000; color: #fff; font-weight: 700; font-size: 1.125rem; padding: .7rem 1.25rem; }
+
+  .hang-xl > img { height: min(46svh, 88vw); } .hang { font-size: 1.125rem; } .pair { gap: 0; } .pair .hang > img { height: min(26svh, 44vw); } .pair .hang + .hang { margin-left: -.5rem; margin-top: 1.5rem; } .hang.star svg { height: min(36svh, 70vw); width: auto; margin-top: -.2em; }
+  @media (min-width: 900px) { .hang-xl > img { height: min(62svh, 34rem); } .hang { font-size: 1.5rem; } .pair .hang > img { height: min(40svh, 17rem); } .hang.star svg { height: min(56svh, 30rem); } }
+  .wreath { position: relative; height: 100%; width: 100%; display: grid; place-items: center; container-type: size; } .wreath > svg:first-child { position: absolute; inset: 0; width: 100%; height: 100%; } .wreath .wr-bow { position: absolute; width: 38cqmin; bottom: calc(50% - 54cqmin); left: 50%; translate: -50% 0; }
+  .wr-mid { position: relative; text-align: center; } .wr-mid .num { font-size: 25cqmin; font-weight: 900; line-height: .85; letter-spacing: -.02em; } .wr-mids { font-size: 7cqmin; font-weight: 700; line-height: 1.2; }
+
+  .gifts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 3.25rem 1rem; margin-top: 3.75rem; max-width: 60rem; }
+  @media (min-width: 700px) { .gifts { grid-template-columns: repeat(4, 1fr); gap: 4.5rem 1.5rem; margin-top: 5rem; } }
+  .box { position: relative; padding: 1.5rem .5rem .9rem; text-align: center; background: var(--b); color: var(--t); } .box::before { content: ''; position: absolute; left: -5px; right: -5px; top: -4px; height: 1.1rem; background: var(--b); filter: brightness(.86); } .box-bow { position: absolute; width: 4.75rem; left: 50%; top: -2.9rem; margin-left: -2.375rem; }
+  .box dd { position: relative; font-size: clamp(3rem, 12vw, 5rem); line-height: .95; font-weight: 900; } .box dt { position: relative; font-weight: 700; font-size: 1.125rem; }
+  .b-red { --b: #d80000; --t: #fff; } .b-green { --b: #15794a; --t: #fff; } .b-team { --b: var(--team); --t: var(--ink); } .b-white { --b: #fff; --t: #000; } .b-gold { --b: #ffd500; --t: #000; }
+  .wr-move { display: flex; align-items: center; gap: .22em; font-size: clamp(4rem, 17vw, 8.5rem); font-weight: 900; margin-bottom: .15em; }
+  /* A candy cane for an arrow */
+  .wr-move i { flex: none; width: .95em; height: .3em; background: repeating-linear-gradient(115deg, #e00000 0 .13em, #ffb8b8 .13em .26em); clip-path: polygon(0 28%, 68% 28%, 68% 0, 100% 50%, 68% 100%, 68% 72%, 0 72%); }
+  .slip { position: relative; margin: 5.5rem auto 0; width: min(100%, 52rem); background: #fff; color: #000; padding: 3rem 1.5rem 2.5rem; text-align: center; rotate: -2deg; } .slip .wr-p { margin-inline: auto; } .crown { position: absolute; left: 50%; bottom: calc(100% - 8px); width: min(62vw, 20rem); translate: -50% 0; }
   .wr-link { position: relative; z-index: 4; font-weight: 700; font-size: 1.125rem; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 5px; }
-  .wr-end { display: grid; gap: 1.25rem; padding-top: 5.5rem; align-items: center; padding-bottom: 2.5rem; } .wr-end canvas { width: min(100%, 40svh); height: auto; margin-inline: auto; }
-  @media (min-width: 900px) { .wr-end { grid-template-columns: auto 1fr; gap: 4rem; } .wr-end canvas { width: min(34rem, 60svh); } }
-  .wr-acts { position: relative; z-index: 4; display: flex; flex-wrap: wrap; gap: .625rem; margin-top: 1.5rem; }
-  .wr-btn { min-height: 48px; padding: .6rem 1.25rem; font-weight: 700; font-size: 1.125rem; cursor: pointer; display: inline-flex; align-items: center; } .wr-btn[hidden] { display: none; } .wr-alt { background: #fff; color: #000; }
-  .wr-top { display: none; } .wr-nav { display: none; }
+  .wr-end { grid-template-rows: auto auto; align-content: center; } .wr-end canvas { width: min(100%, 38svh); height: auto; margin-inline: auto; box-shadow: 0 14px 40px rgb(0 0 0 / .45); rotate: -1.5deg; }
+  @media (min-width: 900px) { .wr-end { grid-template: 1fr / auto 1fr; } .wr-end canvas { width: min(32rem, 60svh); } }
+  .wr-acts { position: relative; z-index: 4; display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.1rem; } .wr-said { margin-top: .6rem; font-weight: 700; }
+  .wr-btn { min-height: 48px; padding: .6rem 1rem; font-weight: 700; font-size: 1.0625rem; cursor: pointer; display: inline-flex; align-items: center; background: #fff; color: #000; } .wr-btn[hidden] { display: none; } .wr-go { background: #e00000; color: #fff; }
+  .wr-top, .wr-nav, .wr-snow { display: none; }
   .wr :focus-visible { outline: 4px solid #fff; outline-offset: 3px; box-shadow: 0 0 0 9px #000; }
-  /* With JavaScript: one slide at a time, over the whole screen */
-  .wr.on { position: fixed; inset: 0; z-index: 60; } .wr.on .sl { position: absolute; inset: 0; min-height: 0; overflow-y: auto; visibility: hidden; } .wr.on .sl.now { visibility: visible; }
-  .wr.on .wr-top { display: block; position: absolute; inset: 0 0 auto; z-index: 5; padding: .75rem 1rem 0; pointer-events: none; }
-  .wr-bars { display: flex; gap: 4px; } .wr-bars :global(i) { flex: 1; height: 5px; background: rgb(255 255 255 / .45); box-shadow: 0 0 0 1px rgb(0 0 0 / .35); } .wr-bars :global(i.done) { background: #fff; }
-  .wr.pale .wr-bars :global(i) { background: rgb(0 0 0 / .2); box-shadow: none; } .wr.pale .wr-bars :global(i.done) { background: #000; }
-  .wr-bar { display: inline-flex; width: 100%; justify-content: space-between; align-items: center; margin-top: .6rem; } .wr-bar span, .wr-x { background: #000; color: #fff; padding: .35rem .75rem; font-size: 1rem; } .wr-x { pointer-events: auto; font-weight: 700; min-height: 44px; display: inline-flex; align-items: center; }
+
+  /* With JavaScript: one scene at a time, over the whole screen */
+  .wr.on { position: fixed; inset: 0; z-index: 60; } .wr.on .sl { position: absolute; inset: 0; min-height: 0; overflow: hidden auto; visibility: hidden; } .wr.on .sl.now, .wr.on .sl.rip { visibility: visible; } .wr.on .wr-in { min-height: 100%; height: max-content; } @media (min-height: 560px) { .wr.on .wr-in { height: 100%; } }
+  .wr.on .wr-snow { display: block; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .wr.on .wr-top { display: block; position: absolute; inset: 0 0 auto; z-index: 5; padding: .7rem 1rem 0; pointer-events: none; }
+  /* Progress is a string of lights */
+  .wr-bars { position: relative; display: flex; justify-content: space-between; max-width: 40rem; margin: 0 auto; } .wr-bars::before { content: ''; position: absolute; left: 0; right: 0; top: 2px; height: 2px; background: #123; opacity: .8; } .wr-bars i { width: 10px; height: 15px; border-radius: 40% 40% 50% 50%; background: #3a4a44; box-shadow: 0 0 0 1px rgb(255 255 255 / .5); position: relative; }
+  .wr-bars i.done { background: var(--c); box-shadow: 0 0 0 1px rgb(0 0 0 / .25), 0 0 12px 3px var(--c); }
+  .wr-bar { display: flex; justify-content: space-between; align-items: center; margin-top: .55rem; } .wr-bar span, .wr-x { background: #000; color: #fff; padding: .35rem .75rem; font-size: 1rem; } .wr-x { pointer-events: auto; font-weight: 700; min-height: 44px; display: inline-flex; align-items: center; }
   .wr.on .wr-nav { display: block; position: absolute; z-index: 3; top: 5rem; bottom: 0; cursor: pointer; background: none; } .wr.on .wr-nav[hidden] { display: none; } .wr-prev { left: 0; width: 30%; } .wr-next { right: 0; width: 70%; } .wr-nav:focus-visible { outline-offset: -8px; box-shadow: none; }
-  @media (min-width: 900px) and (max-height: 780px) { .wr-huge { font-size: 28svh; } .wr-line { height: 15svh; } .wr-in { padding-top: 5rem; padding-bottom: 2.5rem; } }
+
   @media (prefers-reduced-motion: no-preference) {
-    .wr.on .now .wr-in > :not(canvas) { animation: wr-up .5s cubic-bezier(.2, .8, .2, 1) both; } .wr.on .now .wr-in > :nth-child(2) { animation-delay: .09s; } .wr.on .now .wr-in > :nth-child(n+3) { animation-delay: .2s; }
-    .wr.on .now .wr-helmet { animation: wr-in .7s cubic-bezier(.2, .8, .2, 1) both; } .wr.on .now polyline { stroke-dasharray: 1; animation: wr-draw 1.4s .4s ease-out both; }
+    .wr.on .now .txt > * { animation: wr-up .5s cubic-bezier(.2, .8, .2, 1) both; } .wr.on .now .txt > :nth-child(2) { animation-delay: .09s; } .wr.on .now .txt > :nth-child(n+3) { animation-delay: .2s; }
+    .wr.on .now .ball { animation: ball .35s calc(var(--i) * 45ms + .2s) cubic-bezier(.3, 1.6, .5, 1) both; transform-box: fill-box; transform-origin: center; }
+    .wr.on .now .box { animation: drop .5s calc(var(--i) * 90ms + .15s) cubic-bezier(.3, 1.3, .5, 1) both; }
+    .wr.on .now .car { animation: drive 1.1s cubic-bezier(.15, .8, .3, 1) both; } .wr.on .now .spin { animation: spin 1.1s cubic-bezier(.15, .8, .3, 1) both; }
+    .wr.on .now .half.l { animation: pull-l .7s .15s cubic-bezier(.3, 1.4, .5, 1) both; } .wr.on .now .half.r { animation: pull-r .7s .15s cubic-bezier(.3, 1.4, .5, 1) both; } .wr.on .now .bang { animation: ball .4s .45s cubic-bezier(.3, 1.8, .5, 1) both; transform-box: fill-box; transform-origin: center; }
+    .lamp-x { animation: twinkle 1.6s calc(var(--i) * -.37s) ease-in-out infinite alternate; }
+    .wr.on .now .slip { animation: slip .6s cubic-bezier(.2, 1.2, .4, 1) both; } .wr.on .gift-go { animation: nudge 1.2s ease-in-out infinite alternate; }
+    /* The paper tears off sideways, along a ragged edge */
+    .wr.on .sl.rip { z-index: 4; animation: rip .95s cubic-bezier(.5, 0, .3, 1) both; }
   }
-  @keyframes wr-up { from { opacity: 0; transform: translateY(32px); } } @keyframes wr-in { from { opacity: 0; translate: 80px 0; } } @keyframes wr-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  @keyframes wr-up { from { opacity: 0; transform: translateY(28px); } } @keyframes ball { from { opacity: 0; scale: 0; } } @keyframes drop { from { opacity: 0; transform: translateY(-60px); } } @keyframes drive { from { transform: translateX(-110vw); } } @keyframes spin { from { rotate: -900deg; } }
+  @keyframes pull-l { from { transform: translateX(90px); } } @keyframes pull-r { from { transform: translateX(-90px); } } @keyframes twinkle { from { opacity: .55; } to { opacity: 1; } } @keyframes slip { from { opacity: 0; transform: translateY(80px) rotate(8deg); } } @keyframes nudge { to { transform: translate(-50%, -6px); } }
+  @keyframes rip { from { clip-path: polygon(0 0, 104% 0, 100% 8%, 105% 17%, 101% 27%, 106% 38%, 100% 49%, 105% 60%, 101% 71%, 106% 82%, 100% 91%, 104% 100%, 0 100%); } to { transform: translateX(-12%) rotate(-3deg); clip-path: polygon(-30% 0, -4% 0, -12% 8%, -3% 17%, -13% 27%, -4% 38%, -14% 49%, -3% 60%, -12% 71%, -4% 82%, -14% 91%, -5% 100%, -30% 100%); } }
 </style>
 
 <script>
@@ -130,9 +190,9 @@ const { the, list, first, s, race, secs, extras, tally, up, line, team, dark, re
   if (root) {
     const slides = [...root.querySelectorAll<HTMLElement>('[data-slide]')], bars = root.querySelector<HTMLElement>('[data-bars]')!, $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
     const prev = $<HTMLButtonElement>('[data-prev]'), next = $<HTMLButtonElement>('[data-next]'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    slides.forEach(() => bars.append(document.createElement('i')));
+    slides.forEach((_, k) => { const b = document.createElement('i'); b.style.setProperty('--c', ['#ff2a2a', '#ffd500', '#ffffff', '#2fd27c'][k % 4]); bars.append(b); });
     root.classList.add('on'); document.documentElement.style.overflow = 'hidden';
-    let at = -1;
+    let at = -1; const snow = $<HTMLCanvasElement>('[data-snow]');
     const count = (el: HTMLElement) => {
       const end = Number(el.textContent!.replace(/,/g, '')); if (still || end < 5) return;
       const t0 = performance.now(), step = (t: number) => { const p = Math.min(1, (t - t0) / 900); el.textContent = Math.round(end * (1 - (1 - p) ** 3)).toLocaleString('en-GB'); if (p < 1) requestAnimationFrame(step); };
@@ -140,10 +200,12 @@ const { the, list, first, s, race, secs, extras, tally, up, line, team, dark, re
     };
     const go = (i: number) => {
       if (i < 0 || i >= slides.length || i === at) return;
+      if (at === 0 && i === 1 && !still) { const g = slides[0]; g.classList.add('rip'); setTimeout(() => g.classList.remove('rip'), 950); }
       at = i;
       slides.forEach((s, k) => { s.classList.toggle('now', k === i); s.toggleAttribute('inert', k !== i); });
       [...bars.children].forEach((b, k) => b.classList.toggle('done', k <= i));
-      root.classList.toggle('pale', slides[i].hasAttribute('data-pale')); prev.hidden = i === 0; next.hidden = i === slides.length - 1;
+      slides[i].insertBefore(snow, slides[i].querySelector('.wr-in, .rb'));
+      prev.hidden = i === 0; next.hidden = i === slides.length - 1;
       slides[i].querySelectorAll<HTMLElement>('[data-count]').forEach(count);
     };
     next.onclick = () => go(at + 1); prev.onclick = () => go(at - 1);
@@ -153,6 +215,17 @@ const { the, list, first, s, race, secs, extras, tally, up, line, team, dark, re
     root.addEventListener('touchend', (e) => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) { e.preventDefault(); go(at + (dx < 0 ? 1 : -1)); } });
     go(0);
 
+    // Falling snow, behind the buttons and never in the way.
+    const sky = snow, k = sky.getContext('2d')!;
+    if (!still) {
+      let W = 0, H = 0; const size = () => { const r = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; sky.width = W * r; sky.height = H * r; k.setTransform(r, 0, 0, r, 0, 0); };
+      size(); addEventListener('resize', size);
+      const flakes = Array.from({ length: Math.min(90, Math.round(innerWidth / 11)) }, () => ({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2.8, v: 0.03 + Math.random() * 0.06, s: Math.random() * 6 }));
+      let was = performance.now();
+      const fall = (t: number) => { const dt = Math.min(0.05, (t - was) / 1000); was = t; if (!document.hidden) { k.clearRect(0, 0, W, H); k.fillStyle = 'rgba(255,255,255,.85)'; k.beginPath(); for (const f of flakes) { f.y += f.v * dt; if (f.y > 1.02) { f.y = -0.02; f.x = Math.random(); } const x = f.x * W + Math.sin(t / 1400 + f.s) * 14, y = f.y * H; k.moveTo(x + f.r, y); k.arc(x, y, f.r, 0, 7); } k.fill(); } requestAnimationFrame(fall); };
+      requestAnimationFrame(fall);
+    }
+
     // The card: drawn here so it can be saved as a picture.
     const d = JSON.parse(root.dataset.card!), c = $<HTMLCanvasElement>('[data-canvas]'), g = c.getContext('2d')!, said = $('[data-said]');
     const fit = (text: string, max: number, size: number, font: (s: number) => string) => { do { g.font = font(size); size -= 4; } while (g.measureText(text).width > max && size > 24); };
@@ -160,17 +233,32 @@ const { the, list, first, s, race, secs, extras, tally, up, line, team, dark, re
     const draw = async () => {
       await Promise.all([document.fonts.load('900 40px "Big Shoulders Display"'), document.fonts.load('700 40px Barlow')]).catch(() => {});
       const img = new Image(); img.src = d.helmet; await img.decode().catch(() => {});
-      const ink = d.ink ? '#000' : '#fff';
+      const ink = d.ink ? '#000' : '#fff', no = d.number || '26';
+      // Wrapping paper in the team's colour
       g.fillStyle = d.color; g.fillRect(0, 0, 1080, 1350);
-      g.save(); g.globalAlpha = .13; g.fillStyle = d.ink ? '#000' : '#fff'; g.textAlign = 'right'; g.font = disp(820); g.fillText(d.number || '26', 1090, 640); g.restore();
-      if (img.naturalWidth) { const h = 555, w = (img.naturalWidth / img.naturalHeight) * h; g.drawImage(img, 540 - w / 2, 120, w, h); }
-      g.fillStyle = ink; g.textAlign = 'left'; g.font = body(36); g.fillText(`AFO Wrapped ${d.year}`, 60, 84);
-      g.fillStyle = '#000'; g.fillRect(0, 700, 1080, 650);
-      g.fillStyle = '#fff'; fit(d.name, 960, 132, disp); g.fillText(d.name, 60, 822);
-      g.fillStyle = '#d0d0d0'; g.font = body(36); g.fillText(d.team, 60, 876);
-      g.fillStyle = '#ff0000'; fit(d.trait, 960, 92, disp); g.fillText(d.trait, 60, 968);
-      d.stats.forEach(([k, v]: [string, string], i: number) => { const x = 60 + (i % 3) * 330, y = 1080 + Math.floor(i / 3) * 140; g.fillStyle = '#fff'; g.font = disp(82); g.fillText(v, x, y); g.fillStyle = '#d0d0d0'; g.font = body(30); g.fillText(k, x, y + 38); });
-      g.fillStyle = '#fff'; g.font = body(28); g.fillText(d.url, 60, 1322);
+      g.save(); g.globalAlpha = d.ink ? 0.13 : 0.2; g.fillStyle = g.strokeStyle = ink; g.lineWidth = 5; g.lineCap = 'round'; g.textAlign = 'center'; g.font = disp(88); g.rotate(-0.24);
+      for (let y = 0, row = 0; y < 1200; y += 140, row++) for (let x = -320 + (row % 2) * 140; x < 1200; x += 280) {
+        g.fillText(no, x, y + 30);
+        for (let q = 0; q < 6; q++) { g.save(); g.translate(x + 140, y); g.rotate((q * Math.PI) / 3); g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -38); g.moveTo(-10, -32); g.lineTo(0, -22); g.lineTo(10, -32); g.stroke(); g.restore(); }
+      }
+      g.restore();
+      // The helmet, hung up like a bauble
+      g.fillStyle = '#ffd500'; g.fillRect(538, 0, 4, 130); g.fillStyle = '#c9a227'; g.fillRect(500, 112, 80, 46);
+      if (img.naturalWidth) { const h = 560, w = (img.naturalWidth / img.naturalHeight) * h; g.save(); g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 40; g.shadowOffsetY = 18; g.drawImage(img, 540 - w / 2, 142, w, h); g.restore(); }
+      // Night below, with a snowdrift along the join
+      const night = g.createLinearGradient(0, 700, 0, 1350); night.addColorStop(0, '#0f4a31'); night.addColorStop(1, '#04150e');
+      g.fillStyle = night; g.fillRect(0, 740, 1080, 610);
+      g.fillStyle = '#fff'; g.beginPath(); g.moveTo(0, 690); g.bezierCurveTo(200, 640, 380, 700, 560, 716); g.bezierCurveTo(760, 734, 900, 660, 1080, 690); g.lineTo(1080, 752); g.bezierCurveTo(900, 720, 760, 790, 540, 772); g.bezierCurveTo(320, 752, 180, 720, 0, 760); g.fill();
+      for (let q = 0; q < 46; q++) { const x = (q * 397) % 1080, y = 20 + ((q * 733) % 1300), r = 2 + (q % 4); g.globalAlpha = 0.7; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); } g.globalAlpha = 1;
+      g.fillStyle = '#000'; g.fillRect(44, 44, 330, 60); g.fillStyle = '#fff'; g.textAlign = 'left'; g.font = body(34); g.fillText(`AFO Wrapped ${d.year}`, 64, 86);
+      if (d.team) { g.font = body(30); const tw = g.measureText(d.team).width; g.fillStyle = '#000'; g.fillRect(1036 - tw - 40, 44, tw + 40, 60); g.fillStyle = '#fff'; g.fillText(d.team, 1036 - tw - 20, 85); }
+      fit(d.name, 950, 128, disp); g.fillText(d.name, 64, 888);
+      g.fillStyle = '#ffd500'; fit(d.team ? `${d.trait}` : d.trait, 950, 78, disp); g.fillText(d.trait, 64, 968);
+      d.stats.forEach(([label, v]: [string, string], i: number) => { const x = 64 + (i % 3) * 325, y = 1066 + Math.floor(i / 3) * 122; g.fillStyle = '#fff'; g.font = disp(78); g.fillText(v, x, y); g.fillStyle = '#cfe3d8'; g.font = body(28); g.fillText(label, x, y + 34); });
+      g.fillStyle = '#fff'; g.font = body(28); g.fillText('afoleague.uk/wrapped', 64, 1302); g.textAlign = 'right'; g.fillText('Merry Christmas from AFO', 1016, 1302); g.textAlign = 'left';
+      // Candy cane border
+      const stripe = document.createElement('canvas'); stripe.width = stripe.height = 40; const z = stripe.getContext('2d')!; z.fillStyle = '#fff'; z.fillRect(0, 0, 40, 40); z.fillStyle = '#e00000'; z.beginPath(); z.moveTo(0, 0); z.lineTo(20, 0); z.lineTo(0, 20); z.moveTo(40, 0); z.lineTo(40, 20); z.lineTo(20, 40); z.lineTo(0, 40); z.fill();
+      g.strokeStyle = g.createPattern(stripe, 'repeat')!; g.lineWidth = 44; g.strokeRect(0, 0, 1080, 1350);
     };
     const blob = () => new Promise<Blob>((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error('empty'))), 'image/png'));
     const drawn = draw(), file = `afo-wrapped-${d.url.split('/').pop()}.png`, share = $<HTMLButtonElement>('[data-share]');
