@@ -134,7 +134,15 @@ A lineup that passes the rules goes onto its Emperor server by itself, within ab
 | Loans: only the team holding the driver can lend him; the approver is asked to check it agreed | `/sign` |
 | 1.4.1 feature race of 14 to 18 laps (a note, not a block) | `/raceweek` |
 
-Left to people: 3.2 to 3.6 (ownership, mergers, votes, two rounds without a finisher), 3.10 (spirit of the rules), 1.7 (promotion), 2.9 (107%), and everything decided from driving or behaviour (sections 4, 5 except bans, 6, 7, 8 and 9.2). Any manager can use `/lineup` for any team: the bot has no record of who runs which team.
+Left to people: 3.2 to 3.6 (ownership, mergers, votes, two rounds without a finisher), 3.10 (spirit of the rules), 1.7 (promotion), 2.9 (107%), and everything decided from driving or behaviour (sections 4, 5 except bans, 6, 7, 8 and 9.2).
+
+### Who can change a team
+
+`/lineup`, `/sign`, `/release`, `/move` and `/livery` only work for the people listed as that team's managers, and for administrators. The list holds Discord account ids, so nicknames don't matter. It is in KV (`managers`), not in this repo.
+
+- **Administrators** use `/manager`: show, add, remove, or load many teams at once (`KV Group=@name; Banked GP=@name, @name`), which shows who it found before saving. Changes are noted in #admins.
+- A team can have several managers, and a person several teams. A team with nobody listed can only be changed by administrators.
+- The Manager role no longer lets someone change a team once a list is saved. Until then it works as before, and lineups aren't sent to the race servers.
 
 ### Joining and driver signup
 
