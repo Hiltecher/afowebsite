@@ -74,6 +74,20 @@
             ],
             "by": "frtfk",
             "at": "2026-12-24T20:06:04.715Z"
+          },
+          "FOX eSports": {
+            "drivers": [
+              {
+                "name": "James Knox",
+                "discordId": "1009587971646824528"
+              },
+              {
+                "name": "Anthony Smith",
+                "discordId": "321037609189113856"
+              }
+            ],
+            "by": "knofox",
+            "at": "2026-12-24T20:16:56.160Z"
           }
         },
         "board": {
