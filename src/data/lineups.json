@@ -60,6 +60,20 @@
             ],
             "by": "chestaa_",
             "at": "2026-12-24T17:56:07.170Z"
+          },
+          "KV Group": {
+            "drivers": [
+              {
+                "name": "Ryan Hawk",
+                "discordId": "662296091760394260"
+              },
+              {
+                "name": "Eliott Roeckel-Zimpfer",
+                "discordId": "812376201083093003"
+              }
+            ],
+            "by": "frtfk",
+            "at": "2026-12-24T20:06:04.715Z"
           }
         },
         "board": {
