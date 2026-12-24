@@ -21,8 +21,8 @@ export function tell(d: Story, drivers: number) {
   const extras = s ? ([['Pole', 'Poles', s.poles], ['Fastest lap', 'Fastest laps', s.fastest], ['Lap led', 'Laps led', s.led]] as const).filter(([, , v]) => v > 0) : [];
   const tally = ([['Win', 'Wins', d.wins], ['Podium', 'Podiums', d.podiums], ['Top 10', 'Top 10s', d.top10], ['Point', 'Points', d.points]] as const).filter(([, , v]) => v > 0);
   const hasTally = tally.length > 0;
-  // The rating line, only for years that ended higher than they began.
-  const up = d.elo && d.elo.gain > 0 && d.elo.line.length > 2 ? d.elo : null;
+  // The rating line, only for years that ended clearly higher than they began.
+  const up = d.elo && d.elo.gain >= 10 && d.elo.line.length > 2 ? d.elo : null;
   const line = up ? (() => { const lo = Math.min(...up.line), hi = Math.max(...up.line), w = 1000 / (up.line.length - 1); return up.line.map((v, i) => `${(i * w).toFixed(1)},${(280 - ((v - lo) / Math.max(1, hi - lo)) * 260).toFixed(1)}`).join(' '); })() : '';
   const team = `background-color:${d.color};color:${d.textOn === 'ink' ? '#000' : '#fff'}`, dark = 'background-color:#000;color:#fff', white = 'background-color:#fff;color:#000', red = 'background-color:#ff0000;color:#000';
   // A red team already fills half the slides, so the league's red steps aside for them.

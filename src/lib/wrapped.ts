@@ -69,7 +69,7 @@ export function wrap(full: TeamRace[], opts: { points?: (key: string) => number;
     const top = nums.length ? Math.min(...nums) : null;
     if (top !== null) {
       const days = mine.filter((x) => x.me.pos === top).map((x) => ({ x, field: Object.keys(x.r.drivers).length })).sort((a, b) => b.field - a.field || b.x.i - a.x.i);
-      const { x, field } = days[0], behind = Object.entries(x.r.drivers).filter(([k, d]) => k !== key && better(top, d.pos));
+      const { x, field } = days[0], behind = Object.entries(x.r.drivers).filter(([k, d]) => k !== key && typeof d.pos === 'number' && top < d.pos); // finishers only: a retirement isn't a scalp
       const scalp = behind.map(([k, d]) => ({ name: d.name, r: rated(x.i, k) })).sort((a, b) => b.r - a.r)[0];
       best = { pos: top, count: days.length, where: place(x.r), season: x.r.season, beat: behind.length, field, scalp: scalp?.name ?? null };
     }
@@ -90,7 +90,7 @@ export function wrap(full: TeamRace[], opts: { points?: (key: string) => number;
     }
     const r1 = [...others].filter(([, o]) => o.close >= 2 && o.same * 2 < o.met).sort((a, b) => b[1].close - a[1].close || a[1].met - b[1].met || a[0].localeCompare(b[0]))[0];
     const m1 = [...others].filter(([, o]) => o.same >= 1).sort((a, b) => b[1].same - a[1].same || a[0].localeCompare(b[0]))[0];
-    const giants = mine.reduce((n, { r, i, me }) => n + Object.entries(r.drivers).filter(([k, d]) => k !== key && better(me.pos, d.pos) && rated(i, k) - rated(i, key) >= 100).length, 0);
+    const giants = mine.reduce((n, { r, i, me }) => n + Object.entries(r.drivers).filter(([k, d]) => k !== key && typeof d.pos === 'number' && better(me.pos, d.pos) && rated(i, k) - rated(i, key) >= 100).length, 0);
     const of = year.filter((r) => leagues.includes(`${r.season}${r.league}`)).length;
     return {
       key, name, races: mine.length, of, seasons: [...new Set(mine.map((x) => x.r.season))], teams, tracks: [...new Set(mine.map((x) => place(x.r)))], everyRound: mine.length === of,
@@ -111,14 +111,14 @@ export function wrap(full: TeamRace[], opts: { points?: (key: string) => number;
     const add = (ok: boolean, score: number, name: string, line: string) => { if (ok) T.push([score, { name, line }]); };
     add(w.titles.length > 0, 9, 'The Champion', w.titles.length > 1 ? `Champion in Season ${w.titles.join(' and Season ')}. Enough said.` : `Season ${w.titles[0]} champion. Enough said.`);
     add(w.races <= 3 && !debut, 5, 'The Old Guard', 'Here before 2026 began, and back for more.');
-    add(w.races <= 3 && debut, 5, 'The Fresh Face', `${w.races === 1 ? 'One race' : `${w.races} races`} in and already part of the story.`);
-    add(w.wins >= 2, 1 + pct(w.wins, all((x) => x.wins)), 'The Winner', `${w.wins} times this year, nobody finished ahead of you.`);
+    add(w.races <= 3 && debut, 5, 'The Fresh Face', `${w.races === 1 ? 'One race' : `${w.races} races`} in and already ${w.wins ? 'a winner' : 'part of the story'}.`);
+    add(w.wins >= 2, 1 + pct(w.wins, all((x) => x.wins)), 'The Winner', `${w.wins === 2 ? 'Twice' : `${w.wins} times`} this year, nobody finished ahead of you.`);
     add(w.wins === 1, 1.3, 'The Race Winner', 'You won a race this year. That one stays yours.');
     add(w.teams.length >= 3, 1.6 + w.teams.length / 10, 'The Super Sub', `${w.teams.length} teams called, and you answered every time.`);
-    add(climb(me) >= 8, 0.55 + pct(climb(me), all(climb)), 'The Charger', `From ${ordinal(w.server?.charge?.from ?? 0)} on the grid to ${ordinal(w.server?.charge?.to ?? 0)} at the flag. Starting at the back doesn't scare you.`);
-    add(rate(me) >= 0.7, 0.6 + pct(rate(me), all(rate)), 'The Metronome', `In the top 10 for ${w.top10} of your ${w.races} races. Set your watch by it.`);
+    add(climb(me) >= 8, 0.55 + pct(climb(me), all(climb)), 'The Charger', `From ${ordinal(w.server?.charge?.from ?? 0)} on the grid to ${ordinal(w.server?.charge?.to ?? 0)} at the flag. ${(w.server?.charge?.from ?? 0) >= 15 ? "Starting at the back doesn't scare you." : 'Your grid slot is only a suggestion.'}`);
+    add(rate(me) >= 0.7, 0.6 + pct(rate(me), all(rate)), 'The Metronome', `In the top 10 for ${w.top10 === w.races ? `all ${w.races}` : `${w.top10} of your ${w.races}`} races. Set your watch by it.`);
     add(laps.filter((l) => l > (w.server?.laps ?? 0)).length < 6, 1.75, 'The Lap Machine', `${(w.server?.laps ?? 0).toLocaleString('en-GB')} laps. Hardly anyone put in more hours.`);
-    add(w.elo.gain >= 25, 0.6 + pct(w.elo.gain, all((x) => x.elo.gain)), 'The Rocket', `Up ${w.elo.gain} ELO points this year, and still climbing.`);
+    add(w.elo.gain >= 25, 0.6 + pct(w.elo.gain, all((x) => x.elo.gain)), 'The Rocket', `Up ${w.elo.gain} ELO points this year. Quite the climb.`);
     add(giants >= 5, 0.5 + pct(giants / w.races, all((x) => x.giants / x.races)), 'The Giant Killer', `You finished ahead of much higher-rated drivers ${giants} times.`);
     add((w.server?.close?.ms ?? 9999) <= 250, 0.6 + pct(-(w.server?.close?.ms ?? 9999), all((x) => -(x.server?.close?.ms ?? 9999))), 'The Photo Finish', `${((w.server?.close?.ms ?? 0) / 1000).toFixed(3)} seconds. You like it close.`);
     add(w.everyRound && w.races >= 6, 1.5, 'The Ever-Present', `All ${w.of} races, no excuses. The league runs on people like you.`);
