@@ -17,6 +17,11 @@ r2_buckets = [
 name = "LIVE"
 class_name = "LiveHub"
 
+# Paddock Market: one object that holds every coin and bet (market.ts). It does nothing until src/data/market.json switches it on.
+[[durable_objects.bindings]]
+name = "MARKET"
+class_name = "MarketHub"
+
 # Which build is running (live.ts).
 [version_metadata]
 binding = "VERSION"
@@ -24,6 +29,10 @@ binding = "VERSION"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["LiveHub"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["MarketHub"]
 
 [vars]
 DISCORD_APP_ID = "1584245816187682858"
@@ -46,7 +55,8 @@ YOUTUBE_CHANNEL_ID = "UCAstq7Ysi7uF0Bp5sX0BA8g"
 crons = ["*/5 * * * *", "2-57/5 * * * *", "45 22 * * *"]
 
 # Secrets, never in this file. Set them in the Cloudflare dashboard (Worker, Settings, Variables and Secrets):
-#   DISCORD_PUBLIC_KEY, DISCORD_BOT_TOKEN, GITHUB_TOKEN, SERVER_USERNAME, SERVER_PASSWORD (the bot's account on the race servers)
+#   DISCORD_PUBLIC_KEY, DISCORD_BOT_TOKEN, GITHUB_TOKEN, SERVER_USERNAME, SERVER_PASSWORD (the bot's account on the race servers),
+#   DISCORD_CLIENT_SECRET (signing in to Paddock Market on the website)
 
 # Logs in the Cloudflare dashboard (Worker, Observability). Keep this table at the end of the file:
 # any plain key written after a [table] header belongs to that table.
