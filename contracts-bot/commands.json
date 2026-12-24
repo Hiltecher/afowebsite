@@ -855,5 +855,53 @@
         "description": "Round (default: the next one)"
       }
     ]
+  },
+  {
+    "name": "manager",
+    "description": "Administrators only: who can change each team's lineup, contracts and liveries.",
+    "default_member_permissions": "0",
+    "options": [
+      {
+        "type": 3,
+        "name": "action",
+        "description": "What to do",
+        "required": true,
+        "choices": [
+          {
+            "name": "Show the list",
+            "value": "list"
+          },
+          {
+            "name": "Add a manager",
+            "value": "add"
+          },
+          {
+            "name": "Remove a manager",
+            "value": "remove"
+          },
+          {
+            "name": "Load many teams at once",
+            "value": "load"
+          }
+        ]
+      },
+      {
+        "type": 3,
+        "name": "team",
+        "description": "Add and remove: the team",
+        "autocomplete": true
+      },
+      {
+        "type": 6,
+        "name": "person",
+        "description": "Add and remove: the person"
+      },
+      {
+        "type": 3,
+        "name": "text",
+        "description": "Load: Team=@person; Team=@person, @person",
+        "max_length": 6000
+      }
+    ]
   }
 ]
