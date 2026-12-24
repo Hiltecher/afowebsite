@@ -18,6 +18,20 @@
             ],
             "by": "manobhaga",
             "at": "2026-12-24T14:50:49.599Z"
+          },
+          "Inforward Racing": {
+            "drivers": [
+              {
+                "name": "Simon Wagenvoort",
+                "discordId": "1201509597366714479"
+              },
+              {
+                "name": "Nico Zeilinger",
+                "discordId": "717640150879830128"
+              }
+            ],
+            "by": "jaapwgt",
+            "at": "2026-12-24T15:22:36.643Z"
           }
         },
         "board": {
