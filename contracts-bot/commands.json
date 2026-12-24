@@ -823,5 +823,33 @@
         "max_length": 40
       }
     ]
+  },
+  {
+    "name": "server",
+    "description": "Administrators only: put a round's drivers on the race server.",
+    "default_member_permissions": "0",
+    "options": [
+      {
+        "type": 3,
+        "name": "league",
+        "description": "League",
+        "required": true,
+        "choices": [
+          {
+            "name": "League 1",
+            "value": "L1"
+          },
+          {
+            "name": "League 2",
+            "value": "L2"
+          }
+        ]
+      },
+      {
+        "type": 4,
+        "name": "round",
+        "description": "Round (default: the next one)"
+      }
+    ]
   }
 ]

@@ -33,7 +33,7 @@ YOUTUBE_CHANNEL_ID = "UCAstq7Ysi7uF0Bp5sX0BA8g"
 crons = ["*/5 * * * *", "45 22 * * *"]
 
 # Secrets, never in this file. Set them in the Cloudflare dashboard (Worker, Settings, Variables and Secrets):
-#   DISCORD_PUBLIC_KEY, DISCORD_BOT_TOKEN, GITHUB_TOKEN
+#   DISCORD_PUBLIC_KEY, DISCORD_BOT_TOKEN, GITHUB_TOKEN, SERVER_USERNAME, SERVER_PASSWORD (the bot's account on the race servers)
 
 # Logs in the Cloudflare dashboard (Worker, Observability). Keep this table at the end of the file:
 # any plain key written after a [table] header belongs to that table.
