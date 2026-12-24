@@ -31,7 +31,7 @@ type Link = { feed: Feed; ws: WebSocket | null; opening: boolean; heard: number;
   lost: number;
   /** Official feed: the login, when the full page was last asked for, and misses in a row. */
   cookie: string; boardAt: number; misses: number };
-type LiveEnv = { SERVER_USERNAME?: string; SERVER_PASSWORD?: string };
+type LiveEnv = { SERVER_USERNAME?: string; SERVER_PASSWORD?: string; VERSION?: { id: string } };
 
 export class LiveHub {
   private viewers = new Set<WebSocket>();
@@ -45,6 +45,7 @@ export class LiveHub {
   private lean: number | null = null;
   /** Official feed: when the current run of asking began, or 0. */
   private run = 0;
+  private born = Date.now();
 
   constructor(private state: DurableObjectState, private env: LiveEnv) {
     const link = (): Link => ({ feed: new Feed(place), ws: null, opening: false, heard: 0, retry: 0, wait: 2000, sent: 0, line: 0, lineSent: 0, lastSaved: '', lost: 0, cookie: '', boardAt: 0, misses: 0 });
@@ -62,6 +63,15 @@ export class LiveHub {
 
   async fetch(req: Request): Promise<Response> {
     if (req.headers.get('upgrade') !== 'websocket') return new Response('This address is for the Race Centre page.', { status: 426 });
+    // An object that is being watched keeps running the code it started with. When a newer bot sends a viewer here, it starts again with the
+    // new code, and the pages reconnect by themselves. Never while a race or qualifying is on.
+    const newest = req.headers.get('x-bot-version'), busy = LEAGUES.some((l) => { const s = this.links[l].feed.session; return s?.live && s.kind !== 'practice'; });
+    if (newest && this.env.VERSION && newest !== this.env.VERSION.id && !busy && Date.now() - this.born > 120_000) {
+      console.log('live: starting again with the new version');
+      for (const l of LEAGUES) this.shut(l);
+      await this.state.storage.put('count', this.count); await this.state.storage.sync();
+      this.state.abort('new version');
+    }
     if (this.viewers.size >= MAX_VIEWERS) return new Response('Full', { status: 503 });
     const [client, server] = Object.values(new WebSocketPair()) as [WebSocket, WebSocket];
     server.accept();
@@ -77,8 +87,8 @@ export class LiveHub {
   private send(ws: WebSocket, u: Update) { try { ws.send(JSON.stringify(u)); } catch { this.viewers.delete(ws); } }
   private all(u: Update) { const s = JSON.stringify(u); for (const ws of this.viewers) { try { ws.send(s); } catch { this.viewers.delete(ws); } } }
   private picture(l: League, line: boolean): Update {
-    const { feed } = this.links[l], last = feed.last && Date.now() - feed.last.at < 2 * DAY ? feed.last : null;
-    return { t: 'session', league: l, session: feed.session, last, line: line ? feed.outline() : null };
+    const { feed } = this.links[l], s = feed.session, now = Date.now(), last = feed.last && Date.now() - feed.last.at < 2 * DAY ? feed.last : null;
+    return { t: 'session', league: l, session: s && { ...s, elapsed: s.elapsed + now - s.at, at: now }, last, line: line ? feed.outline() : null };
   }
 
   private beat() {
@@ -203,8 +213,9 @@ export class LiveHub {
 }
 
 /** The way in: the site only, and only to listen. */
-export function live(req: Request, hub: DurableObjectNamespace | undefined): Response | Promise<Response> {
+export function live(req: Request, hub: DurableObjectNamespace | undefined, version?: string): Response | Promise<Response> {
   if (!hub) return new Response('Live timing is not set up.', { status: 503 });
   if (!LIVE_ORIGINS.test(req.headers.get('origin') ?? '')) return new Response('Not from here.', { status: 403 });
-  return hub.get(hub.idFromName('hub')).fetch(req);
+  const headers = new Headers(req.headers); headers.delete('x-bot-version'); if (version) headers.set('x-bot-version', version);
+  return hub.get(hub.idFromName('hub2')).fetch(new Request(req, { headers })).catch(() => new Response('Starting again. Try once more.', { status: 503 }));
 }
