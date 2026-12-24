@@ -6,6 +6,9 @@
   "aliases": {
     "Church Ortiz": [
       "Chuch Ortiz"
+    ],
+    "Dimitrije Badjevic": [
+      "TheBolt95"
     ]
   },
   "contracts": [
@@ -1488,7 +1491,7 @@
     },
     {
       "id": "s5-123",
-      "driver": "TheBolt95",
+      "driver": "Dimitrije Badjevic",
       "team": "Prenticality",
       "league": "L2",
       "role": "main",
@@ -1620,7 +1623,7 @@
     },
     {
       "id": "s5-135",
-      "driver": "TheBolt95",
+      "driver": "Dimitrije Badjevic",
       "discordId": "1185871387957665835",
       "team": "Prenticality",
       "league": "L2",
