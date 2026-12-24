@@ -28,7 +28,7 @@ NEWS_CHANNEL_NAME = "news"
 # youtube.com/@aforacing: race streams are found by title ("Round 7 Season 5 | League 1").
 YOUTUBE_CHANNEL_ID = "UCAstq7Ysi7uF0Bp5sX0BA8g"
 
-# Race-week jobs every five minutes (raceweek.ts), and the daily transfer round-up in #news (22:45 UTC).
+# Race-week jobs every five minutes (raceweek.ts), and a nightly one at 22:45 UTC: rumours, the Garage clean-up, and on Sundays the transfer round-up in #news.
 [triggers]
 crons = ["*/5 * * * *", "45 22 * * *"]
 
