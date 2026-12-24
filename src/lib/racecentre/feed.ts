@@ -8,7 +8,7 @@
 import lines from '../../data/track-lines.json';
 
 export type Kind = 'practice' | 'qualifying' | 'race' | 'other';
-/** Sector times in ms. best: 2 = fastest of anyone, 1 = the driver's own best, 0 = neither. */
+/** One sector of the lap in hand, in track order. best: 2 = fastest of anyone, 1 = the driver's own best, 0 = neither. ms 0 = the server has no time for it. */
 export type Sector = { ms: number; best: 0 | 1 | 2 };
 export type Car = {
   id: number; name: string; team: string; no: number | null; tyre: string;
@@ -21,7 +21,9 @@ export type Session = {
   key: string; round: number | null; name: string; kind: Kind; track: string;
   laps: number; mins: number; elapsed: number; air: number; road: number; best: number | null;
   live: boolean; cars: Car[]; at: number;
-  /** From the official feed: no map, speed, gear or sectors. */
+  /** How many sectors the track has, once somebody has finished a lap. */
+  secs?: number;
+  /** From the official feed: no map, speed or gear, and sectors only as fresh as the last full page. */
   lite?: boolean;
 };
 /** One car, now: id, x, z, position, km/h, gear, in the pits, ms to the car ahead, ms to the leader (or whole laps down, negative). */
@@ -35,18 +37,28 @@ const text = (x: unknown) => String(x ?? '').trim().slice(0, 60);
 export const BINS = 200; // points around the lap
 
 type Raw = Record<string, any>;
-function sectors(car: Raw): Sector[] {
-  return Object.values((car.CurrentLapSplits ?? {}) as Record<string, Raw>)
-    .sort((a, b) => num(a.SplitIndex) - num(b.SplitIndex)).slice(0, 4)
-    .flatMap((s) => { const t = ms(s.SplitTime); return t ? [{ ms: t, best: s.IsBest ? 2 : s.IsDriversBest ? 1 : 0 } as Sector] : []; });
+const splits = (x: unknown) => Object.values((x ?? {}) as Record<string, Raw>).filter((s) => s && [0, 1, 2, 3].includes(s.SplitIndex) && ms(s.SplitTime));
+/** The fastest time anyone has done in each sector. Sectors with a cut only count if the server itself called them the fastest. */
+function quickest(drivers: Raw[]): number[] {
+  const out: number[] = [];
+  for (const car of drivers.flatMap((d) => Object.values((d.Cars ?? {}) as Record<string, Raw>))) {
+    for (const s of [...splits(car?.BestSplits).filter((x) => !num(x.Cuts)), ...splits(car?.CurrentLapSplits).filter((x) => x.IsBest)]) out[s.SplitIndex] = Math.min(out[s.SplitIndex] ?? Infinity, ms(s.SplitTime)!);
+  }
+  return out;
 }
-function toCar(d: Raw, on: boolean, id: number): Car | null {
+/** The server marks a sector when it is set and never takes it back, so one that has been beaten since goes down to the driver's own best. */
+function sectors(car: Raw, quick: number[]): Sector[] {
+  const out: Sector[] = [];
+  for (const s of splits(car.CurrentLapSplits)) { const t = ms(s.SplitTime)!; out[s.SplitIndex] = { ms: t, best: s.IsBest ? (t <= quick[s.SplitIndex] ? 2 : 1) : s.IsDriversBest ? 1 : 0 }; }
+  return Array.from(out, (x) => x ?? { ms: 0, best: 0 });
+}
+function toCar(d: Raw, on: boolean, id: number, quick: number[]): Car | null {
   const info = d.CarInfo ?? {}, name = text(info.DriverName);
   if (!name || info.IsSpectator) return null;
   const car: Raw = d.Cars?.[info.CarModel] ?? Object.values(d.Cars ?? {})[0] ?? {};
   return {
     id, name, team: text(info.TeamName), no: num(info.RaceNumber) || null, tyre: text(info.Tyres).slice(0, 4),
-    pos: Math.max(0, num(d.Position)), laps: num(d.TotalNumLaps), best: ms(car.BestLap), last: ms(car.LastLap), now: sectors(car),
+    pos: Math.max(0, num(d.Position)), laps: num(d.TotalNumLaps), best: ms(car.BestLap), last: ms(car.LastLap), now: sectors(car, quick),
     pit: !!d.IsInPits, stops: num(d.NumPits), done: !!d.HasCompletedSession, on,
   };
 }
@@ -93,7 +105,7 @@ export class Feed {
     // The server's own clock only moves every so often, so the earliest start it has implied is the right one.
     const start = now - s.elapsed;
     this.began = was?.key === s.key && was.lite && Math.abs(start - this.began) < 60_000 ? Math.min(this.began, start) : start;
-    for (const c of s.cars) { c.now = []; const old = was?.key === s.key ? was.cars.find((x) => x.name === c.name) : undefined; if (old) { c.gap = old.gap; c.team ||= old.team; } }
+    for (const c of s.cars) { const old = was?.key === s.key ? was.cars.find((x) => x.name === c.name) : undefined; if (old) { c.gap = old.gap; c.team ||= old.team; } }
     this.tick(now);
   }
 
@@ -139,9 +151,10 @@ export class Feed {
 
   private full(m: Raw, now: number) {
     const s: Raw = m.SessionInfo, on = Object.values((m.ConnectedDrivers?.Drivers ?? {}) as Record<string, Raw>), off = Object.values((m.DisconnectedDrivers?.Drivers ?? {}) as Record<string, Raw>);
-    const cars = on.flatMap((d) => toCar(d, true, num(d.CarInfo?.CarID)) ?? []), names = new Set(cars.map((c) => c.name));
+    const quick = quickest([...on, ...off]), secs = Math.max(0, ...[...on, ...off].flatMap((d) => Object.values((d.Cars ?? {}) as Record<string, Raw>)).map((c) => splits(c?.BestLapSplits).length));
+    const cars = on.flatMap((d) => toCar(d, true, num(d.CarInfo?.CarID), quick) ?? []), names = new Set(cars.map((c) => c.name));
     // Drivers who left still belong in the order. They have no car on track, so they get ids of their own.
-    off.forEach((d, i) => { const c = toCar(d, false, -1 - i); if (c && !names.has(c.name) && (c.laps > 0 || c.best)) { names.add(c.name); cars.push(c); } });
+    off.forEach((d, i) => { const c = toCar(d, false, -1 - i, quick); if (c && !names.has(c.name) && (c.laps > 0 || c.best)) { names.add(c.name); cars.push(c); } });
     cars.sort((a, b) => (a.pos || 999) - (b.pos || 999) || Number(b.on) - Number(a.on));
     const track = [text(s.Track), text(s.TrackConfig)].filter(Boolean).join('/'), key = [text(s.ServerName), num(s.CurrentSessionIndex), num(s.Type), track].join('|');
     const was = this.session;
@@ -157,7 +170,7 @@ export class Feed {
     this.session = {
       key, round: Number(/round\s*(\d{1,2})/i.exec(String(s.ServerName ?? ''))?.[1] ?? 0) || null, name: text(s.Name), kind: KINDS[num(s.Type)] ?? 'other',
       track: text(m.TrackInfo?.name) || text(s.Track), laps: num(s.Laps), mins: num(s.Time), elapsed: Math.max(0, num(s.ElapsedMilliseconds)),
-      air: num(s.AmbientTemp), road: num(s.RoadTemp), best: ms(m.BestLap), live: cars.some((c) => c.on), cars, at: now,
+      air: num(s.AmbientTemp), road: num(s.RoadTemp), best: ms(m.BestLap), live: cars.some((c) => c.on), cars, at: now, ...(secs > 1 && { secs }),
     };
     this.settle(on);
     const here = new Set(cars.filter((c) => c.on).map((c) => c.id));
