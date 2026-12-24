@@ -19,6 +19,39 @@ describe('Race Centre feed', () => {
     f.take(car(1, 0.51, 1), 200);
     expect(JSON.stringify([f.session, f.cars()])).not.toMatch(/7656|secret|Ping/i);
   });
+  // A driver's sectors, written like the server does: [seconds, 'best' | 'own' | '', cuts]. own: their best sectors, in seconds.
+  type Mark = [number, string?, number?];
+  const marks = (at: Record<number, Mark>) => Object.fromEntries(Object.entries(at).map(([i, [t, m, cuts]]) => [i, { SplitIndex: Number(i), SplitTime: t * 1e9, Cuts: cuts ?? 0, IsDriversBest: !!m, IsBest: m === 'best' }]));
+  const lap = (now: Record<number, Mark>, own: Record<number, Mark> = {}, lapped: Record<number, Mark> = {}) => ({ Cars: { m: { BestLap: 75e9, LastLap: 75e9, CurrentLapSplits: marks(now), BestSplits: marks(own), BestLapSplits: marks(lapped) } } });
+  // The same drivers through both feeds: the live socket and the official page.
+  const both = (on: any[], off: any[] = []) => {
+    const a = new Feed(), b = new Feed(); a.take(full(1, on, off), 0);
+    b.board({ ServerName: 'x', Track: 't', Type: 1, ElapsedMilliseconds: 0, ConnectedDrivers: on, DisconnectedDrivers: off }, 0);
+    expect(b.session!.lite).toBe(true); expect(b.session!.cars).toEqual(a.session!.cars); expect(b.session!.secs).toBe(a.session!.secs);
+    return { secs: a.session!.secs, best: Object.fromEntries(a.session!.cars.map((c) => [c.name, c.now.map((x) => (x.ms ? x.best : null))])), feed: b };
+  };
+  it('colours the sectors on both feeds, and keeps the last lap up until a new one starts', () => {
+    const r = both([driver(1, 'Ann', 1, 4, 0.1, lap({ 0: [31, 'best'], 1: [22, 'own'], 2: [20] })), driver(2, 'Bob', 2, 4, 0.5, lap({ 0: [32] })), driver(3, 'Cat', 3, 0, 0, lap({}))]);
+    expect(r.best).toEqual({ Ann: [2, 1, 0], Bob: [0], Cat: [] });
+  });
+  it('shows a sector in purple for one driver only', () => {
+    // Bob beat Ann, Cat (who has left) had beaten both in sector two, and Dan went quicker than Bob a lap ago.
+    const on = [driver(1, 'Ann', 1, 4, 0.1, lap({ 0: [31, 'best'], 1: [22, 'best'] })), driver(2, 'Bob', 2, 4, 0.5, lap({ 0: [30.5, 'best'], 1: [21, 'best'], 2: [20, 'best'] })), driver(4, 'Dan', 3, 4, 0.5, lap({ 0: [33] }, { 2: [19.9, 'best'] }))];
+    expect(both(on, [driver(3, 'Cat', 0, 4, 0, lap({ 1: [20.9, 'best'] }))]).best).toEqual({ Ann: [1, 1], Bob: [2, 1, 1], Dan: [0], Cat: [null, 2] });
+  });
+  it('does not call a sector with a cut an improvement, or let one take the purple', () => {
+    const r = both([driver(1, 'Ann', 1, 4, 0.1, lap({ 0: [28, '', 2] }, { 0: [28, 'best', 2] })), driver(2, 'Bob', 2, 4, 0.5, lap({ 0: [31, 'best'] }))]);
+    expect(r.best).toEqual({ Ann: [0], Bob: [2] });
+  });
+  it('copes with missing sectors, and tracks with two or four', () => {
+    expect(both([driver(1, 'Ann', 1, 4, 0.1, lap({ 1: [22, 'own'] })), driver(2, 'Bob', 2, 4, 0.1, { Cars: { m: { CurrentLapSplits: null } } }), driver(3, 'Cat', 3, 4, 0.1, { Cars: null })])).toMatchObject({ secs: undefined, best: { Ann: [null, 1], Bob: [], Cat: [] } });
+    const two = { 0: [31], 1: [22] } as Record<number, Mark>, five = { ...two, 2: [20], 3: [10], 4: [5] } as Record<number, Mark>;
+    expect(both([driver(1, 'Ann', 1, 4, 0.1, lap({}, {}, two))]).secs).toBe(2); expect(both([driver(1, 'Ann', 1, 4, 0.1, lap(five, {}, five))])).toMatchObject({ secs: 4, best: { Ann: [0, 0, 0, 0] } });
+  });
+  it('keeps the sectors between full pages of the official feed', () => {
+    const { feed } = both([driver(1, 'Ann', 1, 4, 0.1, lap({ 0: [31, 'best'] }))]);
+    feed.basic({ ConnectedDrivers: [{ DriverName: 'Ann', Position: 1, NumLaps: 4 }] }, 2000); expect(feed.session!.cars[0].now).toEqual([{ ms: 31000, best: 2 }]);
+  });
   it('ignores chat, rubbish and cars it does not know', () => {
     const f = new Feed();
     expect([f.take('{"EventType":57,"Message":{}}', 0), f.take('nope', 0), f.take('{"EventType":53,', 0), f.take(car(9, 0.1, 1), 0)]).toEqual([null, null, null, null]);
@@ -58,6 +91,8 @@ describe('Race Centre feed', () => {
   it('runs the demo through the same code', () => {
     const f = new Feed(); simulate(f, Array.from({ length: 12 }, (_, i) => ({ name: `D${i}`, team: 'T', number: String(i + 1) })), true);
     const cars = f.cars(); expect(cars).toHaveLength(10); expect(cars.slice(1).every((c) => c[7] !== null && c[7] >= 0)).toBe(true); expect(f.outline()!.length).toBeGreaterThan(150);
+    const seen = f.session!.cars.flatMap((c) => c.now.map((x, i) => `${i}${x.best}`)); // every colour turns up, and purple once a sector at most
+    for (const k of ['0', '1', '2']) { expect(seen.some((x) => x[1] === k)).toBe(true); expect(seen.filter((x) => x === `${k}2`).length).toBeLessThan(2); }
   });
   it('saves the free allowance for the races', () => {
     const q = Date.UTC(2027, 0, 9, 19), h = 3_600_000, heavy = 1_100_000, races = [q];
