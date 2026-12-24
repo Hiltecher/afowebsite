@@ -1,6 +1,7 @@
 // Joining AFO: the Verify button in #non-verified, and the driver signup form in #driver-signup.
 // Public details go to src/data/drivers.json. Steam IDs stay in KV ("steam:<discord id>"), because the repo is public.
 import { isAdmin, isBoard, opts, reply, type Deps, type Interaction } from './bot';
+import { recheckDriver } from './server';
 import { cleanName, norm } from '../../src/lib/contract-rules';
 import { flagOf, parseNation, parseSteam, type DriversDoc, type DriverRecord } from '../../src/lib/driver-rules';
 
@@ -163,6 +164,8 @@ async function save(d: Deps, id: string, a: Answers): Promise<Saved | { error: s
   if (before && before !== steam) await d.kv.delete(`steamof:${before}`);
   await d.kv.put(`steam:${id}`, steam);
   await d.kv.put(`steamof:${steam}`, id);
+  // He may be in a lineup that is waiting for this.
+  if (before !== steam) await recheckDriver(d, id, name).catch((e) => console.error('could not queue the server check', e));
   return { driver, steam, steamName: found?.name, isNew };
 }
 

@@ -7,7 +7,7 @@ import { lockOf, startOf } from './raceweek';
 import { isSteam64, type SheetDriver } from '../../src/lib/driver-rules';
 import type { RosterEntry } from '../../src/lib/roster';
 import { managesAny, notTheirs } from './managers';
-import { queueCheck, queueLineup } from './server';
+import { queueCheck, queueLineup, steamHelp } from './server';
 import { carsFor } from '../../src/lib/garage';
 import { available, BAN_LABEL, banApplies, checkLineup, pick, type BanKind, type Entry, type LineupDriver, type LineupsDoc } from '../../src/lib/lineup-rules';
 
@@ -174,17 +174,19 @@ async function submit(i: Interaction, d: Deps, race: Race, o: Record<string, any
   if (d.now() >= lock) {
     const at = await refresh(d, doc, race, league);
     if (!at.channel) return `Lineups are locked, and I couldn't post your request: ${at.problem}`;
+    const without = await noSteam(d, drivers, league, cdoc.aliases);
     const p: LatePending = { id: newId(), round: race.round, league, team, entry, proposer: user.id };
     await d.kv.put(`lu:${p.id}`, JSON.stringify(p), { expirationTtl: 60 * 60 * 24 * 3 });
     await d.discord!.send(at.channel, {
-      embeds: [lateCard(p, 'Late lineup change', "Waiting for the Race Director", doc.rounds[race.round]?.[league]?.teams[team], v.notes)],
+      embeds: [lateCard(p, 'Late lineup change', "Waiting for the Race Director", doc.rounds[race.round]?.[league]?.teams[team], [...v.notes, ...without.map(noId)])],
       components: [{ type: 1, components: [{ type: 2, style: 3, label: 'Approve (board)', custom_id: `lapp:${p.id}` }, { type: 2, style: 4, label: 'Reject (board)', custom_id: `lrej:${p.id}` }] }],
       allowed_mentions: { parse: [] },
     });
-    return `Lineups are locked, so your change needs the Race Director's approval. The request is in ${at.link}.${notes}`;
+    return `Lineups are locked, so your change needs the Race Director's approval. The request is in ${at.link}.${notes}${steamWarning(without, !!d.server?.target(league))}`;
   }
 
   let clash: string[] = [];
+  const looking = noSteam(d, drivers, league, cdoc.aliases);
   const saved = await commit(d, `Lineups: R${race.round} ${teamName(team)}: ${list(drivers)}`, (x) => {
     clash = verify(x).errors; // another team may have entered the same driver a moment ago
     if (clash.length) throw new Error(clash.join(' '));
@@ -193,7 +195,8 @@ async function submit(i: Interaction, d: Deps, race: Race, o: Record<string, any
   const at = await refresh(d, saved, race, league);
   const server = await queueLineup(d, race, league, { team, drivers: drivers.map((x) => x.name), by: user.id, token: i.token })
     .catch((e) => { console.error('server queue failed', e); return "It's saved, but I couldn't line it up for the race server. Please tell an administrator."; });
-  return `✅ **${teamName(team)}**, Round ${race.round} (${race.track}): **${list(drivers)}**.${notes}${server ? `\n${server}` : ''}\nYou can change it with /lineup until ${stamp(lock)}.${at.link ? ` All lineups: ${at.link}` : `\n⚠️ ${at.problem}`}`;
+  const steam = steamWarning(await looking, !!server);
+  return `✅ **${teamName(team)}**, Round ${race.round} (${race.track}): **${list(drivers)}**.${notes}${server ? `\n${server}` : ''}${steam}\nYou can change it with /lineup until ${stamp(lock)}.${at.link ? ` All lineups: ${at.link}` : `\n⚠️ ${at.problem}`}`;
 }
 
 function lateCard(p: LatePending, title: string, footer: string, before?: Entry, notes: string[] = []) {
@@ -229,8 +232,8 @@ export async function lineupButton(i: Interaction, d: Deps, action: string, id: 
         slot(x, p.round, p.league).teams[p.team] = { ...p.entry, late: true, approvedBy: who };
       });
       await d.kv.delete(`lu:${id}`);
-      const at = await refresh(d, saved, race, p.league);
-      await d.editOriginal(i.token, { embeds: [lateCard(p, '✅ Late change approved', `Approved by ${who}`, undefined, at.problem ? [at.problem] : [])], components: [] });
+      const [at, without] = await Promise.all([refresh(d, saved, race, p.league), noSteam(d, p.entry.drivers, p.league, cdoc.aliases)]);
+      await d.editOriginal(i.token, { embeds: [lateCard(p, '✅ Late change approved', `Approved by ${who}`, undefined, [...(at.problem ? [at.problem] : []), ...without.map(noId)])], components: [] });
       await queueLineup(d, race, p.league, { team: p.team, drivers: p.entry.drivers.map((x) => x.name), by: p.proposer }).catch((e) => console.error('server queue failed', e));
     } catch (e) {
       await d.editOriginal(i.token, { embeds: [lateCard(p, 'Late change blocked', 'Nothing was changed.', undefined, [message(e)])] });
@@ -268,6 +271,23 @@ export async function steamIdOf(d: Deps, p: LineupDriver, league: League, aliase
   const guid = [p.discordId ? await d.kv.get(`steam:${p.discordId}`) : null, entry?.guid, entries?.find((x) => x.guid && samePerson({ driver: x.name }, { driver: p.name }, aliases))?.guid].find((x) => x && isSteam64(x));
   return { guid: guid || null, entry };
 }
+
+/** Who in a lineup has no valid Steam ID. Reads the sheets only for somebody who hasn't signed up. Nobody, if it can't tell: a lineup never waits for this. */
+async function noSteam(d: Deps, drivers: LineupDriver[], league: League, aliases: Record<string, string[]>): Promise<LineupDriver[]> {
+  const left = async (ds: LineupDriver[], roster: RosterEntry[] | null, entries: SheetDriver[] | null) => {
+    const ids = await Promise.all(ds.map((p) => steamIdOf(d, p, league, aliases, roster, entries)));
+    return ds.filter((_p, k) => !ids[k].guid);
+  };
+  try {
+    const some = await left(drivers, null, null);
+    if (!some.length) return [];
+    const [roster, entries] = await Promise.all([d.roster?.() ?? [], d.entries?.() ?? []]), out = await left(some, roster, entries);
+    return roster && entries ? out : [];
+  } catch (e) { console.error('could not check Steam IDs', e); return []; }
+}
+const noId = (p: LineupDriver) => `I have no valid Steam ID for ${p.name}.`;
+/** For the manager. A driver who is already on the server can race without one on file, so this doesn't say he can't. */
+const steamWarning = (ds: LineupDriver[], server: boolean) => (ds.length ? `\n⚠️ I have no valid Steam ID for **${list(ds)}**.${server ? " Unless they're already on the race server, they can't go on it until I do." : ''}\n${steamHelp(ds, server)}` : '');
 
 /** Names, numbers and Steam IDs for the server's entry list, with anything still to fix. */
 async function entrylist(_i: Interaction, d: Deps, race: Race, o: Record<string, any>): Promise<{ content: string; embeds?: unknown[] }> {
