@@ -43,7 +43,7 @@ describe('/raceweek', () => {
     expect(r.data.flags).toBe(64);
     expect(r.data.content).toContain('**Session Start time: <t:1799517600:F>**'); // Sat 9 Jan 2027 18:00 UK
     expect(r.data.content).toContain('**Race: 9 laps x 2**'); expect(r.data.content).toContain('Password: pw');
-    expect(r.data.embeds[0].fields[0].value).toMatch(/website shows 19:00 and 20:30/);
+    expect(r.data.embeds[0].fields[0].value).not.toMatch(/website shows/);
     expect(r.data.embeds[0].fields[0].value).toMatch(/No live timing link for League 2/);
     expect(log).toEqual([]);
     const [go, no] = r.data.components[0].components.map((c: any) => c.custom_id);

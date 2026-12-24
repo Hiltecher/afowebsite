@@ -51,6 +51,10 @@ describe('Race Centre feed', () => {
     for (let i = 0; i < 200; i++) f.take(car(1, (i + 0.5) / 200, 1), 30_000 + i * 100);
     expect(f.outline()).toHaveLength(200);
   });
+  it('has the Indianapolis outline before anyone has driven it', () => {
+    const f = new Feed(); f.take(full(1, [], [driver(1, 'Ann', 1, 9, 0)], { TrackConfig: 'afo_f1' }), 0);
+    expect(f.session!.live).toBe(false); expect(f.session!.cars).toHaveLength(1); expect(f.outline()!.length).toBeGreaterThan(60);
+  });
   it('runs the demo through the same code', () => {
     const f = new Feed(); simulate(f, Array.from({ length: 12 }, (_, i) => ({ name: `D${i}`, team: 'T', number: String(i + 1) })), true);
     const cars = f.cars(); expect(cars).toHaveLength(10); expect(cars.slice(1).every((c) => c[7] !== null && c[7] >= 0)).toBe(true); expect(f.outline()!.length).toBeGreaterThan(150);
