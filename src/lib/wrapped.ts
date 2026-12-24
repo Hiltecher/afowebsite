@@ -62,6 +62,16 @@ export function wrap(full: TeamRace[], opts: { points?: (key: string) => number;
   year.forEach((r) => Object.entries(r.drivers).forEach(([k, d]) => names.set(k, d.name))); // the latest spelling wins
   const old = new Set(log.filter((r) => r.season < from).flatMap((r) => Object.keys(r.drivers)));
   const rated = (i: number, k: string) => (i > 0 ? after[i - 1] : before).get(k) ?? 1500;
+  // The Sheet decides. The race servers only add what it doesn't hold (laps, grid slots, gaps), and a charge or a close finish
+  // is dropped unless the Sheet has the same drivers finishing the same race, in the same place.
+  const agreed = (x: Server | null, key: string): Server | null => {
+    if (!x) return null;
+    const { charge, close, ...rest } = x, at = (e: { season: number; track: string }) => year.filter((r) => r.season === e.season && place(r) === e.track).map((r) => r.drivers);
+    const place1 = (p?: Pos) => (typeof p === 'number' ? p : null);
+    return { ...rest,
+      ...(charge && at(charge).some((d) => d[key]?.pos === charge.to) ? { charge } : {}),
+      ...(close && at(close).some((d) => { const a = place1(d[key]?.pos), b = place1(d[canon(close.with)]?.pos); return a !== null && b !== null && Math.abs(a - b) <= 3; }) ? { close } : {}) };
+  };
   const raw = [...names].map(([key, name]) => {
     const mine = year.map((r, i) => ({ r, i, me: r.drivers[key] })).filter((x) => x.me);
     const pos = mine.map((x) => x.me.pos), nums = pos.filter((p): p is number => typeof p === 'number');
@@ -102,7 +112,7 @@ export function wrap(full: TeamRace[], opts: { points?: (key: string) => number;
       points: Math.round((opts.points?.(key) ?? 0) * 10) / 10, titles: [...(opts.champions ?? [])].filter(([, k]) => k === key).map(([s]) => s).sort((a, b) => a - b),
       elo, rival: r1 ? { key: r1[0], name: names.get(r1[0])!, close: r1[1].close, met: r1[1].met, ahead: r1[1].ahead } : null,
       mate: m1 ? { key: m1[0], name: names.get(m1[0])!, races: m1[1].same, team: m1[1].team } : null,
-      server: server.get(key) ?? null, giants, debut: !old.has(key),
+      server: agreed(server.get(key) ?? null, key), giants, debut: !old.has(key),
     };
   });
   const laps = raw.map((w) => w.server?.laps ?? 0);
