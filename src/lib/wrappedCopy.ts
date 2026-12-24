@@ -23,13 +23,19 @@ export function tell(d: Story, drivers: number) {
   const hasTally = tally.length > 0;
   // The rating line, only for years that ended clearly higher than they began.
   const up = d.elo && d.elo.gain >= 10 && d.elo.line.length > 2 ? d.elo : null;
-  const line = up ? (() => { const lo = Math.min(...up.line), hi = Math.max(...up.line), w = 1000 / (up.line.length - 1); return up.line.map((v, i) => `${(i * w).toFixed(1)},${(280 - ((v - lo) / Math.max(1, hi - lo)) * 260).toFixed(1)}`).join(' '); })() : '';
-  const team = `background-color:${d.color};color:${d.textOn === 'ink' ? '#000' : '#fff'}`, dark = 'background-color:#000;color:#fff', white = 'background-color:#fff;color:#000', red = 'background-color:#ff0000;color:#000';
-  // A red team already fills half the slides, so the league's red steps aside for them.
-  const [cr, cg, cb] = [1, 3, 5].map((i) => parseInt(d.color.slice(i, i + 2), 16)), reddish = cr > 150 && cg < 70 && cb < 70, pop = reddish ? white : red;
+  // The rating as a string of lights: one bulb per race, on a 1000 by 300 canvas.
+  const bulbs = up ? (() => { const lo = Math.min(...up.line), hi = Math.max(...up.line), w = 940 / (up.line.length - 1); return up.line.map((v, i) => [30 + i * w, 265 - ((v - lo) / Math.max(1, hi - lo)) * 225] as const); })() : [];
+  // At most 14 bulbs, evenly along the string, so a long year doesn't turn into a blur.
+  const lit = bulbs.length <= 14 ? bulbs : Array.from({ length: 14 }, (_, k) => bulbs[Math.round((k * (bulbs.length - 1)) / 13)]);
+  // Everyone else gets a garland: bulbs along two swags.
+  const swag = (x0: number, y0: number, x1: number, y1: number, x2: number, y2: number) => [0, 1, 2, 3, 4, 5].map((k) => { const t = (k + 0.5) / 6, u = 1 - t; return [u * u * x0 + 2 * u * t * x1 + t * t * x2, u * u * y0 + 2 * u * t * y1 + t * t * y2] as const; });
+  const garland = [...swag(0, 60, 250, 330, 500, 90), ...swag(500, 90, 750, 330, 1000, 60)];
+  const [cr, cg, cb] = [1, 3, 5].map((i) => parseInt(d.color.slice(i, i + 2), 16)), reddish = cr > 150 && cg < 70 && cb < 70;
   // Team colours too dark to read on black turn white there.
-  const bright = cr * 0.299 + cg * 0.587 + cb * 0.114 < 70 ? '#fff' : d.color;
+  const bright = cr * 0.299 + cg * 0.587 + cb * 0.114 < 70 ? '#ffffff' : d.color, ink = d.textOn === 'ink' ? '#000000' : '#ffffff';
+  // The ribbon has to show up on the paper.
+  const ribbon = reddish || (cr > 200 && cg < 140) ? '#ffffff' : '#e00000';
   const card = { name: d.name, team: d.team, number: d.number, color: d.color, ink: d.textOn === 'ink', helmet: d.helmet.left, trait: d.trait.name, year: YEAR,
     stats: ([[d.races === 1 ? 'Race' : 'Races', n(d.races)], d.wins ? [d.wins === 1 ? 'Win' : 'Wins', n(d.wins)] : null, d.podiums ? [d.podiums === 1 ? 'Podium' : 'Podiums', n(d.podiums)] : null, d.best ? ['Best finish', ordinal(d.best.pos)] : null, d.points ? ['Points', n(d.points)] : null, s && s.laps ? ['Laps driven', n(s.laps)] : null, d.elo ? ['Peak ELO', n(d.elo.peak)] : null] as ([string, string] | null)[]).filter(Boolean).slice(0, 6), url: `afoleague.uk/wrapped/${d.id}` };
-  return { the, list, first, s, race, secs, extras, tally, up, line, team, dark, red, white, pop, bright, bestLine, rivalLine, charge, hasLaps, time, present, blink, more, hasTally, card };
+  return { the, list, first, s, race, secs, extras, tally, up, bulbs, lit, garland, bright, ink, ribbon, reddish, bestLine, rivalLine, charge, hasLaps, time, present, blink, more, hasTally, card };
 }

@@ -12,6 +12,7 @@ import { helmetOf, type Helmet } from './helmets';
 export const YEAR = 2026, SEASONS = [3, 4, 5];
 type Pos = number | 'DNF';
 export type Server = { poles: number; fastest: number; led: number; laps: number; mins: number; home: string; charge?: { from: number; to: number; season: number; track: string }; close?: { ms: number; with: string; season: number; track: string } };
+export type Mark = 'win' | 'podium' | 'top10' | 'race';
 export type Trait = { name: string; line: string };
 export type Wrap = {
   key: string; name: string;
@@ -21,6 +22,8 @@ export type Wrap = {
   elo: { peak: number; where: string; gain: number; line: number[] } | null;
   rival: { name: string; key: string; close: number; met: number; ahead: number } | null;
   mate: { name: string; key: string; races: number; team: string } | null;
+  /** One bauble per race on the tree, in order: a win, a podium, a top ten, or just a race. */
+  marks: Mark[];
   server: Server | null; lapsRank: number | null;
   trait: Trait;
 };
@@ -94,6 +97,7 @@ export function wrap(full: TeamRace[], opts: { points?: (key: string) => number;
     const of = year.filter((r) => leagues.includes(`${r.season}${r.league}`)).length;
     return {
       key, name, races: mine.length, of, seasons: [...new Set(mine.map((x) => x.r.season))], teams, tracks: [...new Set(mine.map((x) => place(x.r)))], everyRound: mine.length === of,
+      marks: pos.map((p) => (p === 1 ? 'win' : p !== 'DNF' && p <= 3 ? 'podium' : p !== 'DNF' && p <= 10 ? 'top10' : 'race')),
       best, wins: nums.filter((p) => p === 1).length, podiums: nums.filter((p) => p <= 3).length, top10: nums.filter((p) => p <= 10).length,
       points: Math.round((opts.points?.(key) ?? 0) * 10) / 10, titles: [...(opts.champions ?? [])].filter(([, k]) => k === key).map(([s]) => s).sort((a, b) => a - b),
       elo, rival: r1 ? { key: r1[0], name: names.get(r1[0])!, close: r1[1].close, met: r1[1].met, ahead: r1[1].ahead } : null,
@@ -129,7 +133,9 @@ export function wrap(full: TeamRace[], opts: { points?: (key: string) => number;
   }).sort((a, b) => a.name.localeCompare(b.name));
 }
 
-export type Story = Wrap & { id: string; color: string; textOn: 'ink' | 'white'; helmet: Helmet; number: string; team: string; page: string | null; pages: Record<string, string> };
+export type Story = Wrap & { id: string; color: string; textOn: 'ink' | 'white'; helmet: Helmet; number: string; team: string; page: string | null; pages: Record<string, string>; looks: { rival?: Look; mate?: Look; close?: Look } };
+/** Enough to draw somebody else on your slides. */
+export type Look = { name: string; color: string; textOn: 'ink' | 'white'; number: string; helmet: string };
 /** On the grid but yet to race: they get a page too. */
 export type Waiting = Pick<Story, 'id' | 'name' | 'color' | 'textOn' | 'helmet' | 'number' | 'team'>;
 let cached: Promise<{ drivers: Story[]; waiting: Waiting[]; league: { races: number; drivers: number; teams: number; laps: number; hours: number } } | null> | undefined;
@@ -152,14 +158,16 @@ async function build() {
   const drivers: Story[] = list.map((w) => {
     const p = by.get(w.key), team = p?.team || w.teams[w.teams.length - 1] || '', color = p?.team ? p.color : teamColor(team), name = p?.name ?? w.name;
     return {
-      ...w, name, elo: sheet && !off.length ? w.elo : null, id: p?.id ?? slug(name), team, color, textOn: textOn(color), number: p?.number ?? '', page: p ? `/drivers/${p.id}` : null, pages: {},
+      ...w, name, elo: sheet && !off.length ? w.elo : null, id: p?.id ?? slug(name), team, color, textOn: textOn(color), number: p?.number ?? '', page: p ? `/drivers/${p.id}` : null, pages: {}, looks: {},
       helmet: helmetOf({ name, team, league: p?.league ?? 'L1', number: p?.number ?? '' }),
     };
   });
   const idOf = Object.fromEntries(drivers.map((d) => [d.key, d.id])), nameOf = new Map(drivers.map((d) => [d.key, d.name]));
   const fix = (n: string) => nameOf.get(canon(n)) ?? n;
+  const looks = new Map<string, Look>(drivers.map((d) => [d.key, { name: d.name, color: d.color, textOn: d.textOn, number: d.number, helmet: d.helmet.small }]));
   for (const d of drivers) {
     d.pages = idOf;
+    d.looks = { rival: d.rival ? looks.get(d.rival.key) : undefined, mate: d.mate ? looks.get(d.mate.key) : undefined, close: d.server?.close ? looks.get(canon(d.server.close.with)) : undefined };
     if (d.rival) d.rival.name = fix(d.rival.name);
     if (d.mate) d.mate.name = fix(d.mate.name);
     if (d.best?.scalp) d.best.scalp = fix(d.best.scalp);
