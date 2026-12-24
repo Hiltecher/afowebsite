@@ -18,8 +18,11 @@ describe('AFO Wrapped', () => {
     expect([place(log[1]), place(log[2]), place(race(4, 9, 'French GP S1', []))]).toEqual(['Donington', 'Bahrain', 'Le Mans']);
   });
   it('counts only the year, not earlier seasons', () => {
-    expect(of('ann')).toMatchObject({ races: 3, of: 3, everyRound: true, seasons: [4, 5], wins: 0, podiums: 3, points: 10, best: { pos: 2, count: 2, where: 'Bahrain', beat: 2 } });
+    expect(of('ann')).toMatchObject({ races: 3, of: 3, everyRound: true, seasons: [4, 5], wins: 0, podiums: 3, points: 10, best: { pos: 2, count: 2, where: 'Bahrain', beat: 1 } });
     expect(of('dan')).toMatchObject({ races: 2, everyRound: false });
+  });
+  it('only claims to have finished ahead of drivers who finished', () => {
+    expect(wrap([race(5, 1, 'Spa', [['Ann', 'A', 1], ['Bob', 'B', 'DNF'], ['Dan', 'B', 2]])]).find((w) => w.key === 'ann')!.best).toMatchObject({ beat: 1, scalp: 'Dan' });
   });
   it('picks a rival from another team and the team-mate from their own', () => {
     expect(of('ann').rival).toMatchObject({ name: 'Bob', met: 3, close: 3, ahead: 1 });
