@@ -2,7 +2,7 @@
 // so there is no bot process to keep online. Set this Worker's URL as the "Interactions Endpoint URL" in the Discord Developer Portal.
 //
 // Secrets (Cloudflare dashboard, Worker settings, Variables and Secrets; or npx wrangler secret put NAME):
-//   DISCORD_PUBLIC_KEY, DISCORD_BOT_TOKEN, GITHUB_TOKEN.
+//   DISCORD_PUBLIC_KEY, DISCORD_BOT_TOKEN, GITHUB_TOKEN, and SERVER_USERNAME, SERVER_PASSWORD (the bot's account on the race servers).
 // Vars (wrangler.toml): DISCORD_APP_ID, GUILD_ID, MANAGER_ROLE_NAME, BOARD_ROLE_IDS, GITHUB_REPO, GITHUB_BRANCH, SITE_URL.
 // Visit /setup once (and after changing commands.json) to register the slash commands on the server.
 import { handle, postRoundup, syncRumours, londonToday, type ContractsDoc, type Deps, type Interaction } from './bot';
@@ -16,6 +16,9 @@ import type { GarageDoc } from '../../src/lib/garage';
 import type { DriversDoc } from '../../src/lib/driver-rules';
 import type { LineupsDoc } from '../../src/lib/lineup-rules';
 import { accessProblems, findStream, permsIn, tick, type ChannelInfo } from './raceweek';
+import { emperor } from './emperor';
+import { serverStatus } from './server';
+import sync from '../../src/data/server-sync.json';
 import commands from '../commands.json';
 
 export interface Env {
@@ -35,6 +38,8 @@ export interface Env {
   YOUTUBE_CHANNEL_ID?: string; // channel the race streams go out on
   NEWS_CHANNEL_NAME?: string; // channel the daily transfer round-up goes to (default "news")
   PENDING: KVNamespace;
+  SERVER_USERNAME?: string;  // the bot's own account on the Emperor servers
+  SERVER_PASSWORD?: string;
   LIVERIES?: R2Bucket; // skins for the Garage page (wrangler.toml)
 }
 
@@ -223,6 +228,7 @@ function deps(env: Env, ctx: ExecutionContext, roles: RoleSet): Deps {
     },
     github: github(env),
     lineups: github<LineupsDoc>(env, LINEUPS_PATH),
+    server: emperor((u, o) => fetch(u, o), sync.servers, env.SERVER_USERNAME, env.SERVER_PASSWORD),
     stream: async (round, league) => (env.YOUTUBE_CHANNEL_ID ? findStream(fetch, env.YOUTUBE_CHANNEL_ID, round, league) : null),
     drivers: github<DriversDoc>(env, DRIVERS_PATH),
     garage: github<GarageDoc>(env, GARAGE_PATH),
@@ -293,8 +299,9 @@ export default {
       const rumours = await syncRumours(deps(env, ctx, roles)).catch((e) => `Rumours: failed (${String(e?.message ?? e).slice(0, 200)}).`);
       const access = await checkAccess(env).catch((e) => `Channel access: could not check (${String(e?.message ?? e).slice(0, 200)}).`);
       const stream = env.YOUTUBE_CHANNEL_ID ? await findStream(fetch, env.YOUTUBE_CHANNEL_ID, 6, 'L1').then((u) => `YouTube feed: readable${u ? ', race streams recognised' : ''}.`).catch((e) => `YouTube feed: failed (${String(e?.message ?? e).slice(0, 100)}).`) : 'YouTube feed: no channel set.';
+      const servers = await serverStatus(deps(env, ctx, roles));
       return new Response(res.ok
-        ? `Registered ${commands.length} commands on the server. Manager role found: ${roles.manager.length ? 'yes' : `no (no role named "${env.MANAGER_ROLE_NAME}")`}. Administrator role found: ${roles.admin.length ? 'yes' : 'no (members with the Administrator permission can still approve)'}. ${rumours}\n${access}\n${stream}`
+        ? `Registered ${commands.length} commands on the server. Manager role found: ${roles.manager.length ? 'yes' : `no (no role named "${env.MANAGER_ROLE_NAME}")`}. Administrator role found: ${roles.admin.length ? 'yes' : 'no (members with the Administrator permission can still approve)'}. ${rumours}\n${access}\n${stream}\n${servers}`
         : `Discord refused (${res.status}): ${await res.text()}`, { status: res.ok ? 200 : 502 });
     }
     if ((req.method === 'GET' || req.method === 'HEAD') && url.pathname === '/pack') return pack(url, env.LIVERIES as unknown as Bucket | undefined, (p) => ctx.waitUntil(p), req.method === 'HEAD');

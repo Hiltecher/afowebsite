@@ -5,6 +5,7 @@
 // stream links and the report window. The plan lives in KV ("rw:7"), not in the public repo, because it holds the server password.
 import { isAdmin, isBoard, newId, opts, races, reply, rules, teamName, today, type Deps, type Interaction } from './bot';
 import { openBoards } from './lineups';
+import { offerList } from './server';
 import { reminder } from './liveries';
 import { raceOnOrAfter, type League, type Race } from '../../src/lib/contract-rules';
 import { londonTime } from '../../src/lib/lineup-rules';
@@ -100,6 +101,10 @@ export function jobs(d: Deps, p: Plan): Job[] {
     } },
   ];
   for (const l of LEAGUES) {
+    if (d.server?.target(l)) out.push({
+      key: `server:${l}`, at: t('L1', -24 * HOUR + 5 * MIN), until: t('L1', -3 * HOUR), what: `${leagueName(l)} drivers ready to send to the race server, in #admins`,
+      run: async () => { console.log(await offerList(d, race, l, 'lineups have locked')); },
+    });
     out.push({
       key: `brief:${l}`, at: t(l, l === 'L1' ? -30 * MIN : -15 * MIN), until: t(l, 5 * MIN), what: `${leagueName(l)} briefing ping`, run: async () => {
         const who = await ping(d, [roleName[l]]);

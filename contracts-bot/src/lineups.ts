@@ -4,7 +4,9 @@
 import { isBoard, isManager, leagueOf, nameOf, newId, opts, races, reply, rules, teamName, today, loadStarts, type Deps, type Interaction } from './bot';
 import { cleanName, raceOnOrAfter, samePerson, type Contract, type League, type Race } from '../../src/lib/contract-rules';
 import { lockOf } from './raceweek';
-import { isSteam64 } from '../../src/lib/driver-rules';
+import { isSteam64, type SheetDriver } from '../../src/lib/driver-rules';
+import type { RosterEntry } from '../../src/lib/roster';
+import { offerList } from './server';
 import { carsFor } from '../../src/lib/garage';
 import { available, BAN_LABEL, checkLineup, pick, type BanKind, type Entry, type LineupDriver, type LineupsDoc } from '../../src/lib/lineup-rules';
 
@@ -215,6 +217,8 @@ export async function lineupButton(i: Interaction, d: Deps, action: string, id: 
       await d.kv.delete(`lu:${id}`);
       const at = await refresh(d, saved, race, p.league);
       await d.editOriginal(i.token, { embeds: [lateCard(p, '✅ Late change approved', `Approved by ${who}`, undefined, at.problem ? [at.problem] : [])], components: [] });
+      // The server list went out at the lock, so it needs this change too. Its own card in #admins, with its own button.
+      await offerList(d, race, p.league, `late change by ${teamName(p.team)}`).catch((e) => console.error('server list failed', e));
     } catch (e) {
       await d.editOriginal(i.token, { embeds: [lateCard(p, 'Late change blocked', 'Nothing was changed.', undefined, [message(e)])] });
     }
@@ -244,6 +248,14 @@ export async function openBoards(d: Deps, race: Race): Promise<string> {
   return out.join('\n');
 }
 
+/** A driver's Steam ID: their own signup first, then the Driver Roster tab, then the entry list. */
+export async function steamIdOf(d: Deps, p: LineupDriver, league: League, aliases: Record<string, string[]>, roster: RosterEntry[] | null, entries: SheetDriver[] | null) {
+  const mine = (roster ?? []).filter((r) => samePerson({ driver: r.name }, { driver: p.name }, aliases));
+  const entry = mine.find((x) => x.league === league && x.guid) ?? mine.find((x) => x.guid) ?? mine[0];
+  const guid = [p.discordId ? await d.kv.get(`steam:${p.discordId}`) : null, entry?.guid, entries?.find((x) => x.guid && samePerson({ driver: x.name }, { driver: p.name }, aliases))?.guid].find((x) => x && isSteam64(x));
+  return { guid: guid || null, entry };
+}
+
 /** Names, numbers and Steam IDs for the server's entry list, with anything still to fix. */
 async function entrylist(_i: Interaction, d: Deps, race: Race, o: Record<string, any>): Promise<{ content: string; embeds?: unknown[] }> {
   const league = o.league as League;
@@ -256,10 +268,7 @@ async function entrylist(_i: Interaction, d: Deps, race: Race, o: Record<string,
     fix.push(...checkLineup({ team: t.name, league, race, drivers: e.drivers, contracts: cdoc.contracts, doc, rules, races, season: cdoc.season, aliases: cdoc.aliases }).errors);
     const numbers: (string | undefined)[] = [];
     for (const p of e.drivers) {
-      const mine = (roster ?? []).filter((r) => samePerson({ driver: r.name }, { driver: p.name }, cdoc.aliases));
-      const r = mine.find((x) => x.league === league && x.guid) ?? mine.find((x) => x.guid) ?? mine[0];
-      // Their own signup first, then the Driver Roster tab, then the entry list.
-      const guid = [p.discordId ? await d.kv.get(`steam:${p.discordId}`) : null, r?.guid, entries?.find((x) => x.guid && samePerson({ driver: x.name }, { driver: p.name }, cdoc.aliases))?.guid].find((x) => x && isSteam64(x));
+      const { guid, entry: r } = await steamIdOf(d, p, league, cdoc.aliases, roster, entries);
       const good = !!guid;
       if (roster && !good) fix.push(`${p.name} has no valid Steam ID. Ask them to fill in the form in #driver-signup.`);
       lines.push(`${good ? guid : 'MISSING'.padEnd(17)}  ${p.name} (${teamName(t.name)}${r?.number ? `, #${r.number}` : ''})`);

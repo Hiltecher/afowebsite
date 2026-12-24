@@ -14,6 +14,8 @@ import { garageAutocomplete, LIVERY_BUTTONS, LIVERY_COMMANDS, liveryButton, live
 import type { Bucket } from './garage';
 import type { GarageDoc } from '../../src/lib/garage';
 import { RACEWEEK_COMMANDS, raceweekButton, raceweekCommand } from './raceweek';
+import { SERVER_BUTTONS, SERVER_COMMANDS, serverButton, serverCommand } from './server';
+import type { ServerClient } from './emperor';
 import type { LineupsDoc } from '../../src/lib/lineup-rules';
 import type { RosterEntry } from '../../src/lib/roster';
 
@@ -40,6 +42,8 @@ export type Deps = {
   github: { read(): Promise<{ doc: ContractsDoc; sha: string }>; write(doc: ContractsDoc, sha: string, message: string): Promise<void> };
   /** Race lineups (src/data/lineups.json) and the Driver Roster tab, for /lineup and /entrylist (lineups.ts). */
   lineups?: { read(): Promise<{ doc: LineupsDoc; sha: string }>; write(doc: LineupsDoc, sha: string, message: string): Promise<void> };
+  /** The race servers' websites, for sending lineups to them (server.ts). */
+  server?: ServerClient;
   /** This league's YouTube stream for a round, once it is on the channel. */
   stream?: (round: number, league: 'L1' | 'L2') => Promise<string | null>;
   /** Signed-up drivers (src/data/drivers.json), everyone in the entry sheets, and Steam profile lookups, for join.ts. */
@@ -202,6 +206,7 @@ async function command(i: Interaction, d: Deps) {
   if (name && JOIN_COMMANDS.includes(name)) return joinCommand(i, d);
   if (name && LIVERY_COMMANDS.includes(name)) return liveryCommand(i, d);
   if (name && RACEWEEK_COMMANDS.includes(name)) return raceweekCommand(i, d);
+  if (name && SERVER_COMMANDS.includes(name)) return serverCommand(i, d);
 
   if (name === 'contract') {
     const { doc } = await d.github.read();
@@ -381,6 +386,7 @@ async function button(i: Interaction, d: Deps) {
   if (JOIN_BUTTONS.includes(action)) return joinButton(i, d, action, pid);
   if (LIVERY_BUTTONS.includes(action)) return liveryButton(i, d, action, pid);
   if (action === 'rwgo' || action === 'rwno') return raceweekButton(i, d, action, pid);
+  if (SERVER_BUTTONS.includes(action)) return serverButton(i, d, action, pid);
   const p = await load(d, pid);
   if (!p) return { type: 7, data: { content: 'This proposal has expired or was already settled.', components: [] } };
   const user = i.member?.user.id ?? '';
