@@ -1686,21 +1686,6 @@
       "clause": null,
       "status": "active",
       "approvedBy": "pika3821"
-    },
-    {
-      "id": "s5-140",
-      "driver": "Noah Sparks",
-      "discordId": "526768645834014762",
-      "team": "FOX eSports",
-      "league": "L1",
-      "role": "loan",
-      "signed": "2026-12-24",
-      "until": 5,
-      "clause": null,
-      "loanFrom": "KV Group",
-      "status": "rumoured",
-      "proposal": "xy67f12c",
-      "note": "Proposed, but not confirmed yet."
     }
   ]
 }
