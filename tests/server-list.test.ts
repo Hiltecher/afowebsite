@@ -2,7 +2,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { handle, type Deps, type ContractsDoc, type Interaction } from '../contracts-bot/src/bot';
 import { emperor } from '../contracts-bot/src/emperor';
-import { practiceTick, serverStatus } from '../contracts-bot/src/server';
+import { serverStatus, serverTick } from '../contracts-bot/src/server';
 import { jobs, tick } from '../contracts-bot/src/raceweek';
 import { apply, guard, nextRound, plan, seatsOf, split, verify, type Seat, type TeamLineup } from '../src/lib/server-list';
 import sync from '../src/data/server-sync.json';
@@ -59,17 +59,17 @@ const servers = { L1: { url: 'https://one.example', championship: null, test: tr
 const names = () => Object.fromEntries(seatsOf(split(site.text).classes).map((s) => [s.skin, s.name]));
 
 // ---------- Fake bot surroundings ----------
-let store: Map<string, string>, doc: LineupsDoc, posts: any[], edits: any[], work: Promise<unknown>[], contracts: Contract[], roster: any[];
+let store: Map<string, string>, doc: LineupsDoc, posts: any[], edits: any[], work: Promise<unknown>[], told: string[], contracts: Contract[], roster: any[];
 const con = (n: number, driver: string, team: string, role: Role = 'main'): Contract => ({ id: String(n), driver, team, league: 'L2', role, signed: '2026-10-01', until: 5, clause: null, status: 'active', discordId: `d${n}` });
 const deps = (now = '2027-01-08T18:10:00Z', client = emperor(fake, servers, 'bot', 'pw', 0)): Deps => ({
-  kv: { get: async (k) => store.get(k) ?? null, put: async (k, v) => void store.set(k, v), delete: async (k) => void store.delete(k) },
+  kv: { get: async (k) => store.get(k) ?? null, put: async (k, v) => void store.set(k, v), delete: async (k) => void store.delete(k), list: async (p) => [...store.keys()].filter((k) => k.startsWith(p)) },
   github: { read: async () => ({ doc: { season: 5, updated: '', aliases: {}, contracts } as ContractsDoc, sha: 'c' }), write: async () => {} },
   lineups: { read: async () => ({ doc: structuredClone(doc), sha: '1' }), write: async (x) => { doc = structuredClone(x); } },
   garage: { read: async () => ({ doc: { files: '', pack: '', cars: [{ id: 'm', league: 'L2', team: 'Maier GP', number: '11', kind: 'season', folder: 'M11', car: 'rss', version: '', size: 1, updated: '', driver: 'Gus Seven' }], rounds: {} } as any, sha: 'g' }), write: async () => {} },
   roster: async () => roster, entries: async () => null, starts: async () => [], server: client,
   editOriginal: async (_t, b) => void edits.push(b), defer: (p) => void work.push(p), now: () => new Date(now),
   config: { managerRoleIds: ['mgr'], boardRoleIds: ['board'], adminRoleIds: ['adm'], siteUrl: 'x' },
-  discord: { roles: async () => [], post: async (c: string, b: any) => void posts.push({ c, ...b }), open: async () => ({ channel: 't', message: 't' }), edit: async () => {}, send: async () => {} } as any,
+  discord: { followup: async (t: string, b: any) => void told.push(`${t}: ${b.content}`), dm: async (u: string, b: any) => void told.push(`${u}: ${b.content}`), roles: async () => [], post: async (c: string, b: any) => void posts.push({ c, ...b }), open: async () => ({ channel: 't', message: 't' }), edit: async () => {}, send: async () => {} } as any,
 });
 const who = (...roles: string[]) => ({ user: { id: 'x', username: 'mano' }, roles });
 const cmd = async (o: any = {}, by = who('adm'), d = deps()) => { const r: any = await handle({ type: 2, token: 't', member: by, data: { name: 'server', options: Object.entries({ league: 'L2', ...o }).map(([name, value]) => ({ name, type: 3, value: value as any })) } } as Interaction, d); await Promise.all(work); return r.type === 4 ? r.data.content : edits.at(-1).content; };
@@ -83,7 +83,7 @@ beforeEach(() => {
     con(3, 'Cat Three', 'Maier GP'), con(4, 'Dan Four', 'Maier GP', 'reserve'), con(7, 'Gus Seven', 'Maier GP'), con(5, 'Eve Five', 'Redwing Racing'), con(6, 'Fay Six', 'VSDDA'), con(10, 'Jo Ten', 'Redwing Racing')];
   roster = [];
   store = new Map(contracts.filter((c) => c.id !== '9').map((c) => [`steam:${c.discordId}`, g(Number(c.id))]));
-  doc = { season: 5, rounds: {}, bans: [] }; posts = []; edits = []; work = [];
+  doc = { season: 5, rounds: {}, bans: [] }; posts = []; edits = []; work = []; told = []; store.set('srvl:L2', '7');
 });
 
 describe('sending a lineup', () => {
@@ -212,8 +212,8 @@ describe('safety', () => {
   it('explains login, permission and outage problems in plain words', async () => {
     enter('Northstar Racing', 8, 2);
     expect(await cmd({}, who('adm'), deps(undefined, emperor(fake, servers, 'bot', 'no')))).toMatch(/didn't accept the bot's username or password/);
-    expect(await cmd({}, who('adm'), deps(undefined, emperor(fake, servers)))).toMatch(/isn't set up yet/);
-    expect(await serverStatus(deps())).toBe('League 1 server: not switched on.\nLeague 2 server (BOT TEST copy): logged in, 7 cars, practice is on, 0 drivers on.');
+    expect(await cmd({}, who('adm'), deps(undefined, emperor(fake, servers)))).toMatch(/isn't switched on yet/);
+    expect(await serverStatus(deps())).toBe('League 1 server: not switched on (needs SERVER_USERNAME and SERVER_PASSWORD).\nLeague 2 server (BOT TEST copy): logged in, 7 cars, practice is on, 0 drivers on.');
     site.down = true; expect(await cmd()).toMatch(/Nothing was changed: The race server answered 502/);
     site.down = false; site.text = '<html>'; expect(await cmd()).toMatch(/may not have permission/);
     expect(await cmd({ league: 'L1' })).toMatch(/League 1's server isn't switched on/);
@@ -223,13 +223,106 @@ describe('safety', () => {
 });
 
 describe('at the lineup lock', () => {
-  it('posts one card in #admins for each league that is switched on', async () => {
+  it('has a last look at each league that is switched on, and stays quiet when all is well', async () => {
     store.set('rw:7', JSON.stringify({ round: 7, format: 'feature', laps: { L1: 1, L2: 1 }, start: { L1: '2027-01-09T18:00:00Z', L2: '2027-01-09T19:30:00Z' }, weather: '', timing: {}, done: { remind: 'x', lock: 'x', skins: 'x' } }));
     enter('Northstar Racing', 8, 2);
     expect(jobs(deps(), JSON.parse(store.get('rw:7')!)).filter((j) => j.key.startsWith('server')).map((j) => j.key)).toEqual(['server:L2']);
-    await tick(deps('2027-01-08T18:03:00Z')); expect(posts).toHaveLength(0);
-    await tick(deps()); await tick(deps('2027-01-08T18:15:00Z'));
-    expect(posts).toHaveLength(1); expect(posts[0].embeds[0].footer.text).toMatch(/lineups have locked/);
+    await tick(deps('2027-01-08T18:03:00Z')); await serverTick(deps()); expect(site.imports).toBe(0);
+    await tick(deps()); await serverTick(deps()); expect(names().NR_81).toBe('Hal Eight');
+    await tick(deps('2027-01-08T18:15:00Z')); await serverTick(deps()); expect(site.imports).toBe(1);
+  });
+});
+
+describe('lineups going in by themselves', () => {
+  const real = { ...servers, L2: { ...servers.L2, test: false } };
+  const at = (now = '2027-01-05T12:00:00Z') => deps(now, emperor(fake, real, 'bot', 'pw', 0));
+  const lineup = async (team: string, ns: number[], d = at(), o: any = {}, by = 'boss') => {
+    const options = Object.entries({ team, ...Object.fromEntries(ns.map((n, k) => [`driver${k + 1}`, contracts.find((c) => c.id === String(n) && c.team === team)?.id ?? 'x'])), ...o }).map(([name, value]) => ({ name, type: 3, value: value as any }));
+    await handle({ type: 2, token: `tok-${team}`, member: { user: { id: by, username: by }, roles: ['mgr'] }, data: { name: 'lineup', options } } as Interaction, d); await Promise.all(work); return edits.at(-1).content as string;
+  };
+
+  it('takes a lineup from /lineup to the server and restarts an empty practice, with no administrator', async () => {
+    expect(await lineup('Northstar Racing', [8, 2])).toMatch(/✅[\s\S]*on the race server within about five minutes/);
+    expect(site.imports).toBe(0);
+    await serverTick(at('2027-01-05T12:04:00Z'));
+    expect(names()).toMatchObject({ NR_81: 'Hal Eight', NR_26: 'Bob Two', M10: 'Cat Three' });
+    expect(site.starts).toEqual(['e7']);
+    expect(told).toEqual([expect.stringMatching(/^tok-Northstar Racing: ✅.*is on the League 2 server: Hal Eight and Bob Two\.\n.*restarted and the new drivers can join now/)]);
+    expect(posts).toHaveLength(1); expect(posts[0].c).toBe('admins'); expect(posts[0].embeds[0].title).toMatch(/updated/);
+    expect(posts[0].components[0].components.map((b: any) => b.label)).toEqual(['Undo']);
+    await serverTick(at('2027-01-05T12:09:00Z')); expect(site.imports).toBe(1); expect(site.starts).toHaveLength(1); expect(posts).toHaveLength(1);
+  });
+  it("waits for drivers on the server, offers administrators the button, and tells the manager when it's done", async () => {
+    site.drivers = 3; await lineup('Northstar Racing', [8, 2]); await serverTick(at());
+    expect(names().NR_81).toBe('Hal Eight'); expect(site.starts).toEqual([]);
+    expect(told[0]).toMatch(/3 drivers on now/); expect(posts[0].components[0].components.map((b: any) => b.label)).toEqual(['Restart practice now', 'Undo']);
+    site.drivers = 0; await serverTick(at()); await serverTick(at());
+    expect(site.starts).toEqual(['e7']); expect(told.at(-1)).toBe('boss: League 2 practice has restarted, so Hal Eight and Bob Two can join now.');
+  });
+  it('puts changes made together in one update, and only the newest from each team', async () => {
+    await lineup('Northstar Racing', [8, 2]); await lineup('Northstar Racing', [1, 8]); await lineup('Maier GP', [7, 4], at(), {}, 'boss2'); await serverTick(at());
+    expect(site.imports).toBe(1); expect(site.starts).toHaveLength(1); expect(told).toHaveLength(2);
+    expect(names()).toMatchObject({ NR_81: 'Ann One', NR_26: 'Hal Eight', M11: 'Gus Seven', M10: 'Dan Four' });
+  });
+  it('stops what breaks a rule, says why once in #admins, and still sends everyone else', async () => {
+    doc.bans.push({ name: 'Ann One', discordId: 'd1', league: 'L2', round: 7, kind: 'race', by: 'x' });
+    expect(await lineup('Northstar Racing', [1, 2])).toMatch(/can't go in[\s\S]*race ban/);
+    expect(await lineup('Northstar Racing', [3])).toMatch(/Nobody called/);
+    await serverTick(at()); expect(site.imports).toBe(0); expect(store.size && [...store.keys()].some((k) => k.startsWith('srvq'))).toBe(false);
+    await lineup('Northstar Racing', [9, 2]); await lineup('Maier GP', [7, 3], at(), {}, 'boss2'); await serverTick(at());
+    expect(names()).toMatchObject({ NR_81: 'Ann One', NR_26: 'Bob Two', M11: 'Gus Seven' });
+    expect(told.find((t) => t.startsWith('tok-Northstar'))).toMatch(/isn't on the race server yet:\n• .*Ivy Nine has no valid Steam ID/);
+    const stops = () => posts.filter((p) => /stopped/.test(p.embeds?.[0]?.title)).length;
+    expect(stops()).toBe(1); await lineup('Maier GP', [7, 4], at(), {}, 'boss2'); await serverTick(at()); expect(stops()).toBe(1);
+  });
+  it("keeps a later round's lineup until that round is next", async () => {
+    contracts.forEach((c) => { c.until = 5; });
+    expect(await lineup('Northstar Racing', [8, 2], at(), { round: 8 })).toMatch(/once Round 7 has been run/);
+    await serverTick(at()); await serverTick(at('2027-01-09T23:00:00Z')); expect(site.imports).toBe(0);
+    await serverTick(at('2027-01-10T00:05:00Z')); expect(names().NR_81).toBe('Hal Eight');
+  });
+  it('needs approval after the lock, then goes in by itself', async () => {
+    const d = at('2027-01-08T19:00:00Z'), sent: any[] = [];
+    (d.discord as any).send = async (_c: string, b: any) => void sent.push(b);
+    expect(await lineup('Northstar Racing', [8, 2], d)).toMatch(/needs the Race Director's approval/);
+    await serverTick(d); expect(site.imports).toBe(0);
+    await press(sent[0].components[0].components[0].custom_id, who('board'), d); await serverTick(d);
+    expect(names().NR_81).toBe('Hal Eight'); expect(told[0]).toMatch(/^x: ✅|^boss: ✅/);
+  });
+  it('stays well inside the 50 requests one run may make, and each timer only sees to its own league', async () => {
+    let n = 0; const counting = ((u: string, o: any) => { n++; return (fake as any)(u, o); }) as typeof fetch;
+    const d = deps('2027-01-05T12:00:00Z', emperor(counting, real, 'bot', 'pw', 0));
+    await lineup('Northstar Racing', [8, 2]); await serverTick(d, ['L1']); expect(n).toBe(0); expect(site.imports).toBe(0);
+    await serverTick(d, ['L2']); expect(site.starts).toHaveLength(1); expect(n).toBeLessThan(20); // plus about 8 to GitHub and Google, 2 to Discord, and 1 per manager
+  });
+  it('does nothing and promises nothing until the login is added, then catches up', async () => {
+    store.delete('srvl:L2'); const off = deps('2027-01-05T12:00:00Z', emperor(fake, real));
+    expect(await lineup('Northstar Racing', [8, 2], off)).not.toMatch(/race server/); await serverTick(off); await serverTick(off);
+    expect([posts.length, told.length, site.logins]).toEqual([0, 0, 0]);
+    await serverTick(at()); expect(names().NR_81).toBe('Hal Eight');
+  });
+  it('waits for a race to finish', async () => {
+    await lineup('Northstar Racing', [8, 2]); site.racing = true; await serverTick(at()); expect(site.imports).toBe(0);
+    site.racing = false; await serverTick(at()); expect(site.imports).toBe(1);
+  });
+  it("doesn't put an undone lineup back when another team changes theirs, but takes a new one", async () => {
+    await lineup('Northstar Racing', [8, 2]); await serverTick(at());
+    await press(posts[0].components[0].components.at(-1).custom_id, who('adm'), at()); expect(names().NR_81).toBe('Ann One');
+    await lineup('Maier GP', [7, 4], at('2027-01-05T13:00:00Z'), {}, 'boss2'); await serverTick(at('2027-01-05T13:01:00Z')); expect(names()).toMatchObject({ NR_81: 'Ann One', M11: 'Gus Seven' });
+    await lineup('Northstar Racing', [8, 2], at('2027-01-05T14:00:00Z')); await serverTick(at('2027-01-05T14:01:00Z')); expect(names().NR_81).toBe('Hal Eight');
+  });
+  it('pauses that league if the server saved something else, until an administrator runs /server', async () => {
+    await lineup('Northstar Racing', [8, 2]); site.spoil = (c) => { c.PracticeEntryListType = 0; }; await serverTick(at()); site.spoil = undefined;
+    expect(posts[0].embeds[0].description).toMatch(/setting is different[\s\S]*paused/); expect(site.starts).toEqual([]);
+    await lineup('Maier GP', [7, 4], at(), {}, 'boss2'); await serverTick(at()); expect(site.imports).toBe(1); expect(told.at(-1)).toMatch(/paused/);
+    await cmd({}, who('adm'), at()); await press(sendId(), who('adm'), at()); expect(names().M11).toBe('Gus Seven');
+    await lineup('Northstar Racing', [1, 2], at('2027-01-05T15:00:00Z')); await serverTick(at('2027-01-05T15:01:00Z')); expect(names().NR_81).toBe('Ann One');
+  });
+  it("tries three times, then tells the admins and the manager", async () => {
+    await lineup('Northstar Racing', [8, 2]); site.down = true;
+    await serverTick(at()); await serverTick(at()); expect(posts).toHaveLength(0);
+    await serverTick(at()); expect(posts[0].content).toMatch(/couldn't update.*after three tries/); expect(told[0]).toMatch(/lineup is saved, but/);
+    site.down = false; await serverTick(at()); expect(site.imports).toBe(0);
   });
 });
 
@@ -260,19 +353,19 @@ describe('restarting practice', () => {
     const r = await send(8, 2);
     expect(r.embeds[0].description).toMatch(/3 drivers on now\. It restarts with the new list once the server is empty/);
     expect(labels(r)).toEqual(['Restart practice now', 'Undo']);
-    for (let k = 0; k < 5; k++) await practiceTick(d());
+    for (let k = 0; k < 5; k++) await serverTick(d());
     await send(1, 8);
     expect(site.starts).toEqual([]);
-    site.drivers = 0; await practiceTick(d()); expect(site.starts).toEqual([]);   // first empty check
-    site.drivers = 1; await practiceTick(d()); site.drivers = 0; await practiceTick(d()); expect(site.starts).toEqual([]); // someone came back: count again
-    await practiceTick(d()); expect(site.starts).toEqual(['e7']);
+    site.drivers = 0; await serverTick(d()); expect(site.starts).toEqual([]);   // first empty check
+    site.drivers = 1; await serverTick(d()); site.drivers = 0; await serverTick(d()); expect(site.starts).toEqual([]); // someone came back: count again
+    await serverTick(d()); expect(site.starts).toEqual(['e7']);
     expect(posts.at(-1).content).toMatch(/League 2 practice restarted.*Nobody was on/);
-    await practiceTick(d()); await practiceTick(d()); expect(site.starts).toHaveLength(1);
+    await serverTick(d()); await serverTick(d()); expect(site.starts).toHaveLength(1);
   });
   it('counts sending to an empty server as the first check, and undo queues one too', async () => {
     const r = await send(8, 2); expect(r.embeds[0].description).toMatch(/nobody is on, so it restarts/);
-    await practiceTick(d()); expect(site.starts).toHaveLength(1);
-    await press(r.components[0].components[1].custom_id, who('adm'), d()); await practiceTick(d()); expect(site.starts).toHaveLength(2);
+    await serverTick(d()); expect(site.starts).toHaveLength(1);
+    await press(r.components[0].components[1].custom_id, who('adm'), d()); await serverTick(d()); expect(site.starts).toHaveLength(2);
   });
   it('restarts from the button at once when empty, and asks first when it would disconnect people', async () => {
     const r = await send(8, 2), now = r.components[0].components[0].custom_id;
@@ -282,26 +375,26 @@ describe('restarting practice', () => {
     expect(ask.content).toMatch(/2 drivers on the League 2 server.*disconnects them/); expect(site.starts).toEqual([]);
     expect((await press(ask.components[0].components[0].custom_id, who('adm'), d())).content).toMatch(/has restarted/);
     expect(site.starts).toEqual(['e7']);
-    await practiceTick(d()); await practiceTick(d()); expect(site.starts).toHaveLength(1); // nothing left waiting
+    await serverTick(d()); await serverTick(d()); expect(site.starts).toHaveLength(1); // nothing left waiting
     expect((await press(now, who('adm'), d())).content).toMatch(/has restarted/);
   });
   it('never restarts during a race, for another track, when nothing is running, or if someone joins at the last second', async () => {
-    await send(8, 2); site.racing = true; await practiceTick(d()); site.racing = false; await practiceTick(d()); expect(site.starts).toEqual([]);
-    await send(1, 2); site.track = 'monza'; await practiceTick(d()); expect(posts.at(-1).content).toMatch(/isn't for the next round/); site.track = 'aa_ims';
-    await send(8, 2); site.practice = false; await practiceTick(d()); site.practice = true; await practiceTick(d());
-    await send(1, 2); site.joins = true; await practiceTick(d()); site.joins = false;
+    await send(8, 2); site.racing = true; await serverTick(d()); site.racing = false; await serverTick(d()); expect(site.starts).toEqual([]);
+    await send(1, 2); site.track = 'monza'; await serverTick(d()); expect(posts.at(-1).content).toMatch(/isn't for the next round/); site.track = 'aa_ims';
+    await send(8, 2); site.practice = false; await serverTick(d()); site.practice = true; await serverTick(d());
+    await send(1, 2); site.joins = true; await serverTick(d()); site.joins = false;
     expect(site.starts).toEqual([]);
-    site.drivers = 0; await practiceTick(d()); await practiceTick(d()); expect(site.starts).toEqual(['e7']);
+    site.drivers = 0; await serverTick(d()); await serverTick(d()); expect(site.starts).toEqual(['e7']);
   });
   it("tells the admins after three tries if it can't", async () => {
     await send(8, 2); site.stuck = true; const n = posts.length;
-    await practiceTick(d()); await practiceTick(d()); expect(posts).toHaveLength(n);
-    await practiceTick(d()); expect(posts.at(-1).content).toMatch(/couldn't restart League 2 practice.*Start Practice Event/);
-    await practiceTick(d()); expect(posts).toHaveLength(n + 1);
+    await serverTick(d()); await serverTick(d()); expect(posts).toHaveLength(n);
+    await serverTick(d()); expect(posts.at(-1).content).toMatch(/couldn't restart League 2 practice.*Start Practice Event/);
+    await serverTick(d()); expect(posts).toHaveLength(n + 1);
   });
   it('leaves practice alone for the test copy', async () => {
     enter('Northstar Racing', 8, 2); await cmd(); const r = await press(sendId());
-    expect(r.embeds[0].description).toMatch(/left alone, because this is the test copy/); await practiceTick(deps()); await practiceTick(deps()); expect(site.starts).toEqual([]);
+    expect(r.embeds[0].description).toMatch(/left alone, because this is the test copy/); await serverTick(deps()); await serverTick(deps()); expect(site.starts).toEqual([]);
   });
   it('finds the next round without being fooled by the results', () => {
     expect(nextRound(go(champ()))).toEqual({ id: 'e7', track: 'aa_ims', layout: 'afo_f1' });
