@@ -175,4 +175,19 @@ export class Feed {
 export type Update =
   | { t: 'session'; league: 'L1' | 'L2'; session: Session | null; last: Session | null; line: Point[] | null }
   | { t: 'cars'; league: 'L1' | 'L2'; cars: Dot[] }
-  | { t: 'down'; league: 'L1' | 'L2' };
+  | { t: 'down'; league: 'L1' | 'L2' }
+  /** Practice timing is resting until then, so the day's free allowance lasts for the races. */
+  | { t: 'rest'; until: number };
+
+/** Cloudflare's free plan allows 100,000 a day, and counts 20 live messages as one. The day turns over at midnight UTC. */
+export const DAILY = 100_000, PER = 20;
+/**
+ * Should the hub stop listening for now? On a race day, once half the day's allowance has gone before qualifying, it rests until ten
+ * minutes before qualifying, and nothing stops it after that. On any other day it only stops short of the limit.
+ */
+export function restUntil(now: number, messages: number, races: number[]): number | null {
+  const used = messages / PER, day = 86_400_000, midnight = (Math.floor(now / day) + 1) * day;
+  const quali = races.find((q) => Math.floor(q / day) === Math.floor(now / day));
+  if (quali !== undefined) return now < quali - 600_000 && used > DAILY * 0.5 ? quali - 600_000 : null;
+  return used > DAILY * 0.9 ? midnight : null;
+}
