@@ -104,6 +104,16 @@ Managers run `/lineup`, pick the team, and choose from that team's contracted dr
 - Data: `src/data/lineups.json`, rules: `src/lib/lineup-rules.ts`, Discord side: `contracts-bot/src/lineups.ts`. Lineup commits carry `[CF-Pages-Skip]` so they don't rebuild the site.
 - The bot needs View Channel, Send Messages (create posts), Send Messages in Threads and Read Message History in the registration forum.
 
+### Lineups to the race servers
+
+When lineups lock, the bot posts each league's driver changes in #admins. An administrator presses **Send to server** and the bot updates the championship on the Emperor server. `/server` (administrators) does the same at any time, and an approved late change posts a new card.
+
+- **Cars are fixed.** Only the driver's name and Steam ID change. Skins, numbers, teams and grid slots are never touched. A driver goes in their own car (the name in the skin, from the Garage), or the one they already have or last had, and otherwise in lineup order. A team sitting out keeps its cars, with nobody in them. A team with no lineup is left alone.
+- **How it talks to the server:** `contracts-bot/src/emperor.ts` logs in, exports the championship and imports it again, as a browser would. This isn't an official Emperor feature, so an update there can break it. If it does, use `/entrylist` and type the drivers in.
+- **Safety:** it only writes to the championship in `src/data/server-sync.json`, never while qualifying or a race is running. It keeps a backup (KV `srvb:`, 30 days), reads the list back, and compares it, results included. **Undo** swaps the same drivers back.
+- **Test mode:** `test: true` in `server-sync.json` only allows a championship called BOT TEST. To go live, set the league's real championship id (it's in the page address) and `test: false`.
+- **Login:** the bot has its own account on each server, with the same username and password on both, stored as `SERVER_USERNAME` and `SERVER_PASSWORD`. `/setup` says whether it can log in.
+
 ### Joining and driver signup
 
 - **Verify:** the button in #non-verified gives the Member role at once. Discord accounts under 7 days old (`NEW_ACCOUNT_DAYS` in `join.ts`) wait for a click from an admin in #admins.
@@ -151,7 +161,7 @@ An administrator runs `/raceweek` with the format and laps, checks the preview, 
 - **Discord:** the *Joao Contracts* application (id `1584245816187682858`) in the Discord Developer Portal. Its *Interactions Endpoint URL* points at the Worker.
 - **Cloudflare:** the `joao-contracts` Worker, built from `contracts-bot/` in this repo by Workers Builds (root directory `contracts-bot`, deploy command `npx wrangler deploy`), so a push to `main` redeploys it. Pending proposals live in the KV namespace `joao-contracts-pending`.
 - **Settings:** `contracts-bot/wrangler.toml` holds the app id, server id and `MANAGER_ROLE_NAME` (members with that role can propose moves). Members with the Administrator permission, or the role in `ADMIN_ROLE_NAME`, approve contract moves. Members with **Administrator** or **Manage Server** are the board, for everything else; add extra board roles in `BOARD_ROLE_IDS`.
-- **Secrets** (Cloudflare dashboard, the Worker's Settings, Variables and Secrets; never in a file): `DISCORD_PUBLIC_KEY`, `DISCORD_BOT_TOKEN`, and `GITHUB_TOKEN` (a fine-grained token for this repo only, with Contents: Read and write).
+- **Secrets** (Cloudflare dashboard, the Worker's Settings, Variables and Secrets; never in a file): `DISCORD_PUBLIC_KEY`, `DISCORD_BOT_TOKEN`, `GITHUB_TOKEN` (a fine-grained token for this repo only, with Contents: Read and write), and `SERVER_USERNAME` and `SERVER_PASSWORD` (the bot's account on the race servers).
 - **Commands:** open `https://<worker url>/setup` once, and again after changing `commands.json`. It registers the slash commands on the server and says whether it found the Manager role. `/ruling` is hidden from non-admins; to show it to other board roles, use Server Settings, Integrations, Joao Contracts.
 
 ### Editing by hand
