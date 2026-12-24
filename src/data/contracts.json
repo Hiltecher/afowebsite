@@ -1692,6 +1692,20 @@
           "role": "reserve"
         }
       ]
+    },
+    {
+      "id": "s5-140",
+      "driver": "Noah Sparks",
+      "discordId": "526768645834014762",
+      "team": "FOX eSports",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-12-24",
+      "until": 5,
+      "clause": "Mutual Agreement",
+      "status": "rumoured",
+      "proposal": "mly244f4",
+      "note": "Proposed, but not confirmed yet."
     }
   ]
 }
