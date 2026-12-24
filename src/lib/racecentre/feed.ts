@@ -5,6 +5,8 @@
 // Steam IDs, chat, admin flags and pings are in there too: only the fields named below ever leave this file.
 // Used by the bot's live hub (contracts-bot/src/live.ts) and, with made-up messages, by the demo (sim.ts).
 
+import lines from '../../data/track-lines.json';
+
 export type Kind = 'practice' | 'qualifying' | 'race' | 'other';
 /** Sector times in ms. best: 2 = fastest of anyone, 1 = the driver's own best, 0 = neither. */
 export type Sector = { ms: number; best: 0 | 1 | 2 };
@@ -236,10 +238,10 @@ export class Feed {
     return out;
   }
 
-  /** The drawn track, once most of a lap is known. */
+  /** The drawn track, once most of a lap is known. Until then the outline we keep for it, if there is one. */
   outline(): Point[] | null {
     const p = this.line.filter((x): x is Point => !!x);
-    return p.length >= BINS * 0.6 ? p.map(([x, z]) => [Math.round(x), Math.round(z)]) : null;
+    return p.length >= BINS * 0.6 ? p.map(([x, z]) => [Math.round(x), Math.round(z)]) : ((lines as unknown as Record<string, Point[]>)[this.lineKey] ?? null);
   }
 }
 

@@ -170,7 +170,7 @@ export function start(root: HTMLElement) {
     panel.hidden = !c;
     if (!c) { shown = null; return; }
     const k = looks(c), d = c.on ? sd.dots.find((x) => x[0] === c.id) : undefined, lite = !!sd.session?.lite;
-    for (const f of ['[data-f=speedbox]', '[data-f=gearbox]', '[data-f=sectors]']) $(f).hidden = lite;
+    for (const f of ['[data-f=speedbox]', '[data-f=gearbox]', '[data-f=sectors]']) $(f).hidden = lite || !c.on;
     if (shown !== c.name) {
       shown = c.name; panel.style.background = k.color; panel.style.color = k.ink ? '#000' : '#fff';
       const img = $<HTMLImageElement>('[data-f=helmet]'); img.hidden = !k.helmet; if (k.helmet) img.src = k.helmet;
@@ -183,32 +183,34 @@ export function start(root: HTMLElement) {
   }
 
   // ---------- The strip on top ----------
-  function drawStrip(s: Session, at: number) {
-    put($('[data-kind]'), s.live ? KIND[s.kind] : `Last ${KIND[s.kind].toLowerCase()}`);
+  function drawStrip(s: Session, at: number, open: boolean) {
+    put($('[data-kind]'), open ? KIND[s.kind] : `Last ${KIND[s.kind].toLowerCase()}`);
     put($('[data-track]'), s.track.split(/ [—–|-] /)[0]);
     const lead = Math.max(0, ...s.cars.map((c) => c.laps)), left = s.mins * 60000 - s.elapsed - (Date.now() - at);
     const laps = s.kind === 'race' && s.laps > 0;
-    put($('[data-clock-label]'), !s.live ? 'Laps' : laps ? 'Lap' : 'Time left'); put($('[data-clock]'), !s.live ? String(lead) : laps ? `${Math.min(lead + 1, s.laps)}/${s.laps}` : clock(left));
-    $('[data-weather]').hidden = !s.live; put($('[data-air]'), `${Math.round(s.air)}°`); put($('[data-road]'), `${Math.round(s.road)}°`);
+    put($('[data-clock-label]'), !open ? 'Laps' : laps ? 'Lap' : 'Time left'); put($('[data-clock]'), !open ? String(lead) : laps ? `${Math.min(lead + 1, s.laps)}/${s.laps}` : clock(left));
+    $('[data-weather]').hidden = !open; put($('[data-air]'), `${Math.round(s.air)}°`); put($('[data-road]'), `${Math.round(s.road)}°`);
     root.querySelectorAll<HTMLElement>('[data-col]').forEach((h) => put(h, { a: s.kind === 'race' ? 'Ahead' : 'Best', b: 'Leader', last: 'Last lap', best: s.kind === 'race' ? 'Best lap' : '', laps: 'Laps' }[h.dataset.col!] ?? ''));
     if (s.kind !== 'race') put($('[data-col=b]'), 'Gap');
   }
 
   function paint() {
     if (!chosen) { const best = (['L1', 'L2'] as League[]).sort((a, b) => weight(b) - weight(a))[0]; if (weight(best) && best !== league && (!weight(league) || weight(best) >= weight(league) + 50)) { pick(best); return; } }
-    const sd = S[league], any = live('L1') || live('L2'), done = Number(root.dataset.done);
+    const sd = S[league], done = Number(root.dataset.done);
     // After a race its order stays up, marked unofficial, until the Sheet has the round.
-    const old = sd.last && (sd.last.round ?? 99) > done ? sd.last : null, s = live(league) ? sd.session! : old;
+    const ended = (l: League) => { const x = S[l].last; return x && (x.round ?? 99) > done ? x : null; };
+    // With nobody on track, the times of the session that is running stay up too.
+    const now = (l: League) => { const x = S[l].session; return x?.live ? x : ended(l) ?? (x?.cars.length ? x : null); }, s = now(league), open = !!s && s === sd.session;
     root.querySelectorAll<HTMLButtonElement>('[data-league]').forEach((b) => {
       const l = b.dataset.league as League, x = S[l].session, n = x?.cars.filter((c) => c.on).length ?? 0;
       b.setAttribute('aria-pressed', String(l === league)); b.classList.toggle('on', live(l));
       put(b.querySelector('small')!, live(l) ? `${KIND[x!.kind]}, ${n} driver${n === 1 ? '' : 's'}` : 'Nobody on track');
     });
-    const either = any || (['L1', 'L2'] as League[]).some((l) => S[l].last && (S[l].last!.round ?? 99) > done);
+    const either = !!now('L1') || !!now('L2');
     document.body.classList.toggle('rc-on', either); wrap.hidden = !either; idle.classList.toggle('rc-second', either);
-    $('[data-empty]').hidden = !!s; $('[data-has]').hidden = !s; $('[data-unofficial]').hidden = !s || (s.live && s.kind !== 'race');
-    $('[data-grid]').classList.toggle('rc-wide', !!s && (!!s.lite || !s.live) && !(follow && sd.session?.cars.some((c) => c.name === follow)));
-    if (s) { drawStrip(s, s.at === sd.session?.at ? sd.at : Date.now()); drawTower(s, new Map(sd.dots.map((d) => [d[0], d]))); drawMap(s.live && !s.lite ? sd : { ...sd, line: null }); drawFollow(sd); }
+    $('[data-empty]').hidden = !!s; $('[data-has]').hidden = !s; $('[data-unofficial]').hidden = !s || (open && s.kind !== 'race'); $('[data-quiet]').hidden = !open || !!s?.live;
+    $('[data-grid]').classList.toggle('rc-wide', !!s && (!!s.lite || !open || !sd.line) && !(follow && sd.session?.cars.some((c) => c.name === follow)));
+    if (s) { drawStrip(s, open ? sd.at : Date.now(), open); drawTower(s, new Map(sd.dots.map((d) => [d[0], d]))); drawMap(open && !s.lite ? sd : { ...sd, line: null }); drawFollow(sd); }
     const quiet = heard && Date.now() - heard > 12_000, lost = quiet || sd.down;
     note.hidden = !lost; put(note, quiet ? 'Lost the connection. Trying again.' : `Lost the ${league === 'L1' ? 'League 1' : 'League 2'} server for a moment. Trying again.`);
   }
@@ -230,15 +232,17 @@ export function start(root: HTMLElement) {
     void import('./sim').then(({ simulate }) => {
       const all = Object.values(dress.drivers), feeds = { L1: new Feed(), L2: new Feed() };
       const grid = (l: League) => { const own = all.filter((d) => d.league === l && d.number); return (own.length > 5 ? own : all.filter((d) => d.league === l)).slice(0, l === 'L1' ? 22 : 9); };
-      const go = [simulate(feeds.L1, grid('L1'), demo !== 'practice'), simulate(feeds.L2, grid('L2'), false, 11)];
+      const go = [simulate(feeds.L1, grid('L1'), demo !== 'practice' && demo !== 'empty'), simulate(feeds.L2, grid('L2'), false, 11)];
       setInterval(() => go.forEach((f) => f()), 250);
       const lite = demo === 'official';
       const send = (l: League, line: boolean) => {
         const session = structuredClone(feeds[l].session);
+        if (session && demo === 'empty') { session.live = false; for (const c of session.cars) { c.on = false; c.now = []; } }
         if (session && lite) { session.lite = true; const d = new Map(feeds[l].cars().map((x) => [x[0], x])); for (const c of session.cars) { c.now = []; const x = d.get(c.id); if (x) { c.pos = x[3]; if (session.kind === 'race') c.gap = [x[7], x[8]]; } } }
         take({ t: 'session', league: l, session, last: null, line: line && !lite ? feeds[l].outline() : null });
       };
       send('L1', true); send('L2', true);
+      if (demo === 'empty') return;
       if (lite) { setInterval(() => { send('L1', false); send('L2', false); }, 2000); return; }
       setInterval(() => { send('L1', false); send('L2', false); }, 5000);
       setInterval(() => (['L1', 'L2'] as League[]).forEach((l) => take({ t: 'cars', league: l, cars: feeds[l].cars() })), 1000);
@@ -258,5 +262,5 @@ export function start(root: HTMLElement) {
   open();
   // A tab nobody is looking at lets go after a minute, and picks up again when they come back.
   document.addEventListener('visibilitychange', () => { clearTimeout(away); if (document.hidden) away = window.setTimeout(() => ws?.close(), 60_000); else { wait = 1000; open(); } });
-  setInterval(() => { const s = S[league].session; if (!wrap.hidden && s?.live) drawStrip(s, S[league].at); if (heard && Date.now() - heard > 12_000) paint(); }, 1000);
+  setInterval(() => { const s = S[league].session; if (!wrap.hidden && s?.live) drawStrip(s, S[league].at, true); if (heard && Date.now() - heard > 12_000) paint(); }, 1000);
 }
