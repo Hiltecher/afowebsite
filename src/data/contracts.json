@@ -1685,7 +1685,13 @@
       "until": 5,
       "clause": null,
       "status": "active",
-      "approvedBy": "pika3821"
+      "approvedBy": "pika3821",
+      "moves": [
+        {
+          "date": "2026-12-24",
+          "role": "reserve"
+        }
+      ]
     }
   ]
 }
