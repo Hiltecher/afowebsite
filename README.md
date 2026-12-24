@@ -57,10 +57,10 @@ The bot needs View Channel and Read Message History on the news channel, and the
 
 ## AFO Wrapped
 
-`/wrapped` asks "Which driver are you?" and gives everyone who raced in 2026 their own year in slides, with a card to save or share. The home page banner is `<Wrapped />` in `src/pages/index.astro`: delete that line to take it down, and the pages keep working.
+`/wrapped` asks "Which driver are you?" and gives everyone who raced in 2026 a present in their team's colours. It unwraps into their year in Christmas scenes, with a card to save or share. The drawings are small components in `src/components/wrapped/`. The home page banner is `<Wrapped />` in `src/pages/index.astro`: delete that line to take it down, and the pages keep working.
 
 - Results, rivals, team-mates and points come from the sheet, so they update with it. ELO is left out if the replay stops matching the sheet.
-- Laps, hours, poles, fastest laps, laps led and closest finishes are in `src/data/wrapped-2026.json`, read once from the race servers on 24 December 2026. They cover sessions since 4 March, the oldest the servers still hold.
+- Laps, hours, poles, fastest laps, laps led and closest finishes are in `src/data/wrapped-2026.json`, read once from the race servers on 24 December 2026. They cover sessions since 4 March, the oldest the servers still hold. The Sheet always wins: a charge or close finish only shows if the Sheet has the same drivers finishing in that place.
 - `src/lib/wrapped.ts` does the counting, `src/lib/wrappedCopy.ts` the wording. For next year, change `YEAR` and `SEASONS`, add the seasons' circuits to `CIRCUIT`, and make a new data file.
 
 ## Live timing
