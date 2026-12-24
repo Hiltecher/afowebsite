@@ -1,0 +1,12 @@
+---
+// The way into AFO Wrapped from the home page. Take <Wrapped /> out of src/pages/index.astro when the season is over.
+import { getWrapped, YEAR } from '../../lib/wrapped';
+const w = await getWrapped();
+const own = (w?.drivers ?? []).filter((d) => d.helmet.own).sort((a, b) => b.races - a.races).slice(0, 5);
+---
+{w && <section class="bg-flag-red text-ink overflow-hidden"><a href="/wrapped" class="group block max-w-6xl mx-auto px-5 py-12 md:py-16 md:grid md:grid-cols-[1.1fr_1fr] md:items-center md:gap-8">
+  <span class="block"><span class="display block text-[clamp(4rem,11vw,8.5rem)]">Your {YEAR}, wrapped.</span>
+    <span class="mt-5 block max-w-[34ch] text-xl md:text-2xl font-medium leading-snug">Your best day, your rival, your laps. Which driver are you?</span>
+    <span class="mt-7 inline-flex min-h-12 items-center bg-black px-6 py-3 text-lg font-bold text-white group-hover:underline underline-offset-4 decoration-2">See your year</span></span>
+  <span class="mt-10 md:mt-0 flex justify-center" aria-hidden="true">{own.map((d, i) => <img src={d.helmet.small} alt="" width="358" height="400" loading="lazy" class="w-[28%] -ml-[9%] first:ml-0 object-contain" style={`z-index:${5 - Math.abs(2 - i)};scale:${1.15 - Math.abs(2 - i) * 0.1}`} />)}</span>
+</a></section>}
