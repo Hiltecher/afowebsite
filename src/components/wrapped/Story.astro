@@ -1,0 +1,180 @@
+---
+// One driver's year as full-screen slides. Without JavaScript the slides simply stack down the page.
+import { YEAR, type Story } from '../../lib/wrapped';
+import { tell, n } from '../../lib/wrappedCopy';
+import { ordinal } from '../../lib/profiles';
+import { ghost } from '../../lib/careers';
+const { d, drivers } = Astro.props as { d: Story; drivers: number };
+const { the, list, first, s, race, secs, extras, tally, up, line, team, dark, red, white, pop, bright, bestLine, rivalLine, charge, hasLaps, time, present, blink, more, hasTally, card } = tell(d, drivers);
+---
+<div class="wr" data-story data-card={JSON.stringify(card)} aria-roledescription="carousel" aria-label={`${d.name}'s AFO Wrapped`}>
+  <div class="wr-top"><div class="wr-bars" data-bars aria-hidden="true"></div>
+    <div class="wr-bar"><span class="font-bold">AFO Wrapped {YEAR}</span><a href="/wrapped" class="wr-x" aria-label="Close, back to all drivers">Close</a></div>
+  </div>
+
+  <section class="sl" style={team} data-slide>
+    <div class="wr-back" aria-hidden="true"><span class="wr-ghost" style={`color:${ghost(d.color, d.textOn)}`}>{d.number || '26'}</span></div>
+    <img class="wr-helmet" src={d.helmet.left} alt="" width="895" height="1000" />
+    <div class="wr-in wr-low"><p class="wr-k">{YEAR} belonged to</p><h1 class="display wr-xl">{d.name}</h1><p class="wr-p">Here's your year in AFO. Tap to start.</p></div>
+  </section>
+
+  <section class="sl" style={dark} data-slide><div class="wr-in">
+    <p class="wr-k">You lined up for</p><p class="num wr-huge" style={`color:${bright}`}><span data-count>{n(d.races)}</span></p><h2 class="display wr-l">{d.races === 1 ? 'race' : 'races'} in {YEAR}</h2>
+    <p class="wr-p">{d.tracks.length === 1 ? `At ${the(d.tracks[0])}` : `At ${d.tracks.length} different tracks`}, {d.seasons.length === 1 ? `in Season ${d.seasons[0]}` : `across Seasons ${list(d.seasons.map(String))}`}{d.teams.length ? `, for ${list(d.teams)}` : ''}.{present}</p>
+  </div></section>
+
+  {hasLaps && <section class="sl" style={pop} data-slide data-pale={pop === white || undefined}><div class="wr-in">
+    <p class="wr-k">Races, practice, all of it</p><p class="num wr-huge"><span data-count>{n(s.laps)}</span></p><h2 class="display wr-l">laps on the AFO servers</h2>
+    <p class="wr-p">{time}, and nowhere more than {s.home}.{more}</p>
+  </div></section>}
+
+  {d.best && <section class="sl" style={team} data-slide>
+    <div class="wr-back" aria-hidden="true"><span class="wr-ghost" style={`color:${ghost(d.color, d.textOn)}`}>{d.best.pos}</span></div>
+    <div class="wr-in"><p class="wr-k">Your best day</p><h2 class="display wr-xl">{ordinal(d.best.pos)} at {the(d.best.where)}</h2>
+    <p class="wr-p">{bestLine}</p></div>
+  </section>}
+
+  {hasTally && <section class="sl" style={dark} data-slide><div class="wr-in">
+    <h2 class="display wr-l">What you took home</h2>
+    <dl class="wr-grid">{[...tally, ...extras].map(([one, many, v]) => <div style={`border-color:${bright}`}><dd class="num">{n(v)}</dd><dt>{v === 1 ? one : many}</dt></div>)}</dl>
+  </div></section>}
+
+  {charge && <section class="sl" style={white} data-slide data-pale><div class="wr-in">
+    <p class="wr-k">Your biggest charge</p>
+    <p class="num wr-move"><span>{ordinal(charge.from)}</span><i aria-label="to"></i><span>{ordinal(charge.to)}</span></p>
+    <h2 class="display wr-l">{charge.from - charge.to} places at {charge.track}</h2><p class="wr-p">Season {charge.season}, from the grid to the flag.</p>
+  </div></section>}
+
+  {s?.close && <section class="sl" style={red} data-slide><div class="wr-in">
+    <p class="wr-k">Your closest finish</p><p class="num wr-huge wr-sec">{secs(s.close.ms)}<small>s</small></p>
+    <h2 class="display wr-l">You and {s.close.with}</h2><p class="wr-p">That's all there was between you at the flag at {s.close.track} in Season {s.close.season}.{blink && ' Quicker than a blink.'}</p>
+  </div></section>}
+
+  {d.elo && <section class="sl" style={dark} data-slide><div class="wr-in">
+    <p class="wr-k">Your rating peaked at</p><p class="num wr-huge" style={`color:${bright}`}><span data-count>{n(d.elo.peak)}</span></p>
+    <h2 class="display wr-l">{up ? `Up ${up.gain} ELO points this year` : `After ${the(d.elo.where)}`}</h2>
+    {up && <svg class="wr-line" viewBox="0 0 1000 300" preserveAspectRatio="none" role="img" aria-label={`ELO rating from ${Math.round(up.line[0])} to ${Math.round(up.line[up.line.length - 1])}`}><polyline points={line} fill="none" stroke={bright} stroke-width="6" vector-effect="non-scaling-stroke" stroke-linejoin="round" pathLength="1" /></svg>}
+    {up && <p class="wr-p">Your high point came after {the(d.elo.where)}.</p>}
+  </div></section>}
+
+  {d.rival && <section class="sl" style={white} data-slide data-pale><div class="wr-in">
+    <p class="wr-k">Your rival</p><h2 class="display wr-xl">{d.rival.name}</h2>
+    <p class="wr-p">You two finished within two places of each other {d.rival.close === 2 ? 'twice' : `${d.rival.close} times`}. {rivalLine}</p>
+    {d.pages[d.rival.key] && <p class="mt-6"><a class="wr-link" href={`/wrapped/${d.pages[d.rival.key]}`}>See their year</a></p>}
+  </div></section>}
+
+  {d.mate && <section class="sl" style={team} data-slide><div class="wr-in">
+    <p class="wr-k">In your corner</p><h2 class="display wr-xl">{d.mate.name}</h2>
+    <p class="wr-p">Your team-mate for {race(d.mate.races)} at {d.mate.team}. Maybe drop them a thank you.</p>
+  </div></section>}
+
+  <section class="sl" style={pop} data-slide data-pale={pop === white || undefined}><div class="wr-in"><p class="wr-k">Which makes you</p><h2 class="display wr-xxl">{d.trait.name}</h2><p class="wr-p">{d.trait.line}</p></div></section>
+
+  <section class="sl" style={dark} data-slide><div class="wr-in wr-end">
+    <canvas data-canvas width="1080" height="1350" role="img" aria-label={`${d.name}, ${d.trait.name}: ${card.stats.map((x) => x!.join(' ')).join(', ')}`}></canvas>
+    <div><h2 class="display wr-l">Thanks for racing, {first}.</h2><p class="wr-p">See you on the grid in {YEAR + 1}.</p>
+      <div class="wr-acts"><button type="button" data-save class="wr-btn" style={team}>Save my card</button><button type="button" data-share class="wr-btn wr-alt" hidden>Share</button><a class="wr-btn wr-alt" href="/wrapped">Another driver</a></div>
+      <p class="wr-p" data-said aria-live="polite"></p></div>
+  </div></section>
+
+  <button type="button" class="wr-nav wr-prev" data-prev aria-label="Back" hidden></button>
+  <button type="button" class="wr-nav wr-next" data-next aria-label="Next" hidden></button>
+</div>
+
+<style>
+  .wr { position: relative; background: #000; }
+  .sl { position: relative; overflow: hidden; min-height: 100svh; display: flex; }
+  .wr-in { position: relative; z-index: 1; width: 100%; max-width: 72rem; margin: auto; padding: 6.5rem 1.5rem 4rem; }
+  .wr-low { margin-bottom: 0; }
+  .wr-k { font-size: 1.375rem; font-weight: 700; line-height: 1.2; margin-bottom: .75rem; }
+  .wr-p { margin-top: 1.25rem; font-size: clamp(1.25rem, 2.6vw, 1.625rem); font-weight: 500; line-height: 1.35; max-width: 34ch; }
+  .wr-l { font-size: clamp(2.5rem, 7vw, 5rem); max-width: 16ch; }
+  .wr-xl { font-size: clamp(3.75rem, 13vw, 9.5rem); max-width: 12ch; overflow-wrap: break-word; }
+  .wr-xxl { font-size: clamp(4.5rem, 18vw, 14rem); }
+  .wr-huge { font-size: clamp(9rem, min(38vw, 34svh), 24rem); font-weight: 900; line-height: .8; letter-spacing: -.02em; margin: .5rem 0 .19em -.03em; }
+  .wr-sec { font-size: clamp(7rem, min(30vw, 34svh), 20rem); } .wr-sec small { font-size: .35em; }
+  .wr-back { position: absolute; inset: 0; overflow: hidden; }
+  .wr-ghost { position: absolute; right: -.04em; top: 5rem; font: 900 clamp(22rem, 80vw, 54rem)/.74 var(--font-display); letter-spacing: -.03em; user-select: none; }
+  .wr-helmet { position: absolute; z-index: 1; left: 50%; top: 5.5rem; transform: translateX(-50%); height: calc(100svh - 24rem); min-height: 12rem; width: auto; object-fit: contain; }
+  @media (min-width: 900px) { .wr-l { max-width: 26ch; } .wr-low .wr-xl { font-size: min(8vw, 7.5rem); } .wr-helmet { left: auto; right: 5vw; transform: none; height: 74svh; top: 13svh; } }
+  .wr-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem 1.25rem; margin-top: 2rem; max-width: 56rem; }
+  @media (min-width: 700px) { .wr-grid { grid-template-columns: repeat(4, 1fr); } }
+  .wr-grid div { border-top: 6px solid; padding-top: .75rem; } .wr-grid dd { font-size: clamp(3.5rem, 13vw, 6.5rem); } .wr-grid dt { font-size: 1.125rem; font-weight: 600; margin-top: .25rem; }
+  .wr-move { display: flex; align-items: center; gap: .18em; font-size: clamp(4.5rem, 21vw, 15rem); font-weight: 900; margin-bottom: 1.5rem; } .wr-move span:first-child { opacity: .35; }
+  .wr-move i { flex: none; width: .5em; height: .09em; background: #f00; position: relative; } .wr-move i::after { content: ''; position: absolute; right: -.02em; top: 50%; width: .24em; height: .24em; border: solid #f00; border-width: .09em .09em 0 0; transform: translateY(-50%) rotate(45deg); }
+  .wr-line { width: 100%; height: clamp(6rem, 18svh, 15rem); margin-top: 1.5rem; overflow: visible; }
+  .wr-link { position: relative; z-index: 4; font-weight: 700; font-size: 1.125rem; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 5px; }
+  .wr-end { display: grid; gap: 1.25rem; padding-top: 5.5rem; align-items: center; padding-bottom: 2.5rem; } .wr-end canvas { width: min(100%, 40svh); height: auto; margin-inline: auto; }
+  @media (min-width: 900px) { .wr-end { grid-template-columns: auto 1fr; gap: 4rem; } .wr-end canvas { width: min(34rem, 60svh); } }
+  .wr-acts { position: relative; z-index: 4; display: flex; flex-wrap: wrap; gap: .625rem; margin-top: 1.5rem; }
+  .wr-btn { min-height: 48px; padding: .6rem 1.25rem; font-weight: 700; font-size: 1.125rem; cursor: pointer; display: inline-flex; align-items: center; } .wr-btn[hidden] { display: none; } .wr-alt { background: #fff; color: #000; }
+  .wr-top { display: none; } .wr-nav { display: none; }
+  .wr :focus-visible { outline: 4px solid #fff; outline-offset: 3px; box-shadow: 0 0 0 9px #000; }
+  /* With JavaScript: one slide at a time, over the whole screen */
+  .wr.on { position: fixed; inset: 0; z-index: 60; } .wr.on .sl { position: absolute; inset: 0; min-height: 0; overflow-y: auto; visibility: hidden; } .wr.on .sl.now { visibility: visible; }
+  .wr.on .wr-top { display: block; position: absolute; inset: 0 0 auto; z-index: 5; padding: .75rem 1rem 0; pointer-events: none; }
+  .wr-bars { display: flex; gap: 4px; } .wr-bars :global(i) { flex: 1; height: 5px; background: rgb(255 255 255 / .45); box-shadow: 0 0 0 1px rgb(0 0 0 / .35); } .wr-bars :global(i.done) { background: #fff; }
+  .wr.pale .wr-bars :global(i) { background: rgb(0 0 0 / .2); box-shadow: none; } .wr.pale .wr-bars :global(i.done) { background: #000; }
+  .wr-bar { display: inline-flex; width: 100%; justify-content: space-between; align-items: center; margin-top: .6rem; } .wr-bar span, .wr-x { background: #000; color: #fff; padding: .35rem .75rem; font-size: 1rem; } .wr-x { pointer-events: auto; font-weight: 700; min-height: 44px; display: inline-flex; align-items: center; }
+  .wr.on .wr-nav { display: block; position: absolute; z-index: 3; top: 5rem; bottom: 0; cursor: pointer; background: none; } .wr.on .wr-nav[hidden] { display: none; } .wr-prev { left: 0; width: 30%; } .wr-next { right: 0; width: 70%; } .wr-nav:focus-visible { outline-offset: -8px; box-shadow: none; }
+  @media (min-width: 900px) and (max-height: 780px) { .wr-huge { font-size: 28svh; } .wr-line { height: 15svh; } .wr-in { padding-top: 5rem; padding-bottom: 2.5rem; } }
+  @media (prefers-reduced-motion: no-preference) {
+    .wr.on .now .wr-in > :not(canvas) { animation: wr-up .5s cubic-bezier(.2, .8, .2, 1) both; } .wr.on .now .wr-in > :nth-child(2) { animation-delay: .09s; } .wr.on .now .wr-in > :nth-child(n+3) { animation-delay: .2s; }
+    .wr.on .now .wr-helmet { animation: wr-in .7s cubic-bezier(.2, .8, .2, 1) both; } .wr.on .now polyline { stroke-dasharray: 1; animation: wr-draw 1.4s .4s ease-out both; }
+  }
+  @keyframes wr-up { from { opacity: 0; transform: translateY(32px); } } @keyframes wr-in { from { opacity: 0; translate: 80px 0; } } @keyframes wr-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+</style>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-story]');
+  if (root) {
+    const slides = [...root.querySelectorAll<HTMLElement>('[data-slide]')], bars = root.querySelector<HTMLElement>('[data-bars]')!, $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const prev = $<HTMLButtonElement>('[data-prev]'), next = $<HTMLButtonElement>('[data-next]'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    slides.forEach(() => bars.append(document.createElement('i')));
+    root.classList.add('on'); document.documentElement.style.overflow = 'hidden';
+    let at = -1;
+    const count = (el: HTMLElement) => {
+      const end = Number(el.textContent!.replace(/,/g, '')); if (still || end < 5) return;
+      const t0 = performance.now(), step = (t: number) => { const p = Math.min(1, (t - t0) / 900); el.textContent = Math.round(end * (1 - (1 - p) ** 3)).toLocaleString('en-GB'); if (p < 1) requestAnimationFrame(step); };
+      requestAnimationFrame(step); setTimeout(() => { el.textContent = end.toLocaleString('en-GB'); }, 1100);
+    };
+    const go = (i: number) => {
+      if (i < 0 || i >= slides.length || i === at) return;
+      at = i;
+      slides.forEach((s, k) => { s.classList.toggle('now', k === i); s.toggleAttribute('inert', k !== i); });
+      [...bars.children].forEach((b, k) => b.classList.toggle('done', k <= i));
+      root.classList.toggle('pale', slides[i].hasAttribute('data-pale')); prev.hidden = i === 0; next.hidden = i === slides.length - 1;
+      slides[i].querySelectorAll<HTMLElement>('[data-count]').forEach(count);
+    };
+    next.onclick = () => go(at + 1); prev.onclick = () => go(at - 1);
+    addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' || (e.key === ' ' && e.target === document.body)) { e.preventDefault(); go(at + 1); } else if (e.key === 'ArrowLeft') go(at - 1); else if (e.key === 'Escape') location.href = '/wrapped'; });
+    let x0: number | null = null, y0 = 0;
+    root.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+    root.addEventListener('touchend', (e) => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) { e.preventDefault(); go(at + (dx < 0 ? 1 : -1)); } });
+    go(0);
+
+    // The card: drawn here so it can be saved as a picture.
+    const d = JSON.parse(root.dataset.card!), c = $<HTMLCanvasElement>('[data-canvas]'), g = c.getContext('2d')!, said = $('[data-said]');
+    const fit = (text: string, max: number, size: number, font: (s: number) => string) => { do { g.font = font(size); size -= 4; } while (g.measureText(text).width > max && size > 24); };
+    const disp = (s: number) => `900 ${s}px "Big Shoulders Display", Impact, sans-serif`, body = (s: number) => `700 ${s}px Barlow, system-ui, sans-serif`;
+    const draw = async () => {
+      await Promise.all([document.fonts.load('900 40px "Big Shoulders Display"'), document.fonts.load('700 40px Barlow')]).catch(() => {});
+      const img = new Image(); img.src = d.helmet; await img.decode().catch(() => {});
+      const ink = d.ink ? '#000' : '#fff';
+      g.fillStyle = d.color; g.fillRect(0, 0, 1080, 1350);
+      g.save(); g.globalAlpha = .13; g.fillStyle = d.ink ? '#000' : '#fff'; g.textAlign = 'right'; g.font = disp(820); g.fillText(d.number || '26', 1090, 640); g.restore();
+      if (img.naturalWidth) { const h = 555, w = (img.naturalWidth / img.naturalHeight) * h; g.drawImage(img, 540 - w / 2, 120, w, h); }
+      g.fillStyle = ink; g.textAlign = 'left'; g.font = body(36); g.fillText(`AFO Wrapped ${d.year}`, 60, 84);
+      g.fillStyle = '#000'; g.fillRect(0, 700, 1080, 650);
+      g.fillStyle = '#fff'; fit(d.name, 960, 132, disp); g.fillText(d.name, 60, 822);
+      g.fillStyle = '#d0d0d0'; g.font = body(36); g.fillText(d.team, 60, 876);
+      g.fillStyle = '#ff0000'; fit(d.trait, 960, 92, disp); g.fillText(d.trait, 60, 968);
+      d.stats.forEach(([k, v]: [string, string], i: number) => { const x = 60 + (i % 3) * 330, y = 1080 + Math.floor(i / 3) * 140; g.fillStyle = '#fff'; g.font = disp(82); g.fillText(v, x, y); g.fillStyle = '#d0d0d0'; g.font = body(30); g.fillText(k, x, y + 38); });
+      g.fillStyle = '#fff'; g.font = body(28); g.fillText(d.url, 60, 1322);
+    };
+    const blob = () => new Promise<Blob>((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error('empty'))), 'image/png'));
+    const drawn = draw(), file = `afo-wrapped-${d.url.split('/').pop()}.png`, share = $<HTMLButtonElement>('[data-share]');
+    $<HTMLButtonElement>('[data-save]').onclick = async () => { try { await drawn; const u = URL.createObjectURL(await blob()), a = document.createElement('a'); a.href = u; a.download = file; a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); said.textContent = 'Saved. Post it in the AFO Discord!'; } catch { said.textContent = "That didn't save. Take a screenshot instead."; } };
+    if (navigator.canShare?.({ files: [new File([''], 'a.png', { type: 'image/png' })] })) { share.hidden = false; share.onclick = async () => { await drawn; await navigator.share({ files: [new File([await blob()], file, { type: 'image/png' })], title: `${d.name}'s AFO Wrapped`, url: location.href }).catch(() => {}); }; }
+  }
+</script>
