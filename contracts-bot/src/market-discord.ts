@@ -3,7 +3,7 @@
 // Every value that comes back is checked again by the market itself, against the account Discord says pressed the button.
 import { opts, reply, type Deps, type Interaction } from './bot';
 import { displayName, settings, type Mode } from './market';
-import { cash, colour, leagueName, linkButton, num, plain, times, withCoins } from './market-posts';
+import { cash, colour, leagueName, linkButton, num, plain, siteUrl, times, withCoins } from './market-posts';
 import list from '../market-commands.json';
 
 export const MARKET_COMMANDS = ['market', 'bets', 'marketadmin'];
@@ -23,7 +23,7 @@ export const forgetEmoji = () => { found = null; };
 
 const HOURS = (ms: number) => `<t:${Math.floor(ms / 1000)}:R>`;
 type Option = { id: string; n: string; label: string; short: string; q: number; odds: number };
-type Board = { ok: true; round: number | null; track: string; next: { round: number; track: string; opens: number } | null; leagues: { league: 'L1' | 'L2'; state: string; lock: number; markets: { id: string; kind: string; title: string; options: Option[] }[] }[] };
+type Board = { ok: true; trial?: boolean; round: number | null; track: string; next: { round: number; track: string; opens: number } | null; leagues: { league: 'L1' | 'L2'; state: string; lock: number; markets: { id: string; kind: string; title: string; options: Option[] }[] }[] };
 type Bet = { round: number; labels: string[]; outs: (string | null)[] | null; stake: number; odds: number; status: string; paid: number; note: string | null };
 
 const row = (...components: object[]) => ({ type: 1, components });
@@ -53,7 +53,7 @@ async function start(i: Interaction, d: Deps, fresh: boolean, league: string | n
   if (!open.length) return show(fresh, { content: `${b.leagues.length ? `Betting on Round ${b.round} has closed.` : 'No market is open yet.'}${b.next && b.next.round !== b.round ? b.next.opens > d.now().getTime() ? ` Round ${b.next.round}, ${b.next.track}, opens ${HOURS(b.next.opens)}.` : ` Round ${b.next.round}, ${b.next.track}, opens once enough lineups are in.` : ''}`, components: [row(btn('pm:mine', 'My bets'), linkButton('Open the website'))] });
   const at = open.find((l) => l.league === league) ?? open[0], other = open.find((l) => l !== at), g = groups(b, at.league), n = legs ? legs.split('.').length : 0;
   return show(fresh, {
-    embeds: [{ title: n ? `Add to your ${n}-pick slip` : `Round ${b.round}, ${b.track}: ${leagueName(at.league)}`, color: colour(at.league), description: `${note ? `${note}\n\n` : ''}What do you want to bet on? Locks ${HOURS(at.lock)}.` }],
+    embeds: [{ title: n ? `Add to your ${n}-pick slip` : `Round ${b.round}, ${b.track}: ${leagueName(at.league)}`, color: colour(at.league), description: `${b.trial ? 'This is a test. Nothing in it counts.\n\n' : ''}${note ? `${note}\n\n` : ''}What do you want to bet on? Locks ${HOURS(at.lock)}.` }],
     components: [select(`pm:kind:${at.league}:${legs}`, 'Pick a question', [...g].map(([k, x]) => ({ label: x.title, value: k }))), row(...(other ? [btn(`pm:lg:${other.league}:${legs}`, leagueName(other.league))] : []), ...(n ? [btn(`pm:slip:${legs}`, 'Back to my slip')] : [btn('pm:mine', 'My bets')]), linkButton('Open the website'))],
   });
 }
@@ -102,13 +102,20 @@ async function command(i: Interaction, d: Deps) {
   const name = i.data!.name, o = opts(i);
   if (name === 'market') return start(i, d, true, (o.league as string) ?? null);
   if (name === 'bets') return mine(i, d, true);
-  const r = await d.market!({ op: 'admin', person: person(i), action: o.action, round: Number(o.round), league: o.league ?? 'both', champion: o.champion });
+  const ask = () => d.market!({ op: 'admin', person: person(i), action: o.action, round: Number(o.round), league: o.league ?? 'both', champion: o.champion });
+  if (o.action === 'trial') { // the workbook has to be read first, which can take longer than Discord waits
+    d.defer(ask().then((r) => (r.ok ? `The test round is open until ${HOURS(r.lock)}. Bet with \`/market\` or at ${siteUrl()}. The made-up race runs a minute after that, and nothing counts.` : r.error), () => 'Something went wrong on our side. Please try again.').then((content) => d.editOriginal(i.token, { content, allowed_mentions: { parse: [] } })));
+    return { type: 5, data: { flags: 64 } };
+  }
+  const r = await ask();
   if (!r.ok) return reply(r.error);
+  if (o.action === 'trialrun') return reply('Betting on the test is closed. The made-up race runs in a minute.');
+  if (o.action === 'trialend') return reply('The test round is put away.');
   if (o.action === 'cancel') return reply(!o.round ? 'Say which round to call off.' : r.done.length ? `Round ${o.round} is called off for ${r.done.map(leagueName).join(' and ')}. Everyone's coins on it are back.` : `There is no market to call off for Round ${o.round}.`);
   if (o.action === 'champion') return reply(`${plain(r.name)} takes the title. Bets on it are settled.`);
   if (o.action === 'signout') return reply('Everyone is signed out of the market on the website.');
   return reply([
-    `**Paddock Market** is ${r.mode === 'open' ? 'open to members' : 'hidden: administrators only, with coins that never count'}. ${r.players} ${r.players === 1 ? 'player' : 'players'}.`,
+    `**Paddock Market** is ${r.mode === 'open' ? 'open to members' : 'hidden: administrators only, with coins that never count'}.${r.trial ? ' **A test round is on.**' : ''} ${r.players} ${r.players === 1 ? 'player' : 'players'}.`,
     ...r.rounds.map((x: any) => `• Round ${x.round}, ${leagueName(x.league)}: ${x.state === 'cancelled' ? 'called off' : x.state === 'settled' ? 'paid out' : x.state}, ${x.bets} bets, ${x.state === 'open' ? 'locks' : 'locked'} ${HOURS(x.lock)}`),
     ...(r.opens ? [`Next opening: ${HOURS(r.opens)}`] : []), `Workbook last read: ${r.sheet ? HOURS(r.sheet) : 'not yet'}`,
     r.audit.length ? `⚠️ The books don't add up:\n${r.audit.slice(0, 10).join('\n')}` : 'The books add up.',

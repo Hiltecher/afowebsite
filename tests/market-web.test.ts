@@ -80,6 +80,7 @@ describe('the addresses the page reads', () => {
 });
 
 describe('hidden and off', () => {
+  it('a test round can be started from the page only while hidden', async () => { const start_ = () => go('/market/api/trial', { method: 'POST', headers: { origin: SITE, 'content-type': 'application/json' }, body: '{"action":"trial"}' }); await start('open'); expect((await start_())!.status).toBe(404); await start('hidden'); expect((await start_())!.status).toBe(401); });
   it('hidden: nothing is public, and members are told it is not open', async () => { await start('hidden'); for (const op of ['board', 'table', 'locked', 'me']) { const r = (await go(`/market/api/${op}`))!; expect(r.status).toBe(401); expect(await r.json()).toEqual({ ok: false, error: 'Please sign in again.' }); } expect((await signIn()).problem).toBe('This is not open yet.'); who.roles = ['r-admin']; w.members.set('42', person('42', 'Boss', ['r-admin'])); expect((await signIn()).r!.status).toBe(200); });
   it('off: the bot answers as if none of this existed', async () => { for (const p of ['/market/login', '/market/api/board', '/market/callback']) expect(await marketWeb(new Request(WORKER + p), new URL(WORKER + p), env, 'off')).toBeNull(); });
 });

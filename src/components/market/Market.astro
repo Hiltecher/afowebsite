@@ -21,6 +21,7 @@ const dress = await teamDress(), steps = [50, 100, 250].filter((x) => x <= setti
       {marketMode === 'hidden' ? <p><b>Not open yet.</b> Administrators can sign in to try it.</p> : <p><b>Everyone gets {settings.roundCoins} coins a round.</b> Back your picks, and see who reads the grid best.</p>}
       <button type="button" class="btn btn-red" data-in>Sign in with Discord</button>
     </div>
+    {marketMode === 'hidden' && <div class="pm-hello" data-test hidden><p data-test-says role="status"></p><button type="button" class="btn btn-red" data-test-go></button></div>}
     <p class="pm-note" data-note role="status" hidden></p>
     <noscript><p class="pm-note">This page needs JavaScript switched on.</p></noscript>
 
@@ -147,9 +148,32 @@ const dress = await teamDress(), steps = [50, 100, 250].filter((x) => x <= setti
     function top() {
       const l = league(), on = !!l && l.state === 'open' && Date.now() < l.lock, w = l && when(l.lock);
       $('sub').textContent = board?.round ? `Round ${board.round}, ${board.track}` : board?.next ? `Next up: Round ${board.next.round}, ${board.next.track}` : '';
-      $('lock').hidden = !l; if (l && w) { $('lock-says').textContent = on ? `Locks at qualifying${w.own ? ', your time' : ''}` : l.state === 'settled' ? 'This round is' : l.state === 'cancelled' ? 'This round was' : 'Betting is'; $('lock-at').textContent = on ? w.at : l.state === 'settled' ? 'Paid out' : l.state === 'cancelled' ? 'Called off' : 'Closed'; }
+      $('lock').hidden = !l; if (l && w) { $('lock-says').textContent = on ? `${board!.trial ? 'Betting closes' : 'Locks at qualifying'}${w.own ? ', your time' : ''}` : l.state === 'settled' ? 'This round is' : l.state === 'cancelled' ? 'This round was' : 'Betting is'; $('lock-at').textContent = on ? w.at : l.state === 'settled' ? 'Paid out' : l.state === 'cancelled' ? 'Called off' : 'Closed'; }
       const s = !!me; $('who').hidden = !s; $('hello').hidden = s;
+      test();
       if (me) { $('purse').replaceChildren(coins(me.coins)); $('place').textContent = `${me.name}, number ${me.place} of ${me.players}`; }
+    }
+
+    // ---------- A test round, for administrators while the market is hidden ----------
+    let step: 'trial' | 'trialrun' | 'trialend' = 'trial', asking = false;
+    function test() {
+      if (!hidden) return;
+      const ls = board?.trial ? board.leagues : [], open = ls.some((l) => openNow(l.league)), over = ls.length > 0 && ls.every((l) => ['settled', 'cancelled'].includes(l.state)), go = $<HTMLButtonElement>('test-go');
+      $('test').hidden = !me || !board || (!ls.length && board.leagues.some((l) => ['open', 'locked'].includes(l.state)));
+      step = !ls.length || over ? 'trial' : 'trialrun';
+      const says = !ls.length ? "Try it out. A test round takes about ten minutes, uses today's prices, and counts for nothing." : open ? 'This is a test, and nothing in it counts. A made-up race runs a minute after betting closes.' : over ? 'The test is paid out. The results were made up, and one driver in each league stayed away so you can see a refund.' : 'Betting is closed. The made-up race is on, and this page updates by itself.';
+      if ($('test-says').textContent !== says) $('test-says').textContent = says;
+      go.hidden = ls.length > 0 && !open && !over; go.disabled = asking; go.textContent = asking ? 'One moment' : !ls.length ? 'Start a test round' : over ? 'Start another test' : 'Close betting now';
+    }
+    if (hidden) {
+      $('test-go').addEventListener('click', async () => {
+        if (asking) return; asking = true; test();
+        const r = await ask<{ ok: true }>('trial', { action: step }); asking = false;
+        if (!r.ok) { say(r.error); if (r.status === 401) out(); test(); return; }
+        say(null); picks = []; quote = null; fresh(); other = []; await load(); await mine();
+      });
+      // Once betting has closed the result is a minute or so away.
+      setInterval(async () => { if (!document.hidden && me && board?.trial && board.leagues.some((l) => !openNow(l.league) && !['settled', 'cancelled'].includes(l.state)) && Date.now() - at > 12_000) { await load(); await mine(); } }, 5000);
     }
 
     // ---------- The slip ----------

@@ -24,19 +24,19 @@ const time = (ms: number, f = 'F') => `<t:${Math.floor(ms / 1000)}:${f}>`;
 const btn = (custom_id: string, label: string, style: number) => ({ type: 2, style, label, custom_id });
 export const linkButton = (label: string) => ({ type: 2, style: 5, label, url: siteUrl() });
 
-export function openPost(round: number, league: League, doc: RoundDoc, lock: number, s: MarketSettings) {
+export function openPost(round: number, league: League, doc: RoundDoc, lock: number, s: MarketSettings, trial = false) {
   const win = doc.markets.find((m) => m.kind === 'win') as Market;
   return {
     allowed_mentions: quiet,
     embeds: [{
-      title: `Round ${round} market is open: ${doc.track}, ${leagueName(league)}`, color: colour(league),
-      description: `Everyone gets ${cash(s.roundCoins)} for the round. Bets lock when qualifying starts, ${time(lock)}.\n\n**${win.title}**\n${win.options.slice(0, 5).map((o) => `${plain(o.short)}: **${pct(clamp(o.q, s))}**, pays ${times(Math.round(100 / clamp(o.q, s)))}`).join('\n')}`,
+      title: `${trial ? 'TEST: ' : ''}Round ${round} market is open: ${doc.track}, ${leagueName(league)}`, color: colour(league),
+      description: `${trial ? `A test for administrators. Nothing in it counts. You get ${cash(s.roundCoins)}, bets lock at ${time(lock, 't')}, and a made-up race runs a minute later.` : `Everyone gets ${cash(s.roundCoins)} for the round. Bets lock when qualifying starts, ${time(lock)}.`}\n\n**${win.title}**\n${win.options.slice(0, 5).map((o) => `${plain(o.short)}: **${pct(clamp(o.q, s))}**, pays ${times(Math.round(100 / clamp(o.q, s)))}`).join('\n')}`,
       footer: { text: "Play coins only. They can't be bought, sold or swapped for anything." },
     }],
     components: [{ type: 1, components: [btn(`pm:new:${league}`, 'Bet', 4), btn('pm:mine', 'My bets', 2), linkButton('All markets on the website')] }],
   };
 }
-export function paidPost(round: number, docs: RoundDoc[], bets: BetRow[], table: { user: string; name: string; coins: number }[], wasTop: string | undefined, s: MarketSettings) {
+export function paidPost(round: number, docs: RoundDoc[], bets: BetRow[], table: { user: string; name: string; coins: number }[], wasTop: string | undefined, s: MarketSettings, trial = false) {
   const name = (u: string) => plain(table.find((t) => t.user === u)?.name ?? 'Someone'), labels = (b: BetRow) => JSON.parse(b.labels) as string[], what = (b: BetRow) => (labels(b).length > 1 ? `${labels(b).length}-pick parlay` : labels(b)[0]);
   const best = <T>(l: T[], f: (x: T) => number) => (l.length ? l.reduce((a, b) => (f(b) > f(a) ? b : a)) : undefined);
   const winners = docs.flatMap((d) => Object.entries(d.facts?.races ?? {}).flatMap(([id, f]) => {
@@ -48,12 +48,12 @@ export function paidPost(round: number, docs: RoundDoc[], bets: BetRow[], table:
   const net = new Map<string, number>(); for (const b of bets) if (b.status !== 'open') net.set(b.user, (net.get(b.user) ?? 0) + b.paid - b.stake);
   const low = best([...net], ([, n]) => -n), top = table[0];
   const lines = [
-    winners.join('\n'), '',
+    ...(trial ? ['These results are made up, and nothing here counts.', ''] : []), winners.join('\n'), '',
     ...(big ? [`**Biggest win:** ${name(big.user)}, ${plain(what(big))}, ${cash(big.paid)}`] : [bets.length ? 'Nobody won a bet this round.' : 'Nobody placed a bet this round.']),
     ...(bold ? [`**Boldest call:** ${name(bold.user)}, ${plain(what(bold))} at ${pct(bold.q)}, ${cash(bold.paid)}`] : []),
     ...(low && low[1] < 0 ? [`**Worst day:** ${name(low[0])}, ${cash(-low[1])} down`] : []),
     ...(top ? ['', `**${top.user === wasTop ? 'Still number one' : 'New number one'}:** ${plain(top.name)}, with ${cash(top.coins)}.`] : []),
   ];
-  return { allowed_mentions: quiet, embeds: [{ title: `Round ${round} is paid out`, color: GOLD, description: lines.join('\n').trim().slice(0, 4000) }], components: [{ type: 1, components: [btn('pm:mine', 'My bets', 2), linkButton('The coin table')] }] };
+  return { allowed_mentions: quiet, embeds: [{ title: `${trial ? 'TEST: ' : ''}Round ${round} is paid out`, color: GOLD, description: lines.join('\n').trim().slice(0, 4000) }], components: [{ type: 1, components: [btn('pm:mine', 'My bets', 2), linkButton('The coin table')] }] };
 }
 export const fixedPost = (round: number, league: League, n: number, sameResults: boolean) => ({ allowed_mentions: quiet, content: sameResults ? `The ${leagueName(league)} season title is decided, so ${n} ${n === 1 ? 'bet' : 'bets'} on it ${n === 1 ? 'is' : 'are'} settled.` : `The ${leagueName(league)} results for Round ${round} were corrected, so ${n} ${n === 1 ? 'bet was' : 'bets were'} worked out again.` });

@@ -23,6 +23,7 @@ export type MarketSettings = Omit<typeof settingsJson, 'mode' | '_readme'> & { m
 export const settings = settingsJson as unknown as MarketSettings;
 
 const MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR;
+const TRIAL_BETS = 10 * MIN, TRIAL_RACE = MIN; // a test round: how long betting is open, and how long after that the made-up race is run
 const LINEUPS_EVERY = 10 * MIN, SHEET_WAIT = 30 * MIN, SHEET_EVERY = HOUR, SHEET_IDLE = 6 * HOUR, STEADY = HOUR, GIVE_UP = 14 * DAY;
 const leagueName = (l: League) => (l === 'L1' ? 'League 1' : 'League 2');
 const hash = (s: string) => { let a = 0x811c9dc5, b = 5381; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 0x01000193); b = (Math.imul(b, 33) + c) | 0; } return `${(a >>> 0).toString(36)}${(b >>> 0).toString(36)}`; };
@@ -40,6 +41,7 @@ function teamWins(L: LeagueData) {
   return { driver, team };
 }
 type Row = { round: number; league: League; state: State; lock: number; doc: RoundDoc };
+type Trial = { id: string; at: number; lock: number };
 type TeamCrew = { team: string; league: League; drivers: { key: string; name: string; id?: string }[] };
 export type Role = { id: string; name: string; permissions?: string };
 export type Person = { id: string; name: string; roles: string[]; permissions?: string };
@@ -66,11 +68,15 @@ export class Engine {
   private hits = new Map<string, number[]>();
   private tableCache: { at: number; rows: ReturnType<Book['table']> } | null = null;
 
+  /** A test round, while one is on (startTrial). */
+  private trial: Trial | null;
+
   constructor(private db: Db, private out: Outside, readonly s: MarketSettings = settings, private races: Race[] = calendar, private season_ = season as { season: number; provisionalRound?: number }) {
     this.book = new Book(db, s);
+    this.trial = s.mode === 'hidden' ? JSON.parse(this.book.get('trial') || 'null') : null;
   }
-  /** Coins won while hidden never count: hidden mode has a book of its own. */
-  get name() { return `${this.s.mode === 'open' ? '' : 'test-'}${this.s.resetEachSeason ? `s${this.season_.season}` : 'all'}`; }
+  /** Coins won while hidden never count: hidden mode has a book of its own, and so has every test round. */
+  get name() { return this.trial ? `trial-${this.trial.id}` : `${this.s.mode === 'open' ? '' : 'test-'}${this.s.resetEachSeason ? `s${this.season_.season}` : 'all'}`; }
   private get channel() { return this.s.mode === 'open' ? this.s.channel : 'admins'; }
 
   // ---------- Rounds ----------
@@ -93,8 +99,10 @@ export class Engine {
   /** The five-minute job. Each part stands on its own, so one that fails is simply tried again next time. */
   async tick(): Promise<string[]> {
     if (this.s.mode === 'off' || this.busy) return [];
-    this.busy = true;
     const log: string[] = [], now = this.out.now();
+    this.trialStep(log);
+    if (this.trial) return log;
+    this.busy = true;
     try {
       await this.lockRounds(now, log);
       const all = this.rows(), row = (n: number, l: League) => all.find((r) => r.round === n && r.league === l);
@@ -165,7 +173,7 @@ export class Engine {
       if (l !== league) continue;
       // A team that hasn't sent a lineup yet is expected to bring its main drivers. They count in the prices, but nobody can bet on them.
       const who = inIt.length ? inIt.map((d) => d.name) : hired.filter((c) => roleOn(c, race.date) === 'main').slice(0, 2).map((c) => c.driver);
-      for (const name of who) { const k = key(name); if (!field.some((d) => d.key === k)) field.push({ key: k, name, team, score: rate(k), sure: inIt.length > 0 }); }
+      for (const name of who) { const k = key(name); if (!field.some((d) => d.key === k)) field.push({ key: k, name, team, score: rate(k), sure: inIt.length > 0 || !!this.trial }); }
     }
     if (!old && field.filter((d) => d.sure).length < this.s.minDrivers) {
       // Lineups come in through the week, so this is only worth a message once the usual reminder has gone out.
@@ -197,7 +205,7 @@ export class Engine {
       this.book.event(this.name, race.round, league, old ? 'repriced' : 'opened', now, { weights, drivers: field.map((d) => [d.key, Math.round(d.score * 1000) / 1000, d.sure ? 1 : 0]) });
       if (!old) {
         this.book.grantAll(this.name, race.round, now);
-        this.book.post(`open:${this.name}:${race.round}:${league}`, this.channel, openPost(race.round, league, row.doc, lock, this.s), now);
+        this.book.post(`open:${this.name}:${race.round}:${league}`, this.channel, openPost(race.round, league, row.doc, lock, this.s, !!this.trial), now);
       }
     });
     this.tableCache = null;
@@ -236,18 +244,78 @@ export class Engine {
       const lock = await this.lockAt(race, r.league);
       if (this.rows(r.round).find((x) => x.league === r.league)?.state !== 'open') continue; // called off while we looked
       if (now < r.lock) { if (lock !== r.lock || race.date !== r.doc.date) { r.lock = lock; r.doc.date = race.date; this.save(r); } }
-      if (now < r.lock) continue;
-      const bets = this.book.bets(this.name, { round: r.round, status: 'open' }).filter((b) => (JSON.parse(b.legs) as string[]).some((l) => l.startsWith(r.league)));
-      let back = 0;
-      for (const b of bets) {
-        // Someone who bet as a spectator and then got the drive, or joined the team, gets that bet back.
-        const crew = this.crewOf({ id: b.user, name: this.db.exec<{ name: string }>('SELECT name FROM players WHERE book = ? AND user = ?', this.name, b.user)[0]?.name ?? '' });
-        const why = against(JSON.parse(b.legs), crew, this.s.driversMayBackRivals);
-        if (why) { this.book.refund(b, why, now); back++; }
-      }
-      this.db.tx(() => { r.state = 'locked'; this.save(r); this.book.event(this.name, r.round, r.league, 'locked', now, { bets: bets.length, refunded: back }); });
-      log.push(`market R${r.round} ${r.league}: locked, ${bets.length} bets${back ? `, ${back} given back` : ''}`);
+      if (now >= r.lock) this.close(r, now, log);
     }
+  }
+  private close(r: Row, now: number, log: string[]) {
+    const bets = this.book.bets(this.name, { round: r.round, status: 'open' }).filter((b) => (JSON.parse(b.legs) as string[]).some((l) => l.startsWith(r.league)));
+    let back = 0;
+    for (const b of bets) {
+      // Someone who bet as a spectator and then got the drive, or joined the team, gets that bet back.
+      const crew = this.crewOf({ id: b.user, name: this.db.exec<{ name: string }>('SELECT name FROM players WHERE book = ? AND user = ?', this.name, b.user)[0]?.name ?? '' });
+      const why = against(JSON.parse(b.legs), crew, this.s.driversMayBackRivals);
+      if (why) { this.book.refund(b, why, now); back++; }
+    }
+    this.db.tx(() => { r.state = 'locked'; this.save(r); this.book.event(this.name, r.round, r.league, 'locked', now, { bets: bets.length, refunded: back }); });
+    log.push(`market R${r.round} ${r.league}: locked, ${bets.length} bets${back ? `, ${back} given back` : ''}`);
+  }
+
+  // ---------- A test round ----------
+  /**
+   * Hidden mode only: a whole round in a few minutes, to see that everything works. It is the next round with today's prices, in a book of its own that counts
+   * for nothing. Betting is open for ten minutes, then the race is made up and paid out by the same code as a real one. Drivers from teams with no lineup yet can be bet on.
+   */
+  async startTrial(): Promise<Reply<{ lock: number; round: number }>> {
+    if (this.s.mode !== 'hidden') return no('Test rounds are only for hidden mode.');
+    if (this.trial && this.rows().some((r) => r.state === 'open' || r.state === 'locked')) return no('A test round is already on.');
+    if (this.busy) return no('The market is busy. Try again in a minute.');
+    const now = this.out.now(), race = raceOnOrAfter(new Date(now).toISOString().slice(0, 10), this.races);
+    if (!race) return no('There is no round left this season to test with.');
+    this.endTrial();
+    // The real round's simulated races are kept in the same place, so a test never runs beside it.
+    if (now >= this.opensAt(race) - DAY || this.rows().some((r) => r.state === 'open' || r.state === 'locked')) return no(`Round ${race.round} is about to open or already open, so there can't be a test now.`);
+    this.busy = true;
+    try {
+      const [sheet, lineups, contracts] = await Promise.all([this.sheet(now, SHEET_WAIT), this.out.file<LineupsDoc>('src/data/lineups.json'), this.out.file<ContractsDoc>('src/data/contracts.json')]);
+      if (!sheet) return no("I can't read the workbook, so I can't work out any prices. Try again in a few minutes.");
+      if (!lineups || !contracts) return no("I can't read the lineups or contracts. Try again in a few minutes.");
+      const lock = this.out.now() + TRIAL_BETS;
+      this.trial = { id: now.toString(36), at: now, lock }; this.tableCache = null;
+      for (const league of LEAGUES) await this.makeRound(race, league, lock, sheet.data, lineups, contracts, undefined, []);
+      if (!this.rows().length) { this.trial = null; return no(`There are fewer than ${this.s.minDrivers} drivers to bet on in both leagues.`); }
+      this.book.set('trial', JSON.stringify(this.trial));
+      return { ok: true, lock, round: race.round };
+    } catch (e) { this.trial = null; throw e; } finally { this.busy = false; }
+  }
+  /** Closes betting on the test now. Its race is run a minute later. */
+  hurryTrial(): Reply {
+    const open = this.trial ? this.rows().filter((r) => r.state === 'open') : [], now = this.out.now();
+    if (!open.length) return no('No test round is open for betting.');
+    this.trial!.lock = now; this.book.set('trial', JSON.stringify(this.trial));
+    for (const r of open) { r.lock = now; this.save(r); }
+    this.trialStep([]);
+    return { ok: true };
+  }
+  /** Puts the test away: everyone is back in the real market. */
+  endTrial() { this.trial = null; this.book.set('trial', ''); this.tableCache = null; }
+  /** Moves a test round on. Nothing here waits for the network, so whoever looks next does it. */
+  trialStep(log: string[]) {
+    if (!this.trial || this.busy) return;
+    const now = this.out.now();
+    if (now >= this.trial.at + DAY) { this.endTrial(); return; }
+    for (const r of this.rows()) if (r.state === 'open' && now >= r.lock) this.close(r, now, log);
+    if (now >= this.trial.lock + TRIAL_RACE) for (const r of this.rows()) if (r.state === 'locked') { const facts = this.madeUp(r); if (facts) this.payOut(r, facts, hash(JSON.stringify(facts)), now, log); }
+  }
+  /** A result out of the simulated races the prices came from, picked at random. One driver doesn't turn up, so that bets on him are given back. */
+  private madeUp(r: Row): NonNullable<RoundDoc['facts']> | null {
+    const ids = Array.from({ length: r.doc.races }, (_, i) => `${r.league}.${i}`), T = `${r.league}.T`, title = r.doc.markets.some((m) => m.id.startsWith(T)), s = this.loadSims([...ids.map((id) => `${id}:new:y`), ...(title ? [`${T}:drv:x`] : [])]);
+    if (!s) return null;
+    const run = Math.floor(Math.random() * s.n), races: Record<string, RaceFact> = {}, won: string[] = [...(s.before[ids[0]] ?? [])];
+    const order = ids.map((id) => { const x = s.races[id], m = x.drivers.length; return { m, last: m - x.outs[run], cars: x.drivers.map((key, k) => ({ key, at: x.place[run * m + k] })).sort((a, b) => a.at - b.at) }; });
+    const safe = new Set(order.map((o) => o.cars[0].key)), could = order[0].cars.filter((c) => !safe.has(c.key)), away = could[Math.floor(Math.random() * Math.min(10, could.length))]?.key;
+    order.forEach((o, i) => { let n = 0; races[ids[i]] = { place: Object.fromEntries(o.cars.filter((c) => c.key !== away).map((c) => [c.key, c.at > o.last ? 'DNF' as const : ++n])), before: [...new Set(won)].sort() }; won.push(o.cars[0].key); });
+    const t = s.seasons[r.league];
+    return { races, ...(t ? { title: { driver: t.drivers[t.driver[run]], team: teamKey(t.teams[t.team[run]]) } } : {}) };
   }
 
   // ---------- Paying out ----------
@@ -317,7 +385,7 @@ export class Engine {
       if (again) { if (changed.length) this.book.post(`fixed:${this.name}:${r.round}:${r.league}:${id}`, this.channel, fixedPost(r.round, r.league, changed.length, JSON.stringify(was?.races) === JSON.stringify(facts.races)), now); }
       else if (done && rows.some((x) => x.state === 'settled')) {
         const top = `top:${this.name}`, was = this.book.get(top) ?? undefined; if (table[0]) this.book.set(top, table[0].user);
-        this.book.post(`paid:${this.name}:${r.round}`, this.channel, paidPost(r.round, rows.map((x) => x.doc), this.book.bets(this.name, { round: r.round }), table, was, this.s), now);
+        this.book.post(`paid:${this.name}:${r.round}`, this.channel, paidPost(r.round, rows.map((x) => x.doc), this.book.bets(this.name, { round: r.round }), table, was, this.s, !!this.trial), now);
       }
       log.push(`market R${r.round} ${r.league}: ${state === 'cancelled' ? 'called off' : again ? 'corrected' : 'paid out'}, ${changed.length} bets`);
     });
@@ -358,7 +426,7 @@ export class Engine {
   board() {
     const rows = this.current(), shown = (o: Option) => ({ id: o.id, label: o.label, short: o.short, q: Math.round(clamp(o.q, this.s) * 1000) / 10, odds: oddsOf(o.q, this.s), n: this.numberOf(o.id, rows), driver: o.driver, team: o.team });
     const next = raceOnOrAfter(new Date(this.out.now()).toISOString().slice(0, 10), this.races);
-    return { round: rows[0]?.round ?? null, track: rows[0]?.doc.track ?? null, limits: this.limits(), next: next ? { round: next.round, track: next.track, opens: this.opensAt(next) } : null,
+    return { ...(this.trial ? { trial: true } : {}), round: rows[0]?.round ?? null, track: rows[0]?.doc.track ?? null, limits: this.limits(), next: next ? { round: next.round, track: next.track, opens: this.opensAt(next) } : null,
       leagues: rows.map((r) => ({ league: r.league, state: this.isOpen(r) ? 'open' : r.state === 'open' ? 'locked' : r.state, lock: r.lock, markets: this.isOpen(r) || r.state !== 'cancelled' ? r.doc.markets.map((m) => ({ id: m.id, kind: m.kind, title: m.title, options: m.options.map(shown) })) : [] })) };
   }
   private pickRow(id: string) { const rows = this.current(), l = parseLeg(id), row = rows.find((r) => r.league === l?.league), option = row?.doc.markets.flatMap((m) => m.options).find((o) => o.id === id); return { row, option }; }
@@ -464,7 +532,7 @@ export class Engine {
   /** For /marketadmin. */
   status() {
     const rows = this.current(), now = this.out.now(), next = this.races.find((r) => this.opensAt(r) > now), bad = this.book.audit(this.name);
-    return { mode: this.s.mode, book: this.name, players: this.rows_().length, rounds: rows.map((r) => ({ round: r.round, league: r.league, state: r.state, lock: r.lock, bets: this.book.bets(this.name, { round: r.round }).filter((b) => (JSON.parse(b.legs) as string[]).some((l) => l.startsWith(r.league))).length })), opens: next ? this.opensAt(next) : null, sheet: Number(this.book.get('sheet:at') ?? 0), audit: bad };
+    return { mode: this.s.mode, trial: !!this.trial, book: this.name, players: this.rows_().length, rounds: rows.map((r) => ({ round: r.round, league: r.league, state: r.state, lock: r.lock, bets: this.book.bets(this.name, { round: r.round }).filter((b) => (JSON.parse(b.legs) as string[]).some((l) => l.startsWith(r.league))).length })), opens: next ? this.opensAt(next) : null, sheet: Number(this.book.get('sheet:at') ?? 0), audit: bad };
   }
 }
 
@@ -507,6 +575,7 @@ type Call = { op: string; [k: string]: any };
 export async function call(e: Engine, c: Call): Promise<unknown> {
   // Calls with a session come from the website; those with a person, from Discord, which has already said who they are.
   const user = async (): Promise<Reply<{ id: string; name: string }>> => { if (c.session) return e.who(c.session); const p = c.person as Person, a = await e.allowed(p); return a.ok ? { ok: true, id: p.id, name: p.name } : a; };
+  if (c.op !== 'tick') e.trialStep([]);
   switch (c.op) {
     case 'tick': { const log = await e.tick(); return { log, posts: e.takePosts() }; }
     case 'sent': e.sentPost(c.id, c.sent, c.error); return { ok: true };
@@ -523,13 +592,23 @@ export async function call(e: Engine, c: Call): Promise<unknown> {
     case 'bet': return e.bet(u, { legs: c.legs, stake: c.stake, odds: c.odds, key: c.key, source: c.session ? 'site' : 'discord' });
     // Discord names picks by number (market-discord.ts).
     case 'numbers': return { ok: true, legs: (c.numbers as string[]).map((n) => e.byNumber(`L${n[0]}` as League, parseInt(n.slice(1), 36)) ?? null) };
+    // Only in hidden mode, where nobody but administrators gets this far.
+    case 'trial': return trial(e, c.action);
     case 'admin': {
       const a = await e.allowed(c.person); if (!a.ok || !a.admin) return no('Only administrators can do this.', 403);
       if (c.action === 'cancel') return { ok: true, done: LEAGUES.filter((l) => (c.league === 'both' || c.league === l) && e.cancel(c.round, l, `called off by an administrator`)) };
       if (c.action === 'champion') return c.league === 'both' ? no('Say which league.') : e.decide(c.league, String(c.champion ?? ''));
+      if (String(c.action).startsWith('trial')) return trial(e, c.action);
       if (c.action === 'signout') { e.signOut(); return { ok: true }; }
       return { ok: true, ...e.status() };
     }
   }
+  return no('Unknown request.');
+}
+async function trial(e: Engine, action: string): Promise<Reply> {
+  if (e.s.mode !== 'hidden') return no('Test rounds are only for hidden mode.');
+  if (action === 'trial') return e.startTrial();
+  if (action === 'trialrun') return e.hurryTrial();
+  if (action === 'trialend') { e.endTrial(); return { ok: true }; }
   return no('Unknown request.');
 }

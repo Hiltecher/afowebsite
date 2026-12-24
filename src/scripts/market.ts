@@ -1,7 +1,7 @@
 // Shared by the market's pages: talking to the bot, and signing in with Discord. The session stays in this tab (sessionStorage), never in an address.
 export type Option = { id: string; label: string; short: string; q: number; odds: number; driver?: string; team?: string };
 export type Market = { id: string; kind: 'win' | 'pod' | 'h2h' | 'yn' | 'title'; title: string; options: Option[] };
-export type Board = { ok: true; round: number | null; track: string | null; limits: { minStake: number; maxStake: number; maxPicks: number; roundCoins: number }; next: { round: number; track: string; opens: number } | null; leagues: { league: 'L1' | 'L2'; state: string; lock: number; markets: Market[] }[] };
+export type Board = { ok: true; trial?: boolean; round: number | null; track: string | null; limits: { minStake: number; maxStake: number; maxPicks: number; roundCoins: number }; next: { round: number; track: string; opens: number } | null; leagues: { league: 'L1' | 'L2'; state: string; lock: number; markets: Market[] }[] };
 export type Bet = { id: number; round: number; labels: string[]; outs: (string | null)[] | null; stake: number; odds: number; q: number; status: 'open' | 'won' | 'lost' | 'void'; paid: number; note?: string | null; name?: string };
 export type Me = { ok: true; name: string; coins: number; place: number; players: number; bets: Bet[]; barred: string[] };
 export type Row = { name: string; coins: number; right: number; of: number };

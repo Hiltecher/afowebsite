@@ -54,7 +54,7 @@ export async function marketWeb(req: Request, url: URL, env: WebEnv, m: Mode = m
   const cors = { 'access-control-allow-origin': origin!, vary: 'origin', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' };
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...cors, 'access-control-allow-methods': 'GET, POST', 'access-control-allow-headers': 'authorization, content-type', 'access-control-max-age': '86400' } });
   const send = (x: any, more: Record<string, string> = {}) => { const { status, ...body } = x; return Response.json(body, { status: x.ok ? 200 : status ?? 400, headers: { ...cors, ...more } }); };
-  const op = path.slice(4), get = ['board', 'table', 'locked', 'me'], post = ['session', 'quote', 'bet', 'logout'];
+  const op = path.slice(4), get = ['board', 'table', 'locked', 'me'], post = ['session', 'quote', 'bet', 'logout', ...(m === 'hidden' ? ['trial'] : [])];
   if (!(req.method === 'GET' ? get : req.method === 'POST' ? post : []).includes(op)) return send({ ok: false, status: 404, error: 'Not found.' });
 
   let body: any = {};
@@ -76,8 +76,8 @@ export async function marketWeb(req: Request, url: URL, env: WebEnv, m: Mode = m
   }
   const token = await unseal<{ id: string; exp: number }>(env, 'session', (req.headers.get('authorization') ?? '').replace(/^Bearer /, ''));
   if (!token) return send({ ok: false, status: 401, error: 'Please sign in again.' });
-  const { legs, stake, odds, key: once } = body;
-  return send(await ask(env, { op, session: await sha(token.id), legs, stake, odds, key: once }));
+  const { legs, stake, odds, key: once, action } = body;
+  return send(await ask(env, { op, session: await sha(token.id), legs, stake, odds, key: once, action }));
 }
 
 type State = { c: string; back: string; bind: string; v: string; exp: number };
