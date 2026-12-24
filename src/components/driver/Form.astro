@@ -1,0 +1,73 @@
+---
+// How a driver is doing lately: the last five starts, what they add up to, and the rating after every race.
+import Mark from '../Mark.astro';
+import { SEASON } from '../../lib/contracts';
+import { ordinal, type DriverProfile } from '../../lib/profiles';
+import type { DriverStory } from '../../lib/driver/data';
+import { rounded, when, where } from '../../lib/driver/form';
+
+const { driver, story, color } = Astro.props as { driver: DriverProfile; story: DriverStory; color: string };
+const { form, steps, runs } = story;
+const change = new Map(steps.map((s) => [s.i, rounded(s.after) - rounded(s.before)]));
+const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `\u2212${-n}` : '0');
+
+// The line: the rating going into the first race, then after each one. Shaded between it and 1500, where everyone starts.
+const line = steps.length >= 4 ? [steps[0].before, ...steps.map((s) => s.after)] : [], n = line.length - 1;
+const hi = Math.max(1500, ...line), lo = Math.min(1500, ...line), pad = Math.max(8, (hi - lo) * 0.08), grid = hi - lo > 160 ? 100 : 50, W = 1000, H = 300;
+const x = (i: number) => (i / n) * W, y = (v: number) => ((hi + pad - v) / (hi - lo + 2 * pad)) * H;
+const pts = line.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+const top = line.lastIndexOf(Math.max(...line)), byRace = new Map(runs.map((r) => [r.i, r])), ran = steps.map((s) => byRace.get(s.i)!);
+const seasons = ran.flatMap((r, i) => (i === 0 || ran[i - 1].season !== r.season ? [{ s: r.season, i }] : []));
+const fill = color.toLowerCase() === '#ffffff' ? '#d9d9d9' : color;
+const pct = (a: number, b: number) => `${((a / b) * 100).toFixed(2)}%`;
+const base = y(1500), ticks = Array.from({ length: 21 }, (_, i) => 1500 + (i - 10) * grid).filter((v) => v >= lo - pad && v <= hi + pad), peak = `left:${pct(top, n)};top:${pct(y(line[top]), H)}`;
+const numbers: [string, string | number][] = [['Rating now', driver.rating ?? ''], ['All-time rank', driver.rank ? ordinal(driver.rank) : ''], ['Peak', driver.peak ?? '']];
+---
+<div class="grid grid-cols-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-x-16 gap-y-14">
+  {form && (
+    <div>
+      <h2 class="display text-[54px] md:text-7xl">{form.now ? 'Form' : 'Last races'}</h2>
+      {form.head && <p class="mt-4 text-2xl font-bold leading-tight">{form.head}</p>}
+      <p class:list={['text-lg font-medium leading-snug max-w-[46ch]', form.head ? 'mt-1.5' : 'mt-4']}>{form.lines.join(' ')}</p>
+      <ol class="mt-6 border-t-[3px] border-black" aria-label="Latest race first">
+        {form.last.map((r) => (
+          <li class="grid grid-cols-[58px_minmax(0,1fr)_auto] max-md:grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-x-4 py-2.5 border-b border-[#bdbdbd]">
+            <Mark cell={{ mark: r.pos, label: `${where(r)}, ${when(r, r.season !== SEASON)}`, ...(r.season === SEASON && r.round ? { href: `/results/${r.round}` } : {}) }} />
+            <span class="min-w-0"><span class="block text-xl font-bold leading-tight">{where(r)}</span><span class="block text-[15px] font-medium text-[#4a4a4a] leading-snug">{when(r, r.season !== SEASON)}</span></span>
+            {change.has(r.i) && <span class="text-right"><span class="num text-[28px]">{signed(change.get(r.i)!)}</span><span class="block text-[13px] font-medium text-[#4a4a4a]">ELO</span></span>}
+          </li>
+        ))}
+      </ol>
+    </div>
+  )}
+  {driver.rating && (
+    <div class="flex flex-col">
+      <h2 class="display text-[54px] md:text-7xl">ELO rating</h2>
+      <dl class="mt-5 flex flex-wrap gap-x-6 sm:gap-x-10 gap-y-3">
+        {numbers.filter(([, v]) => v !== '').map(([k, v]) => <div class="flex flex-col-reverse"><dt class="font-medium text-[#4a4a4a]">{k}</dt><dd class="num text-5xl md:text-6xl">{v}</dd></div>)}
+      </dl>
+      {n >= 4 && (
+        <figure class="mt-6 flex-1 flex flex-col">
+          <div class="flex-1 min-h-60 grid grid-cols-[2.6rem_minmax(0,1fr)]">
+            <div class="relative num text-[17px]" aria-hidden="true">{ticks.map((v) => <span class:list={['absolute left-0 -translate-y-1/2', v !== 1500 && 'text-[#6b6b6b]']} style={`top:${pct(y(v), H)}`}>{v}</span>)}</div>
+            <div class="relative">
+            <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" class="absolute inset-0 w-full h-full bg-chalk" role="img" aria-label={`Rating after each of ${n} races. Started at 1500, peaked at ${rounded(line[top])}, now ${rounded(line[n])}.`}>
+              <polygon points={`0,${y(1500)} ${pts} ${W},${y(1500)}`} fill={fill} />
+              {ticks.map((v) => <line x1="0" x2={W} y1={y(v)} y2={y(v)} stroke="#000" stroke-opacity="0.12" vector-effect="non-scaling-stroke" />)}
+              {seasons.slice(1).map((s) => <line x1={x(s.i)} x2={x(s.i)} y1="0" y2={H} stroke="#000" stroke-opacity="0.35" stroke-dasharray="6 6" vector-effect="non-scaling-stroke" />)}
+              <line x1="0" x2={W} y1={base} y2={base} stroke="#000" stroke-opacity="0.6" vector-effect="non-scaling-stroke" />
+              <polyline points={pts} fill="none" stroke="#000" stroke-width="3" vector-effect="non-scaling-stroke" stroke-linejoin="round" />
+              {ran.map((r, i) => <rect x={x(i + 0.5)} y="0" width={W / n} height={H} fill="transparent" class="hover:fill-black/10"><title>{`Season ${r.season}, ${r.label}: ${rounded(line[i + 1])}`}</title></rect>)}
+            </svg>
+            {top > 0 && <span class="absolute w-3.5 h-3.5 -ml-[7px] -mt-[7px] bg-white border-[3px] border-black" style={peak} aria-hidden="true"></span>}
+            </div>
+          </div>
+          <div class="relative h-6 mt-1 ml-[2.6rem] text-[14px] font-bold text-[#4a4a4a]" aria-hidden="true">
+            {seasons.map((s, k) => <span class:list={['absolute top-0', k > 0 && 'pl-1']} style={`left:${pct(s.i, n)}`}>S{s.s}</span>)}
+          </div>
+          <figcaption class="text-[15px] font-medium text-[#4a4a4a]">After every race on record. Everyone starts on 1500. The white square is the peak. <a href="/elo" class="underline underline-offset-4 decoration-2">All ratings</a></figcaption>
+        </figure>
+      )}
+    </div>
+  )}
+</div>

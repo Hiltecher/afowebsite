@@ -3,12 +3,14 @@
 // It only says kind things: no retirements, no rating losses, no "behind". Anything a driver has no story for is left out.
 import extra from '../data/wrapped-2026.json';
 import { canon, replay, type EloRace } from './elo';
+import { place } from './circuits';
 import { canonTeam } from './rivalries';
 import { getArchive, getEloTable, getLeague1, getLeague2, getTeamRaceLog, norm, slug, teamColor, type TeamRace } from './sheet';
 import { settle } from './careers';
 import { getProfiles, ordinal, textOn } from './profiles';
 import { helmetOf, type Helmet } from './helmets';
 
+export { place };
 export const YEAR = 2026, SEASONS = [3, 4, 5];
 type Pos = number | 'DNF';
 export type Server = { poles: number; fastest: number; led: number; laps: number; mins: number; home: string; charge?: { from: number; to: number; season: number; track: string }; close?: { ms: number; with: string; season: number; track: string } };
@@ -28,16 +30,6 @@ export type Wrap = {
   trait: Trait;
 };
 
-// Seasons 3 and 4 are filed by Grand Prix, Season 5 by circuit. One name per circuit, or a track counts twice.
-const CIRCUIT: Record<number, Record<string, string>> = {
-  3: { Australian: 'Albert Park', British: 'Donington', Dutch: 'Zandvoort', Hungarian: 'the Hungaroring', Austrian: 'the Red Bull Ring', Bahrain: 'Bahrain', Italian: 'Imola' },
-  4: { Australian: 'Albert Park', 'United States': 'Miami', Turkish: 'Istanbul', Canadian: 'Montreal', British: 'Donington', French: 'Le Mans', Japanese: 'Suzuka', Dutch: 'Zandvoort', Spanish: 'Valencia', German: 'the Nürburgring' },
-};
-/** Where a race was: "Round 6 Silverstone" and Season 4's "Round 7 British GP S1" become Silverstone and Donington. */
-export const place = (r: Pick<TeamRace, 'label' | 'season'>) => {
-  const name = r.label.replace(/^Round \d+ /, '').replace(/ (R\d|S\d|Final)$/, '').trim();
-  return CIRCUIT[r.season]?.[name.replace(/ GP$/, '')] ?? name;
-};
 const inOrder = (log: TeamRace[]) => log.map((r, i) => ({ r, i })).sort((a, b) => a.r.season - b.r.season || (a.r.season === 5 ? (a.r.round ?? 0) - (b.r.round ?? 0) || a.r.league.localeCompare(b.r.league) : 0) || a.i - b.i).map((x) => x.r);
 const better = (a: Pos, b: Pos) => (a === 'DNF' ? false : b === 'DNF' ? true : a < b);
 

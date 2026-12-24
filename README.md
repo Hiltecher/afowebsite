@@ -63,6 +63,16 @@ The bot needs View Channel and Read Message History on the news channel, and the
 - Laps, hours, poles, fastest laps, laps led and closest finishes are in `src/data/wrapped-2026.json`, read once from the race servers on 24 December 2026. They cover sessions since 4 March, the oldest the servers still hold. The Sheet always wins: a charge or close finish only shows if the Sheet has the same drivers finishing in that place.
 - `src/lib/wrapped.ts` does the counting, `src/lib/wrappedCopy.ts` the wording. For next year, change `YEAR` and `SEASONS`, add the seasons' circuits to `CIRCUIT`, and make a new data file.
 
+## Driver pages
+
+`/drivers/<name>` answers four things in order: the record, form, best tracks, and how the driver compares with anyone else. It all comes from the sheet at build time, by fixed rules in `src/lib/driver/`.
+
+- **Form** is the last five starts, whichever league. The trend compares the last five finishes with the five before, and only when all ten are in one league.
+- **Best tracks** need a finish there on two race nights and an average at least half a place better than usual in that league (`MIN_VISITS`, `BETTER_BY` in `form.ts`). Seasons 1 and 2 are left out, because the archive only names the country. A season filed by Grand Prix needs its circuits added in `src/lib/circuits.ts`, or its races don't count towards tracks.
+- **Head to head** covers everyone on record. The page opens on a team mate and fetches `/drivers/results.json` (every finishing order, built with the site) for the rest. `?vs=<name>#head-to-head` links to a pair. Who was ahead is decided in `src/lib/score.ts`, which the Rivalries pages use too: a DNF is behind any finish, and two DNFs are level.
+- **The rating line** is the same replay as the ELO arrows, and is left out if it doesn't end on the sheet's ratings (`[drivers] rating lines left out` in the build log).
+- **Two names, one person:** `src/lib/people.ts` joins the spellings in `elo.ts` with the `aliases` in `contracts.json`.
+
 ## Title calculator
 
 `/title-calculator` shows who can still win the drivers' and teams' titles in each league, what they need, and lets people pick the results to come and share them as a link. It runs from the sheet, so it moves on by itself when a round's results are in, and into a new season with the rest of the site.
@@ -72,7 +82,7 @@ The bot needs View Channel and Read Message History on the news channel, and the
 - **Who can be picked, and for which team:** the lineup if it's in, then a deal for that round, then the season's contract, then the sheet. League 1 mains can't be picked in League 2, nor anyone banned or on Sparks Law leave that round.
 - **"Champion" and "Can't win" are exact** on points and wins, and hold whatever the results. While a round is half typed in, neither is shown.
 - **Code:** `src/lib/title/title.ts` has the maths (pure), `data.ts` reads the sheet, `link.ts` the address, `words.ts` and `view.ts` the page. `tests/title.test.ts` checks the maths against every possible result of small seasons.
-- **To work on it without the sheet:** `NODE_OPTIONS="--import ./scripts/demo-sheet.mjs" npx astro dev` runs the whole site on an invented season (`DEMO_ROUNDS=9` picks how far in). It won't run on Cloudflare.
+- **To work on it without the sheet:** `NODE_OPTIONS="--import ./scripts/demo-sheet.mjs" npx astro dev` runs the whole site on an invented season (`DEMO_ROUNDS=9` picks how far in), with invented past seasons. It won't run on Cloudflare.
 
 ## Race Centre (live timing)
 

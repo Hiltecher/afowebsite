@@ -1,0 +1,30 @@
+---
+// Where a driver is strong: tracks raced on at least two nights with a better average than usual, with every result there on show.
+import Mark from '../Mark.astro';
+import { SEASON } from '../../lib/contracts';
+import type { DriverStory } from '../../lib/driver/data';
+const { story } = Astro.props as { story: DriverStory };
+const { tracks, runs } = story, both = new Set(runs.map((r) => r.league)).size > 1;
+// Races the records only file under a country can't be put to a track.
+const lost = [...new Set(runs.filter((r) => !r.circuit).map((r) => r.season))].sort();
+const list = (s: number[]) => (s.length > 1 ? `Seasons ${s.slice(0, -1).join(', ')} and ${s.at(-1)} are` : `Season ${s[0]} is`);
+---
+{tracks.length > 0 && (
+  <div>
+    <h2 class="display text-[54px] md:text-7xl">{tracks.length > 1 ? 'Best tracks' : 'Best track'}</h2>
+    <ol class="mt-6 md:mt-9 border-t-[3px] border-black">
+      {tracks.map((t) => (
+        <li class="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_auto] items-end gap-x-10 gap-y-4 py-5 md:py-6 border-b border-[#bdbdbd]">
+          <div>
+            <h3 class="display !leading-[0.9] text-[44px] md:text-[64px]">{t.name}</h3>
+            <p class="mt-2 text-lg font-medium"><b>Average finish {t.average.toFixed(1)}</b>, against {`${t.usual.toFixed(1)} across all ${both ? `League ${t.league[1]} ` : ''}races`}</p>
+          </div>
+          <ol class="flex flex-wrap items-end gap-1.5">
+            {t.runs.map((r) => <li><span class="block text-[14px] font-bold text-[#4a4a4a] leading-[21px]">S{r.season}</span><Mark cell={{ mark: r.pos, label: `Season ${r.season}, ${r.label}`, ...(r.season === SEASON && r.round ? { href: `/results/${r.round}` } : {}) }} /></li>)}
+          </ol>
+        </li>
+      ))}
+    </ol>
+    <p class="mt-4 text-[15px] font-medium text-[#4a4a4a] max-w-[70ch]">Tracks with a finish on two race nights or more, where the average beats the usual one by at least half a place. DNFs show but don't count in averages.{lost.length > 0 && ` ${list(lost)} left out of the tracks, as the record only names the country.`}</p>
+  </div>
+)}

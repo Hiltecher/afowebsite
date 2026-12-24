@@ -1,6 +1,8 @@
 // Every race a driver or team has done, season by season, for the results grids on their pages.
 // Built from the race log (Seasons 1 to 4 archives plus this season's Results tabs).
 import { canon } from './elo';
+import { inRaceOrder as inOrder } from './driver/form';
+import { byPerson, person } from './people';
 import { canonTeam } from './rivalries';
 import { getArchive, getLeague1, getLeague2, getSeasonShape, getTeamRaceLog, teamColor, type TeamRace } from './sheet';
 import { SEASON } from './contracts';
@@ -44,8 +46,6 @@ export function tally(marks: Mark[], points: number, seasons: number, races: Tea
     best: pos.length ? Math.min(...pos) : null, bestCount: pos.filter((p) => p === Math.min(...pos)).length, first: races.length ? place(races[0]) : null, last: races.length ? place(races[races.length - 1]) : null,
   };
 }
-/** Both leagues race the same rounds, so put them back in calendar order. */
-const inOrder = (races: TeamRace[]) => [...races].sort((a, b) => a.season - b.season || (a.round ?? a.race) - (b.round ?? b.race) || a.race - b.race);
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
 type Pts = { name: string; rounds?: { round: number; pts: number | null }[] };
@@ -70,26 +70,27 @@ export function settle(log: TeamRace[], league: League, drivers: Pts[], teams: P
     : { ...r, drivers: Object.fromEntries(Object.entries(r.drivers).map(([k, x]) => [k, { ...x, team: moved.get(`${r.round}/${k}`) ?? x.team }])) }));
 }
 
-let sources: Promise<{ log: TeamRace[]; archive: NonNullable<Awaited<ReturnType<typeof getArchive>>>; shape: Awaited<ReturnType<typeof getSeasonShape>> } | null> | undefined;
-const load = () => (sources ??= (async () => {
+let sources: Promise<{ /** Every race in order, drivers keyed by person. */ log: TeamRace[]; /** The same races with names as the sheet has them. */ raw: TeamRace[]; archive: NonNullable<Awaited<ReturnType<typeof getArchive>>>; shape: Awaited<ReturnType<typeof getSeasonShape>> } | null> | undefined;
+export const getRaces = () => (sources ??= (async () => {
   const [raw, archive, shape, l1, l2] = await Promise.all([getTeamRaceLog(), getArchive(), getSeasonShape(), getLeague1(), getLeague2()]);
   if (!raw || !archive) return null;
   let log = raw;
   if (l1) log = settle(log, 'L1', l1.drivers, l1.teams);
   if (l2) log = settle(log, 'L2', l2.drivers, l2.teams);
-  return { log, archive, shape };
+  log = inOrder(log);
+  return { log: byPerson(log), raw: log, archive, shape };
 })());
 
 /** Every season a driver has raced, newest first, and their career totals. */
 export async function driverCareer(d: { name: string; entries: { league: League; pos: number; pts: number }[]; status?: string }) {
-  const src = await load();
+  const src = await getRaces();
   if (!src) return null;
-  const key = canon(d.name), mine = (r: TeamRace) => r.drivers[key], rows: SeasonRow[] = [];
-  const races = inOrder(src.log.filter(mine));
+  const key = person(d.name), mine = (r: TeamRace) => r.drivers[key], rows: SeasonRow[] = [];
+  const races = src.log.filter(mine);
   for (let season = SEASON; season >= 1; season--) for (const league of ['L1', 'L2'] as const) {
     const here = races.filter((r) => r.season === season && r.league === league), entry = season === SEASON ? d.entries.find((e) => e.league === league) : undefined;
     if (!here.length && !(entry && d.status !== 'Reserve')) continue;
-    const old = src.archive.drivers.filter((x) => x.season === season && canon(x.name) === key);
+    const old = src.archive.drivers.filter((x) => x.season === season && person(x.name) === key);
     const teams = [...new Set(here.map((r) => canonTeam(mine(r).team)).filter(Boolean))].map((name) => ({ name, color: teamColor(name) }));
     rows.push({
       season, league, teams, rounds: lay(src.log, season, league, (r) => mine(r)?.pos ?? null, src.shape),
@@ -102,10 +103,10 @@ export async function driverCareer(d: { name: string; entries: { league: League;
 export type CarRow = { name: string; key: string; rounds: RoundGroup[]; races: number };
 /** Every season a team has raced, newest first, with a line per driver. Counts every car, so one race can give two podiums. */
 export async function teamCareer(team: { name: string; league: League; seasons: { pts: number }[]; pts?: number }) {
-  const src = await load();
+  const src = await getRaces();
   if (!src) return null;
   const name = canonTeam(team.name), cars = (r: TeamRace) => Object.entries(r.drivers).filter(([, x]) => canonTeam(x.team) === name);
-  const races = inOrder(src.log.filter((r) => cars(r).length > 0)), seasons: { season: number; league: League; drivers: CarRow[] }[] = [];
+  const races = src.log.filter((r) => cars(r).length > 0), seasons: { season: number; league: League; drivers: CarRow[] }[] = [];
   for (let season = SEASON; season >= 1; season--) for (const league of ['L1', 'L2'] as const) {
     const here = races.filter((r) => r.season === season && r.league === league), who = new Map<string, { name: string; races: number }>();
     here.forEach((r) => cars(r).forEach(([k, x]) => who.set(k, { name: x.name, races: (who.get(k)?.races ?? 0) + 1 })));

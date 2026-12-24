@@ -104,7 +104,7 @@ const stats = [
       {r.duels.length > 0 && (
         <div>
           <h2 class="display text-5xl md:text-6xl mb-4">Driver duels</h2>
-          <p class="text-[17px] font-medium text-black/70 mb-6">The drivers from each team who have raced each other most often, and who finished ahead.</p>
+          <p class="text-[17px] font-medium text-black/70 mb-6">The drivers from each team who have raced each other most often while at these teams, and who finished ahead.</p>
           <ul class="border-t-2 border-black">
             {r.duels.map((d) => (
               <li class="grid grid-cols-[1fr_auto_1fr] items-center gap-4 py-4 border-b border-black/20">
@@ -121,6 +121,7 @@ const stats = [
                 <span class="order-2 text-center">
                   <span class="num text-4xl md:text-5xl leading-none">{d.aheadA}<span class="text-black/30">–</span>{d.aheadB}</span>
                   <span class="block text-[13px] font-semibold text-black/60">{d.races} races</span>
+                  {onRoster.has(d.a.id) && <a href={`/drivers/${d.a.id}?vs=${d.b.id}#head-to-head`} class="block mt-1 text-[14px] font-semibold underline underline-offset-4">All their races</a>}
                 </span>
               </li>
             ))}
