@@ -18,6 +18,8 @@ import type { LineupsDoc } from '../../src/lib/lineup-rules';
 import { accessProblems, findStream, permsIn, tick, type ChannelInfo } from './raceweek';
 import { emperor } from './emperor';
 import { serverStatus, serverTick } from './server';
+import { live } from './live';
+export { LiveHub } from './live';
 import sync from '../../src/data/server-sync.json';
 import commands from '../commands.json';
 
@@ -40,6 +42,7 @@ export interface Env {
   PENDING: KVNamespace;
   SERVER_USERNAME?: string;  // the bot's own account on the Emperor servers
   SERVER_PASSWORD?: string;
+  LIVE?: DurableObjectNamespace; // the Race Centre's live hub (live.ts)
   LIVERIES?: R2Bucket; // skins for the Garage page (wrangler.toml)
 }
 
@@ -310,6 +313,7 @@ export default {
         ? `Registered ${commands.length} commands on the server. Manager role found: ${roles.manager.length ? 'yes' : `no (no role named "${env.MANAGER_ROLE_NAME}")`}. Administrator role found: ${roles.admin.length ? 'yes' : 'no (members with the Administrator permission can still approve)'}. ${rumours}\n${access}\n${stream}\n${servers}`
         : `Discord refused (${res.status}): ${await res.text()}`, { status: res.ok ? 200 : 502 });
     }
+    if (req.method === 'GET' && url.pathname === '/live') return live(req, env.LIVE);
     if ((req.method === 'GET' || req.method === 'HEAD') && url.pathname === '/pack') return pack(url, env.LIVERIES as unknown as Bucket | undefined, (p) => ctx.waitUntil(p), req.method === 'HEAD');
     if (url.pathname.startsWith('/up/')) {
       return uploads(req, url, deps(env, ctx, { manager: [], admin: [] })).catch((e) => {
