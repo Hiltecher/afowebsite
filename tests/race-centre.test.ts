@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Feed } from '../src/lib/racecentre/feed';
+import { Feed, restUntil } from '../src/lib/racecentre/feed';
 import { gapText, lapTime, clock } from '../src/lib/racecentre/board';
 import { simulate } from '../src/lib/racecentre/sim';
 
@@ -54,6 +54,13 @@ describe('Race Centre feed', () => {
   it('runs the demo through the same code', () => {
     const f = new Feed(); simulate(f, Array.from({ length: 12 }, (_, i) => ({ name: `D${i}`, team: 'T', number: String(i + 1) })), true);
     const cars = f.cars(); expect(cars).toHaveLength(10); expect(cars.slice(1).every((c) => c[7] !== null && c[7] >= 0)).toBe(true); expect(f.outline()!.length).toBeGreaterThan(150);
+  });
+  it('saves the free allowance for the races', () => {
+    const q = Date.UTC(2027, 0, 9, 19), h = 3_600_000, heavy = 1_100_000, races = [q];
+    expect(restUntil(q - 5 * h, 900_000, races)).toBeNull(); // under half: carry on
+    expect(restUntil(q - 5 * h, heavy, races)).toBe(q - 600_000);
+    expect(restUntil(q - 300_000, heavy, races)).toBeNull(); expect(restUntil(q + h, 1_900_000, races)).toBeNull(); // never once it's race time
+    expect(restUntil(q - 48 * h, heavy, races)).toBeNull(); expect(restUntil(q - 48 * h, 1_850_000, races)).toBe(Date.UTC(2027, 0, 8)); // other days: only near the limit
   });
   it('writes times the way timing screens do', () => {
     expect([lapTime(75236), lapTime(31806), lapTime(null), gapText(412), gapText(12345), gapText(-1), gapText(-3), gapText(null), clock(5_393_000)]).toEqual(['1:15.236', '31.806', '', '+0.412', '+12.3', '1 lap', '3 laps', '', '1:29:53']);
