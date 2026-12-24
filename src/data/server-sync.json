@@ -1,8 +1,8 @@
 {
   "_readme": "Which championship the bot may write lineups to on each Emperor server (contracts-bot/src/server.ts). test: true means it only accepts a championship called BOT TEST. A league with no championship is switched off. teams: names on the server that differ from the bot's.",
   "servers": {
-    "L1": { "url": "https://afoofficial.emperorservers.com", "championship": "d9443a7c-902e-4fe5-aee8-80b6ca4420c8", "test": true },
-    "L2": { "url": "https://afotwo.emperorservers.com", "championship": "a439984d-d82d-4e4a-a880-979e987c4b7a", "test": true }
+    "L1": { "url": "https://afoofficial.emperorservers.com", "championship": "5200d758-d72b-40b3-8d5c-7a5d88832567", "test": false },
+    "L2": { "url": "https://afotwo.emperorservers.com", "championship": "c2d88033-155d-4740-8094-6fa5feca4ba7", "test": false }
   },
   "teams": {
     "Triple 8": "888 Vauxhall",
