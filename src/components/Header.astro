@@ -1,30 +1,142 @@
 ---
+import { isOpen } from '../lib/garage';
 // src/components/Header.astro
+// The nav is grouped so the bar stays short: Season, Paddock, Records, News and the Race Centre, which gets a red dot and the word Live while a round is on.
+// Every page keeps its own address; the groups only change how the links are shown.
+import { season, getNextRace } from '../lib/season';
+import { londonToUtc } from '../lib/racelights';
+
+type Link = { href: string; label: string; note?: string };
+type Group = { label: string; href?: string; items?: Link[] };
+
+const groups: Group[] = [
+  { label: 'Season', items: [
+    { href: '/standings', label: 'Standings', note: 'Drivers and constructors' },
+    { href: '/calendar', label: 'Calendar', note: 'Every round this season' },
+    { href: '/results', label: 'Results', note: 'Race by race' },
+  ] },
+  { label: 'Paddock', items: [
+    { href: '/drivers', label: 'Drivers', note: 'Everyone on the grid' },
+    { href: '/teams', label: 'Teams', note: 'Line-ups and stories' },
+    ...(isOpen ? [{ href: '/garage', label: 'Garage', note: 'Every car, and its skin' }] : []),
+    { href: '/transfers', label: 'Transfers', note: 'Signings, releases and contracts' },
+  ] },
+  { label: 'Records', items: [
+    { href: '/history', label: 'History', note: 'Every season so far' },
+    { href: '/rivalries', label: 'Rivalries', note: 'Head to head, all time' },
+    { href: '/trophy-room', label: 'Trophy Room', note: 'Champions and honours' },
+    { href: '/elo', label: 'ELO', note: 'All-time driver rating' },
+  ] },
+  { label: 'News', href: '/news' },
+];
+
+// From half an hour before League 1 qualifying until League 2's race is over.
+const { race, finished } = getNextRace(), on = finished ? 0 : londonToUtc(race.date, season.sessions.league1.quali) - 30 * 60000, off = finished ? 0 : londonToUtc(race.date, season.sessions.league2.race) + 40 * 60000;
+const here = Astro.url.pathname.replace(/\/$/, '');
+const current = (href: string) => here === href || here.startsWith(href + '/');
+const groupCurrent = (g: Group) => (g.href ? current(g.href) : (g.items ?? []).some((l) => current(l.href)));
+const topClass = (on: boolean) => ['text-[15px] font-semibold py-1 border-b-[3px] transition-colors', on ? 'text-white border-flag-red' : 'text-white/70 border-transparent hover:text-white'];
 ---
 
-<header class="py-6 border-b border-zinc-800 bg-zinc-950/50 backdrop-blur-md sticky top-0 z-50">
-    <div class="max-w-7xl mx-auto px-4 flex justify-between items-center">
-      
-      <a href="/" class="flex items-center group">
-        <img 
-          src="/afologo.png" 
-          alt="ASSETTO FORMULA OPEN" 
-          class="h-10 md:h-12 w-auto object-contain transition-transform group-hover:scale-105"
-        />
-        <span class="sr-only">Assetto Formula Open</span>
-      </a>
-  
-      <nav class="flex gap-8 items-center">
-        <a href="/" class="text-sm font-bold uppercase tracking-widest text-zinc-400 hover:text-white transition-colors">Home</a>
-        <a href="/standings" class="text-sm font-bold uppercase tracking-widest text-zinc-400 hover:text-white transition-colors">Standings</a>
-        <a href="/news" class="text-sm font-bold uppercase tracking-widest text-zinc-400 hover:text-white transition-colors">News</a>
-        
-        <a href="/calendar" class="text-sm font-bold uppercase tracking-widest text-zinc-400 hover:text-white transition-colors">Calendar</a>
-      
-        <a href="https://www.youtube.com/@aforacing" target="_blank" class="bg-red-600 text-white text-[10px] font-black uppercase px-4 py-2 rounded-full tracking-widest hover:bg-white hover:text-black transition-all">
-          Watch Live
-        </a>
-      </nav>
-      
+<header class="bg-ink border-b border-white/15 sticky top-0 z-50">
+  <div class="max-w-6xl mx-auto px-5 h-16 flex items-center justify-between gap-6">
+    <a href="/" class="flex items-center gap-3 shrink-0" aria-label="Assetto Formula Open, home">
+      <img src="/afologo.png" alt="" width="775" height="470" class="h-9 w-auto" />
+      <span class="hidden sm:block text-[15px] font-semibold leading-[1.1] w-24">Assetto Formula Open</span>
+    </a>
+
+    <nav id="site-nav" class="hidden lg:flex items-center gap-8" aria-label="Main">
+      {groups.map((g) => g.href ? (
+        <a href={g.href} aria-current={current(g.href) ? 'page' : undefined} class:list={topClass(current(g.href))}>{g.label}</a>
+      ) : (
+        <div class="nav-group relative group">
+          <button type="button" class:list={[...topClass(groupCurrent(g)), 'flex items-center gap-1.5 cursor-pointer']} aria-expanded="false" aria-haspopup="true">
+            {g.label}
+            <svg width="10" height="6" viewBox="0 0 10 6" aria-hidden="true" class="opacity-70 transition-transform group-hover:rotate-180"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.8" fill="none" /></svg>
+          </button>
+          <div class="nav-menu absolute left-1/2 -translate-x-1/2 top-full pt-3 hidden group-hover:block">
+            <ul class="bg-ink border border-white/15 shadow-2xl min-w-64 py-2">
+              {g.items!.map((l) => (
+                <li>
+                  <a href={l.href} aria-current={current(l.href) ? 'page' : undefined}
+                     class:list={['block px-5 py-2.5 border-l-[3px] transition-colors', current(l.href) ? 'border-flag-red bg-white/5' : 'border-transparent hover:bg-white/5 hover:border-white/30']}>
+                    <span class="block text-[15px] font-semibold text-white">{l.label}</span>
+                    {l.note && <span class="block text-[13px] text-white/55 mt-0.5">{l.note}</span>}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      ))}
+      {season.liveUrl && (
+        <a href="/race-centre" data-rc data-on={on} data-off={off} aria-current={current('/race-centre') ? 'page' : undefined} class:list={[...topClass(current('/race-centre')), 'rc-link']}>Race Centre</a>
+      )}
+    </nav>
+
+    <div class="flex items-center gap-3">
+      <a href={season.discord} target="_blank" rel="noopener noreferrer" class="btn btn-red !py-2 !px-4 !text-[15px]">Join the league</a>
+      <button id="menu-toggle" class="lg:hidden p-2 -mr-2" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobile-nav">
+        <span class="block w-6 h-0.5 bg-white mb-1.5"></span>
+        <span class="block w-6 h-0.5 bg-white mb-1.5"></span>
+        <span class="block w-6 h-0.5 bg-white"></span>
+      </button>
     </div>
-  </header>
+  </div>
+
+  <nav id="mobile-nav" class="hidden lg:hidden bg-ink border-t border-white/15 px-5 py-6 max-h-[calc(100vh-4rem)] overflow-y-auto" aria-label="Mobile">
+    <div class="max-w-6xl mx-auto grid gap-7">
+      {season.liveUrl && (
+        <a href="/race-centre" data-rc data-on={on} data-off={off} class:list={['rc-link display text-4xl block', current('/race-centre') ? 'text-flag-red' : 'text-white']}>Race Centre</a>
+      )}
+      {groups.map((g) => g.href ? (
+        <a href={g.href} class:list={['display text-4xl block', current(g.href) ? 'text-flag-red' : 'text-white']}>{g.label}</a>
+      ) : (
+        <section>
+          <p class="text-[13px] font-bold uppercase tracking-[0.14em] text-white/50 mb-2">{g.label}</p>
+          <ul class="grid grid-cols-2 gap-x-6 gap-y-3">
+            {g.items!.map((l) => (
+              <li><a href={l.href} class:list={['display text-3xl block', current(l.href) ? 'text-flag-red' : 'text-white']}>{l.label}</a></li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  </nav>
+</header>
+
+<style>
+  :global(.nav-live) { white-space: nowrap; margin-left: .45em; } :global(.nav-live)::before { content: ''; display: inline-block; width: .55em; height: .55em; margin-right: .3em; border-radius: 50%; background: #ff0000; animation: nav-live 1.4s ease-in-out infinite; }
+  @keyframes -global-nav-live { 50% { opacity: .25; } } @media (prefers-reduced-motion: reduce) { :global(.nav-live)::before { animation: none; } }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-rc]').forEach((a) => { const now = Date.now(); if (now >= Number(a.dataset.on) && now <= Number(a.dataset.off)) { const s = document.createElement('span'); s.className = 'nav-live'; s.textContent = 'Live'; a.append(s); } });
+  const btn = document.getElementById('menu-toggle');
+  const menu = document.getElementById('mobile-nav');
+  btn?.addEventListener('click', () => {
+    const open = menu?.classList.toggle('hidden') === false;
+    btn.setAttribute('aria-expanded', String(open));
+  });
+  menu?.querySelectorAll('a').forEach((a) =>
+    a.addEventListener('click', () => { menu.classList.add('hidden'); btn?.setAttribute('aria-expanded', 'false'); })
+  );
+
+  // Desktop dropdowns open on hover and keyboard focus (CSS); a click toggles them for touch screens and keeps aria-expanded honest.
+  document.querySelectorAll<HTMLElement>('.nav-group').forEach((g) => {
+    const b = g.querySelector('button')!;
+    const m = g.querySelector<HTMLElement>('.nav-menu')!;
+    const set = (open: boolean) => { m.classList.toggle('!block', open); b.setAttribute('aria-expanded', String(open)); };
+    b.addEventListener('click', () => set(b.getAttribute('aria-expanded') !== 'true'));
+    g.addEventListener('mouseleave', () => set(false));
+    g.addEventListener('keydown', (e) => { if (e.key === 'Escape') { set(false); b.focus(); } });
+    // Keyboard users: tabbing into a menu link opens it, tabbing out closes it.
+    m.addEventListener('focusin', () => set(true));
+    g.addEventListener('focusout', (e) => { if (!g.contains(e.relatedTarget as Node)) set(false); });
+  });
+  document.addEventListener('click', (e) => {
+    document.querySelectorAll<HTMLElement>('.nav-group').forEach((g) => {
+      if (!g.contains(e.target as Node)) { g.querySelector<HTMLElement>('.nav-menu')!.classList.remove('!block'); g.querySelector('button')!.setAttribute('aria-expanded', 'false'); }
+    });
+  });
+</script>

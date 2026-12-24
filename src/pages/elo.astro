@@ -1,0 +1,93 @@
+---
+import Layout from '../layouts/Layout.astro';
+import PageHeader from '../components/PageHeader.astro';
+import { photos } from '../lib/photos';
+import { getEloTable } from '../lib/sheet';
+import { slug } from '../lib/sheet';
+import { getProfiles } from '../lib/profiles';
+import { getEloMovement } from '../lib/eloMove';
+import { canon } from '../lib/elo';
+import { faces } from '../lib/podium';
+import { season } from '../lib/season';
+import { textOn } from '../lib/profiles';
+
+const [elo, profiles] = await Promise.all([getEloTable(), getProfiles()]);
+const has = new Set((profiles?.drivers ?? []).map((d) => d.id));
+// Movement in rank since before the latest round, rebuilt from the race results (src/lib/eloMove.ts). Null when it can't be trusted.
+const movement = elo ? await getEloMovement() : null;
+const moves = !!movement;
+// The sheet's "last team" lags behind transfers, so a driver with a seat shows the team they are with now.
+const nowAt = (d: { name: string; lastTeam: string }) => profiles?.drivers.find((x) => x.id === slug(d.name))?.team || d.lastTeam;
+const { face } = await faces();
+const now = (d: { status: string }) => d.status.includes(`S${season.season})`);
+// The three who gained most places in the latest round.
+const climbers = (elo ?? []).flatMap((d) => { const m = movement?.get(canon(d.name)); return m?.raced && m.prev !== null && m.prev > d.rank ? [{ ...d, up: m.prev - d.rank, p: profiles?.drivers.find((x) => x.id === slug(d.name)) }] : []; }).sort((a, b) => b.up - a.up || a.rank - b.rank).slice(0, 3);
+const move = (d: { rank: number; name: string }) => {
+  const m = movement?.get(canon(d.name));
+  if (!m?.raced) return { text: '\u2013', label: 'Did not race last round', cls: 'opacity-40' }; // their rank only moved because others did
+  if (m.prev === null) return { text: 'New', label: 'Debut last round', cls: 'font-bold' };
+  const diff = m.prev - d.rank; // positive: climbed
+  if (diff > 0) return { text: `\u25B2 ${diff}`, label: `Up ${diff} ${diff === 1 ? 'place' : 'places'}`, cls: 'font-bold' };
+  if (diff < 0) return { text: `\u25BC ${-diff}`, label: `Down ${-diff} ${diff === -1 ? 'place' : 'places'}`, cls: 'font-bold text-flag-red' };
+  return { text: '=', label: 'No change', cls: 'opacity-60' };
+};
+---
+
+<Layout title="ELO" description="All-time Assetto Formula Open driver ELO ratings across every season and both leagues.">
+  <PageHeader photo={photos.inforwardZandvoort} intro="One rating per driver across every season. New drivers start at 1500." title="Driver ELO" tone="black" />
+  <section class="bg-white text-ink">
+    <div class="max-w-6xl mx-auto px-5 py-14 md:py-20">
+      {!elo && <p class="text-xl font-semibold">Ratings are not available right now. Check back soon.</p>}
+      {climbers.length > 0 && (
+        <div class="mb-14">
+          <h2 class="display text-5xl md:text-6xl">Biggest climbers last round</h2>
+          <ol class="mt-5 grid grid-cols-1 md:grid-cols-3 gap-2">
+            {climbers.map((d) => {
+              const c = d.p?.color ?? '#3a3a3a';
+              return (
+                <li class="flex items-end justify-between gap-2 h-32 md:h-40 pl-4 pr-1 overflow-hidden" style={`background:${c};color:${textOn(c) === 'ink' ? '#000' : '#fff'}`}>
+                  <div class="pb-3"><p class="num text-5xl md:text-6xl !leading-[.85]">+{d.up}</p><p class="mt-2 text-lg font-bold leading-tight">{d.name}</p><p class="text-[15px] font-medium leading-tight">Now ranked {d.rank}, rating {d.rating}</p></div>
+                  <img src={face(d.name, d.p?.team ?? '', d.p?.league ?? 'L1')} alt="" width="128" height="143" loading="lazy" decoding="async" class="w-[104px] md:w-[128px] h-auto shrink-0 -mb-1" />
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      )}
+      {elo && (
+        <div class="overflow-x-auto" data-elo>
+          <div class="flex gap-x-7 mb-4" role="group" aria-label="Show drivers">
+            {[['now', 'This season'], ['all', 'All time'], ['past', 'Not racing this season']].map(([k, t]) => <button type="button" class="tab-btn" data-show={k} aria-selected={k === 'all' ? 'true' : 'false'}>{t}</button>)}
+          </div>
+          <table class="tower tower-light lg1">
+            <thead><tr><th>Rank</th>{moves && <th class="r" title="Change in rank over the latest round">Move</th>}<th>Driver</th><th class="r hidden md:table-cell">Last team</th><th class="r">Rating</th><th class="r hidden sm:table-cell">Peak</th><th class="r hidden sm:table-cell">Races</th><th class="r hidden sm:table-cell">Wins</th><th class="r hidden sm:table-cell">Podiums</th></tr></thead>
+            <tbody>
+              {elo.map((d) => (
+                <tr data-now={now(d) ? '' : undefined}>
+                  <td class="pos">{d.rank}</td>
+                  {moves && <td class="gap whitespace-nowrap"><span class={move(d).cls} aria-label={move(d).label}>{move(d).text}</span></td>}
+                  <td class="name">{has.has(slug(d.name)) ? <a href={`/drivers/${slug(d.name)}`}>{d.name}</a> : d.name}<span class="sub">{d.status}</span></td>
+                  <td class="gap hidden md:table-cell">{nowAt(d)}</td>
+                  <td class="pts">{d.rating}</td>
+                  <td class="gap hidden sm:table-cell">{d.peak}</td>
+                  <td class="gap hidden sm:table-cell">{d.races}</td>
+                  <td class="gap hidden sm:table-cell">{d.wins}</td>
+                  <td class="gap hidden sm:table-cell">{d.podiums}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  </section>
+</Layout>
+<script>
+  document.querySelectorAll<HTMLElement>('[data-elo]').forEach((root) => {
+    const tabs = root.querySelectorAll<HTMLButtonElement>('[data-show]'), rows = root.querySelectorAll<HTMLTableRowElement>('tbody tr');
+    tabs.forEach((t) => t.addEventListener('click', () => {
+      tabs.forEach((x) => x.setAttribute('aria-selected', String(x === t)));
+      rows.forEach((r) => { const n = 'now' in r.dataset; r.hidden = t.dataset.show === 'now' ? !n : t.dataset.show === 'past' ? n : false; });
+    }));
+  });
+</script>

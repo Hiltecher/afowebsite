@@ -1,0 +1,1745 @@
+{
+  "_readme": "Official AFO contracts. Written by the Joao Contracts bot after board approval; edit by hand only to correct a mistake. See README \"Contracts\".",
+  "season": 5,
+  "updated": "2026-12-24",
+  "source": "Season 5 contracts as posted in #signings up to 20 December 2026, cross-checked against Rounds 1-6 results. Entries marked rumoured are awaiting a board ruling.",
+  "aliases": {
+    "Church Ortiz": [
+      "Chuch Ortiz"
+    ],
+    "Dimitrije Badjevic": [
+      "TheBolt95"
+    ]
+  },
+  "contracts": [
+    {
+      "id": "s5-001",
+      "driver": "Arda Simsek",
+      "team": "888 Vauxhall",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-09-06",
+      "until": 5,
+      "clause": "Mutual agreement or poor performance",
+      "status": "active",
+      "discordId": "336834921144516608"
+    },
+    {
+      "id": "s5-002",
+      "driver": "Angel Arevalo",
+      "team": "888 Vauxhall",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-09-07",
+      "until": 5,
+      "clause": null,
+      "status": "active",
+      "discordId": "722988952218238986"
+    },
+    {
+      "id": "s5-003",
+      "driver": "Pasquale Fabozzi",
+      "team": "Aeron Maserati CF",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-09-12",
+      "until": 5,
+      "clause": null,
+      "status": "ended",
+      "ended": "2026-12-10",
+      "endReason": "Released"
+    },
+    {
+      "id": "s5-004",
+      "driver": "Eliot Vega",
+      "team": "Aeron Maserati CF",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-10-01",
+      "until": 5,
+      "clause": null,
+      "status": "active",
+      "discordId": "527192041906765845"
+    },
+    {
+      "id": "s5-005",
+      "driver": "Leonidas Buyo",
+      "team": "Aeron Maserati CF",
+      "league": "L1",
+      "role": "one-off",
+      "signed": "2026-10-28",
+      "rounds": [
+        1
+      ],
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-006",
+      "driver": "Leonidas Buyo",
+      "team": "Aeron Maserati CF",
+      "league": "L1",
+      "role": "one-off",
+      "signed": "2026-11-13",
+      "rounds": [
+        2
+      ],
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-007",
+      "driver": "Church Ortiz",
+      "team": "Aeron Maserati CF",
+      "league": "L1",
+      "role": "one-off",
+      "signed": "2026-11-13",
+      "rounds": [
+        2
+      ],
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-008",
+      "driver": "Leonidas Buyo",
+      "team": "Aeron Maserati CF",
+      "league": "L1",
+      "role": "one-off",
+      "signed": "2026-11-21",
+      "rounds": [
+        3
+      ],
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-009",
+      "driver": "Church Ortiz",
+      "team": "Aeron Maserati CF",
+      "league": "L1",
+      "role": "one-off",
+      "signed": "2026-11-21",
+      "rounds": [
+        3
+      ],
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-010",
+      "driver": "Leonidas Buyo",
+      "team": "Aeron Maserati CF",
+      "league": "L1",
+      "role": "one-off",
+      "signed": "2026-12-05",
+      "rounds": [
+        4
+      ],
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-011",
+      "driver": "Church Ortiz",
+      "team": "Aeron Maserati CF",
+      "league": "L1",
+      "role": "one-off",
+      "signed": "2026-12-05",
+      "rounds": [
+        4
+      ],
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-012",
+      "driver": "Alex Cochrane",
+      "team": "Aeron Maserati CF",
+      "league": "L1",
+      "role": "one-off",
+      "signed": "2026-12-10",
+      "rounds": [
+        5
+      ],
+      "clause": "Mutual agreement",
+      "status": "active"
+    },
+    {
+      "id": "s5-013",
+      "driver": "Church Ortiz",
+      "team": "Aeron Maserati CF",
+      "league": "L1",
+      "role": "one-off",
+      "signed": "2026-12-11",
+      "rounds": [
+        5
+      ],
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-015",
+      "driver": "Leonidas Buyo",
+      "team": "Aeron Maserati CF",
+      "league": "L1",
+      "role": "one-off",
+      "signed": "2026-12-18",
+      "rounds": [
+        6
+      ],
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-016",
+      "driver": "Leonidas Buyo",
+      "team": "Aeron Maserati CF",
+      "league": "L1",
+      "role": "reserve",
+      "signed": "2026-12-20",
+      "until": 5,
+      "clause": null,
+      "status": "active",
+      "moves": [
+        {
+          "date": "2026-12-20",
+          "role": "main"
+        }
+      ],
+      "discordId": "422142417114890252"
+    },
+    {
+      "id": "s5-017",
+      "driver": "Hax Fatasch",
+      "team": "Banked GP",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-09-19",
+      "until": 6,
+      "clause": "Mutual agreement",
+      "status": "active",
+      "discordId": "1109212624970846334"
+    },
+    {
+      "id": "s5-018",
+      "driver": "Cash Aiello",
+      "team": "Banked GP",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-09-22",
+      "until": 5,
+      "clause": null,
+      "status": "active",
+      "discordId": "1095838336221991032",
+      "moves": [
+        {
+          "date": "2026-12-21",
+          "role": "reserve"
+        }
+      ]
+    },
+    {
+      "id": "s5-019",
+      "driver": "Tonio",
+      "team": "Banked GP",
+      "league": "L1",
+      "role": "one-off",
+      "signed": "2026-12-05",
+      "rounds": [
+        4
+      ],
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-020",
+      "driver": "Talut Çiftçi",
+      "team": "Banked GP",
+      "league": "L1",
+      "role": "one-off",
+      "signed": "2026-12-11",
+      "rounds": [
+        5
+      ],
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-021",
+      "driver": "Talut Çiftçi",
+      "team": "Banked GP",
+      "league": "L1",
+      "role": "reserve",
+      "signed": "2026-12-12",
+      "until": 5,
+      "clause": null,
+      "status": "ended",
+      "discordId": "500982554283868160",
+      "ended": "2026-12-21",
+      "endReason": "changes disliked by driver"
+    },
+    {
+      "id": "s5-022",
+      "driver": "Bastien Woud",
+      "team": "Banked GP",
+      "league": "L1",
+      "role": "one-off",
+      "signed": "2026-12-18",
+      "rounds": [
+        6
+      ],
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-023",
+      "driver": "Bastien Woud",
+      "team": "Banked GP",
+      "league": "L1",
+      "role": "reserve",
+      "signed": "2026-12-19",
+      "until": 5,
+      "clause": null,
+      "status": "active",
+      "discordId": "762690156011716618",
+      "moves": [
+        {
+          "date": "2026-12-21",
+          "role": "main"
+        }
+      ]
+    },
+    {
+      "id": "s5-024",
+      "driver": "Walter Dunk",
+      "team": "Camber Powerhouse",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-09-12",
+      "until": 5,
+      "clause": "Mutual agreement (option to extend two seasons)",
+      "status": "active",
+      "discordId": "893934580204191754"
+    },
+    {
+      "id": "s5-025",
+      "driver": "Alex Quansah",
+      "team": "Camber Powerhouse",
+      "league": "L1",
+      "role": "reserve",
+      "signed": "2026-09-08",
+      "until": 5,
+      "clause": "Mutual agreement",
+      "status": "active",
+      "discordId": "1012093096554668062"
+    },
+    {
+      "id": "s5-026",
+      "driver": "Gabriele Grossi",
+      "team": "Camber Powerhouse",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-09-27",
+      "until": 5,
+      "clause": "As set out in the signing screenshot",
+      "status": "active",
+      "discordId": "995337317202010145"
+    },
+    {
+      "id": "s5-027",
+      "driver": "Tonio",
+      "team": "Camber Powerhouse",
+      "league": "L1",
+      "role": "reserve",
+      "signed": "2026-10-05",
+      "until": 5,
+      "clause": null,
+      "status": "ended",
+      "ended": "2026-12-20",
+      "endReason": "Team reshuffling"
+    },
+    {
+      "id": "s5-029",
+      "driver": "Patricio Arroyo",
+      "team": "Camber Powerhouse",
+      "league": "L1",
+      "role": "reserve",
+      "signed": "2026-12-19",
+      "until": 5,
+      "clause": "As set out in the signing screenshot",
+      "status": "active",
+      "discordId": "1299918880638111784"
+    },
+    {
+      "id": "s5-030",
+      "driver": "Mackenzie Thompson",
+      "team": "FOX eSports",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-08-30",
+      "until": 5,
+      "clause": null,
+      "status": "ended",
+      "discordId": "490689202552569877",
+      "ended": "2026-12-21",
+      "endReason": "Inactivity"
+    },
+    {
+      "id": "s5-031",
+      "driver": "Kowandoh Badu",
+      "team": "FOX eSports",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-09-08",
+      "until": 5,
+      "clause": null,
+      "status": "active",
+      "discordId": "881931810769108992",
+      "moves": [
+        {
+          "date": "2026-12-21",
+          "role": "reserve"
+        }
+      ]
+    },
+    {
+      "id": "s5-032",
+      "driver": "Yuichi Katagiri",
+      "team": "FOX eSports",
+      "league": "L1",
+      "role": "reserve",
+      "signed": "2026-10-30",
+      "until": 5,
+      "clause": null,
+      "status": "ended",
+      "ended": "2026-12-20",
+      "endReason": "inactive TP"
+    },
+    {
+      "id": "s5-033",
+      "driver": "Charlton Burtoni",
+      "team": "FOX eSports",
+      "league": "L1",
+      "role": "reserve",
+      "signed": "2026-11-10",
+      "until": 5,
+      "clause": null,
+      "status": "ended",
+      "ended": "2026-12-21",
+      "endReason": "Inactivity"
+    },
+    {
+      "id": "s5-034",
+      "driver": "Simon Wagenvoort",
+      "team": "Inforward Racing",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-10-14",
+      "until": 5,
+      "clause": null,
+      "status": "active",
+      "discordId": "1201509597366714479"
+    },
+    {
+      "id": "s5-036",
+      "driver": "Alec Beedie",
+      "team": "KV Group",
+      "league": "L1",
+      "role": "reserve",
+      "signed": "2026-09-15",
+      "until": 5,
+      "clause": "Mutual agreement",
+      "status": "active",
+      "discordId": "1259174659169976403"
+    },
+    {
+      "id": "s5-037",
+      "driver": "Noah Sparks",
+      "team": "KV Group",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-09-15",
+      "until": 5,
+      "clause": "Mutual agreement (one-season extension option)",
+      "status": "ended",
+      "moves": [
+        {
+          "date": "2026-12-20",
+          "role": "reserve"
+        }
+      ],
+      "discordId": "526768645834014762",
+      "ended": "2026-12-23",
+      "endedBy": "mutual",
+      "endReason": "Exit clause triggered"
+    },
+    {
+      "id": "s5-038",
+      "driver": "Ryan Hawk",
+      "team": "KV Group",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-10-01",
+      "until": 5,
+      "clause": null,
+      "status": "active",
+      "discordId": "662296091760394260"
+    },
+    {
+      "id": "s5-039",
+      "driver": "Giga Trulli",
+      "team": "KV Group",
+      "league": "L1",
+      "role": "reserve",
+      "signed": "2026-10-05",
+      "until": 5,
+      "clause": null,
+      "status": "active",
+      "discordId": "840198855785185292"
+    },
+    {
+      "id": "s5-041",
+      "driver": "Jacob Ordoñez",
+      "team": "Kuiper-Darkstar Racing",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-09-08",
+      "until": 5,
+      "clause": "Mutual agreement, with notice to the principal 5 days before Round 1",
+      "status": "active",
+      "discordId": "718719442263212102"
+    },
+    {
+      "id": "s5-042",
+      "driver": "Jacob Formy",
+      "team": "Kuiper-Darkstar Racing",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-10-01",
+      "until": 5,
+      "clause": "Mutual agreement",
+      "status": "active",
+      "discordId": "1127675412521164830"
+    },
+    {
+      "id": "s5-043",
+      "driver": "Simon Pavlik",
+      "team": "Kuiper-Darkstar Racing",
+      "league": "L1",
+      "role": "reserve",
+      "signed": "2026-10-01",
+      "until": 5,
+      "clause": "Mutual agreement",
+      "status": "active",
+      "discordId": "917816872534151208"
+    },
+    {
+      "id": "s5-045",
+      "driver": "Federico Latini",
+      "team": "Manthex",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-10-01",
+      "until": 5,
+      "clause": null,
+      "status": "ended",
+      "ended": "2026-12-20",
+      "endReason": "poor results"
+    },
+    {
+      "id": "s5-046",
+      "driver": "Karol Wieczyński",
+      "team": "Manthex",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-10-01",
+      "until": 5,
+      "clause": null,
+      "status": "ended",
+      "moves": [
+        {
+          "date": "2026-11-17",
+          "role": "reserve"
+        }
+      ],
+      "discordId": "705107749100585062",
+      "ended": "2026-12-22",
+      "endedBy": "team",
+      "endReason": "Released by the team: Inactivity"
+    },
+    {
+      "id": "s5-047",
+      "driver": "Beckham Littleton",
+      "team": "Manthex",
+      "league": "L1",
+      "role": "reserve",
+      "signed": "2026-10-01",
+      "until": 5,
+      "clause": null,
+      "status": "ended",
+      "ended": "2026-12-20",
+      "endReason": "Released by the team: not mnathex reserve anymore"
+    },
+    {
+      "id": "s5-048",
+      "driver": "Riccardo Bozzon",
+      "team": "Manthex",
+      "league": "L1",
+      "role": "reserve",
+      "signed": "2026-10-16",
+      "until": 5,
+      "clause": null,
+      "status": "active",
+      "discordId": "1095356471346204782"
+    },
+    {
+      "id": "s5-049",
+      "driver": "Kordian Krzymiński",
+      "team": "Manthex",
+      "league": "L1",
+      "role": "reserve",
+      "signed": "2026-11-10",
+      "until": 5,
+      "clause": null,
+      "status": "active",
+      "moves": [
+        {
+          "date": "2026-11-17",
+          "role": "main"
+        },
+        {
+          "date": "2026-12-20",
+          "role": "reserve"
+        }
+      ],
+      "discordId": "735422953147334726"
+    },
+    {
+      "id": "s5-050",
+      "driver": "Eduardo Lopez",
+      "team": "Manthex",
+      "league": "L1",
+      "role": "reserve",
+      "signed": "2026-12-17",
+      "until": 5,
+      "clause": null,
+      "status": "active",
+      "moves": [
+        {
+          "date": "2026-12-20",
+          "role": "main"
+        }
+      ],
+      "discordId": "710616886387408977"
+    },
+    {
+      "id": "s5-051",
+      "driver": "Murat Goodman",
+      "team": "Maryland Simsport",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-09-08",
+      "until": 5,
+      "clause": null,
+      "status": "active",
+      "discordId": "1292761114643402803"
+    },
+    {
+      "id": "s5-052",
+      "driver": "Petar Prentić",
+      "team": "Maryland Simsport",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-09-18",
+      "until": 5,
+      "clause": null,
+      "status": "active",
+      "discordId": "526743564328108032"
+    },
+    {
+      "id": "s5-053",
+      "driver": "Joshua Cerreto",
+      "team": "Maryland Simsport",
+      "league": "L1",
+      "role": "reserve",
+      "signed": "2026-10-06",
+      "until": 5,
+      "clause": null,
+      "status": "active",
+      "discordId": "972128283523182592"
+    },
+    {
+      "id": "s5-054",
+      "driver": "Milo Takahashi",
+      "team": "Maryland Simsport",
+      "league": "L1",
+      "role": "loan",
+      "signed": "2026-10-30",
+      "rounds": [
+        1
+      ],
+      "clause": null,
+      "status": "active",
+      "loanFrom": "SKY CLAN SIM eSPORTS"
+    },
+    {
+      "id": "s5-055",
+      "driver": "Petar Prentić",
+      "team": "Maryland Simsport",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-12-20",
+      "until": 6,
+      "clause": null,
+      "status": "active",
+      "fromSeason": 6
+    },
+    {
+      "id": "s5-056",
+      "driver": "Murat Goodman",
+      "team": "Maryland Simsport",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-12-20",
+      "until": 6,
+      "clause": null,
+      "status": "active",
+      "fromSeason": 6,
+      "discordId": "1292761114643402803"
+    },
+    {
+      "id": "s5-057",
+      "driver": "Mason Clark",
+      "team": "SKY CLAN SIM eSPORTS",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-09-15",
+      "until": 5,
+      "clause": null,
+      "status": "active",
+      "discordId": "1317629193881915393"
+    },
+    {
+      "id": "s5-058",
+      "driver": "Frederick Nicholls",
+      "team": "SKY CLAN SIM eSPORTS",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-10-01",
+      "until": 5,
+      "clause": null,
+      "status": "active",
+      "discordId": "555471100213985311"
+    },
+    {
+      "id": "s5-059",
+      "driver": "Paul Meißner",
+      "team": "SKY CLAN SIM eSPORTS",
+      "league": "L1",
+      "role": "reserve",
+      "signed": "2026-10-01",
+      "until": 5,
+      "clause": null,
+      "status": "ended",
+      "ended": "2026-12-20",
+      "endReason": "Mutual Agreement"
+    },
+    {
+      "id": "s5-060",
+      "driver": "Simon Pavlik",
+      "team": "SKY CLAN SIM eSPORTS",
+      "league": "L1",
+      "role": "reserve",
+      "signed": "2026-10-01",
+      "until": 5,
+      "clause": null,
+      "status": "ended",
+      "ended": "2026-10-05",
+      "endReason": "Contract dissolved"
+    },
+    {
+      "id": "s5-061",
+      "driver": "Milo Takahashi",
+      "team": "SKY CLAN SIM eSPORTS",
+      "league": "L1",
+      "role": "reserve",
+      "signed": "2026-10-17",
+      "until": 5,
+      "clause": "Mutual agreement",
+      "status": "ended",
+      "ended": "2026-12-20",
+      "endReason": "Inactivity"
+    },
+    {
+      "id": "s5-062",
+      "driver": "Gazi Yıldırım",
+      "team": "SKY CLAN SIM eSPORTS",
+      "league": "L1",
+      "role": "reserve",
+      "signed": "2026-12-11",
+      "until": 5,
+      "clause": null,
+      "status": "ended",
+      "ended": "2026-12-20",
+      "endReason": "Mutual Agreement"
+    },
+    {
+      "id": "s5-063",
+      "driver": "Jettz Logimi",
+      "team": "SKY CLAN SIM eSPORTS",
+      "league": "L1",
+      "role": "reserve",
+      "signed": "2026-12-13",
+      "until": 5,
+      "clause": null,
+      "status": "active",
+      "discordId": "823934125911965737"
+    },
+    {
+      "id": "s5-064",
+      "driver": "Dan Thyn",
+      "team": "Vega Sport GP",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-10-14",
+      "until": 5,
+      "clause": "Mutual agreement",
+      "status": "active"
+    },
+    {
+      "id": "s5-065",
+      "driver": "Alex Tudorie",
+      "team": "Vega Sport GP",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-10-14",
+      "until": 7,
+      "clause": "Mutual agreement",
+      "status": "active"
+    },
+    {
+      "id": "s5-066",
+      "driver": "Andy Park",
+      "team": "Vega Sport GP",
+      "league": "L1",
+      "role": "reserve",
+      "signed": "2026-10-15",
+      "until": 5,
+      "clause": "Mutual agreement",
+      "status": "active",
+      "discordId": "501242322227560472"
+    },
+    {
+      "id": "s5-067",
+      "driver": "Yuichi Katagiri",
+      "team": "Vega Sport GP",
+      "league": "L1",
+      "role": "one-off",
+      "signed": "2026-11-14",
+      "rounds": [
+        2
+      ],
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-069",
+      "driver": "Yuichi Katagiri",
+      "team": "Vega Sport GP",
+      "league": "L1",
+      "role": "one-off",
+      "signed": "2026-12-05",
+      "rounds": [
+        4
+      ],
+      "clause": "Mutual agreement",
+      "status": "active"
+    },
+    {
+      "id": "s5-071",
+      "driver": "Leonidas Buyo",
+      "team": "Vega Sport GP",
+      "league": "L1",
+      "role": "one-off",
+      "signed": "2026-12-12",
+      "rounds": [
+        5
+      ],
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-072",
+      "driver": "Jaden Neal",
+      "team": "Vega Sport GP",
+      "league": "L1",
+      "role": "one-off",
+      "signed": "2026-12-13",
+      "rounds": [
+        6
+      ],
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-073",
+      "driver": "Simon Pavlik",
+      "team": "Clark 7 Motorsport",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-01",
+      "until": 5,
+      "clause": null,
+      "status": "active",
+      "discordId": "917816872534151208"
+    },
+    {
+      "id": "s5-074",
+      "driver": "Alex Quansah",
+      "team": "Clark 7 Motorsport",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-14",
+      "until": 5,
+      "clause": "Mutual agreement",
+      "status": "active",
+      "discordId": "1012093096554668062"
+    },
+    {
+      "id": "s5-075",
+      "driver": "Payton Helmic",
+      "team": "Clark 7 Motorsport",
+      "league": "L2",
+      "role": "reserve",
+      "signed": "2026-11-10",
+      "until": 5,
+      "clause": null,
+      "status": "active",
+      "discordId": "907271101103607819"
+    },
+    {
+      "id": "s5-076",
+      "driver": "Jake Payne",
+      "team": "Hawk GP",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-02",
+      "until": 5,
+      "clause": "Mutual agreement",
+      "status": "ended",
+      "discordId": "539898287021621268",
+      "ended": "2026-12-22",
+      "endReason": "Team withdrew from the league",
+      "endedBy": "team"
+    },
+    {
+      "id": "s5-077",
+      "driver": "Ben Mertes",
+      "team": "Hawk GP",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-09",
+      "until": 5,
+      "clause": null,
+      "status": "ended",
+      "discordId": "1333075840287903817",
+      "ended": "2026-12-22",
+      "endReason": "Team withdrew from the league",
+      "endedBy": "team"
+    },
+    {
+      "id": "s5-078",
+      "driver": "Aanaa Adam",
+      "team": "Hawk GP",
+      "league": "L2",
+      "role": "reserve",
+      "signed": "2026-10-18",
+      "until": 5,
+      "clause": null,
+      "status": "ended",
+      "discordId": "1079146103674507505",
+      "ended": "2026-12-22",
+      "endReason": "Team withdrew from the league",
+      "endedBy": "team"
+    },
+    {
+      "id": "s5-079",
+      "driver": "Martijn van 't Land",
+      "team": "Insideways Racing",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-14",
+      "until": 5,
+      "clause": null,
+      "status": "active",
+      "discordId": "324299526519259136"
+    },
+    {
+      "id": "s5-081",
+      "driver": "Jettz Logimi",
+      "team": "Insideways Racing",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-29",
+      "until": 5,
+      "clause": null,
+      "status": "active",
+      "discordId": "823934125911965737"
+    },
+    {
+      "id": "s5-082",
+      "driver": "Giga Trulli",
+      "team": "K2 Vortex",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-05",
+      "until": 5,
+      "clause": null,
+      "status": "active",
+      "discordId": "840198855785185292"
+    },
+    {
+      "id": "s5-083",
+      "driver": "Tonio",
+      "team": "K2 Vortex",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-14",
+      "until": 5,
+      "clause": null,
+      "status": "active",
+      "moves": [
+        {
+          "date": "2026-11-22",
+          "role": "reserve"
+        }
+      ],
+      "discordId": "578643128089837588"
+    },
+    {
+      "id": "s5-084",
+      "driver": "Eliott Roeckel-Zimpfer",
+      "team": "K2 Vortex",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-11-22",
+      "until": 5,
+      "clause": "Mutual agreement",
+      "status": "ended",
+      "ended": "2026-12-20",
+      "endReason": "Released by the team: promoted"
+    },
+    {
+      "id": "s5-085",
+      "driver": "Joshua Cerreto",
+      "team": "Maier GP",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-02",
+      "until": 5,
+      "clause": null,
+      "status": "active",
+      "discordId": "972128283523182592"
+    },
+    {
+      "id": "s5-086",
+      "driver": "Church Ortiz",
+      "team": "Maier GP",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-02",
+      "until": 5,
+      "clause": null,
+      "status": "ended",
+      "ended": "2026-10-13",
+      "endReason": "Released for personal reasons"
+    },
+    {
+      "id": "s5-087",
+      "driver": "Talut Çiftçi",
+      "team": "Maier GP",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-13",
+      "until": 5,
+      "clause": null,
+      "status": "active",
+      "discordId": "500982554283868160"
+    },
+    {
+      "id": "s5-088",
+      "driver": "Finn Jansen",
+      "team": "Maier GP",
+      "league": "L2",
+      "role": "reserve",
+      "signed": "2026-10-14",
+      "until": 5,
+      "clause": null,
+      "status": "active",
+      "discordId": "1547344270455742596"
+    },
+    {
+      "id": "s5-089",
+      "driver": "Gabriel Jones",
+      "team": "Maier GP",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-24",
+      "until": 5,
+      "clause": null,
+      "status": "active",
+      "discordId": "992221197402112020"
+    },
+    {
+      "id": "s5-090",
+      "driver": "Miles Brown",
+      "team": "Maier GP",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-11-08",
+      "until": 5,
+      "clause": null,
+      "status": "active",
+      "discordId": "870774329254764594"
+    },
+    {
+      "id": "s5-091",
+      "driver": "Aiden Closiraid",
+      "team": "Mandelbaum Motorsport",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-14",
+      "until": 5,
+      "clause": "Mutual agreement",
+      "status": "ended",
+      "ended": "2026-10-27",
+      "endReason": "Released by mutual agreement"
+    },
+    {
+      "id": "s5-092",
+      "driver": "Church Ortiz",
+      "team": "Mandelbaum Motorsport",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-28",
+      "until": 5,
+      "clause": "Mutual agreement",
+      "status": "active",
+      "discordId": "511940335161835540"
+    },
+    {
+      "id": "s5-093",
+      "driver": "Max Shipwreck",
+      "team": "Mandelbaum Motorsport",
+      "league": "L2",
+      "role": "loan",
+      "signed": "2026-12-16",
+      "rounds": [
+        6
+      ],
+      "clause": null,
+      "status": "active",
+      "loanFrom": "VSDDA"
+    },
+    {
+      "id": "s5-094",
+      "driver": "Leonidas Buyo",
+      "team": "Mandelbaum Motorsport",
+      "league": "L2",
+      "role": "one-off",
+      "signed": "2026-12-16",
+      "rounds": [
+        6
+      ],
+      "clause": null,
+      "status": "ended",
+      "ended": "2026-12-19",
+      "endReason": "Released by mutual agreement"
+    },
+    {
+      "id": "s5-095",
+      "driver": "Cole Trickle",
+      "team": "Mandelbaum Motorsport",
+      "league": "L2",
+      "role": "one-off",
+      "signed": "2026-12-19",
+      "rounds": [
+        6
+      ],
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-096",
+      "driver": "Beckham Littleton",
+      "team": "Mantis GP",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-01",
+      "until": 5,
+      "clause": null,
+      "status": "ended",
+      "ended": "2026-12-13",
+      "endReason": "Contract terminated by the team"
+    },
+    {
+      "id": "s5-097",
+      "driver": "Piotr Syldatk",
+      "team": "Mantis GP",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-05",
+      "until": 5,
+      "clause": null,
+      "status": "active",
+      "discordId": "610496919185260548"
+    },
+    {
+      "id": "s5-098",
+      "driver": "Matt Gringo",
+      "team": "Mantis GP",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-12-13",
+      "until": 5,
+      "clause": "Poor performance",
+      "status": "active",
+      "discordId": "726804294409519155"
+    },
+    {
+      "id": "s5-099",
+      "driver": "Mano Manikandan",
+      "team": "Northstar Racing",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-01",
+      "until": 5,
+      "clause": null,
+      "status": "active",
+      "discordId": "333220215217192971"
+    },
+    {
+      "id": "s5-100",
+      "driver": "Lennox Mangold",
+      "team": "Northstar Racing",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-03",
+      "until": 5,
+      "clause": null,
+      "status": "ended",
+      "discordId": "1206199943497252874",
+      "ended": "2026-12-20",
+      "endReason": "Released by the team: inactivity"
+    },
+    {
+      "id": "s5-101",
+      "driver": "Gazi Yıldırım",
+      "team": "Northstar Racing",
+      "league": "L2",
+      "role": "one-off",
+      "signed": "2026-12-12",
+      "rounds": [
+        5
+      ],
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-103",
+      "driver": "Max Shipwreck",
+      "team": "Redline Motorsports",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-01",
+      "until": 5,
+      "clause": null,
+      "status": "ended",
+      "ended": "2026-10-03",
+      "endReason": "Released at the driver's request"
+    },
+    {
+      "id": "s5-104",
+      "driver": "Aiden Closiraid",
+      "team": "Redline Motorsports",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-01",
+      "until": 5,
+      "clause": null,
+      "status": "ended",
+      "ended": "2026-10-08",
+      "endReason": "Released at the driver's request"
+    },
+    {
+      "id": "s5-105",
+      "driver": "Jannes Störmer",
+      "team": "Redline Motorsports",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-07",
+      "until": 5,
+      "clause": null,
+      "status": "ended",
+      "ended": "2026-11-16",
+      "endReason": "Released for inactivity"
+    },
+    {
+      "id": "s5-106",
+      "driver": "Milo Takahashi",
+      "team": "Redline Motorsports",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-17",
+      "until": 5,
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-107",
+      "driver": "Jettz Logimi",
+      "team": "Redline Motorsports",
+      "league": "L2",
+      "role": "reserve",
+      "signed": "2026-10-21",
+      "until": 5,
+      "clause": "Mutual agreement",
+      "status": "ended",
+      "ended": "2026-10-29",
+      "endReason": "Released at the driver's request"
+    },
+    {
+      "id": "s5-108",
+      "driver": "Nando Norris",
+      "team": "Redline Motorsports",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-11-16",
+      "until": 5,
+      "clause": null,
+      "status": "active",
+      "discordId": "1071935408767778937"
+    },
+    {
+      "id": "s5-109",
+      "driver": "Bastien Woud",
+      "team": "Redline Motorsports",
+      "league": "L2",
+      "role": "one-off",
+      "signed": "2026-12-17",
+      "rounds": [
+        6
+      ],
+      "clause": null,
+      "status": "ended",
+      "ended": "2026-12-18",
+      "endReason": "Moved to Banked GP"
+    },
+    {
+      "id": "s5-110",
+      "driver": "Oliver Ames",
+      "team": "Redwing Racing",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-01",
+      "until": 5,
+      "clause": null,
+      "status": "ended",
+      "ended": "2026-11-15",
+      "endReason": "Released for medical reasons"
+    },
+    {
+      "id": "s5-111",
+      "driver": "Nam Khánh Nguyễn",
+      "team": "Redwing Racing",
+      "league": "L2",
+      "role": "reserve",
+      "signed": "2026-10-02",
+      "until": 5,
+      "clause": null,
+      "status": "active",
+      "discordId": "947782752978214912"
+    },
+    {
+      "id": "s5-112",
+      "driver": "Apostolos Liberatos",
+      "team": "Redwing Racing",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-03",
+      "until": 5,
+      "clause": null,
+      "status": "active",
+      "discordId": "1508533463836524816"
+    },
+    {
+      "id": "s5-113",
+      "driver": "Vitor Rodrigues",
+      "team": "Redwing Racing",
+      "league": "L2",
+      "role": "reserve",
+      "signed": "2026-10-03",
+      "until": 5,
+      "clause": null,
+      "status": "active",
+      "discordId": "1114477900041822270"
+    },
+    {
+      "id": "s5-114",
+      "driver": "Alec Beedie",
+      "team": "Redwing Racing",
+      "league": "L2",
+      "role": "reserve",
+      "signed": "2026-10-03",
+      "until": 5,
+      "clause": null,
+      "status": "active",
+      "discordId": "1259174659169976403"
+    },
+    {
+      "id": "s5-115",
+      "driver": "Jorge Diez",
+      "team": "Redwing Racing",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-11-15",
+      "until": 5,
+      "clause": null,
+      "status": "active",
+      "discordId": "1378787139319365712"
+    },
+    {
+      "id": "s5-116",
+      "driver": "Max Shipwreck",
+      "team": "VSDDA",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-14",
+      "until": 5,
+      "clause": "Mutual agreement",
+      "status": "active",
+      "moves": [
+        {
+          "date": "2026-10-28",
+          "role": "reserve"
+        }
+      ],
+      "discordId": "519485911596007428"
+    },
+    {
+      "id": "s5-117",
+      "driver": "Church Ortiz",
+      "team": "VSDDA",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-14",
+      "until": 5,
+      "clause": "Mutual agreement",
+      "status": "ended",
+      "ended": "2026-10-28",
+      "endReason": "Released by mutual agreement"
+    },
+    {
+      "id": "s5-118",
+      "driver": "Thor Skramstad",
+      "team": "VSDDA",
+      "league": "L2",
+      "role": "reserve",
+      "signed": "2026-10-16",
+      "until": 5,
+      "clause": "Mutual agreement",
+      "status": "active",
+      "discordId": "444450460602990592"
+    },
+    {
+      "id": "s5-119",
+      "driver": "Yuichi Katagiri",
+      "team": "VSDDA",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-28",
+      "until": 5,
+      "clause": "Mutual agreement",
+      "status": "active",
+      "discordId": "295184880793550850"
+    },
+    {
+      "id": "s5-120",
+      "driver": "Mike van Doorn",
+      "team": "VSDDA",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-28",
+      "until": 5,
+      "clause": "Mutual agreement",
+      "status": "active",
+      "discordId": "403523399617609739"
+    },
+    {
+      "id": "s5-121",
+      "driver": "WTG",
+      "team": "VSDDA",
+      "league": "L2",
+      "role": "one-off",
+      "signed": "2026-12-16",
+      "rounds": [
+        6
+      ],
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-123",
+      "driver": "Dimitrije Badjevic",
+      "team": "Prenticality",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-11-02",
+      "until": 5,
+      "clause": "Mutual agreement",
+      "status": "active",
+      "discordId": "1185871387957665835"
+    },
+    {
+      "id": "s5-124",
+      "driver": "David Xiong",
+      "team": "Prenticality",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-11-03",
+      "until": 5,
+      "clause": "Mutual agreement",
+      "status": "active",
+      "discordId": "1507503477054767265"
+    },
+    {
+      "id": "s5-126",
+      "driver": "Paul Meißner",
+      "team": "Prenticality",
+      "league": "L2",
+      "role": "loan",
+      "signed": "2026-12-02",
+      "rounds": [
+        4
+      ],
+      "clause": null,
+      "status": "active",
+      "loanFrom": "SKY CLAN SIM eSPORTS"
+    },
+    {
+      "id": "s5-128",
+      "driver": "Ben Hornby",
+      "discordId": "750321178207322123",
+      "team": "Manthex",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-12-20",
+      "until": 6,
+      "clause": null,
+      "status": "active",
+      "approvedBy": "manobhaga"
+    },
+    {
+      "id": "s5-129",
+      "driver": "Nico Zeilinger",
+      "discordId": "717640150879830128",
+      "team": "Inforward Racing",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-10-31",
+      "until": 5,
+      "clause": null,
+      "status": "active",
+      "note": "Recorded by the board on 20 December: raced as a main driver all season.",
+      "approvedBy": "manobhaga"
+    },
+    {
+      "id": "s5-130",
+      "driver": "Joshi Mandelbaum",
+      "discordId": "460941776627433482",
+      "team": "Mandelbaum Motorsport",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-31",
+      "until": 5,
+      "clause": null,
+      "status": "active",
+      "note": "Recorded by the board on 20 December: raced as a main driver all season.",
+      "approvedBy": "manobhaga"
+    },
+    {
+      "id": "s5-131",
+      "driver": "David Xiong",
+      "discordId": "1507503477054767265",
+      "team": "Prenticality",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-12-21",
+      "until": 6,
+      "clause": "Mutual Agreement",
+      "fromSeason": 6,
+      "status": "active",
+      "approvedBy": "pika3821"
+    },
+    {
+      "id": "s5-132",
+      "driver": "Paul Meißner",
+      "discordId": "898258024374890616",
+      "team": "Prenticality",
+      "league": "L2",
+      "role": "reserve",
+      "signed": "2026-12-21",
+      "until": 6,
+      "clause": "Mutual Agreement",
+      "status": "active",
+      "approvedBy": "pika3821"
+    },
+    {
+      "id": "s5-133",
+      "driver": "Beckham Littleton",
+      "discordId": "916476567092342806",
+      "team": "Northstar Racing",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-12-21",
+      "until": 5,
+      "clause": "inactivity, poor performance",
+      "status": "active",
+      "approvedBy": "manobhaga"
+    },
+    {
+      "id": "s5-134",
+      "driver": "James Knox",
+      "discordId": "1009587971646824528",
+      "team": "FOX eSports",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-12-21",
+      "until": 5,
+      "clause": null,
+      "status": "active",
+      "approvedBy": "manobhaga"
+    },
+    {
+      "id": "s5-135",
+      "driver": "Dimitrije Badjevic",
+      "discordId": "1185871387957665835",
+      "team": "Prenticality",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-12-22",
+      "until": 6,
+      "clause": "Mutual agreement/in case of poor performance or inactivity the contract can be terminated",
+      "fromSeason": 6,
+      "status": "rumoured",
+      "proposal": "u1qzyx2k",
+      "note": "Proposed for Season 6, but not confirmed yet."
+    },
+    {
+      "id": "s5-136",
+      "driver": "Dimitrije Badjevic",
+      "discordId": "1185871387957665835",
+      "team": "Prenticality",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-12-22",
+      "until": 6,
+      "clause": "Mutual agreement/in case of poor performance or inactivity the contract can be terminated by TP",
+      "fromSeason": 6,
+      "status": "active",
+      "approvedBy": "manobhaga"
+    },
+    {
+      "id": "s5-137",
+      "driver": "Bastien Woud",
+      "discordId": "762690156011716618",
+      "team": "Banked GP",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-12-22",
+      "until": 7,
+      "clause": "mutual release",
+      "fromSeason": 6,
+      "status": "active",
+      "approvedBy": "chestaa_"
+    },
+    {
+      "id": "s5-138",
+      "driver": "Eliott Roeckel-Zimpfer",
+      "discordId": "812376201083093003",
+      "team": "KV Group",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-12-23",
+      "until": 5,
+      "clause": "Mutual agreement",
+      "status": "active",
+      "approvedBy": "pika3821"
+    },
+    {
+      "id": "s5-139",
+      "driver": "Anthony Smith",
+      "discordId": "321037609189113856",
+      "team": "FOX eSports",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-12-23",
+      "until": 5,
+      "clause": null,
+      "status": "active",
+      "approvedBy": "pika3821",
+      "moves": [
+        {
+          "date": "2026-12-24",
+          "role": "reserve"
+        }
+      ]
+    },
+    {
+      "id": "s5-140",
+      "driver": "Noah Sparks",
+      "discordId": "526768645834014762",
+      "team": "FOX eSports",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-12-24",
+      "until": 5,
+      "clause": "Mutual Agreement",
+      "status": "active",
+      "approvedBy": "chestaa_",
+      "gardeningLeave": [
+        7
+      ]
+    },
+    {
+      "id": "s5-141",
+      "driver": "Talut Çiftçi",
+      "discordId": "500982554283868160",
+      "team": "SKY CLAN SIM eSPORTS",
+      "league": "L1",
+      "role": "reserve",
+      "signed": "2026-12-24",
+      "until": 5,
+      "clause": null,
+      "status": "active",
+      "approvedBy": "manobhaga",
+      "gardeningLeave": [
+        7
+      ]
+    },
+    {
+      "id": "s5-142",
+      "driver": "Gabriel Jones",
+      "discordId": "992221197402112020",
+      "team": "Camber Powerhouse",
+      "league": "L1",
+      "role": "reserve",
+      "signed": "2026-12-24",
+      "until": 5,
+      "clause": "Mutual agreement, inactivity",
+      "status": "active",
+      "approvedBy": "frtfk"
+    }
+  ]
+}

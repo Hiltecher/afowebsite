@@ -1,0 +1,26 @@
+---
+// One extra line under the UK session times, filled in the browser with the visitor's own timezone.
+// Stays hidden (and the page stays UK-time only) without JavaScript, or when the visitor is on UK time.
+import { season, getNextRace } from '../lib/season';
+import { londonToUtc } from '../lib/racelights';
+
+const { class: cls = '' } = Astro.props;
+const { race, finished } = getNextRace();
+const s = season.sessions;
+const ts = finished ? null : {
+  l1q: londonToUtc(race.date, s.league1.quali), l1r: londonToUtc(race.date, s.league1.race),
+  l2q: londonToUtc(race.date, s.league2.quali), l2r: londonToUtc(race.date, s.league2.race),
+};
+---
+{ts && <p data-local-times data-l1q={ts.l1q} data-l1r={ts.l1r} data-l2q={ts.l2q} data-l2r={ts.l2r} class={cls} hidden></p>}
+
+<script>
+  import { localSessions } from '../lib/localtime';
+  document.querySelectorAll<HTMLElement>('[data-local-times]').forEach((el) => {
+    const d = el.dataset;
+    const out = localSessions({ l1q: Number(d.l1q), l1r: Number(d.l1r), l2q: Number(d.l2q), l2r: Number(d.l2r) });
+    if (!out) return;
+    el.textContent = `In your timezone (${out.zone}): ${out.text}`;
+    el.hidden = false;
+  });
+</script>

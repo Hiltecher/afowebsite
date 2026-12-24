@@ -1,0 +1,347 @@
+{
+  "_readme": "Drivers who signed up in #driver-signup. Written by the Joao Contracts bot. Steam IDs are kept in the bot, not here: this repo is public.",
+  "drivers": [
+    {
+      "discordId": "519485911596007428",
+      "name": "Max Shipwreck",
+      "nation": "nl",
+      "since": "2026-07-05"
+    },
+    {
+      "discordId": "995337317202010145",
+      "name": "Gabriele Grossi",
+      "nation": "it",
+      "since": "2026-07-05"
+    },
+    {
+      "discordId": "785491169127301131",
+      "name": "Alex Tudorie",
+      "nation": "ro",
+      "since": "2026-07-07"
+    },
+    {
+      "discordId": "527192041906765845",
+      "name": "Eliot Vega",
+      "nation": "us",
+      "since": "2026-08-21"
+    },
+    {
+      "discordId": "1292761114643402803",
+      "name": "Murat Goodman",
+      "nation": "tr",
+      "since": "2026-08-24"
+    },
+    {
+      "discordId": "998256781501415524",
+      "name": "Oliver Ames",
+      "nation": "us",
+      "since": "2026-09-09"
+    },
+    {
+      "discordId": "511940335161835540",
+      "name": "Church Ortiz",
+      "nation": "us",
+      "since": "2026-09-10"
+    },
+    {
+      "discordId": "1259174659169976403",
+      "name": "Alec Beedie",
+      "nation": "gb",
+      "since": "2026-09-10"
+    },
+    {
+      "discordId": "957704032179347517",
+      "name": "Federico Latini",
+      "nation": "it",
+      "since": "2026-09-23"
+    },
+    {
+      "discordId": "705107749100585062",
+      "name": "Karol Wieczyński",
+      "nation": "pl",
+      "since": "2026-09-24"
+    },
+    {
+      "discordId": "840198855785185292",
+      "name": "Giga Trulli",
+      "nation": "it",
+      "since": "2026-09-25"
+    },
+    {
+      "discordId": "501242322227560472",
+      "name": "Andy Park",
+      "nation": "cl",
+      "since": "2026-09-29"
+    },
+    {
+      "discordId": "1114477900041822270",
+      "name": "Vitor Rodrigues",
+      "nation": "pt",
+      "since": "2026-10-01"
+    },
+    {
+      "discordId": "717640150879830128",
+      "name": "Nico Zeilinger",
+      "nation": "at",
+      "since": "2026-10-01"
+    },
+    {
+      "discordId": "947782752978214912",
+      "name": "Nam Khánh Nguyễn",
+      "nation": "vn",
+      "since": "2026-10-01"
+    },
+    {
+      "discordId": "916476567092342806",
+      "name": "Beckham Littleton",
+      "nation": "us",
+      "since": "2026-10-01"
+    },
+    {
+      "discordId": "539898287021621268",
+      "name": "Jake Payne",
+      "nation": "gb-eng",
+      "since": "2026-10-02"
+    },
+    {
+      "discordId": "1508533463836524816",
+      "name": "Apostolos Liberatos",
+      "nation": "gr",
+      "since": "2026-10-03"
+    },
+    {
+      "discordId": "1206199943497252874",
+      "name": "Lennox Mangold",
+      "nation": "de",
+      "since": "2026-10-03"
+    },
+    {
+      "discordId": "610496919185260548",
+      "name": "Piotr Syldatk",
+      "nation": "pl",
+      "since": "2026-10-04"
+    },
+    {
+      "discordId": "1187356239055818752",
+      "name": "Jannes Störmer",
+      "nation": "de",
+      "since": "2026-10-07"
+    },
+    {
+      "discordId": "1333075840287903817",
+      "name": "Ben Mertes",
+      "nation": "de",
+      "since": "2026-10-07"
+    },
+    {
+      "discordId": "1547344270455742596",
+      "name": "Finn Jansen",
+      "nation": "nl",
+      "since": "2026-10-13"
+    },
+    {
+      "discordId": "444450460602990592",
+      "name": "Thor Skramstad",
+      "nation": "no",
+      "since": "2026-10-16"
+    },
+    {
+      "discordId": "1338553884280361043",
+      "name": "Milo Takahashi",
+      "nation": "jp",
+      "since": "2026-10-17"
+    },
+    {
+      "discordId": "1079146103674507505",
+      "name": "Aanaa Adam",
+      "nation": "ca",
+      "since": "2026-10-17"
+    },
+    {
+      "discordId": "422142417114890252",
+      "name": "Leonidas Buyo",
+      "nation": "au",
+      "since": "2026-10-19"
+    },
+    {
+      "discordId": "860921572650254346",
+      "name": "Thomas Turbato",
+      "nation": "it",
+      "since": "2026-10-19"
+    },
+    {
+      "discordId": "823934125911965737",
+      "name": "Jettz Logimi",
+      "nation": "ie",
+      "since": "2026-10-19"
+    },
+    {
+      "discordId": "992221197402112020",
+      "name": "Gabriel Jones",
+      "nation": "us",
+      "since": "2026-10-20"
+    },
+    {
+      "discordId": "403523399617609739",
+      "name": "Mike van Doorn",
+      "nation": "nl",
+      "since": "2026-10-21"
+    },
+    {
+      "discordId": "295184880793550850",
+      "name": "Yuichi Katagiri",
+      "nation": "us",
+      "since": "2026-10-25"
+    },
+    {
+      "discordId": "1507503477054767265",
+      "name": "David Xiong",
+      "nation": "us",
+      "since": "2026-10-31"
+    },
+    {
+      "discordId": "907271101103607819",
+      "name": "Payton Helmic",
+      "nation": "us",
+      "since": "2026-11-07"
+    },
+    {
+      "discordId": "870774329254764594",
+      "name": "Miles Brown",
+      "nation": "us",
+      "since": "2026-11-08"
+    },
+    {
+      "discordId": "1489371263284809842",
+      "name": "Charlton Burtoni",
+      "nation": "gb",
+      "since": "2026-11-10"
+    },
+    {
+      "discordId": "735422953147334726",
+      "name": "Kordian Krzymiński",
+      "nation": "pl",
+      "since": "2026-11-10"
+    },
+    {
+      "discordId": "593448774177914899",
+      "name": "Matias Kopl Fernandez",
+      "nation": "es",
+      "since": "2026-11-14"
+    },
+    {
+      "discordId": "1378787139319365712",
+      "name": "Jorge Diez",
+      "nation": "mx",
+      "since": "2026-11-15"
+    },
+    {
+      "discordId": "1071935408767778937",
+      "name": "Nando Norris",
+      "nation": "ca",
+      "since": "2026-11-16"
+    },
+    {
+      "discordId": "812376201083093003",
+      "name": "Eliott Roeckel-Zimpfer",
+      "nation": "fr",
+      "since": "2026-11-22"
+    },
+    {
+      "discordId": "1533694819874897930",
+      "name": "Josemanuel Rodriguez",
+      "nation": "es",
+      "since": "2026-12-02"
+    },
+    {
+      "discordId": "1195417912526250065",
+      "name": "Luis Rubiales",
+      "nation": "es",
+      "since": "2026-12-05"
+    },
+    {
+      "discordId": "739573414540345474",
+      "name": "Christian Rigatelli",
+      "nation": "it",
+      "since": "2026-12-07"
+    },
+    {
+      "discordId": "106460797655330816",
+      "name": "Alex Cochrane",
+      "nation": "gb",
+      "since": "2026-12-09"
+    },
+    {
+      "discordId": "500982554283868160",
+      "name": "Talut Çiftçi",
+      "nation": "tr",
+      "since": "2026-12-11"
+    },
+    {
+      "discordId": "726804294409519155",
+      "name": "Matt Gringo",
+      "nation": "it",
+      "since": "2026-12-11"
+    },
+    {
+      "discordId": "698320710128369685",
+      "name": "Jaden Neal",
+      "nation": "us",
+      "since": "2026-12-13"
+    },
+    {
+      "discordId": "1024308655782367312",
+      "name": "Patrick Manh",
+      "nation": "vn",
+      "since": "2026-12-14"
+    },
+    {
+      "discordId": "1042942156349898762",
+      "name": "Samuel Gómez",
+      "nation": "co",
+      "since": "2026-12-16"
+    },
+    {
+      "discordId": "710616886387408977",
+      "name": "Eduardo Lopez",
+      "nation": "do",
+      "since": "2026-12-16"
+    },
+    {
+      "discordId": "762690156011716618",
+      "name": "Bastien Woud",
+      "nation": "nl",
+      "since": "2026-12-17"
+    },
+    {
+      "discordId": "1299918880638111784",
+      "name": "Patricio Arroyo",
+      "nation": "mx",
+      "since": "2026-12-18"
+    },
+    {
+      "discordId": "1184690746574516324",
+      "name": "Cole Trickle",
+      "nation": "us",
+      "since": "2026-12-19"
+    },
+    {
+      "discordId": "750321178207322123",
+      "name": "Ben Hornby",
+      "nation": "gb",
+      "since": "2026-12-20"
+    },
+    {
+      "discordId": "1108426780781588600",
+      "name": "Michal Kudr",
+      "nation": "cz",
+      "since": "2026-12-22"
+    },
+    {
+      "discordId": "321037609189113856",
+      "name": "Anthony Smith",
+      "nation": "us",
+      "since": "2026-12-24"
+    }
+  ]
+}

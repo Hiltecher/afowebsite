@@ -1,0 +1,11 @@
+---
+const { items } = Astro.props as { items: [string, number | string][] };
+---
+<dl class="grid grid-cols-3 md:grid-cols-[repeat(auto-fit,minmax(130px,1fr))] gap-x-3 gap-y-7">
+  {items.map(([label, value]) => (
+    <div class="flex flex-col-reverse justify-end">
+      <dt class="font-semibold">{label}</dt>
+      <dd class:list={['num text-[64px] md:text-[92px] !leading-[0.95]', value === 0 && 'text-[#767676]']}>{value}</dd>
+    </div>
+  ))}
+</dl>

@@ -1,0 +1,60 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import TeamLogo from '../../components/TeamLogo.astro';
+import RivalryBar from '../../components/RivalryBar.astro';
+import FormChips from '../../components/FormChips.astro';
+import { photos } from '../../lib/photos';
+import { getRivalries, TIERS } from '../../lib/rivalries';
+import { shortDate } from '../../lib/season';
+
+const rivalries = await getRivalries();
+const groups = TIERS.map((t) => ({ ...t, items: (rivalries ?? []).filter((r) => r.tier === t.key).sort((x, y) => (x.best ?? 99) - (y.best ?? 99)) }))
+  .filter((g) => g.items.length);
+---
+
+<Layout title="Rivalries" description="The great team rivalries of Assetto Formula Open, and who leads each one.">
+  <PageHeader photo={photos.istanbul} intro="The pairings that matter most, and who is winning them." title="Rivalries" tone="black" />
+
+  <section class="bg-white text-ink">
+    <div class="max-w-6xl mx-auto px-5 py-14 md:py-20 space-y-20">
+      {!rivalries && <p class="text-xl font-semibold">Rivalries are not available right now. Check back soon.</p>}
+      {groups.map((g) => (
+        <div>
+          <h2 class="display text-5xl md:text-6xl">{g.title}</h2>
+          <p class="mt-2 mb-8 text-lg font-medium text-black/70 max-w-[60ch]">{g.blurb}</p>
+          <ul class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {g.items.map((r) => (
+              <li>
+                <a href={`/rivalries/${r.id}`} class="group block border-2 border-black h-full hover:-translate-y-0.5 transition-transform">
+                  <div class="grid grid-cols-2">
+                    {[r.a, r.b].map((t, i) => (
+                      <div class:list={['p-5 flex items-center gap-3 min-h-32', i === 1 && 'flex-row-reverse text-right', t.textOn === 'white' ? 'text-white' : 'text-black']} style={`background:${t.color}`}>
+                        <TeamLogo team={t.name} size="sm" />
+                        <p class="display text-2xl sm:text-3xl leading-[0.9] break-words min-w-0">{t.name}</p>
+                      </div>
+                    ))}
+                  </div>
+                  <RivalryBar r={r} />
+                  <div class="p-5 flex items-end justify-between gap-4">
+                    <div class="min-w-0">
+                      <h3 class="display text-4xl md:text-5xl leading-[0.9] group-hover:underline decoration-4 underline-offset-4">{r.title}</h3>
+                      <p class="mt-2 text-[17px] font-medium text-black/75">{r.tagline}</p>
+                      <p class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[15px] font-semibold text-black/70">
+                        <FormChips r={r} />
+                        {r.next && <span>Next: Round {r.next.round}, {r.next.track}, {shortDate(r.next.date)}</span>}
+                      </p>
+                    </div>
+                    <p class="num text-5xl md:text-6xl shrink-0 leading-none">
+                      {r.score.meetings.length ? <>{r.score.a}<span class="text-black/30">–</span>{r.score.b}</> : <span class="font-sans font-semibold text-[17px] text-black/60">Yet to meet</span>}
+                    </p>
+                  </div>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  </section>
+</Layout>

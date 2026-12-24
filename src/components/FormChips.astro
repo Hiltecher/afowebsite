@@ -1,0 +1,13 @@
+---
+// The last five meetings of a rivalry, oldest first: a square in the colour of whoever finished ahead, grey for level.
+import type { Rivalry } from '../lib/rivalries';
+const { r, class: cls = '' } = Astro.props as { r: Rivalry; class?: string };
+const name = (w: 'a' | 'b' | null) => (w ? r[w].name : 'level');
+---
+{r.score.form.length > 0 && (
+  <span class:list={['inline-flex items-center gap-1', cls]} role="img" aria-label={`Last ${r.score.form.length}, oldest first: ${r.score.form.map(name).join(', ')}`}>
+    {r.score.form.map((w) => (
+      <span class:list={['w-3.5 h-3.5 inline-block', !w && 'bg-black/20', w && r[w].color.toLowerCase() === '#ffffff' && 'ring-1 ring-inset ring-black/30']} style={w ? `background:${r[w].color}` : undefined}></span>
+    ))}
+  </span>
+)}

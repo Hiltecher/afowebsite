@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://afoleague.uk/sitemap-index.xml

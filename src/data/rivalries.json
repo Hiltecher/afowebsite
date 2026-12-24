@@ -1,0 +1,112 @@
+[
+  {
+    "id": "inforward-vega",
+    "teams": ["Inforward Racing", "Vega Sport GP"],
+    "title": "The title fight",
+    "tagline": "Vega Sport's greatest rivals, and now they have Vega's star.",
+    "story": [
+      "Season 4 came down to these two. Inforward arrived in Spain needing 13 points to seal the constructors' title; Vega needed to outscore them by 24 to take it to the finale. Inforward got there, and finished the year on 200 points to Vega's 142.5. On track it was just as clear: Inforward finished ahead in 11 of their 15 meetings.",
+      "Then came the transfer that made it personal. Simon Wagenvoort had started his AFO career at Vega and turned them into contenders, but the relationship with Eliot Vega soured over Season 4, and Simon crossed the garage wall to join his father Jaap at Inforward. Vega answered by signing Alex Tudorie and Dan Thyn, and went into Season 5 hungry for vengeance.",
+      "Halfway through Season 5 they are first and second again, Inforward on 112 points to Vega's 63, and Inforward have taken five of the seven meetings. Vega's Yuichi Katagiri has won the last two, in Jeddah and Sepang. The fight carries on in League 2, where Vega's junior team leads the table and Inforward's Insideways Racing sit third."
+    ],
+    "news": ["simon-wagenvoort-to-join-inforward-for-season-5-492000", "the-pit-wall-newspaper-test-cup-exclusive-507965", "pit-wall-newspaper-halfway-through-heres-some-news-for-you-837513"]
+  },
+  {
+    "id": "camber-maryland",
+    "teams": ["Camber Powerhouse", "Maryland Simsport"],
+    "title": "The fight for third",
+    "tagline": "Last season's backmarkers against a team tipped for relegation. Four points apart.",
+    "story": [
+      "Nobody had either team down for this. Maryland finished Season 4 last, with 6 points. Camber left the Dubai test with the paddock wondering whether they would be dragged into a relegation fight. Halfway through Season 5, Maryland are third on 58 points and Camber fourth on 54.",
+      "There is history in the garages too: Murat Sesli was a Camber reserve before he joined Maryland at the end of Season 4. On track it could not be closer, six meetings each. Camber won Season 4's five meetings three to two, and Maryland lead this season four to three, including the last two."
+    ],
+    "news": ["kowandoh-renews-at-fox-and-more-076034", "pit-wall-newspaper-halfway-through-heres-some-news-for-you-837513"]
+  },
+  {
+    "id": "kv-maryland",
+    "teams": ["KV Group", "Maryland Simsport"],
+    "title": "The one that got away",
+    "tagline": "Petar Prentic left the Yellows for the bottom of the table. Now Maryland are ahead.",
+    "story": [
+      "Petar Prentic spent two seasons in KV yellow. After a brutal Season 4 he decided his slump was holding the team back and stepped away. Sky Clan thought they had him, but Maryland Simsport, last in the Season 4 constructors' table, swooped in and signed him.",
+      "In Season 4 KV finished ahead in all six meetings. Season 5 has turned that around: Maryland sit third and KV seventh, and Maryland lead this season's meetings four to two. Failing to keep Prentic was one of the reasons pundits gave when Antoine Capon stepped down as KV's manager after Istanbul. KV still lead the overall head-to-head, 8 to 4."
+    ],
+    "news": ["petar-prentic-to-depart-kv-after-season-4-373012", "petar-prentic-to-spearhead-maryland-simsport-in-season-5-583032", "transfers-that-almost-happened-petar-prentic-to-sky-clan-esp-219358", "why-has-antoine-capon-stepped-down-from-kv-is-sparks-the-rig-101106"]
+  },
+  {
+    "id": "aeron-maryland",
+    "teams": ["Aeron Maserati CF", "Maryland Simsport"],
+    "title": "Bad blood",
+    "tagline": "Murat Goodman went public on his way out of Aeron. Maryland haven't lost to them since.",
+    "story": [
+      "Murat Goodman was Dini Wilson's great hope at Aeron, scouted in Season 2 as the next Dan Thyn. It never settled. He left midway through Season 3 and came back, then went public in Season 4, telling the media the team needed open-heart surgery. He was released after Round 6 in France, and Thyn took over to reset the team.",
+      "Goodman went to Maryland. Aeron won all six meetings in Season 4, but in Season 5 Maryland have finished ahead in all seven. Maryland are third in the table and Aeron eighth, and the overall score now stands 7 to 6 in Maryland's favour."
+    ],
+    "news": ["goodman-s-aeron-chapter-ends-as-thyn-steps-in-to-clean-house-733309"]
+  },
+  {
+    "id": "vega-banked",
+    "teams": ["Vega Sport GP", "Banked GP"],
+    "title": "Best in America",
+    "tagline": "The unofficial title for America's best team, and the driver Vega took from Banked.",
+    "story": [
+      "Season 4's final weekend at the Nürburgring had one score still to settle: second place, and with it the unofficial title of best American team. Vega held on, finishing 142.5 points to Banked's 122, even though Banked had the better of their meetings on track, nine to three. Rookie Alex Tudorie won five races and carried Banked to third in their first season.",
+      "Then Tudorie left Banked for Vega. Season 5 has put the two teams at opposite ends of the table: Vega are second, while Banked are tenth and fighting to stay in League 1. Vega have won five of this season's seven meetings, though Banked still lead overall, 11 to 8."
+    ],
+    "news": ["german-grand-prix-season-finale-763907", "alex-tudorie-to-depart-banked-gp-after-season-4-898368", "the-l1-puzzle-complete-vega-sport-confirms-tudorie-alongside-379019"]
+  },
+  {
+    "id": "manthex-sky-clan",
+    "teams": ["Manthex", "SKY CLAN eSPORTS"],
+    "title": "The drop",
+    "tagline": "The bottom two go down. These two are the bottom two.",
+    "story": [
+      "Season 5 brought promotion and relegation to AFO, and with it a fight nobody wants to be in. Sky Clan have been on the grid since Season 2 and have never finished higher than eighth. Manthex are the new Italian outfit, running two rookies.",
+      "Halfway through the season Manthex are eleventh on 7 points and Sky Clan twelfth on 4. Their meetings are level at three each. With three points between them and five rounds to go, nobody will be turning down half a point."
+    ],
+    "news": ["it-s-race-day-in-sepang-580546", "pit-wall-newspaper-halfway-through-heres-some-news-for-you-837513"]
+  },
+  {
+    "id": "northstar-manthex",
+    "teams": ["Northstar Racing", "Manthex"],
+    "title": "The Italian derby",
+    "tagline": "Blue against red, and a respect that runs both ways.",
+    "story": [
+      "Two Italian teams arrived in Season 5, one in deep blue and one in red. Manthex went straight into League 1; Northstar Racing started in League 2. They have not yet shared a track, but every race weekend the comparison is made anyway.",
+      "It is a proud rivalry rather than a bitter one. Manthex are fighting to stay in League 1 while Northstar build in League 2, and the day promotion and relegation put them in the same league, the derby becomes a race."
+    ]
+  },
+  {
+    "id": "kuiper-darkstar-aeron",
+    "teams": ["Kuiper-Darkstar Racing", "Aeron Maserati CF"],
+    "kind": "paper",
+    "title": "Nothing between them",
+    "tagline": "Thirty-three races, decided by one.",
+    "story": [
+      "Since Season 3, Kuiper-Darkstar and Aeron have met in 33 races, and the head-to-head is separated by a single result. Season 3 ended level at six wins apiece. Aeron, then racing as DiniAir DongGroup Aeron, finished 5th in the constructors' table to Kuiper-Darkstar's 7th.",
+      "Season 4 went Aeron's way, 8 to 6, and they finished 8th to Kuiper-Darkstar's 9th. Season 5 has swung back: Kuiper-Darkstar have taken four of the first seven meetings. Each side has put together a run of five wins in a row, and neither has managed a sixth."
+    ]
+  },
+  {
+    "id": "camber-aeron",
+    "teams": ["Camber Powerhouse", "Aeron Maserati CF"],
+    "kind": "paper",
+    "title": "The turnaround",
+    "tagline": "Aeron owned it. Then Camber took it back.",
+    "story": [
+      "In Season 3 this one wasn't close. Aeron beat Camber in seven of their ten meetings and finished 5th in the constructors' table, with Camber 9th.",
+      "Since then it has turned. Camber won Season 4's meetings 8 to 6 and finished 7th to Aeron's 8th, and they have won six of seven this season to take the overall lead, 17 to 14."
+    ]
+  },
+  {
+    "id": "vega-kv",
+    "teams": ["Vega Sport GP", "KV Group"],
+    "kind": "paper",
+    "title": "Always one ahead",
+    "tagline": "KV keep chasing. Vega keep finishing in front.",
+    "story": [
+      "Vega and KV have raced each other in every race since Season 3, and Vega have finished ahead in the constructors' table every time: 3rd to KV's 4th in Season 3, then 2nd to 4th in Season 4.",
+      "The race-by-race record tells the same story with more fight in it. Vega won Season 3's meetings 10 to 4, but Season 4 was 8 to 7 and could have gone either way. This season Vega lead 4 to 2, with Vega 2nd in the table and KV 7th."
+    ]
+  }
+]

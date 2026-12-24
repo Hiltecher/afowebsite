@@ -1,0 +1,54 @@
+name = "joao-contracts"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+
+# Pending proposals (waiting for the driver or the board) live here for up to 14 days.
+kv_namespaces = [
+  { binding = "PENDING", id = "a2fd4684152444239b03907fb0e75ba3" }
+]
+
+# The skins on the Garage page. The same bucket is public at files.afoleague.uk.
+r2_buckets = [
+  { binding = "LIVERIES", bucket_name = "afo-liveries" }
+]
+
+# The Race Centre's live hub: one object that listens to both race servers for everyone watching (live.ts).
+[[durable_objects.bindings]]
+name = "LIVE"
+class_name = "LiveHub"
+
+# Which build is running (live.ts).
+[version_metadata]
+binding = "VERSION"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["LiveHub"]
+
+[vars]
+DISCORD_APP_ID = "1584245816187682858"
+GUILD_ID = "1137517270466310204"
+MANAGER_ROLE_NAME = "Manager"
+BOARD_ROLE_IDS = ""
+# Contract moves are approved by members with the Administrator permission or this role, and never by the person who proposed them.
+ADMIN_ROLE_NAME = "Administrator"
+MEMBER_ROLE_NAME = "Member"
+REGISTRATION_CHANNEL_NAME = "registration"
+GITHUB_REPO = "Hiltecher/afowebsite"
+GITHUB_BRANCH = "main"
+SITE_URL = "https://afoleague.uk"
+NEWS_CHANNEL_NAME = "news"
+# youtube.com/@aforacing: race streams are found by title ("Round 7 Season 5 | League 1").
+YOUTUBE_CHANNEL_ID = "UCAstq7Ysi7uF0Bp5sX0BA8g"
+
+# Race-week jobs and the League 1 server every five minutes (raceweek.ts, server.ts), the League 2 server two minutes later, and a nightly one at 22:45 UTC: rumours, the Garage clean-up, and on Sundays the transfer round-up in #news.
+[triggers]
+crons = ["*/5 * * * *", "2-57/5 * * * *", "45 22 * * *"]
+
+# Secrets, never in this file. Set them in the Cloudflare dashboard (Worker, Settings, Variables and Secrets):
+#   DISCORD_PUBLIC_KEY, DISCORD_BOT_TOKEN, GITHUB_TOKEN, SERVER_USERNAME, SERVER_PASSWORD (the bot's account on the race servers)
+
+# Logs in the Cloudflare dashboard (Worker, Observability). Keep this table at the end of the file:
+# any plain key written after a [table] header belongs to that table.
+[observability]
+enabled = true

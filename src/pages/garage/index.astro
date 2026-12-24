@@ -1,0 +1,213 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import CarCard from '../../components/CarCard.astro';
+import { photos } from '../../lib/photos';
+import { season, getNextRace, longDate } from '../../lib/season';
+import { getProfiles } from '../../lib/profiles';
+import { norm } from '../../lib/contract-rules';
+import { garage, installUrl, isReady, kit, needed, packUrl, mb, total, type Car } from '../../lib/garage';
+
+const teams = (await getProfiles())?.teams ?? [];
+const known = (c: Car) => teams.find((t) => norm(t.name) === norm(c.team));
+const order = (c: Car) => (c.league === 'L1' ? 0 : 1000) + (known(c)?.pos ?? 99) * 10;
+const rank = { season: 0, reserve: 1, special: 2 };
+const cars = [...garage.cars].sort((a, b) => order(a) - order(b) || rank[a.kind] - rank[b.kind] || Number(a.number) - Number(b.number));
+const n = (f: (c: Car) => boolean) => cars.filter(f).length;
+const tabs = [
+  { key: 'L1', label: 'League 1', count: n((c) => c.league === 'L1' && c.kind !== 'special') },
+  { key: 'L2', label: 'League 2', count: n((c) => c.league === 'L2' && c.kind !== 'special') },
+  { key: 'special', label: 'Specials', count: n((c) => c.kind === 'special') },
+  { key: 'all', label: 'All', count: cars.length },
+];
+const { race, finished } = getNextRace();
+const round = finished ? undefined : race?.round;
+const k = kit(round);
+const specials = cars.filter((c) => (k.specials ?? []).includes(c.id));
+const sets = (['L1', 'L2'] as const).map((l) => ({ l, name: l === 'L1' ? 'League 1' : 'League 2', cars: needed(l, round).filter(isReady) }));
+const everything = sets.flatMap((s) => s.cars);
+const steps = [
+  { t: 'Get the cars', d: 'League 1 races the RSS 3 2026 and League 2 the RSS 4 2024. You need the car itself before a skin will show.' },
+  { t: 'Press Install in Content Manager', d: 'It opens Content Manager, which fetches the skins and asks you to confirm. Prefer a file? Download the zip and drag it onto Content Manager. There is no need to unzip it.' },
+  { t: 'Come back on race week', d: 'This page remembers what you downloaded on this device, so next time you only get what changed.' },
+];
+---
+
+<Layout title="The Garage" description="Every car on the AFO grid, with its skin to download: both leagues, special liveries and this round's track.">
+  <PageHeader photo={photos.above} intro="Every car on the grid, and the skins to see them as they should look." title="The Garage" tone="black" />
+
+  <section class="bg-tarmac text-white">
+    <div class="max-w-6xl mx-auto px-5 py-12 md:py-16 grid grid-cols-1 lg:grid-cols-12 gap-x-12 gap-y-10">
+      <div class="lg:col-span-7">
+        <h2 class="display text-5xl md:text-6xl">{round ? `Ready for ${race.track}` : 'Get the skins'}</h2>
+        {round && <p class="mt-3 text-xl font-medium text-white/80">Round {round}, {longDate(race.date)}</p>}
+        {everything.length === 0 && <p class="mt-8 text-xl font-medium">Skin downloads open here soon.</p>}
+        <div class:list={['mt-8', !everything.length && 'hidden']} data-kit data-everything={everything.map((c) => c.id).join(',')}>
+          <div class="hidden mb-10" data-back>
+            <p class="text-xl font-medium" data-back-text></p>
+            <p class="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3" data-get="new"><a class="btn btn-red" data-install hidden>Install what's new</a><a class="btn btn-red" data-zip>Download what's new</a></p>
+          </div>
+          <p class="text-xl font-medium max-w-[44ch]" data-first>First time here? Get the whole grid in one go.</p>
+          {sets.filter((s) => s.cars.length).map((s) => (
+            <div class="mt-6">
+              <h3 class="text-lg font-bold">{s.name}: {s.cars.length} cars, {mb(total(s.cars))}</h3>
+              <p class="mt-2 flex flex-wrap items-center gap-x-6 gap-y-3" data-get={s.cars.map((c) => c.id).join(',')}>
+                <a href={installUrl(packUrl(s.cars))} class="btn btn-red" data-install hidden>Install in Content Manager</a>
+                <a href={packUrl(s.cars)} class="btn btn-red" data-zip>Download zip</a>
+              </p>
+            </div>
+          ))}
+          <p class="hidden mt-6 text-[17px] font-medium text-white/80 max-w-[54ch]" data-sent aria-live="polite">Content Manager should open and fetch the skins. Press Install when it asks. If nothing happens, download the zip and drag it onto Content Manager.</p>
+          <p class="mt-6"><button type="button" class="hidden font-semibold underline decoration-2 underline-offset-4 cursor-pointer" data-have>I already have them all</button></p>
+        </div>
+      </div>
+      {round && (
+        <dl class="lg:col-span-5 border-t-2 border-white/40 self-start">
+          <div class="py-4 border-b border-white/20">
+            <dt class="text-[15px] font-medium text-white/70">Track</dt>
+            <dd class="text-xl font-bold">{k.track ? <a href={k.track.url} target="_blank" rel="noopener noreferrer" class="underline decoration-2 underline-offset-4">{k.track.name}</a> : `${race.track}, link to come`}</dd>
+            {k.track?.note && <dd class="text-[16px] font-medium text-white/80">{k.track.note}</dd>}
+          </div>
+          <div class="py-4 border-b border-white/20">
+            <dt class="text-[15px] font-medium text-white/70">Special liveries</dt>
+            {specials.length ? specials.map((c) => <dd class="text-xl font-bold">{known(c)?.name ?? c.team} {c.number}</dd>) : <dd class="text-xl font-bold">None yet</dd>}
+          </div>
+        </dl>
+      )}
+    </div>
+  </section>
+
+  <section class="bg-paper text-ink">
+    <div class="max-w-6xl mx-auto px-5 py-14 md:py-16" data-garage data-pack={garage.pack}>
+      <div class="mb-10 space-y-5">
+        <div class="flex flex-wrap items-end gap-x-8 gap-y-4">
+          <div class="flex flex-wrap gap-x-6" role="group" aria-label="Which cars to show">
+            {tabs.map((t, i) => <button type="button" data-tab={t.key} aria-selected={i === 0 ? 'true' : 'false'} aria-pressed={i === 0 ? 'true' : 'false'} class="tab-btn cursor-pointer">{t.label} <span class="font-medium opacity-60">{t.count}</span></button>)}
+          </div>
+          <input type="search" data-search placeholder="Search team or number" aria-label="Search team or number" class="flex-1 min-w-[12rem] max-w-sm border-2 border-black bg-white px-3 py-2 text-[16px] font-medium placeholder:text-neutral-600" />
+        </div>
+        <p class="flex flex-wrap gap-x-6 gap-y-2 text-[16px] font-medium text-black/70"><span data-count aria-live="polite"></span><button type="button" class="hidden font-bold text-black underline decoration-2 underline-offset-4 cursor-pointer" data-all>Tick all of these</button></p>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch" data-grid>
+        {cars.map((c) => <CarCard car={c} pick teamName={known(c)?.name} />)}
+      </div>
+      <p class="mt-10 font-bold" data-empty hidden>No cars match that search.</p>
+    </div>
+  </section>
+
+  <section class="bg-white text-ink border-t-2 border-black">
+    <div class="max-w-6xl mx-auto px-5 py-16 md:py-20">
+      <h2 class="display text-5xl md:text-6xl">How to install</h2>
+      <ol class="mt-8 border-t-2 border-black">
+        {steps.map((s, i) => (
+          <li class="grid grid-cols-[4.5rem_1fr] gap-4 py-5 border-b border-black/20">
+            <span class="num text-6xl leading-[0.85]">{i + 1}</span>
+            <div><h3 class="text-2xl font-bold leading-tight">{s.t}</h3><p class="mt-1 text-[17px] text-black/75 max-w-[60ch]">{s.d}</p></div>
+          </li>
+        ))}
+      </ol>
+      <p class="mt-8 text-[17px] font-medium">Something missing or not loading? <a href={season.discord} target="_blank" rel="noopener noreferrer" class="font-bold underline decoration-2 underline-offset-4">Ask in the Discord</a>.</p>
+    </div>
+  </section>
+
+  <div class="fixed inset-x-0 bottom-0 z-40 hidden bg-black text-white border-t-4 border-flag-red" data-bar role="region" aria-label="Chosen cars">
+    <div class="max-w-6xl mx-auto px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+      <p class="text-lg font-bold" data-bar-text aria-live="polite"></p>
+      <div class="flex items-center gap-5">
+        <button type="button" class="font-semibold underline decoration-2 underline-offset-4 cursor-pointer" data-clear>Clear</button>
+        <span class="flex flex-wrap items-center gap-x-5 gap-y-2" data-get="picked"><a class="btn btn-red" data-install hidden>Install<span class="max-sm:sr-only"> in Content Manager</span></a><a class="btn btn-red" data-zip>Download zip</a></span>
+      </div>
+    </div>
+  </div>
+</Layout>
+
+<script>
+  // Tick cars, download them as one zip, and remember on this device which versions the driver already has.
+  const root = document.querySelector<HTMLElement>('[data-garage]');
+  if (root) {
+    const $ = <T extends HTMLElement>(s: string, from: ParentNode = document) => from.querySelector<T>(s)!;
+    const cards = [...root.querySelectorAll<HTMLElement>('[data-car]')];
+    const byId = new Map(cards.map((c) => [c.dataset.car!, c]));
+    const ready = cards.filter((c) => c.dataset.ready);
+    const box = (c: HTMLElement) => c.querySelector<HTMLInputElement>('[data-pick]');
+    const KEY = 'afo-garage', LIMIT = 4e9;
+    let have: Record<string, string> = {};
+    const load = () => { try { have = JSON.parse(localStorage.getItem(KEY) ?? '{}') ?? {}; } catch { have = {}; } };
+    const keep = (list: HTMLElement[]) => { list.forEach((c) => { have[c.dataset.car!] = c.dataset.version!; }); try { localStorage.setItem(KEY, JSON.stringify(have)); } catch { /* private window: it just won't remember */ } };
+    const link = (list: HTMLElement[]) => `${root.dataset.pack}?v=${list.map((c) => c.dataset.version).join('-')}`;
+    // Content Manager is Windows only. Elsewhere the zip is the only button.
+    const windows = /Windows/.test(navigator.userAgent), chosen = new Map<HTMLElement, () => HTMLElement[]>();
+    /** Point a pair of buttons (install, zip) at some cars, or hide them. */
+    const aim = (at: HTMLElement, list: HTMLElement[]) => {
+      const i = $<HTMLAnchorElement>('[data-install]', at), z = $<HTMLAnchorElement>('[data-zip]', at);
+      chosen.set(at, () => list); at.style.display = list.length ? '' : 'none';
+      i.href = `acmanager://install?url=${encodeURIComponent(link(list))}`; z.href = link(list);
+      i.hidden = !windows; i.style.display = windows ? '' : 'none';
+      z.className = windows ? 'font-semibold underline decoration-2 underline-offset-4' : 'btn btn-red'; z.textContent = 'Download zip';
+    };
+    const size = (list: HTMLElement[]) => { const b = list.reduce((n, c) => n + Number(c.dataset.size), 0); return b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(b / 1e6))} MB`; };
+    const cars = (list: HTMLElement[]) => `${list.length} car${list.length === 1 ? '' : 's'}, ${size(list)}`;
+    const ids = (s = '') => s.split(',').map((x) => byId.get(x)).filter((x): x is HTMLElement => !!x);
+
+    const tabs = root.querySelectorAll<HTMLButtonElement>('[data-tab]'), search = $<HTMLInputElement>('[data-search]', root), all = $<HTMLButtonElement>('[data-all]', root);
+    let tab = 'L1';
+    const shown = () => cards.filter((c) => !c.hidden);
+    const list = () => {
+      const q = search.value.trim().toLowerCase();
+      cards.forEach((c) => {
+        const special = c.dataset.kind === 'special';
+        c.hidden = !((tab === 'all' || (tab === 'special' ? special : c.dataset.league === tab && !special)) && (!q || c.dataset.name!.includes(q)));
+      });
+      const s = shown();
+      $('[data-count]', root).textContent = `Showing ${s.length} of ${cards.length} cars`;
+      $('[data-empty]', root).hidden = s.length > 0;
+      picks();
+    };
+    const bar = $('[data-bar]'), get = $('[data-get="picked"]');
+    const picked = () => ready.filter((c) => box(c)!.checked);
+    const picks = () => {
+      const p = picked(), big = p.reduce((n, c) => n + Number(c.dataset.size), 0) > LIMIT;
+      bar.classList.toggle('hidden', !p.length);
+      document.body.style.paddingBottom = p.length ? '6rem' : '';
+      $('[data-bar-text]').textContent = big ? `${cars(p)}. That's too big for one download, so untick a few.` : cars(p);
+      aim(get, big ? [] : p);
+      const s = shown().filter((c) => c.dataset.ready), every = s.length > 0 && s.every((c) => box(c)!.checked);
+      all.classList.toggle('hidden', !s.length);
+      all.textContent = every ? 'Untick all of these' : 'Tick all of these';
+    };
+    const kit = $('[data-kit]');
+    const news = () => {
+      // Cars this driver needs and doesn't have, or has an older version of, plus anything else they once took that has changed.
+      const need = ids(kit.dataset.everything), changed = ready.filter((c) => have[c.dataset.car!] && have[c.dataset.car!] !== c.dataset.version);
+      const known = Object.keys(have).length > 0;
+      const leagues = new Set(cards.filter((c) => have[c.dataset.car!]).map((c) => c.dataset.league));
+      const fresh = [...new Set([...need.filter((c) => leagues.has(c.dataset.league) && have[c.dataset.car!] !== c.dataset.version), ...changed])];
+      cards.forEach((c) => $('[data-new]', c).classList.toggle('hidden', !fresh.includes(c)));
+      $('[data-back]').classList.toggle('hidden', !known);
+      $('[data-first]').textContent = known ? 'Or get the whole grid again.' : 'First time here? Get the whole grid in one go.';
+      $('[data-back-text]').textContent = fresh.length ? `${cars(fresh)} you don't have yet.` : "You're up to date. Nothing has changed since your last download.";
+      aim($('[data-get="new"]'), fresh);
+      $('[data-have]').classList.toggle('hidden', known);
+    };
+    const took = (l: HTMLElement[]) => { keep(l); setTimeout(news, 400); };
+
+    tabs.forEach((b) => b.addEventListener('click', () => { tab = b.dataset.tab!; tabs.forEach((x) => { x.setAttribute('aria-selected', String(x === b)); x.setAttribute('aria-pressed', String(x === b)); }); list(); }));
+    search.addEventListener('input', list);
+    root.addEventListener('change', (e) => { if ((e.target as HTMLElement).matches('[data-pick]')) picks(); });
+    all.addEventListener('click', () => { const s = shown().filter((c) => c.dataset.ready), on = !s.every((c) => box(c)!.checked); s.forEach((c) => { box(c)!.checked = on; }); picks(); });
+    $('[data-clear]').addEventListener('click', () => { ready.forEach((c) => { box(c)!.checked = false; }); picks(); });
+    document.querySelectorAll<HTMLElement>('[data-get]').forEach((at) => {
+      if (at.dataset.get!.includes('-')) aim(at, ids(at.dataset.get));
+      at.addEventListener('click', (e) => {
+        const a = (e.target as HTMLElement).closest('a');
+        if (!a) return;
+        if (a.matches('[data-install]')) $('[data-sent]').classList.remove('hidden');
+        took(chosen.get(at)!());
+      });
+    });
+    ready.forEach((c) => $('[data-one]', c).addEventListener('click', () => took([c])));
+    $('[data-have]').addEventListener('click', () => took(ids(kit.dataset.everything)));
+    addEventListener('pageshow', () => { load(); news(); picks(); });
+    load(); list(); news();
+  }
+</script>

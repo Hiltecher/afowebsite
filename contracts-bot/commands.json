@@ -1,0 +1,907 @@
+[
+  {
+    "name": "sign",
+    "description": "Propose a signing. The driver accepts, then the board approves.",
+    "options": [
+      {
+        "type": 6,
+        "name": "driver",
+        "description": "The driver being signed",
+        "required": true
+      },
+      {
+        "type": 3,
+        "name": "team",
+        "description": "Your team",
+        "required": true,
+        "autocomplete": true
+      },
+      {
+        "type": 3,
+        "name": "role",
+        "description": "Seat",
+        "required": true,
+        "choices": [
+          {
+            "name": "Main driver",
+            "value": "main"
+          },
+          {
+            "name": "Reserve",
+            "value": "reserve"
+          },
+          {
+            "name": "One-off (one round)",
+            "value": "one-off"
+          },
+          {
+            "name": "Loan",
+            "value": "loan"
+          }
+        ]
+      },
+      {
+        "type": 4,
+        "name": "starts",
+        "description": "When the contract starts. Leave empty for now; pick a later season for an extension or pre-contract",
+        "choices": [
+          {
+            "name": "Season 6",
+            "value": 6
+          },
+          {
+            "name": "Season 7",
+            "value": 7
+          }
+        ]
+      },
+      {
+        "type": 4,
+        "name": "until",
+        "description": "Contract runs to the end of this season (main, reserve, season loans)",
+        "choices": [
+          {
+            "name": "End of Season 5",
+            "value": 5
+          },
+          {
+            "name": "End of Season 6",
+            "value": 6
+          },
+          {
+            "name": "End of Season 7",
+            "value": 7
+          }
+        ]
+      },
+      {
+        "type": 4,
+        "name": "round",
+        "description": "Round number, for a one-off or a one-round loan",
+        "min_value": 1,
+        "max_value": 10
+      },
+      {
+        "type": 3,
+        "name": "clause",
+        "description": "Release clause, e.g. Mutual agreement. Leave empty for none.",
+        "max_length": 200
+      },
+      {
+        "type": 3,
+        "name": "loan_from",
+        "description": "For a loan: the team the driver is loaned from",
+        "autocomplete": true
+      },
+      {
+        "type": 3,
+        "name": "name",
+        "description": "Driver's name as it appears in the standings, if different from Discord",
+        "max_length": 60
+      }
+    ]
+  },
+  {
+    "name": "release",
+    "description": "Propose ending a driver's contract with your team. The board approves.",
+    "options": [
+      {
+        "type": 3,
+        "name": "team",
+        "description": "Your team",
+        "required": true,
+        "autocomplete": true
+      },
+      {
+        "type": 3,
+        "name": "reason",
+        "description": "Reason, e.g. Poor performance, or for a release clause: which condition was met",
+        "required": true,
+        "max_length": 200
+      },
+      {
+        "type": 3,
+        "name": "by",
+        "description": "Who is ending it",
+        "required": true,
+        "choices": [
+          {
+            "name": "The team (driver did not ask)",
+            "value": "team"
+          },
+          {
+            "name": "The driver asked to leave",
+            "value": "driver"
+          },
+          {
+            "name": "Both (mutual)",
+            "value": "mutual"
+          },
+          {
+            "name": "Release clause: its condition has been met",
+            "value": "clause"
+          }
+        ]
+      },
+      {
+        "type": 6,
+        "name": "driver",
+        "description": "The driver (if they are still in the server)",
+        "required": false
+      },
+      {
+        "type": 3,
+        "name": "name",
+        "description": "Driver's name on record. Use this for drivers who have left the server.",
+        "max_length": 60,
+        "autocomplete": true
+      }
+    ]
+  },
+  {
+    "name": "move",
+    "description": "Propose moving a driver between main and reserve within your team. The board approves.",
+    "options": [
+      {
+        "type": 3,
+        "name": "team",
+        "description": "Your team",
+        "required": true,
+        "autocomplete": true
+      },
+      {
+        "type": 3,
+        "name": "role",
+        "description": "New seat",
+        "required": true,
+        "choices": [
+          {
+            "name": "Main driver",
+            "value": "main"
+          },
+          {
+            "name": "Reserve",
+            "value": "reserve"
+          }
+        ]
+      },
+      {
+        "type": 6,
+        "name": "driver",
+        "description": "The driver (if they are still in the server)",
+        "required": false
+      },
+      {
+        "type": 3,
+        "name": "name",
+        "description": "Driver's name on record. Use this for drivers who have left the server.",
+        "max_length": 60,
+        "autocomplete": true
+      }
+    ]
+  },
+  {
+    "name": "contract",
+    "description": "Look up a driver's contracts.",
+    "options": [
+      {
+        "type": 6,
+        "name": "driver",
+        "description": "The driver (if they are still in the server)",
+        "required": false
+      },
+      {
+        "type": 3,
+        "name": "name",
+        "description": "Driver's name on record. Use this for drivers who have left the server.",
+        "max_length": 60,
+        "autocomplete": true
+      }
+    ]
+  },
+  {
+    "name": "squad",
+    "description": "Show a team's contracts: mains, reserves, loans, extensions.",
+    "options": [
+      {
+        "type": 3,
+        "name": "team",
+        "description": "The team",
+        "required": true,
+        "autocomplete": true
+      }
+    ]
+  },
+  {
+    "name": "ruling",
+    "description": "Board only: confirm or void a rumoured contract.",
+    "default_member_permissions": "0",
+    "options": [
+      {
+        "type": 3,
+        "name": "contract_id",
+        "description": "Contract id, e.g. s5-045 (shown on /contract)",
+        "required": true
+      },
+      {
+        "type": 3,
+        "name": "decision",
+        "description": "Ruling",
+        "required": true,
+        "choices": [
+          {
+            "name": "Confirm: make it official",
+            "value": "confirm"
+          },
+          {
+            "name": "Void: strike it off",
+            "value": "void"
+          }
+        ]
+      },
+      {
+        "type": 3,
+        "name": "note",
+        "description": "Reason, shown on the site when voided",
+        "max_length": 200
+      }
+    ]
+  },
+  {
+    "name": "roles",
+    "description": "Board only: check or fix driver and league roles against the contracts.",
+    "default_member_permissions": "0",
+    "options": [
+      {
+        "type": 3,
+        "name": "action",
+        "description": "What to do",
+        "required": true,
+        "choices": [
+          {
+            "name": "Check: report only, changes nothing",
+            "value": "check"
+          },
+          {
+            "name": "Fix: add missing roles for contracted drivers",
+            "value": "fix"
+          },
+          {
+            "name": "Tidy: remove driver/league roles no contract backs",
+            "value": "tidy"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "eligibility",
+    "description": "Board only: who sits out the next round (Sparks Law) and who is at the 5-round League 1 limit.",
+    "type": 1,
+    "default_member_permissions": "0"
+  },
+  {
+    "name": "roundup",
+    "description": "Board only: preview or post the week's transfer round-up in #news.",
+    "default_member_permissions": "0",
+    "options": [
+      {
+        "type": 3,
+        "name": "action",
+        "description": "What to do",
+        "required": true,
+        "choices": [
+          {
+            "name": "Preview (only you see it)",
+            "value": "preview"
+          },
+          {
+            "name": "Post it in #news now",
+            "value": "post"
+          }
+        ]
+      },
+      {
+        "type": 3,
+        "name": "date",
+        "description": "Last day of the week, as YYYY-MM-DD (default today)",
+        "min_length": 10,
+        "max_length": 10
+      }
+    ]
+  },
+  {
+    "name": "lineup",
+    "description": "Enter or change your team's lineup for a round.",
+    "options": [
+      {
+        "type": 3,
+        "name": "team",
+        "description": "Your team",
+        "required": true,
+        "autocomplete": true
+      },
+      {
+        "type": 3,
+        "name": "driver1",
+        "description": "First driver, from your contracted drivers",
+        "autocomplete": true,
+        "max_length": 100
+      },
+      {
+        "type": 3,
+        "name": "driver2",
+        "description": "Second driver. Leave empty to run one car",
+        "autocomplete": true,
+        "max_length": 100
+      },
+      {
+        "type": 5,
+        "name": "not_racing",
+        "description": "True if your team is sitting this round out"
+      },
+      {
+        "type": 4,
+        "name": "round",
+        "description": "Round number. Leave empty for the next round",
+        "min_value": 1,
+        "max_value": 10
+      }
+    ]
+  },
+  {
+    "name": "lineups",
+    "description": "Show the lineups for a round, and which teams are still missing.",
+    "options": [
+      {
+        "type": 3,
+        "name": "league",
+        "description": "League",
+        "required": false,
+        "choices": [
+          {
+            "name": "League 1",
+            "value": "L1"
+          },
+          {
+            "name": "League 2",
+            "value": "L2"
+          }
+        ]
+      },
+      {
+        "type": 4,
+        "name": "round",
+        "description": "Round number. Leave empty for the next round",
+        "min_value": 1,
+        "max_value": 10
+      }
+    ]
+  },
+  {
+    "name": "lineups-open",
+    "description": "Board only: open this round's lineup posts and ping the managers.",
+    "default_member_permissions": "0",
+    "options": [
+      {
+        "type": 4,
+        "name": "round",
+        "description": "Round number. Leave empty for the next round",
+        "min_value": 1,
+        "max_value": 10
+      }
+    ]
+  },
+  {
+    "name": "entrylist",
+    "description": "Board only: names and Steam IDs for the server, and anything to fix.",
+    "default_member_permissions": "0",
+    "options": [
+      {
+        "type": 3,
+        "name": "league",
+        "description": "League",
+        "required": true,
+        "choices": [
+          {
+            "name": "League 1",
+            "value": "L1"
+          },
+          {
+            "name": "League 2",
+            "value": "L2"
+          }
+        ]
+      },
+      {
+        "type": 4,
+        "name": "round",
+        "description": "Round number. Leave empty for the next round",
+        "min_value": 1,
+        "max_value": 10
+      }
+    ]
+  },
+  {
+    "name": "livery",
+    "description": "Send in a livery for your team. You get a private upload link.",
+    "options": [
+      {
+        "type": 3,
+        "name": "team",
+        "description": "Your team",
+        "required": true,
+        "autocomplete": true
+      },
+      {
+        "type": 3,
+        "name": "number",
+        "description": "Car number",
+        "required": true,
+        "max_length": 4
+      },
+      {
+        "type": 3,
+        "name": "type",
+        "description": "What kind of livery is it?",
+        "required": true,
+        "choices": [
+          {
+            "name": "Season livery",
+            "value": "season"
+          },
+          {
+            "name": "Special livery for one round",
+            "value": "special"
+          },
+          {
+            "name": "Reserve car",
+            "value": "reserve"
+          }
+        ]
+      },
+      {
+        "type": 4,
+        "name": "round",
+        "description": "Special liveries only: which round is it for?",
+        "min_value": 1,
+        "max_value": 10
+      },
+      {
+        "type": 3,
+        "name": "name",
+        "description": "Special liveries only: its name, e.g. Christmas special",
+        "max_length": 40
+      }
+    ]
+  },
+  {
+    "name": "track",
+    "description": "Admins: set the track mod link for a round in the Garage.",
+    "options": [
+      {
+        "type": 4,
+        "name": "round",
+        "description": "Which round?",
+        "required": true,
+        "min_value": 1,
+        "max_value": 10
+      },
+      {
+        "type": 3,
+        "name": "link",
+        "description": "Link to the track mod",
+        "required": true
+      },
+      {
+        "type": 3,
+        "name": "name",
+        "description": "Name to show, if it differs from the calendar"
+      },
+      {
+        "type": 3,
+        "name": "note",
+        "description": "Anything drivers should know"
+      }
+    ]
+  },
+  {
+    "name": "garage",
+    "description": "Admins: upload all skins, make the Garage post, or remove a car.",
+    "options": [
+      {
+        "type": 3,
+        "name": "action",
+        "description": "What to do",
+        "required": true,
+        "choices": [
+          {
+            "name": "Upload my skins folders",
+            "value": "drop"
+          },
+          {
+            "name": "Post the Garage link in #content",
+            "value": "post"
+          },
+          {
+            "name": "Remove a car",
+            "value": "remove"
+          }
+        ]
+      },
+      {
+        "type": 3,
+        "name": "car",
+        "description": "Remove only: which car?",
+        "autocomplete": true
+      }
+    ]
+  },
+  {
+    "name": "ban",
+    "description": "Board only: record a race, qualifying or season ban.",
+    "default_member_permissions": "0",
+    "options": [
+      {
+        "type": 6,
+        "name": "driver",
+        "description": "The driver",
+        "required": true
+      },
+      {
+        "type": 3,
+        "name": "league",
+        "description": "League",
+        "required": true,
+        "choices": [
+          {
+            "name": "League 1",
+            "value": "L1"
+          },
+          {
+            "name": "League 2",
+            "value": "L2"
+          }
+        ]
+      },
+      {
+        "type": 3,
+        "name": "kind",
+        "description": "Penalty",
+        "required": true,
+        "choices": [
+          {
+            "name": "Race ban",
+            "value": "race"
+          },
+          {
+            "name": "Season ban (both leagues, from this round)",
+            "value": "season"
+          },
+          {
+            "name": "Qualifying ban",
+            "value": "quali"
+          },
+          {
+            "name": "Half qualifying ban",
+            "value": "half-quali"
+          },
+          {
+            "name": "Remove the penalty",
+            "value": "remove"
+          }
+        ]
+      },
+      {
+        "type": 4,
+        "name": "round",
+        "description": "Round number. Leave empty for the next round",
+        "min_value": 1,
+        "max_value": 10
+      }
+    ]
+  },
+  {
+    "name": "raceweek",
+    "description": "Admins: preview, then post attendance, open lineups and schedule the week.",
+    "default_member_permissions": "0",
+    "options": [
+      {
+        "type": 3,
+        "name": "format",
+        "description": "Round format",
+        "required": true,
+        "choices": [
+          {
+            "name": "Feature",
+            "value": "feature"
+          },
+          {
+            "name": "Sprint",
+            "value": "sprint"
+          }
+        ]
+      },
+      {
+        "type": 4,
+        "name": "league1_laps",
+        "description": "League 1 race laps (per race on a sprint round)",
+        "required": true,
+        "min_value": 1,
+        "max_value": 100
+      },
+      {
+        "type": 4,
+        "name": "league2_laps",
+        "description": "League 2 race laps (per race on a sprint round)",
+        "required": true,
+        "min_value": 1,
+        "max_value": 100
+      },
+      {
+        "type": 3,
+        "name": "league1_start",
+        "description": "League 1 session start, UK time. Default 18:00",
+        "max_length": 5
+      },
+      {
+        "type": 3,
+        "name": "league2_start",
+        "description": "League 2 session start, UK time. Default 19:30",
+        "max_length": 5
+      },
+      {
+        "type": 3,
+        "name": "league1_timing",
+        "description": "League 1 live timing link. Remembered for next time",
+        "max_length": 300
+      },
+      {
+        "type": 3,
+        "name": "league2_timing",
+        "description": "League 2 live timing link. Remembered for next time",
+        "max_length": 300
+      },
+      {
+        "type": 3,
+        "name": "password",
+        "description": "Server password. Remembered for next time",
+        "max_length": 50
+      },
+      {
+        "type": 3,
+        "name": "weather",
+        "description": "Default Dry",
+        "max_length": 50
+      },
+      {
+        "type": 4,
+        "name": "round",
+        "description": "Round number. Leave empty for the next round",
+        "min_value": 1,
+        "max_value": 10
+      }
+    ]
+  },
+  {
+    "name": "delay",
+    "description": "Board only, race day: push a league back and tell the drivers.",
+    "default_member_permissions": "0",
+    "options": [
+      {
+        "type": 3,
+        "name": "league",
+        "description": "Which league",
+        "required": true,
+        "choices": [
+          {
+            "name": "League 1",
+            "value": "L1"
+          },
+          {
+            "name": "League 2",
+            "value": "L2"
+          },
+          {
+            "name": "Both",
+            "value": "both"
+          }
+        ]
+      },
+      {
+        "type": 4,
+        "name": "minutes",
+        "description": "Minutes to add",
+        "required": true,
+        "min_value": 5,
+        "max_value": 120
+      },
+      {
+        "type": 3,
+        "name": "reason",
+        "description": "Shown to the drivers",
+        "max_length": 200
+      }
+    ]
+  },
+  {
+    "name": "live",
+    "description": "Board only: post a race stream if the bot hasn't found it.",
+    "default_member_permissions": "0",
+    "options": [
+      {
+        "type": 3,
+        "name": "league",
+        "description": "Which league",
+        "required": true,
+        "choices": [
+          {
+            "name": "League 1",
+            "value": "L1"
+          },
+          {
+            "name": "League 2",
+            "value": "L2"
+          }
+        ]
+      },
+      {
+        "type": 3,
+        "name": "link",
+        "description": "YouTube or Twitch link",
+        "required": true,
+        "max_length": 300
+      }
+    ]
+  },
+  {
+    "name": "join-setup",
+    "description": "Admins: post the Verify button or the signup form in its channel.",
+    "default_member_permissions": "0",
+    "options": [
+      {
+        "type": 3,
+        "name": "panel",
+        "description": "Which one",
+        "required": true,
+        "choices": [
+          {
+            "name": "Verify button, in #non-verified",
+            "value": "verify"
+          },
+          {
+            "name": "Signup form, in #driver-signup",
+            "value": "signup"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "driver",
+    "description": "Admins: add or correct a driver's details.",
+    "default_member_permissions": "0",
+    "options": [
+      {
+        "type": 6,
+        "name": "driver",
+        "description": "The driver",
+        "required": true
+      },
+      {
+        "type": 3,
+        "name": "name",
+        "description": "Driver name",
+        "max_length": 40
+      },
+      {
+        "type": 3,
+        "name": "steam",
+        "description": "Steam ID, profile link or friend code",
+        "max_length": 150
+      },
+      {
+        "type": 3,
+        "name": "nationality",
+        "description": "Country",
+        "max_length": 40
+      }
+    ]
+  },
+  {
+    "name": "server",
+    "description": "Administrators only: put a round's drivers on the race server.",
+    "default_member_permissions": "0",
+    "options": [
+      {
+        "type": 3,
+        "name": "league",
+        "description": "League",
+        "required": true,
+        "choices": [
+          {
+            "name": "League 1",
+            "value": "L1"
+          },
+          {
+            "name": "League 2",
+            "value": "L2"
+          }
+        ]
+      },
+      {
+        "type": 4,
+        "name": "round",
+        "description": "Round (default: the next one)"
+      }
+    ]
+  },
+  {
+    "name": "manager",
+    "description": "Administrators only: who can change each team's lineup, contracts and liveries.",
+    "default_member_permissions": "0",
+    "options": [
+      {
+        "type": 3,
+        "name": "action",
+        "description": "What to do",
+        "required": true,
+        "choices": [
+          {
+            "name": "Show the list",
+            "value": "list"
+          },
+          {
+            "name": "Add a manager",
+            "value": "add"
+          },
+          {
+            "name": "Remove a manager",
+            "value": "remove"
+          },
+          {
+            "name": "Load many teams at once",
+            "value": "load"
+          }
+        ]
+      },
+      {
+        "type": 3,
+        "name": "team",
+        "description": "Add and remove: the team",
+        "autocomplete": true
+      },
+      {
+        "type": 6,
+        "name": "person",
+        "description": "Add and remove: the person"
+      },
+      {
+        "type": 3,
+        "name": "text",
+        "description": "Load: Team=@person; Team=@person, @person",
+        "max_length": 6000
+      }
+    ]
+  }
+]

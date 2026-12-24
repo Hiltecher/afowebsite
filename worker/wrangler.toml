@@ -1,0 +1,4 @@
+name = "afo-live-timing"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+# Secrets are set with `wrangler secret put L1_USERNAME` and `wrangler secret put L1_PASSWORD`. Never put them in this file.

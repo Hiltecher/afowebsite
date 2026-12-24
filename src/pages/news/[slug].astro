@@ -1,0 +1,19 @@
+---
+import NewsLayout from '../../layouts/NewsLayout.astro';
+import { getNews } from '../../lib/news';
+import { artFor, kindOf } from '../../lib/newsdesk';
+
+export async function getStaticPaths() {
+  const posts = await getNews();
+  return posts.map((post) => ({ params: { slug: post.slug }, props: { post } }));
+}
+const { post } = Astro.props;
+// A story posted without a picture gets a photo of the team, driver or track it is about.
+const photo = kindOf(post.title) === 'transfers' ? undefined : artFor(post).photo;
+---
+<NewsLayout frontmatter={post.frontmatter} photo={photo}>
+  <Fragment set:html={post.html} />
+  {post.images.map((img) => (
+    <img src={img.src} width={img.width} height={img.height} alt={img.alt} loading="lazy" decoding="async" />
+  ))}
+</NewsLayout>

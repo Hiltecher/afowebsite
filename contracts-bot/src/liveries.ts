@@ -1,0 +1,425 @@
+// Liveries: /livery (managers), /track and /garage (administrators), and the uploads behind them.
+//
+// /livery gives a manager a private, signed link to afoleague.uk/garage/upload. That page packs the skin in the browser and
+// sends it here in pieces, straight into the afo-liveries bucket as skins/<version>.zip. An administrator then approves it in
+// #logs, which updates src/data/garage.json, and the website rebuilds itself. No AI and no paid service is involved.
+import { isAdmin, leagueOf, opts, races, reply, teamName, today, type Deps, type Interaction } from './bot';
+import { listing, type Bucket } from './garage';
+import { managesAny, notTheirs } from './managers';
+import { entries } from '../../src/lib/pack';
+import { kit, teamCars, type Car, type GarageDoc } from '../../src/lib/garage';
+import { norm, raceOnOrAfter } from '../../src/lib/contract-rules';
+import { CARS, MAX_PICTURE, MAX_STORED, MAX_ZIP, problem, slug, versionOf } from '../../src/lib/skin';
+
+const EPHEMERAL = 64, RED = 0xe2001a, GREEN = 0x1a9b4b, DAY = 86_400_000;
+const LINK_HOURS = 24, DROP_HOURS = 12, KEEP_DAYS = 2, PART = 16 * 1024 * 1024;
+export const LIVERY_COMMANDS = ['livery', 'track', 'garage'];
+export const LIVERY_BUTTONS = ['lva', 'lvr'];
+const CONTENT_CHANNEL = 'content', POST_KEY = 'garage:post', SHAPES_KEY = 'helmet:shapes', MAX_SHAPES = 8e6;
+const message = (e: any) => String(e?.message ?? e).slice(0, 300);
+const button = (custom_id: string, label: string, style: number) => ({ type: 2, style, label, custom_id });
+const linkButton = (label: string, url: string) => [{ type: 1, components: [{ type: 2, style: 5, label, url }] }];
+
+/** What an upload link is for. Signed into the link itself, so nobody can change it. */
+export type Target = { id: string; by: string; name: string; exp: number; /** Sent by an administrator, who may go past the deadline. */ admin?: true } & (
+  | { mode: 'livery'; car: Omit<Car, 'version' | 'size' | 'updated'>; replaces?: string; round?: number }
+  | { mode: 'drop' });
+type Pending = { target: Extract<Target, { mode: 'livery' }>; version: string; size: number; image: string; sent: string; helmet?: string[] | null; driver?: string;
+  /** Too late for this round (3.8), so it goes in once the round has been run. ok: who has approved it already. */ after?: number; ok?: string };
+type Ticket = { key: string; upload: string; size: number; version: string; exp: number };
+
+// ---------- Signed links and tickets ----------
+const b64 = (b: Uint8Array) => { let s = ''; for (const x of b) s += String.fromCharCode(x); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const unb64 = (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+const hmac = (d: Deps) => crypto.subtle.importKey('raw', new TextEncoder().encode(`garage:${d.secret}`), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
+export async function sign(d: Deps, x: Target | Ticket): Promise<string> {
+  const body = new TextEncoder().encode(JSON.stringify(x));
+  return `${b64(body)}.${b64(new Uint8Array(await crypto.subtle.sign('HMAC', await hmac(d), body)))}`;
+}
+async function open<T extends { exp: number }>(d: Deps, s: string | null): Promise<T | null> {
+  try {
+    const [body, sig] = String(s).split('.').map(unb64);
+    if (!d.secret || !(await crypto.subtle.verify('HMAC', await hmac(d), sig, body))) return null;
+    const x = JSON.parse(new TextDecoder().decode(body)) as T;
+    return x.exp > d.now().getTime() ? x : null;
+  } catch { return null; }
+}
+const randomId = () => b64(crypto.getRandomValues(new Uint8Array(9)));
+
+/** Read garage.json, change it, write it back. Retries if someone else saved at the same moment. */
+async function commit(d: Deps, change: (doc: GarageDoc) => string): Promise<GarageDoc> {
+  for (let attempt = 0; ; attempt++) {
+    const { doc, sha } = await d.garage!.read(), msg = change(doc);
+    try { await d.garage!.write(doc, sha, msg); return doc; } catch (e: any) {
+      if (attempt < 4 && /409|conflict|does not match/i.test(String(e?.message))) continue;
+      throw e;
+    }
+  }
+}
+function later(i: Interaction, d: Deps, work: Promise<unknown>) {
+  d.defer(work.catch((e) => { console.error(e); return `Something went wrong, so nothing was changed: ${message(e)}`; })
+    .then((x) => d.editOriginal(i.token, typeof x === 'string' ? { content: x.slice(0, 1990), allowed_mentions: { parse: [] } } : x)));
+  return { type: 5, data: { flags: EPHEMERAL } };
+}
+
+// ---------- Commands ----------
+export async function liveryCommand(i: Interaction, d: Deps) {
+  if (!d.garage || !d.bucket || !d.discord || !d.secret) return reply('The Garage is not set up on this Worker.');
+  const name = i.data!.name, o = opts(i);
+  if (name === 'livery') return (await managesAny(i, d)) ? later(i, d, livery(i, d, o)) : reply('Only team managers can send in a livery.');
+  if (!isAdmin(i.member, d)) return reply('Only administrators can use this command.');
+  return later(i, d, name === 'track' ? track(d, o) : garage(i, d, o));
+}
+
+export async function garageAutocomplete(i: Interaction, d: Deps) {
+  const q = norm(String((i.data?.options ?? []).find((o) => o.focused)?.value ?? ''));
+  const cars = d.garage ? (await d.garage.read()).doc.cars : [];
+  return { type: 8, data: { choices: cars.map((c) => ({ name: title(c).slice(0, 100), value: c.id })).filter((c) => norm(c.name).includes(q)).slice(0, 25) } };
+}
+const title = (c: Pick<Car, 'team' | 'number' | 'kind' | 'label'>) => `${c.team}${c.number ? ` #${c.number}` : ''}, ${c.label ?? (c.kind === 'reserve' ? 'reserve car' : 'season car')}`;
+
+/** Work out which car a livery is for, or say why it can't be. */
+export function aim(doc: GarageDoc, team: string, league: 'L1' | 'L2', o: { number: string; type: string; round?: number; name?: string }, date: string, admin: boolean):
+  { error: string } | { car: Omit<Car, 'version' | 'size' | 'updated'>; replaces?: string; round?: number } {
+  const raw = String(o.number).replace(/^#/, '').trim();
+  if (!/^\d{1,3}$/.test(raw)) return { error: `"${raw.slice(0, 20)}" isn't a car number.` };
+  const mine = teamCars(team, doc.cars).filter((c) => c.league === league), same = (c: Car) => c.number !== '' && Number(c.number) === Number(raw);
+  const number = mine.find(same)?.number ?? raw, base = { league, team, number, car: CARS[league] };
+  const make = (kind: Car['kind'], label?: string) => {
+    const id = slug(`${team} ${number} ${label ?? (kind === 'reserve' ? 'reserve' : '')}`), old = doc.cars.find((c) => c.id === id);
+    // Updating a car keeps its folder name, so Content Manager replaces the old skin and the server's entry list stays right.
+    return { ...base, id, kind, ...(label ? { label } : {}), folder: old?.folder ?? `AFO_${id.replace(/-/g, '_')}` };
+  };
+  const taken = doc.cars.find((c) => c.league === league && norm(c.team) !== norm(team) && c.kind === 'season' && same(c));
+  if (taken && o.type !== 'special' && !mine.some(same)) return { error: `${taken.team} already run number ${number} in this league.` };
+
+  if (o.type === 'special') {
+    const race = races.find((r) => r.round === Number(o.round));
+    if (!race) return { error: 'Pick the round this special livery is for.' };
+    if (race.date < date) return { error: `Round ${race.round} has already been run.` };
+    const label = String(o.name ?? '').replace(/[@#`*_~|<>\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40) || `${race.track} special`;
+    return { car: make('special', label), round: race.round };
+  }
+  if (o.type === 'reserve') return { car: make('reserve') };
+  const season = mine.filter((c) => c.kind === 'season'), hit = season.find(same), blank = season.find((c) => !c.number);
+  if (hit) { const { version: _v, size: _s, updated: _u, image: _i, ready: _r, ...car } = hit; return { car }; }
+  if (blank) return { car: { ...make('season'), folder: blank.folder }, replaces: blank.id };
+  if (season.length >= 2 && !admin) return { error: `${team}'s season cars are ${season.map((c) => `#${c.number}`).join(' and ')}. Pick one of those, or ask an admin if a number has changed.` };
+  return { car: make('season') };
+}
+
+/** 3.8: liveries are due by 23:59 GMT on the Thursday before a Saturday round. The round it is now too late for, if any. */
+export function lateFor(d: Deps): number | undefined {
+  const race = raceOnOrAfter(today(d), races);
+  return race && d.now().getTime() >= Date.parse(`${race.date}T00:00:00Z`) - DAY ? race.round : undefined;
+}
+const LATE = 'Liveries are due by 23:59 GMT on the Thursday before the round (3.8)';
+
+async function livery(i: Interaction, d: Deps, o: Record<string, any>) {
+  const key = String(o.team ?? ''), league = leagueOf(key);
+  if (!league) return `"${key}" is not a registered team. Pick one from the list.`;
+  const no = await notTheirs(i, d, key);
+  if (no) return no;
+  const { doc } = await d.garage!.read();
+  const t = aim(doc, teamName(key), league, o as any, today(d), isAdmin(i.member, d));
+  if ('error' in t) return t.error;
+  const admin = isAdmin(i.member, d), late = admin ? undefined : lateFor(d);
+  if (late && t.round === late) return `It's too late for a Round ${late} special. ${LATE}.`;
+  const token = await sign(d, { mode: 'livery', id: randomId(), by: i.member!.user.id, name: i.member!.user.username, exp: d.now().getTime() + LINK_HOURS * 3_600_000, ...(admin ? { admin: true as const } : {}), ...t });
+  return {
+    content: `**${title(t.car)}**${t.round ? `, for Round ${t.round}` : ''}\nOpen the link and drop in the skin folder or a .zip. It's private to you and works for ${LINK_HOURS} hours. An admin checks it before drivers get it.${late && !t.round ? `\n\n${LATE}, so this one takes effect after Round ${late}.` : ''}`,
+    components: linkButton('Upload the livery', `${d.config.siteUrl}/garage/upload/#${token}`), allowed_mentions: { parse: [] },
+  };
+}
+
+/** The track mod drivers need for a round, shown at the top of the Garage. */
+async function track(d: Deps, o: Record<string, any>) {
+  const race = races.find((r) => r.round === Number(o.round));
+  if (!race) return `There is no Round ${o.round} on the calendar.`;
+  if (o.link === undefined) return 'Give the link to the track mod.';
+  let url: URL;
+  try { url = new URL(String(o.link)); } catch { return `"${String(o.link).slice(0, 100)}" isn't a link.`; }
+  if (url.protocol !== 'https:') return 'That link needs to start with https://.';
+  await commit(d, (doc) => {
+    const r = (doc.rounds[race.round] ??= {});
+    r.track = { name: String(o.name ?? race.track).slice(0, 60), url: url.href, ...(o.note ? { note: String(o.note).slice(0, 200) } : {}) };
+    return `Garage: Round ${race.round} track link`;
+  });
+  return `Saved. It shows in the Garage for Round ${race.round} (${race.track}) in a couple of minutes.`;
+}
+
+async function garage(i: Interaction, d: Deps, o: Record<string, any>) {
+  if (o.action === 'drop') {
+    const token = await sign(d, { mode: 'drop', id: randomId(), by: i.member!.user.id, name: i.member!.user.username, exp: d.now().getTime() + DROP_HOURS * 3_600_000 });
+    return { content: `Open the link on the PC with your skins and drop in your **skins** folders. It works for ${DROP_HOURS} hours. Don't share it: whatever is uploaded goes straight into the Garage.`, components: linkButton('Open the skins drop', `${d.config.siteUrl}/garage/upload/#${token}`) };
+  }
+  if (o.action === 'post') {
+    const body = {
+      content: `**Every AFO skin is in one place: ${d.config.siteUrl}/garage**\n\nPress **Install in Content Manager** and it does the rest, or download the zip and drag it onto Content Manager. Next time, you only get what's new.\n\nThis round's special liveries and track mod are at the top of the page.`,
+      components: linkButton('Open the Garage', `${d.config.siteUrl}/garage`), allowed_mentions: { parse: [] },
+    };
+    const at = await d.discord!.open(CONTENT_CHANNEL, 'AFO skins and track mods: the Garage', body);
+    await d.kv.put(POST_KEY, at.channel);
+    return `Posted: <#${at.channel}>. Pin it, and the bot will remind drivers there once a round, when lineups lock.`;
+  }
+  if (!o.car) return 'Pick the car to remove.';
+  let gone: Car | undefined;
+  await commit(d, (doc) => {
+    gone = doc.cars.find((c) => c.id === o.car);
+    if (!gone) throw new Error('that car is not in the Garage.');
+    drop(doc, gone.id);
+    return `Garage: removed ${title(gone)}`;
+  });
+  return `Removed ${title(gone!)}. It leaves the Garage in a couple of minutes.`;
+}
+/** What an upload says about the helmet: new pictures, null for none of its own, or nothing at all if it couldn't be drawn (the old one stays). */
+const wear = (h: string[] | null | undefined, driver?: string) => (h === undefined ? {} : { helmet: h ?? undefined, driver: h ? driver : undefined });
+/** The driver's name inside the skin, which says whose helmet it is. */
+const nameIn = (x: unknown) => (typeof x === 'string' && x.replace(/[@#`*_~|<>\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40)) || undefined;
+function drop(doc: GarageDoc, id: string) {
+  doc.cars = doc.cars.filter((c) => c.id !== id);
+  for (const r of Object.values(doc.rounds)) if (r.specials) r.specials = r.specials.filter((x) => x !== id);
+}
+
+// ---------- Approval ----------
+const pendingKey = (id: string) => `pending/${id}.json`;
+async function load(d: Deps, id: string): Promise<Pending | null> {
+  const o = /^[\w-]{6,20}$/.test(id) ? await d.bucket!.get(pendingKey(id)) : null;
+  return o && JSON.parse(new TextDecoder().decode(await o.arrayBuffer()));
+}
+function card(p: Pending, state?: { text: string; ok: boolean }) {
+  const { car, round } = p.target;
+  return {
+    embeds: [{
+      title: title(car), color: state ? (state.ok ? GREEN : 0x777777) : RED, image: { url: p.image },
+      description: [round ? `For Round ${round}.` : '', p.after ? `**Late for Round ${p.after} (3.8):** once approved, it goes in after that round.` : '', `Sent by <@${p.target.by}>, ${Math.max(1, Math.round(p.size / 1e6))} MB.`].filter(Boolean).join(' '),
+      ...(state ? { footer: { text: state.text } } : {}),
+    }, ...(p.helmet ? [{ description: p.driver ? `The helmet for ${p.driver}'s page.` : "The helmet for the driver's page.", image: { url: p.helmet[0] } }] : [])],
+    components: state ? [] : [{ type: 1, components: [button(`lva:${p.target.id}`, 'Approve', 3), button(`lvr:${p.target.id}`, 'Reject', 4)] }],
+    allowed_mentions: { parse: [] },
+  };
+}
+const tell = (d: Deps, p: Pending, text: string) => d.discord!.dm(p.target.by, { content: text, allowed_mentions: { parse: [] } }).then(() => '', () => " I couldn't message them, so let them know.");
+
+/** Put an approved livery in the Garage. The website rebuilds itself. */
+async function publish(d: Deps, id: string, p: Pending, who: string): Promise<string> {
+  const { car, round, replaces } = p.target;
+  await commit(d, (doc) => {
+    if (replaces) drop(doc, replaces);
+    const next: Car = { ...car, version: p.version, size: p.size, updated: today(d), image: p.image, ready: true, ...wear(p.helmet, p.driver) }, k = doc.cars.findIndex((c) => c.id === car.id);
+    if (k >= 0) doc.cars[k] = next; else doc.cars.push(next);
+    if (round) { const r = (doc.rounds[round] ??= {}); r.specials = [...new Set([...(r.specials ?? []), car.id])]; }
+    return `Garage: ${title(car)}${round ? ` for Round ${round}` : ''}, approved by ${who}`;
+  });
+  await d.bucket!.delete(pendingKey(id));
+  return tell(d, p, `✅ Your livery for **${title(car)}** is ${p.ok ? 'in' : 'approved. It\'s in'} the Garage in a couple of minutes: ${d.config.siteUrl}/garage`);
+}
+
+export async function liveryButton(i: Interaction, d: Deps, action: string, id: string) {
+  if (!d.garage || !d.bucket || !d.discord) return reply('The Garage is not set up on this Worker.');
+  if (!isAdmin(i.member, d)) return reply('Only administrators can approve or reject a livery.');
+  if (action === 'lvr') return { type: 9, data: { custom_id: `lvr:${id}`, title: 'Reject this livery', components: [{ type: 1, components: [{ type: 4, style: 2, custom_id: 'why', label: 'What needs changing? The manager sees this', required: true, max_length: 500 }] }] } };
+  const who = i.member!.user.username;
+  d.defer((async () => {
+    const p = await load(d, id);
+    if (!p) { await d.editOriginal(i.token, { content: 'This livery has already been settled.', components: [] }); return; }
+    const race = p.after ? races.find((r) => r.round === p.after) : undefined;
+    if (race && race.date >= today(d)) { // late: keep it, and let the nightly job put it in once the round has been run
+      if (!p.ok) await d.bucket!.put(pendingKey(id), JSON.stringify({ ...p, ok: who }));
+      const note = p.ok ? '' : await tell(d, p, `✅ Your livery for **${title(p.target.car)}** is approved. It came in after the deadline for Round ${p.after} (3.8), so it goes in the Garage after that round.`);
+      await d.editOriginal(i.token, card(p, { ok: true, text: `Approved by ${p.ok ?? who}. It goes in after Round ${p.after}.${note}` }));
+      return;
+    }
+    const note = await publish(d, id, p, who);
+    await d.editOriginal(i.token, card(p, { ok: true, text: `Approved by ${who}.${note}` }));
+  })().catch((e) => { console.error(e); return d.editOriginal(i.token, { content: `Couldn't approve this yet: ${message(e)} Try again.` }); }));
+  return { type: 6 };
+}
+
+export async function liveryModal(i: Interaction, d: Deps, id: string) {
+  if (!d.bucket || !d.discord) return reply('The Garage is not set up on this Worker.');
+  if (!isAdmin(i.member, d)) return reply('Only administrators can approve or reject a livery.');
+  const why = String((i.data as any).components?.[0]?.components?.[0]?.value ?? '').trim().slice(0, 500), who = i.member!.user.username;
+  d.defer((async () => {
+    const p = await load(d, id);
+    if (!p) { await d.editOriginal(i.token, { content: 'This livery has already been settled.', components: [] }); return; }
+    await d.bucket!.delete(pendingKey(id));
+    const note = await tell(d, p, `Your livery for **${title(p.target.car)}** needs a change before it can go in the Garage:\n> ${why.replace(/\n/g, '\n> ')}\nFix it and use \`/livery\` again.`);
+    await d.editOriginal(i.token, card(p, { ok: false, text: `Rejected by ${who}: ${why}${note}` }));
+  })().catch((e) => { console.error(e); return d.editOriginal(i.token, { content: `Couldn't reject this yet: ${message(e)} Try again.` }); }));
+  return { type: 6 };
+}
+
+// ---------- Uploads (called by the page at /garage/upload) ----------
+const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, x-ticket, content-type', 'access-control-allow-methods': 'GET, POST, PUT', 'access-control-max-age': '86400' };
+const json = (x: unknown, status = 200) => new Response(JSON.stringify(x), { status, headers: { ...CORS, 'content-type': 'application/json', 'cache-control': 'no-store' } });
+const no = (error: string, status = 400) => json({ error }, status);
+const zipKey = (version: string) => `skins/${version}.zip`;
+/** The car this upload is for: the link's own, or the one a drop names. */
+async function carFor(d: Deps, t: Target, id: unknown) {
+  if (t.mode === 'livery') return t.car;
+  return (await d.garage!.read()).doc.cars.find((c) => c.id === id) ?? null;
+}
+async function stored(b: Bucket) {
+  let n = 0, cursor: string | undefined;
+  do { const r = await b.list({ cursor }); n += r.objects.reduce((a, o) => a + o.size, 0); cursor = r.truncated ? r.cursor : undefined; } while (cursor);
+  return n;
+}
+/** Read a stored zip's file list and check it is a proper skin for this car. */
+async function inspect(d: Deps, version: string, car: Pick<Car, 'car' | 'folder'>, needPicture: boolean): Promise<{ size: number } | { error: string }> {
+  const l = /^[0-9a-f]{8}$/.test(version) ? await listing(d.bucket!, zipKey(version)) : null;
+  if (!l) return { error: "That skin didn't finish uploading." };
+  const bad = problem(l.list, l.size, car.car, car.folder, needPicture);
+  if (bad) return { error: bad };
+  return (await versionOf(entries(l.list))) === version ? { size: l.size } : { error: "That skin didn't upload correctly. Please try again." };
+}
+
+async function helmetOf(b: Bucket, files: string, version: string, h: unknown): Promise<string[] | null | undefined> {
+  if (h === null) return null;
+  if (!Array.isArray(h) || h.length !== 3) return undefined;
+  for (const x of h) if (typeof x !== 'string' || !x.startsWith(`${files}/pics/${version}-`) || !(await b.head(x.slice(files.length + 1)))) return undefined;
+  return h as string[];
+}
+
+export async function uploads(req: Request, url: URL, d: Deps): Promise<Response> {
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+  if (!d.garage || !d.bucket || !d.discord || !d.secret) return no('Uploads are not set up yet.', 503);
+  const b = d.bucket, step = url.pathname.slice(4);
+
+  if (step === 'part' && req.method === 'PUT') {
+    const k = await open<Ticket>(d, req.headers.get('x-ticket')), n = Number(url.searchParams.get('n')), size = Number(req.headers.get('content-length'));
+    if (!k || !(n >= 1 && n <= Math.ceil(k.size / PART)) || !req.body || !(size > 0 && size <= PART)) return no('That upload has expired. Please start again.', 403);
+    const part = await b.resumeMultipartUpload(k.key, k.upload).uploadPart(n, req.body);
+    return json({ part });
+  }
+  const t = await open<Target>(d, (req.headers.get('authorization') ?? '').replace(/^Bearer /, ''));
+  if (!t) return no('This link has expired or isn\'t right. Use the command in Discord again to get a new one.', 403);
+
+  if (step === 'info' && req.method === 'GET') {
+    if (t.mode === 'livery') return json({ mode: t.mode, car: t.car, round: t.round, title: title(t.car), sent: !!(await b.head(pendingKey(t.id))) });
+    return json({ mode: t.mode, cars: (await d.garage.read()).doc.cars });
+  }
+  if (step === 'picture' && req.method === 'PUT') {
+    const v = url.searchParams.get('v') ?? '', body = new Uint8Array(await req.arrayBuffer());
+    const kind = body[0] === 0xff && body[1] === 0xd8 ? 'jpg' : String.fromCharCode(...body.subarray(8, 12)) === 'WEBP' ? 'webp' : null;
+    if (!/^[0-9a-f]{8}$/.test(v) || !kind || body.length > MAX_PICTURE) return no("That picture can't be used.");
+    const key = `pics/${v}-${randomId()}.${kind}`; // a new name each time, so nobody can swap a picture that is already approved
+    await b.put(key, body, { httpMetadata: { contentType: kind === 'jpg' ? 'image/jpeg' : 'image/webp', cacheControl: 'public, max-age=31536000, immutable' } });
+    return json({ image: `${(await d.garage.read()).doc.files}/${key}` });
+  }
+  // The helmet shapes belong to the mods' makers, so they are only handed to upload links and never published.
+  if (step === 'shapes' && req.method === 'GET') {
+    const s = await d.kv.get(SHAPES_KEY);
+    return s ? new Response(s, { headers: { ...CORS, 'content-type': 'application/json', 'cache-control': 'private, max-age=3600' } }) : no('No helmet shapes yet.', 404);
+  }
+  if (step === 'shapes' && req.method === 'POST' && t.mode === 'drop') {
+    const s = await req.text();
+    let n = 0;
+    try { const x = JSON.parse(s); n = Object.values(x.models as object).flat().length && Object.keys(x.mesh).length && Object.keys(x.models).length; } catch { /* not the file */ }
+    if (!n || s.length > MAX_SHAPES) return no("That isn't the helmet shapes file.");
+    await d.kv.put(SHAPES_KEY, s);
+    return json({ helmets: n });
+  }
+  if (req.method !== 'POST') return no('Unknown step.', 404);
+  const x = (await req.json().catch(() => ({}))) as any;
+
+  if (step === 'start') {
+    const car = await carFor(d, t, x.id), size = Number(x.size);
+    if (!car) return no('That car is not in the Garage.');
+    if (!(size > 0 && size <= MAX_ZIP)) return no(`Skins can be up to ${MAX_ZIP / 1e6} MB zipped.`);
+    let list: Uint8Array;
+    try { list = unb64(String(x.list)); } catch { return no('That skin could not be read.'); }
+    const bad = problem(list, size, car.car, car.folder, t.mode === 'livery'); // a few of this season's skins have no picture of their own
+    if (bad) return no(bad);
+    const version = await versionOf(entries(list));
+    if (await b.head(zipKey(version))) return json({ version, have: true });
+    if ((await stored(b)) + size > MAX_STORED) return no('The Garage storage is full. Ask an admin to remove some old liveries.', 507);
+    const up = await b.createMultipartUpload(zipKey(version), { httpMetadata: {
+      contentType: 'application/zip', cacheControl: 'public, max-age=31536000, immutable',
+      contentDisposition: `attachment; filename="AFO ${title(car).replace(/[^\w ,-]/g, '')}.zip"`,
+    } });
+    return json({ version, partSize: PART, ticket: await sign(d, { key: up.key, upload: up.uploadId, size, version, exp: d.now().getTime() + 3 * 3_600_000 }) });
+  }
+  if (step === 'finish') {
+    const k = await open<Ticket>(d, String(x.ticket)), car = await carFor(d, t, x.id);
+    if (!k || !car || !Array.isArray(x.parts)) return no('That upload has expired. Please start again.', 403);
+    await b.resumeMultipartUpload(k.key, k.upload).complete(x.parts);
+    const seen = await inspect(d, k.version, car, t.mode === 'livery').catch(() => ({ error: "That skin didn't upload correctly. Please try again." }));
+    if ('error' in seen) { await b.delete(k.key); return no(seen.error); }
+    return json({ version: k.version, size: seen.size });
+  }
+  if (step === 'submit' && t.mode === 'livery') {
+    if (await b.head(pendingKey(t.id))) return no('This livery has already been sent. An admin will look at it soon.', 409);
+    const seen = await inspect(d, String(x.version), t.car, true), files = (await d.garage.read()).doc.files;
+    if ('error' in seen) return no(seen.error);
+    const pic = String(x.image);
+    if (!pic.startsWith(`${files}/pics/${x.version}-`) || !(await b.head(pic.slice(files.length + 1)))) return no('The picture is missing. Please try again.');
+    const after = t.admin ? undefined : lateFor(d);
+    if (after && t.round === after) return no(`It's too late for a Round ${after} special. ${LATE}.`);
+    const p: Pending = { target: t, version: String(x.version), size: seen.size, image: pic, sent: d.now().toISOString(), ...(after && !t.round ? { after } : {}) };
+    const h = await helmetOf(b, files, p.version, x.helmet);
+    const driver = nameIn(x.driver);
+    // A one-off livery only brings a helmet when it says whose it is.
+    if (h !== undefined && (t.car.kind !== 'special' || (h && driver))) { p.helmet = h; if (h) p.driver = driver; }
+    await b.put(pendingKey(t.id), JSON.stringify(p));
+    try { await d.discord.post('logs', card(p)); } catch (e) { await b.delete(pendingKey(t.id)); throw e; }
+    return json({ ok: true });
+  }
+  if (step === 'drop' && t.mode === 'drop') {
+    const got = new Map<string, { size: number; version: string; image?: string; helmet?: string[]; driver?: string }>(), { doc: now } = await d.garage.read(), bad: string[] = [];
+    for (const c of (Array.isArray(x.cars) ? x.cars : []).slice(0, 40)) {
+      const car = now.cars.find((y) => y.id === c.id), seen = car && (await inspect(d, String(c.version), car, false));
+      if (!car || !seen || 'error' in seen) { bad.push(String(c.id)); continue; }
+      const pic = String(c.image ?? ''), ok = pic.startsWith(`${now.files}/pics/${c.version}-`) && (await b.head(pic.slice(now.files.length + 1)));
+      got.set(car.id, { size: seen.size, version: String(c.version), ...(ok ? { image: pic } : {}), ...(car.kind === 'special' && !nameIn(c.driver) ? {} : wear(await helmetOf(b, now.files, String(c.version), c.helmet), nameIn(c.driver))) });
+    }
+    if (got.size) await commit(d, (doc) => {
+      for (const c of doc.cars) { const n = got.get(c.id); if (n) Object.assign(c, n, { ready: true }, c.ready && n.version !== c.version ? { updated: today(d) } : {}); }
+      return `Garage: ${got.size} skin${got.size === 1 ? '' : 's'} uploaded by ${t.name}`;
+    });
+    return json({ saved: [...got.keys()], bad });
+  }
+  return no('Unknown step.', 404);
+}
+
+// ---------- Timed jobs ----------
+/** Nightly, after racing: put in approved liveries that missed the deadline for the round just run (3.8). */
+async function publishLate(d: Deps): Promise<number> {
+  let n = 0, cursor: string | undefined;
+  const keys: string[] = [];
+  do { const r = await d.bucket!.list({ cursor }); keys.push(...r.objects.map((o) => o.key).filter((k) => k.startsWith('pending/'))); cursor = r.truncated ? r.cursor : undefined; } while (cursor);
+  for (const k of keys) {
+    const id = k.slice(8, -5), p = await load(d, id), race = p?.ok && p.after ? races.find((r) => r.round === p.after) : undefined;
+    if (!p?.ok || (race && race.date > today(d))) continue;
+    try { await publish(d, id, p, p.ok); n++; } catch (e) { console.error(`late livery ${id} failed`, e); }
+  }
+  return n;
+}
+
+/** Daily: delete zips and pictures nothing uses any more (old versions, rejected or abandoned uploads), after a couple of days' grace. */
+export async function sweep(d: Deps): Promise<string> {
+  if (!d.garage || !d.bucket) return 'Garage: not set up.';
+  const late = await publishLate(d);
+  const { doc } = await d.garage.read(), now = d.now().getTime(), all: { key: string; uploaded: Date }[] = [];
+  let cursor: string | undefined;
+  do { const r = await d.bucket.list({ cursor }); all.push(...r.objects); cursor = r.truncated ? r.cursor : undefined; } while (cursor);
+  const used = new Set(doc.cars.flatMap((c) => [zipKey(c.version), ...[c.image ?? '', ...(c.helmet ?? [])].map((x) => x.replace(`${doc.files}/`, ''))])), dead: string[] = [];
+  for (const o of all.filter((x) => x.key.startsWith('pending/'))) {
+    if (now - o.uploaded.getTime() > 21 * DAY) { dead.push(o.key); continue; }
+    const p = await load(d, o.key.slice(8, -5));
+    if (p) { used.add(zipKey(p.version)); for (const x of [p.image, ...(p.helmet ?? [])]) used.add(x.replace(`${doc.files}/`, '')); }
+  }
+  dead.push(...all.filter((x) => /^(skins|pics)\/./.test(x.key) && !used.has(x.key) && now - x.uploaded.getTime() > KEEP_DAYS * DAY).map((x) => x.key));
+  for (let k = 0; k < dead.length; k += 900) await d.bucket.delete(dead.slice(k, k + 900));
+  return `Garage: deleted ${dead.length} old files${late ? `, put in ${late} late liveries` : ''}.`;
+}
+
+/** The once-a-round reminder in the Garage post, or null if there is nothing to say yet. */
+export async function reminder(d: Deps, round: number): Promise<{ channel: string; text: string } | null> {
+  const channel = await d.kv.get(POST_KEY);
+  if (!channel || !d.garage) return null;
+  const { doc } = await d.garage.read(), k = kit(round, doc.rounds), extra = (k.specials ?? []).map((id) => doc.cars.find((c) => c.id === id)).filter((c) => c?.ready);
+  if (!doc.cars.some((c) => c.ready)) return null;
+  const race = races.find((r) => r.round === round)!, teams = [...new Set(extra.map((c) => c!.team))];
+  return { channel, text: `**Round ${round}, ${race.track}: get your skins before race day.**\n${teams.length ? `Special liveries this round: ${teams.join(', ')}.\n` : ''}${k.track ? `Track mod: <${k.track.url}>\n` : ''}${d.config.siteUrl}/garage` };
+}

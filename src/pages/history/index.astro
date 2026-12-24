@@ -1,0 +1,136 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import { photos, driverPhoto } from '../../lib/photos';
+import Trophy from '../../components/Trophy.astro';
+import Photo from '../../components/Photo.astro';
+import { teamColor } from '../../lib/sheet';
+import { helmetOf } from '../../lib/helmets';
+import TeamLogo from '../../components/TeamLogo.astro';
+import { season } from '../../lib/season';
+import { textOn } from '../../lib/profiles';
+import { getHistory, LEGEND } from '../../lib/history';
+import { getProfiles, ordinal } from '../../lib/profiles';
+
+const [history, profiles] = await Promise.all([getHistory(), getProfiles()]);
+const hasDriver = new Set((profiles?.drivers ?? []).map((d) => d.id));
+const legendDrivers = (history?.drivers ?? []).filter((d) => d.legend).sort((a, b) => b.titles - a.titles || b.wins - a.wins || b.podiums - a.podiums);
+const legendTeams = (history?.teams ?? []).filter((t) => t.legend).sort((a, b) => b.titles - a.titles || b.wins - a.wins);
+const former = (history?.teams ?? []).filter((t) => t.former);
+
+// The first tile is double width when that fills the last row of four.
+const wide = (n: number, i: number) => (i === 0 && n % 4 === 3 ? 'lg:col-span-2' : '');
+const many = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const helmet = (d: { id: string; seasons: { team: string }[] }) => { const p = profiles?.drivers.find((x) => x.id === d.id); return helmetOf(p ?? { team: d.seasons.at(-1)?.team ?? '', league: 'L1', number: '' }).left; };
+const span = (t: { seasons: { season: number }[] }) => t.seasons.length === 1 ? `Season ${t.seasons[0].season}` : `Seasons ${t.seasons[0].season} to ${t.seasons[t.seasons.length - 1].season}`;
+---
+
+<Layout title="History" description="Every Assetto Formula Open season on the record: champions, legends and the teams that have left the grid.">
+  <PageHeader photo={photos.sepang} intro="Every season on the record, the legends, and the teams that have left the grid." title="History" tone="red" />
+
+  {!history && (
+    <section class="bg-white text-ink"><div class="max-w-6xl mx-auto px-5 py-16"><p class="text-xl font-semibold">History is not available right now. Check back soon.</p></div></section>
+  )}
+
+  {history && (
+    <Fragment>
+    <section class="bg-[#0d0a06] text-white">
+      <div class="max-w-6xl mx-auto px-5 py-16 md:py-24">
+        <h2 class="display text-[clamp(3.5rem,8vw,6rem)]">Season by season</h2>
+        <ol class="mt-6 md:mt-10">
+          {[...history.seasons].reverse().map((s) => (
+            <li class="border-t border-white/20 py-8 md:py-10 grid grid-cols-1 md:grid-cols-[15rem_1fr] gap-x-12 gap-y-6 items-center">
+              <div class="grid grid-cols-2 items-end max-w-[17rem]">
+                <Trophy small top={`Season ${s.season}`} name={s.drivers[0]?.name.split(' ').slice(1).join(' ')} />
+                <Trophy small kind="teams" top={`Season ${s.season}`} name={s.teams[0]?.name} />
+              </div>
+              <div>
+                <h3 class="text-xl font-semibold text-white/75">Season {s.season}<span class="font-medium">, {s.driverCount} drivers and {s.teamCount} teams</span></h3>
+                <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-x-10 gap-y-7">
+                  {[{ t: "Drivers' champion", rows: s.drivers.map((d) => ({ name: d.name, sub: d.team, pts: d.pts })), c: 'text-[#f0c25a]' }, { t: "Constructors' champion", rows: s.teams.map((d) => ({ name: d.name, sub: '', pts: d.pts })), c: 'text-[#dfe4ea]' }].map((x) => x.rows[0] && (
+                    <div>
+                      <p class="font-semibold text-white/75">{x.t}</p>
+                      <p class={`display text-4xl md:text-5xl mt-1 ${x.c}`}>{x.rows[0].name}</p>
+                      <p class="mt-2 text-[17px] font-medium">{x.rows[0].sub && `${x.rows[0].sub}, `}{x.rows[0].pts} points</p>
+                      <ol class="mt-3 text-[16px] font-medium text-white/80">
+                        {x.rows.slice(1).map((r, i) => <li class="flex gap-3 border-t border-white/15 py-1.5"><span class="num text-xl w-4 text-white/65">{i + 2}</span><span>{r.name}</span><span class="ml-auto">{r.pts}</span></li>)}
+                      </ol>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </li>
+          ))}
+        </ol>
+        <p class="border-t border-white/20 pt-8"><a href="/trophy-room" class="btn btn-line text-white" style="--invert:#000"><span>Visit the Trophy Room</span></a></p>
+      </div>
+    </section>
+
+    <section class="bg-white text-ink">
+      <div class="max-w-6xl mx-auto px-5 py-16 md:py-24 space-y-24">
+        <div>
+          <h2 class="display text-[clamp(3.5rem,8vw,6rem)]">The legends</h2>
+          <p class="mt-3 text-xl font-medium max-w-[56ch] leading-snug">Win a title, {LEGEND.driver.wins} races or {LEGEND.driver.podiums} podiums and your name goes here for good.</p>
+          <ul class="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            {legendDrivers.map((d, i) => {
+              const pic = driverPhoto(d.name), color = profiles?.drivers.find((x) => x.id === d.id)?.color ?? teamColor(d.seasons.at(-1)?.team);
+              return (
+                <li class={wide(legendDrivers.length, i)}>
+                  <a href={`/history/drivers/${d.id}`} class="group flex flex-col h-full bg-black text-white">
+                    <div class="h-52 lg:h-56 overflow-hidden flex items-end justify-center" style={pic ? '' : `background:${color}`}>
+                      {pic ? <Photo photo={pic} sizes="(min-width: 1024px) 368px, (min-width: 640px) 50vw, 100vw" class="w-full h-full object-cover" /> : <img src={helmet(d)} alt="" width="720" height="804" loading="lazy" decoding="async" class="h-[92%] w-auto object-contain" />}
+                    </div>
+                    <div class="p-5 flex-1">
+                      <h3 class="display text-4xl group-hover:underline decoration-4 underline-offset-4">{d.name}</h3>
+                      <p class="mt-2 text-lg font-bold text-[#f0c25a] leading-snug">{d.why[0]}</p>
+                      <p class="text-[16px] font-medium text-white/80">{many(d.wins, 'win')}, {many(d.podiums, 'podium')}, {many(d.races, 'race')}</p>
+                    </div>
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+
+          <h3 class="display text-5xl md:text-6xl mt-20">Legendary teams</h3>
+          <p class="mt-3 text-xl font-medium max-w-[56ch] leading-snug">A constructors' title, {LEGEND.team.wins} wins, or the top three in {LEGEND.team.top3} seasons.</p>
+          <ul class="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            {legendTeams.map((t, i) => {
+              const c = t.former ? '#0d0a06' : teamColor(t.name);
+              return (
+                <li class={wide(legendTeams.length, i)}>
+                  <a href={t.former ? `/history/teams/${t.id}` : `/teams/${t.id}`} class="group flex flex-col justify-between h-full min-h-52 p-5" style={`background:${c};color:${textOn(c) === 'ink' ? '#000' : '#fff'}`}>
+                    <div class="flex justify-between gap-4 items-start"><h4 class="display text-4xl group-hover:underline decoration-4 underline-offset-4">{t.name}</h4>{!t.former && <TeamLogo team={t.name} size="md" alt="" class="!shadow-none" />}</div>
+                    <p class="mt-6 text-[17px] leading-snug"><span class="font-bold block text-lg">{t.why[0]}</span><span class="font-medium">{many(t.wins, 'win')}, {many(t.podiums, 'podium')}. {t.former ? `${span(t)}` : 'Still racing'}.</span></p>
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+
+        <div>
+          <h2 class="display text-[clamp(3.5rem,8vw,6rem)] mb-4">Former teams</h2>
+          <p class="text-lg font-medium max-w-[62ch] text-black/80 mb-8">Every team that has raced in the archives and is not on the Season {season.season} grid. Teams renamed along the way are counted under their current name.</p>
+          <details class="group"><summary class="cursor-pointer list-none w-fit text-xl font-bold underline decoration-2 underline-offset-4 [&::-webkit-details-marker]:hidden"><span class="group-open:hidden">Show all {former.length} teams</span><span class="hidden group-open:inline">Hide the list</span></summary>
+          <div class="overflow-x-auto mt-6">
+            <table class="tower tower-light">
+              <thead><tr><th>Team</th><th>Raced</th><th class="r">Best</th><th class="r">Titles</th><th class="r">Wins</th></tr></thead>
+              <tbody>
+                {former.map((t) => (
+                  <tr>
+                    <td class="font-bold">{t.legend ? <a href={`/history/teams/${t.id}`} class="underline underline-offset-4 decoration-2">{t.name}</a> : t.name}</td>
+                    <td>{span(t)}</td>
+                    <td class="r num">{ordinal(Math.min(...t.seasons.map((s) => s.pos)))}</td>
+                    <td class="r num">{t.titles}</td>
+                    <td class="r num">{t.wins}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div></details>
+        </div>
+      </div>
+    </section>
+    </Fragment>
+  )}
+</Layout>

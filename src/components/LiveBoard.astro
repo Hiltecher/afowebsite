@@ -1,0 +1,112 @@
+---
+// Live running order for both leagues. The page is static; this script asks the live timing Worker (season.liveUrl) for fresh data.
+// Everything from the Worker is written with textContent, never as HTML.
+import { getLiveMap } from '../lib/livemap';
+const { url } = Astro.props as { url: string };
+const map = await getLiveMap();
+---
+<div id="live-board" data-url={url} class="space-y-14">
+  {([['l1', 'League 1', 'lg1'], ['l2', 'League 2', 'lg2']] as const).map(([key, name, cls]) => (
+    <section data-league={key} aria-live="polite">
+      <div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 mb-3">
+        <h2 class="display text-5xl md:text-6xl">{name}</h2>
+        <p class="text-[17px] font-medium flex items-center gap-3" data-status>Loading…</p>
+      </div>
+      <div class="overflow-x-auto">
+        <table class:list={['tower live-tower', cls, 'hidden']} data-table>
+          <thead><tr><th>Pos</th><th>Driver</th><th class="r">Laps</th><th class="r">Best</th><th class="r hidden sm:table-cell">Last</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  ))}
+  <script type="application/json" id="live-map" set:html={JSON.stringify(map).replace(/</g, '\\u003c')} />
+</div>
+
+<style is:global>
+  @media (max-width: 639px) { .live-tower th, .live-tower td { padding-left: 0.4rem; padding-right: 0.4rem; } .live-tower .pos { width: 2.75rem; } }
+</style>
+
+<script>
+  type Driver = { pos: number; name: string; team: string; number: number | null; laps: number; best: number | null; last: number | null; pits: boolean; finished: boolean };
+  type League = { status: 'ok'; live: boolean; session: { name: string; kind: string; track: string } | null; drivers: Driver[] } | { status: 'error' | 'not-configured'; message: string };
+  type Team = { name: string; color: string; logo?: string; filter: string };
+
+  const root = document.getElementById('live-board')!;
+  const url = root.dataset.url!;
+  const map = JSON.parse(document.getElementById('live-map')!.textContent || '{}') as { drivers: Record<string, { number: string; team: string }>; teams: Record<string, Team> };
+  const taken = new Set(Object.values(map.drivers).map((x) => x.number).filter(Boolean));
+  const key = (n: string) => n.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const lapTime = (ms: number | null) => {
+    if (!ms) return '–';
+    const m = Math.floor(ms / 60000), s = ((ms % 60000) / 1000).toFixed(3).padStart(6, '0');
+    return m > 0 ? `${m}:${s}` : s.replace(/^0/, '');
+  };
+  // "miami_f1" -> "Miami"
+  const track = (t: string) => t.split('_').filter((w) => w && !/^(f1|gp|v?\d+)$/i.test(w)).map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
+  const el = (tag: string, cls = '', text = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+
+  function status(section: Element, text: string, live = false) {
+    const s = section.querySelector<HTMLElement>('[data-status]')!;
+    s.replaceChildren();
+    if (live) s.append(el('span', 'inline-block w-3 h-3 bg-flag-red animate-pulse'));
+    s.append(document.createTextNode(text));
+  }
+
+  function render(section: Element, data: League) {
+    const table = section.querySelector<HTMLElement>('[data-table]')!;
+    const body = table.querySelector('tbody')!;
+    body.replaceChildren();
+    if (data.status !== 'ok') {
+      table.classList.add('hidden');
+      status(section, data.status === 'not-configured' ? 'Timing is not switched on for this league yet.' : 'Timing is unavailable right now. Trying again shortly.');
+      return;
+    }
+    if (!data.session || data.drivers.length === 0) { table.classList.add('hidden'); status(section, 'No session running.'); return; }
+    const kind = data.session.kind === 'other' ? data.session.name : data.session.kind[0].toUpperCase() + data.session.kind.slice(1);
+    status(section, data.live ? `${kind}, ${track(data.session.track)}. Live` : `Last session: ${kind}, ${track(data.session.track)}. Not live`, data.live);
+    table.classList.remove('hidden');
+    table.classList.toggle('opacity-60', !data.live);
+    const fastest = Math.min(...data.drivers.map((d) => d.best ?? Infinity));
+    for (const d of data.drivers) {
+      const known = map.drivers[key(d.name)];
+      const team = map.teams[key(known?.team || d.team)] ?? map.teams[key(d.team)];
+      // Sheet number first. The server's own number is only used when no other known driver has it (guests and reserves).
+      const number = known?.number || (d.number && !taken.has(String(d.number)) ? String(d.number) : '');
+      const tr = el('tr');
+      tr.append(el('td', 'pos', d.pos ? String(d.pos) : '–'));
+      const name = el('td', 'name');
+      const tile = el('span', 'inline-grid place-items-center w-7 h-7 mr-3 align-middle shrink-0');
+      tile.style.background = team?.color ?? '#3f3f46';
+      if (team?.logo) { const img = document.createElement('img'); img.src = team.logo; img.alt = ''; img.className = 'max-w-[80%] max-h-[80%] object-contain'; img.style.filter = team.filter; tile.append(img); }
+      name.append(tile, document.createTextNode(number ? `${number}  ${d.name}` : d.name));
+      if (d.pits) name.append(el('span', 'ml-3 text-[13px] font-bold tracking-wider uppercase bg-white text-black px-1.5 py-0.5', 'Pit'));
+      if (d.finished) name.append(el('span', 'ml-3 text-[13px] font-bold tracking-wider uppercase opacity-70', 'Finished'));
+      name.append(el('span', 'sub ml-10', team?.name ?? d.team));
+      tr.append(name, el('td', 'r', String(d.laps)), el('td', d.best && d.best === fastest ? 'r font-bold' : 'r', lapTime(d.best)), el('td', 'r hidden sm:table-cell', lapTime(d.last)));
+      body.append(tr);
+    }
+  }
+
+  let timer: number | undefined;
+  async function tick() {
+    let anyLive = false;
+    try {
+      const res = await fetch(url, { cache: 'no-store' });
+      if (!res.ok) throw new Error(String(res.status));
+      const data = await res.json() as { l1: League; l2: League };
+      root.querySelectorAll('[data-league]').forEach((s) => {
+        const l = data[(s as HTMLElement).dataset.league as 'l1' | 'l2'];
+        render(s, l);
+        if (l.status === 'ok' && l.live) anyLive = true;
+      });
+    } catch {
+      root.querySelectorAll('[data-league]').forEach((s) => render(s, { status: 'error', message: 'unreachable' }));
+    }
+    // Fast while a session is on, slow otherwise, and paused while the tab is hidden, to stay far inside the Worker's free limit.
+    timer = window.setTimeout(() => { if (document.hidden) { schedule(); } else tick(); }, anyLive ? 15000 : 60000);
+  }
+  const schedule = () => { timer = window.setTimeout(() => (document.hidden ? schedule() : tick()), 5000); };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { clearTimeout(timer); tick(); } });
+  tick();
+</script>

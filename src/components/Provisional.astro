@@ -1,0 +1,7 @@
+---
+// "Provisional" notice. banner: a full-width note above results; tag: a small label beside a title.
+const { variant = 'banner', tone = 'light' } = Astro.props as { variant?: 'banner' | 'tag'; tone?: 'light' | 'dark' };
+---
+{variant === 'tag'
+  ? <span class:list={['inline-block align-middle text-[13px] font-bold tracking-[0.14em] uppercase px-2 py-1', tone === 'dark' ? 'bg-white text-black' : 'bg-black text-white']}>Provisional</span>
+  : <p class:list={['border-l-8 border-flag-red px-5 py-4 text-lg font-semibold max-w-3xl', tone === 'dark' ? 'bg-white/10 text-white' : 'bg-chalk text-ink']}><slot>These results are provisional. Positions and points may change until they are confirmed.</slot></p>}

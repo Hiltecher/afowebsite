@@ -1,0 +1,51 @@
+{
+  "roles": [{ "id": "200000000000000001", "name": "Marshals" }, { "id": "mock-media-role", "name": "Media" }],
+  "channels": [{ "id": "300000000000000001", "name": "results" }, { "id": "c_news", "name": "news" }],
+  "members": {
+    "u_media1": { "roles": ["mock-media-role"], "nick": "Mano M" },
+    "u_media2": { "roles": ["mock-media-role", "200000000000000001"], "nick": null },
+    "u_plain": { "roles": ["200000000000000001"], "nick": null }
+  },
+  "messages": [
+    {
+      "id": "1000000000000000106", "type": 0, "timestamp": "2026-11-11T09:30:00.000000+00:00",
+      "author": { "id": "u_media1", "username": "mano", "global_name": "Mano" },
+      "content": "# Istanbul preview: who has the pace?\n\nGrids are **tight** after Miami. Results are in <#300000000000000001>, questions to <@&200000000000000001> or <@100000000000000003>.\n\n- Qualifying 19:00\n- Race 19:20\n\nFull schedule on the [calendar](https://afoleague.uk/calendar), lights out <t:1794682800:F>.",
+      "mentions": [{ "id": "100000000000000003", "username": "plain_user", "global_name": "Plain User" }],
+      "attachments": [
+        { "id": "a1", "filename": "istanbul.png", "url": "https://cdn.discordapp.com/attachments/1/2/istanbul.png?ex=abc&hm=def", "content_type": "image/png", "width": 1600, "height": 900, "size": 120000, "description": "Istanbul Park from the air" },
+        { "id": "a2", "filename": "notes.txt", "url": "https://cdn.discordapp.com/attachments/1/2/notes.txt", "content_type": "text/plain", "size": 100 }
+      ]
+    },
+    {
+      "id": "1000000000000000105", "type": 0, "timestamp": "2026-11-11T09:00:00.000000+00:00",
+      "author": { "id": "u_plain", "username": "plain_user", "global_name": "Plain User" },
+      "content": "can someone reset the lobby please"
+    },
+    {
+      "id": "1000000000000000104", "type": 0, "timestamp": "2026-11-10T20:00:00.000000+00:00",
+      "author": { "id": "u_bot", "username": "ReminderBot", "bot": true },
+      "content": "Reminder: sign-ups close tonight"
+    },
+    {
+      "id": "1000000000000000103", "type": 7, "timestamp": "2026-11-10T19:00:00.000000+00:00",
+      "author": { "id": "u_media1", "username": "mano", "global_name": "Mano" },
+      "content": ""
+    },
+    {
+      "id": "1000000000000000102", "type": 0, "timestamp": "2026-11-08T12:00:00.000000+00:00",
+      "author": { "id": "u_media2", "username": "marshal_two", "global_name": "Marshal Two" },
+      "content": "**Round 2 report: Miami**\nA late move on the final lap, a lost win and a points gap that got smaller.\n\n> The gap is eight points now.\n\nSee <:podium:123456789012345678> for the full order."
+    },
+    {
+      "id": "1000000000000000101", "type": 0, "timestamp": "2026-11-05T12:00:00.000000+00:00",
+      "author": { "id": "u_left", "username": "ex_member" },
+      "content": "Post from someone who has left the server"
+    },
+    {
+      "id": "1000000000000000100", "type": 0, "timestamp": "2026-11-01T12:00:00.000000+00:00",
+      "author": { "id": "u_media2", "username": "marshal_two", "global_name": "Marshal Two" },
+      "content": "Welcome to Season 5. Both leagues are racing the same weekends this season, with a break after round five for Thanksgiving and another after round seven for the winter, so mark the calendar now."
+    }
+  ]
+}

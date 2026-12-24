@@ -1,0 +1,12 @@
+---
+// A helmet hung up like a bauble.
+const { src, class: c, i = 0, eager = false } = Astro.props as { src: string; class?: string; i?: number; eager?: boolean };
+---
+<span class:list={['hang', c]} style={`--i:${i}`}><i></i><b></b><img src={src} alt="" width="895" height="1000" loading={eager ? 'eager' : 'lazy'} decoding="async" /></span>
+<style is:global>
+  .hang { position: relative; display: inline-flex; flex-direction: column; align-items: center; transform-origin: 50% -60vh; }
+  .hang > i { position: absolute; bottom: calc(100% - .2em); left: calc(50% - 1.5px); width: 3px; height: 100vh; background: #ffd500; }
+  .hang > b { position: relative; z-index: 1; width: 2.1em; height: 1.35em; margin-bottom: -.4em; background: linear-gradient(90deg, #b8860b, #ffe680 40%, #d4a017 70%, #a87708); border-radius: .25em .25em .1em .1em; }
+  .hang > img { width: auto; min-height: 0; object-fit: contain; }
+  @media (prefers-reduced-motion: no-preference) { .hang { animation: hang 5s calc(var(--i) * -1.3s) ease-in-out infinite alternate; } @keyframes hang { from { rotate: -1.6deg; } to { rotate: 1.6deg; } } }
+</style>

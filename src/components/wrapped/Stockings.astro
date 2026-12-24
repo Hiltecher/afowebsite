@@ -1,0 +1,17 @@
+---
+// Two stockings on one line: the driver's and their team-mate's.
+import type { Look } from '../../lib/wrapped';
+const { you, them } = Astro.props as { you: Look; them: Look };
+const all = [{ ...you, x: 20, r: -4 }, { ...them, x: 222, r: 4 }];
+const short = (n: string) => n.split(' ')[0].slice(0, 11);
+---
+<svg class="socks" viewBox="0 0 420 380" aria-hidden="true">
+  <path d="M0 18Q210 58 420 18" fill="none" stroke="#fff" stroke-width="5" />
+  {all.map((s) => <g transform={`translate(${s.x} 34) rotate(${s.r} 80 0)`}>
+    <path d="M22 60h116v136c0 14 8 20 22 30 26 18 30 62-2 80-22 12-46 4-66-12L48 256c-18-16-26-28-26-50z" fill={s.color} stroke="#fff" stroke-width="5" />
+    <path d="M118 306c32 4 56-10 60-34 2-16-6-34-18-46-20 10-40 40-42 80z" fill="#fff" /><path d="M22 192c10 26 24 46 44 60l-26-4c-12-14-18-26-18-42z" fill="#fff" />
+    <rect x="8" y="22" width="144" height="52" rx="10" fill="#fff" /><path d="M80 22V-6" stroke="#fff" stroke-width="6" />
+    <text x="80" y="59" text-anchor="middle" font-family="var(--font-display)" font-weight="900" font-size={short(s.name).length > 8 ? 25 : 34} fill="#000">{short(s.name)}</text>
+    <text x="80" y="164" text-anchor="middle" font-family="var(--font-display)" font-weight="900" font-size="82" fill={s.textOn === 'ink' ? '#000' : '#fff'}>{s.number}</text>
+  </g>)}
+</svg>

@@ -1,0 +1,140 @@
+---
+// Constructors' points through the season: one line per team (running total after each round), in team colours.
+// The plot stretches to its box (non-scaling strokes); every label is HTML so it stays readable on phones.
+// Identity is never colour alone: names sit at the line ends (desktop) and in the legend chips (all sizes).
+// Hover or tap a chip or a line to pick a team out; hover the plot for the order after any round.
+// The constructors table above is the table view of the latest numbers.
+import type { Row } from '../lib/sheet';
+import { cumulative, dodge } from '../lib/standingsChart';
+import { textOn } from '../lib/profiles';
+import TeamLogo from './TeamLogo.astro';
+
+const { teams, league } = Astro.props as { teams: Row[]; league: 'L1' | 'L2' };
+const { rounds, series, max } = cumulative(teams);
+const n = rounds.length;
+const step = max <= 60 ? 10 : max <= 160 ? 20 : 50;
+const top = Math.max(step, Math.ceil(max / step) * step);
+const W = 1000, H = 400;
+const x = (i: number) => (n ? (i / n) * W : 0);
+const y = (v: number) => H - (v / top) * H;
+const grid = Array.from({ length: top / step + 1 }, (_, k) => k * step);
+const shown = (v: number) => Math.round(v * 10) / 10; // half points are kept, as in the tables
+
+// Zone line: the points of the team in the last safe place (League 1, 10th of 12) or the first place outside
+// promotion (League 2, 3rd) after every round. The drop zone is below it; promotion is above it.
+const k = league === 'L1' ? series.length - 3 : 2;
+const zone = series.length > k && k >= 0
+  ? Array.from({ length: n + 1 }, (_, i) => [...series.map((s) => s.totals[i])].sort((a, b) => b - a)[k])
+  : null;
+const zonePts = zone?.map((v, i) => `${x(i)},${y(v)}`).join(' ') ?? '';
+const zoneArea = zone ? `0,${H} ${zonePts} ${W},${H}` : '';
+
+const ends = dodge(series.map((s) => y(s.totals[n]) / H), 0.05);
+const light = (c: string) => textOn(c) === 'ink';
+const data = JSON.stringify({ tracks: ['Start', ...rounds.map((r) => r.track)], teams: series.map((s) => ({ name: s.name, color: s.color, totals: s.totals.map(shown) })) });
+---
+{n > 0 && (
+  <figure class="standings-chart" data-standings-chart data-chart={data}>
+    <div class="grid grid-cols-[2.25rem_1fr] md:grid-cols-[2.25rem_1fr_12.5rem] gap-x-2">
+      <div class="relative h-80 md:h-[26rem] text-[13px] font-semibold text-black/60" aria-hidden="true">
+        {grid.map((g) => <span class="absolute right-0 -translate-y-1/2 num" style={`top:${(y(g) / H) * 100}%`}>{g}</span>)}
+      </div>
+
+      <div class="relative h-80 md:h-[26rem]" data-plot>
+        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" class="absolute inset-0 w-full h-full overflow-visible" role="img"
+          aria-label={`Constructors' points after each round. ${series.slice(0, 3).map((s) => `${s.name} ${shown(s.totals[n])}`).join(', ')}.`}>
+          {zone && league === 'L1' && <polygon points={zoneArea} fill="#ff0000" fill-opacity="0.1" />}
+          {grid.map((g) => <line x1="0" x2={W} y1={y(g)} y2={y(g)} stroke="#000" stroke-opacity={g === 0 ? 0.5 : 0.1} vector-effect="non-scaling-stroke" />)}
+          {series.map((s, i) => {
+            const pts = s.totals.map((v, j) => `${x(j)},${y(v)}`).join(' ');
+            return (
+              <g data-line={i} class="transition-opacity duration-150">
+                {light(s.color) && <polyline points={pts} fill="none" stroke="#000" stroke-opacity="0.45" stroke-width="4" vector-effect="non-scaling-stroke" stroke-linejoin="round" />}
+                <polyline points={pts} fill="none" stroke={s.color} stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round" />
+                <polyline points={pts} fill="none" stroke="transparent" stroke-width="14" vector-effect="non-scaling-stroke" data-hit={i} class="cursor-pointer" />
+              </g>
+            );
+          })}
+          {zone && <polyline points={zonePts} fill="none" stroke={league === 'L1' ? '#ff0000' : '#00b383'} stroke-width="2" stroke-dasharray="6 5" vector-effect="non-scaling-stroke" />}
+          <line data-cross x1="0" x2="0" y1="0" y2={H} stroke="#000" stroke-opacity="0.6" vector-effect="non-scaling-stroke" visibility="hidden" />
+        </svg>
+        <div data-tip class="hidden absolute z-10 top-2 bg-ink text-white text-[13px] p-3 w-56 pointer-events-none shadow-lg"></div>
+      </div>
+
+      <ol class="relative hidden md:block h-[26rem]" aria-hidden="true">
+        {series.map((s, i) => (
+          <li data-end={i} class="absolute left-0 right-0 -translate-y-1/2 flex items-center gap-1.5 text-[13px] font-semibold leading-none transition-opacity duration-150" style={`top:${ends[i] * 100}%`}>
+            <span class="w-2.5 h-2.5 shrink-0" style={`background:${s.color};${light(s.color) ? 'outline:1px solid rgb(0 0 0/.4)' : ''}`}></span>
+            <span class="truncate">{s.name}</span><span class="num ml-auto pl-1">{shown(s.totals[n])}</span>
+          </li>
+        ))}
+      </ol>
+
+      <div></div>
+      <div class="relative h-6 mt-1 text-[13px] font-semibold text-black/60" aria-hidden="true">
+        {['Start', ...rounds.map((r) => r.track)].map((t, i) => (
+          <span class:list={['absolute top-0 whitespace-nowrap', i === 0 ? '' : i === n ? '-translate-x-full' : '-translate-x-1/2', i > 0 && i < n && 'hidden sm:inline']} style={`left:${(i / n) * 100}%`}>{t}</span>
+        ))}
+      </div>
+    </div>
+
+    {zone && (
+      <p class="mt-3 flex items-center gap-2 text-[15px] font-medium text-black/70">
+        <svg width="28" height="10" aria-hidden="true" class="shrink-0"><line x1="0" x2="28" y1="5" y2="5" stroke={league === 'L1' ? '#ff0000' : '#00b383'} stroke-width="2" stroke-dasharray="6 5" /></svg>
+        {league === 'L1' ? 'Dashed line: the team in tenth after each round. Below it, shaded, is the drop zone.' : 'Dashed line: the team in third after each round. Above it are the promotion places.'}
+      </p>
+    )}
+    <ul class="mt-6 flex flex-wrap gap-2" aria-label="Teams: hover or tap to highlight">
+      {series.map((s, i) => (
+        <li>
+          <button type="button" data-chip={i} aria-pressed="false" class="flex items-center gap-2 border-2 border-black/15 px-2.5 py-1.5 text-[14px] font-semibold hover:border-black aria-pressed:border-black aria-pressed:bg-black aria-pressed:text-white transition-opacity duration-150">
+            <span class="w-3 h-3 shrink-0" style={`background:${s.color};${light(s.color) ? 'outline:1px solid rgb(0 0 0/.4)' : ''}`}></span>
+            <TeamLogo team={s.name} size="xs" alt="" class="!w-5 !h-5 !p-0.5" />
+            {`${s.pos}. ${s.name}`}<span class="num text-black/60 aria-pressed:text-white/70">{shown(s.totals[n])}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  </figure>
+)}
+
+<script>
+  for (const fig of document.querySelectorAll<HTMLElement>('[data-standings-chart]')) {
+    const data = JSON.parse(fig.dataset.chart!) as { tracks: string[]; teams: { name: string; color: string; totals: number[] }[] };
+    const plot = fig.querySelector<HTMLElement>('[data-plot]')!;
+    const tip = fig.querySelector<HTMLElement>('[data-tip]')!;
+    const cross = fig.querySelector<SVGLineElement>('[data-cross]')!;
+    const n = data.tracks.length - 1;
+    let pinned: number | null = null;
+    const esc = (t: string) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+    const highlight = (i: number | null) => {
+      fig.querySelectorAll<HTMLElement | SVGElement>('[data-line],[data-end],[data-chip]').forEach((el) => {
+        const k = Number(el.getAttribute('data-line') ?? el.getAttribute('data-end') ?? el.getAttribute('data-chip'));
+        (el as HTMLElement).style.opacity = i === null || k === i ? '' : el.hasAttribute('data-chip') ? '0.5' : '0.12';
+        if (el.hasAttribute('data-chip')) el.setAttribute('aria-pressed', String(pinned === k));
+      });
+    };
+    const bind = (el: Element, i: number) => {
+      el.addEventListener('mouseenter', () => pinned === null && highlight(i));
+      el.addEventListener('mouseleave', () => highlight(pinned));
+      el.addEventListener('click', () => { pinned = pinned === i ? null : i; highlight(pinned); });
+    };
+    fig.querySelectorAll('[data-chip]').forEach((el) => bind(el, Number(el.getAttribute('data-chip'))));
+    fig.querySelectorAll('[data-hit]').forEach((el) => bind(el, Number(el.getAttribute('data-hit'))));
+
+    plot.addEventListener('mousemove', (e) => {
+      const r = plot.getBoundingClientRect();
+      const i = Math.max(0, Math.min(n, Math.round(((e.clientX - r.left) / r.width) * n)));
+      const px = (i / n) * r.width;
+      cross.setAttribute('x1', String((i / n) * 1000)); cross.setAttribute('x2', String((i / n) * 1000));
+      cross.setAttribute('visibility', 'visible');
+      const order = data.teams.map((t) => ({ ...t, v: t.totals[i] })).sort((a, b) => b.v - a.v);
+      tip.innerHTML = `<p class="font-bold mb-1.5">${i === 0 ? 'Start of the season' : `After round ${i}, ${esc(data.tracks[i])}`}</p>` +
+        order.map((t, k) => `<p class="flex items-center gap-1.5 leading-5"><span class="w-4 text-white/60">${k + 1}</span><span class="w-2.5 h-2.5 shrink-0" style="background:${esc(t.color)}"></span><span class="truncate">${esc(t.name)}</span><span class="ml-auto pl-2">${t.v}</span></p>`).join('');
+      tip.classList.remove('hidden');
+      tip.style.left = px > r.width / 2 ? `${px - tip.offsetWidth - 12}px` : `${px + 12}px`;
+    });
+    plot.addEventListener('mouseleave', () => { tip.classList.add('hidden'); cross.setAttribute('visibility', 'hidden'); });
+  }
+</script>

@@ -1,0 +1,80 @@
+# Keeps the live site in step with the Google Sheet and Discord news.
+#  - Every 30 minutes: fingerprint every workbook tab the site reads (scripts/sheet-fingerprint.ts) and,
+#    only if it changed since the last check, ask Cloudflare Pages to rebuild `main`. Results, standings,
+#    ELO and rivalries go live within half an hour of the sheet being updated.
+#  - Sunday 21:00 UTC, and the "Run workflow" button: rebuild regardless, so new Discord news goes live too.
+# The rebuild uses the deploy hook stored as the CF_DEPLOY_HOOK secret
+# (Cloudflare: Pages project > Settings > Builds > Deploy hooks). The repo is public, so these runs are free.
+name: Rebuild on sheet change
+
+on:
+  schedule:
+    - cron: '*/30 * * * *' # sheet-change check
+    - cron: '0 21 * * 0' # weekly forced rebuild (21:00 GMT in winter, 22:00 BST in summer)
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rebuild
+  cancel-in-progress: false
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      HAS_HOOK: ${{ secrets.CF_DEPLOY_HOOK != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+
+      - name: Fingerprint the sheet
+        id: fp
+        run: echo "hash=$(npx vite-node scripts/sheet-fingerprint.ts)" >> "$GITHUB_OUTPUT"
+
+      - name: Last fingerprint
+        id: last
+        uses: actions/cache/restore@v4
+        with:
+          path: .sheet-fingerprint
+          key: sheet-fp-${{ steps.fp.outputs.hash }}
+          restore-keys: sheet-fp-
+
+      - name: Decide
+        id: decide
+        run: |
+          forced=${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '0 21 * * 0' }}
+          last=$(cat .sheet-fingerprint 2>/dev/null || echo none)
+          if [ "$forced" = "true" ]; then echo "go=true" >> "$GITHUB_OUTPUT"; echo "Forced rebuild.";
+          elif [ "$last" != "${{ steps.fp.outputs.hash }}" ]; then echo "go=true" >> "$GITHUB_OUTPUT"; echo "Sheet changed ($last -> ${{ steps.fp.outputs.hash }}).";
+          else echo "go=false" >> "$GITHUB_OUTPUT"; echo "No change in the sheet."; fi
+
+      - name: Trigger Cloudflare Pages build
+        if: steps.decide.outputs.go == 'true'
+        env:
+          CF_DEPLOY_HOOK: ${{ secrets.CF_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$CF_DEPLOY_HOOK" ]; then
+            # A warning, not a failure: otherwise every half-hourly run would fail and email until the secret exists.
+            echo "::warning::CF_DEPLOY_HOOK secret is not set, so no rebuild was requested. See README, Deploying and rebuilding."
+            exit 0
+          fi
+          curl --fail --silent --show-error --request POST "$CF_DEPLOY_HOOK" > /dev/null
+          echo "Build triggered."
+
+      # Only remember a fingerprint once a rebuild has really been requested for it.
+      - name: Remember this fingerprint
+        id: remember
+        if: steps.decide.outputs.go == 'true' && steps.last.outputs.cache-hit != 'true' && env.HAS_HOOK == 'true'
+        run: echo "${{ steps.fp.outputs.hash }}" > .sheet-fingerprint
+      - if: steps.remember.outcome == 'success'
+        uses: actions/cache/save@v4
+        with:
+          path: .sheet-fingerprint
+          key: sheet-fp-${{ steps.fp.outputs.hash }}

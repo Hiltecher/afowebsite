@@ -1,0 +1,151 @@
+{
+  "_readme": "Race lineups, written by the Joao Contracts bot (/lineup). See README \"Lineups\".",
+  "season": 5,
+  "rounds": {
+    "7": {
+      "L1": {
+        "teams": {
+          "Camber Powerhouse": {
+            "drivers": [
+              {
+                "name": "Gabriel Jones",
+                "discordId": "992221197402112020"
+              },
+              {
+                "name": "Gabriele Grossi",
+                "discordId": "995337317202010145"
+              }
+            ],
+            "by": "manobhaga",
+            "at": "2026-12-24T19:43:55.734Z"
+          },
+          "Inforward Racing": {
+            "drivers": [
+              {
+                "name": "Simon Wagenvoort",
+                "discordId": "1201509597366714479"
+              },
+              {
+                "name": "Nico Zeilinger",
+                "discordId": "717640150879830128"
+              }
+            ],
+            "by": "jaapwgt",
+            "at": "2026-12-24T15:22:36.643Z"
+          },
+          "Banked GP": {
+            "drivers": [
+              {
+                "name": "Bastien Woud",
+                "discordId": "762690156011716618"
+              },
+              {
+                "name": "Hax Fatasch",
+                "discordId": "1109212624970846334"
+              }
+            ],
+            "by": "cshmny65",
+            "at": "2026-12-24T15:56:11.776Z"
+          },
+          "Maryland Simsport": {
+            "drivers": [
+              {
+                "name": "Murat Goodman",
+                "discordId": "1292761114643402803"
+              },
+              {
+                "name": "Petar Prentić",
+                "discordId": "526743564328108032"
+              }
+            ],
+            "by": "chestaa_",
+            "at": "2026-12-24T17:56:07.170Z"
+          },
+          "KV Group": {
+            "drivers": [
+              {
+                "name": "Ryan Hawk",
+                "discordId": "662296091760394260"
+              },
+              {
+                "name": "Eliott Roeckel-Zimpfer",
+                "discordId": "812376201083093003"
+              }
+            ],
+            "by": "frtfk",
+            "at": "2026-12-24T20:06:04.715Z"
+          },
+          "FOX eSports": {
+            "drivers": [
+              {
+                "name": "James Knox",
+                "discordId": "1009587971646824528"
+              },
+              {
+                "name": "Anthony Smith",
+                "discordId": "321037609189113856"
+              }
+            ],
+            "by": "knofox",
+            "at": "2026-12-24T20:16:56.160Z"
+          }
+        },
+        "board": {
+          "channel": "1585665555531042990",
+          "message": "1585665555531042990"
+        }
+      },
+      "L2": {
+        "teams": {
+          "Prenticality": {
+            "drivers": [
+              {
+                "name": "David Xiong",
+                "discordId": "1507503477054767265"
+              },
+              {
+                "name": "Dimitrije Badjevic",
+                "discordId": "1185871387957665835"
+              }
+            ],
+            "by": "pyotr5602",
+            "at": "2026-12-24T15:56:42.612Z"
+          },
+          "Insideways Racing": {
+            "drivers": [
+              {
+                "name": "Martijn van 't Land",
+                "discordId": "324299526519259136"
+              },
+              {
+                "name": "Jettz Logimi",
+                "discordId": "823934125911965737"
+              }
+            ],
+            "by": "jaapwgt",
+            "at": "2026-12-24T17:13:33.673Z"
+          },
+          "Mantis GP": {
+            "drivers": [
+              {
+                "name": "Piotr Syldatk",
+                "discordId": "610496919185260548"
+              },
+              {
+                "name": "Matt Gringo",
+                "discordId": "726804294409519155"
+              }
+            ],
+            "by": "cuff34",
+            "at": "2026-12-24T18:10:12.162Z"
+          }
+        },
+        "board": {
+          "channel": "1585687683617914891",
+          "message": "1585687683617914891"
+        }
+      }
+    }
+  },
+  "bans": []
+}

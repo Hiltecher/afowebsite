@@ -1,0 +1,12 @@
+---
+// Head-to-head split bar: each side's share of decided meetings in its team colour. Even split when they haven't met.
+import type { Rivalry } from '../lib/rivalries';
+const { r, class: cls = '' } = Astro.props as { r: Rivalry; class?: string };
+const total = r.score.a + r.score.b;
+const pa = total ? (r.score.a / total) * 100 : 50;
+---
+<div class:list={['flex h-3 w-full', cls]} role="img" aria-label={total ? `${r.a.name} ${r.score.a}, ${r.b.name} ${r.score.b}` : 'Yet to meet'}>
+  <span style={`width:${pa}%;background:${r.a.color}`} class:list={[!total && 'opacity-40']}></span>
+  <span class="w-1 bg-white shrink-0"></span>
+  <span style={`width:${100 - pa}%;background:${r.b.color}`} class:list={[!total && 'opacity-40']}></span>
+</div>

@@ -1,0 +1,47 @@
+---
+import { season, getNextRace, raceState, shortDate } from '../../lib/season';
+const { race: next, finished } = getNextRace();
+const cal = season.calendar as any[];
+const first = cal.find((c) => c.type === 'race');
+const last = [...cal].reverse().find((c) => c.type === 'race');
+const total = cal.filter((c) => c.type === 'race').length;
+const breaks = cal.map((c, i) => c.type === 'break' ? { after: [...cal.slice(0, i)].reverse().find((x) => x.type === 'race')?.round, name: c.label.replace(/ break$/i, '') } : null).filter(Boolean) as { after: number; name: string }[];
+const breakText = breaks.map((b, i) => `${i === 0 ? 'a' : 'another'} break after round ${b.after} for ${/thanksgiving/i.test(b.name) ? b.name : b.name.toLowerCase()}`).join(' and ');
+---
+
+<section class="bg-flag-red text-ink" id="calendar">
+  <div class="max-w-6xl mx-auto px-5 py-16 md:py-24">
+    <h2 class="display text-[clamp(3.5rem,9vw,7rem)]">{total} rounds, {shortDate(first.date)} to {shortDate(last.date)}.</h2>
+    <p class="mt-5 max-w-[46ch] text-xl font-medium leading-snug">Both leagues race the same Saturdays. {breaks.length > 0 && `There is ${breakText}.`}</p>
+
+    <ol class="mt-12 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
+      {cal.map((c) => {
+        if (c.type === 'break') {
+          return (
+            <li class="hatch border-2 border-black p-3 min-h-32 flex flex-col justify-end">
+              <p class="font-bold leading-tight">{c.label}</p>
+              <p class="text-[15px] font-medium">No racing</p>
+            </li>
+          );
+        }
+        const state = raceState(c, next.round, finished);
+        return (
+          <li>
+            <a href="/calendar" class:list={[
+              'block p-3 min-h-32 flex flex-col justify-between',
+              state === 'done' && 'bg-black text-white',
+              state === 'next' && 'bg-white text-black',
+              state === 'upcoming' && 'border-2 border-black',
+            ]}>
+              <span class="num text-5xl">{c.round}</span>
+              <span>
+                <span class="block text-xl font-bold leading-tight">{c.track}</span>
+                <span class="block text-[15px] font-medium opacity-80">{state === 'next' ? `Next, ${shortDate(c.date)}` : shortDate(c.date)}</span>
+              </span>
+            </a>
+          </li>
+        );
+      })}
+    </ol>
+  </div>
+</section>
