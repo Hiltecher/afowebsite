@@ -1724,6 +1724,20 @@
       "gardeningLeave": [
         7
       ]
+    },
+    {
+      "id": "s5-142",
+      "driver": "Gabriel Jones",
+      "discordId": "992221197402112020",
+      "team": "Camber Powerhouse",
+      "league": "L1",
+      "role": "reserve",
+      "signed": "2026-12-24",
+      "until": 5,
+      "clause": "Mutual agreement, inactivity",
+      "status": "rumoured",
+      "proposal": "qqp47zol",
+      "note": "Proposed, but not confirmed yet."
     }
   ]
 }
