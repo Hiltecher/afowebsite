@@ -75,6 +75,8 @@ export type PlanInput = {
   /** The car each Steam ID was last in. */
   last: Record<string, string>;
   label?: (team: string) => string;
+  /** Drivers who may not race this round, and why. They come out of whatever car they are in. */
+  barred?: { name: string; why: string }[];
 };
 
 /** Who goes in which car. Teams with no lineup, or a problem, keep the drivers they have. */
@@ -124,6 +126,10 @@ export function plan(x: PlanInput): { changes: Change[]; fix: Problem[]; notes: 
   for (const s of x.seats) if (!settled.has(s.id) && s.guid && racing.has(s.guid)) {
     to.set(s.id, { name: '', guid: '' });
     notes.push(`${s.name} is racing for another team now, so ${s.team}'s old car for them is left empty.`);
+  }
+  for (const s of x.seats) {
+    const b = !to.has(s.id) && s.name && teamOf(s) ? (x.barred ?? []).find((y) => same(y.name, s.name)) : undefined;
+    if (b) { to.set(s.id, { name: '', guid: '' }); notes.push(`${s.name} ${b.why}, so ${s.team}'s car is left empty until they enter someone else.`); }
   }
   const changes = x.seats.filter((s) => { const t = to.get(s.id); return t && (t.name !== s.name || t.guid !== s.guid); })
     .map((s) => ({ seat: s.id, team: s.team, of: teamOf(s), skin: s.skin, from: { name: s.name, guid: s.guid }, to: to.get(s.id)! }));

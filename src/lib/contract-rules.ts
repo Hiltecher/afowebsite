@@ -242,6 +242,10 @@ export function check(p: Proposal, contracts: Contract[], rules: Rules, races: R
     if (p.kind === 'move') {
       if (p.role === 'one-off' || p.role === 'loan') errors.push('A driver can only be moved between main and reserve.');
       if (roleOn(c, p.date) === p.role) errors.push(`${c.driver} is already a ${p.role} driver at ${c.team}.`);
+      // 3.9.1 / 3.9.2: a promotion is a League 1 main signing in all but name, so the same rule applies.
+      if (p.role === 'main' && c.league === 'L1')
+        for (const x of contracts.filter((k) => k !== c && k.league === 'L2' && samePerson(k, c, aliases) && inForce(k, p.date, races, season)))
+          errors.push(`${c.driver} is under contract with ${x.team} in League 2, and a League 1 main driver can't race there (3.9.2). ${x.team} must release him first.`);
       const s = seats(contracts, c.team, p.date, races, season, c);
       if (p.role === 'main' && s.mains.length >= rules.maxMains)
         errors.push(`${c.team} already have ${s.mains.length} main drivers (${s.mains.map((x) => x.driver).join(', ')}). Move one to reserve first.`);
@@ -273,6 +277,13 @@ export function check(p: Proposal, contracts: Contract[], rules: Rules, races: R
 
   const mine = contracts.filter((c) => samePerson(c, n, aliases));
   const live = mine.filter((c) => inForce(c, date, races, season));
+
+  // Glossary, Loan: only the team that holds the driver can lend him, and it has to agree.
+  if (n.role === 'loan' && n.loanFrom) {
+    if (n.loanFrom === n.team) errors.push(`${n.team} can't loan a driver from themselves.`);
+    else if (!live.some((c) => c.team === n.loanFrom && !c.rounds?.length)) errors.push(`${n.driver} has no contract in force with ${n.loanFrom}, so they can't loan him out.`);
+    else warnings.push(`Loan: check that ${n.loanFrom} have agreed before approving.`);
+  }
 
   // Already at this team.
   const here = live.find((c) => c.team === n.team && !(c.rounds?.length));
