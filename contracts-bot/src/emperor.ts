@@ -19,25 +19,27 @@ const WAIT = 12_000;
 /** The file holds every result of the season: 5 MB by Round 6, and it grows. Uploading it takes far longer than a page. */
 const UPLOAD = 90_000;
 
+/** Log in like a browser and return the cookies. Also used by the live hub (live.ts). */
+export async function emperorLogin(fetcher: typeof fetch, url: string, user: string, password: string): Promise<string> {
+  const res = await fetcher(`${url}/login`, {
+    method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(WAIT),
+    headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ Username: user, Password: password }).toString(),
+  });
+  if (res.status >= 500) throw new Error(`The race server answered ${res.status}.`);
+  if (res.status < 300 || res.status >= 400) throw new Error("The race server didn't accept the bot's username or password.");
+  if ((res.headers.get('location') ?? '').includes('new-password')) throw new Error("The bot's server account needs its password set first. Log in as the bot once in a browser, then put that password in Cloudflare.");
+  const jar = (res.headers.getSetCookie?.() ?? []).map((c) => c.split(';')[0]).join('; ');
+  if (!jar) throw new Error("The race server logged the bot in but didn't remember it.");
+  return jar;
+}
+
 export function emperor(fetcher: typeof fetch, servers: Settings, user?: string, password?: string, settle = 3000): ServerClient {
   const cookies = new Map<string, Promise<string>>();
   // Off until the bot has its own login, so nothing is queued or promised before then.
   const target = (l: League): Target | null => { const s = servers[l]; return s?.championship && user && password ? { url: s.url, championship: s.championship, test: s.test !== false } : null; };
   const need = (l: League) => { const t = target(l); if (!t) throw new Error(`${l === 'L1' ? 'League 1' : 'League 2'}'s server isn't switched on yet. It needs a championship in server-sync.json, and SERVER_USERNAME and SERVER_PASSWORD in Cloudflare.`); return t; };
 
-  async function login(url: string): Promise<string> {
-    const res = await fetcher(`${url}/login`, {
-      method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(WAIT),
-      headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ Username: user!, Password: password! }).toString(),
-    });
-    if (res.status >= 500) throw new Error(`The race server answered ${res.status}.`);
-    if (res.status < 300 || res.status >= 400) throw new Error("The race server didn't accept the bot's username or password.");
-    if ((res.headers.get('location') ?? '').includes('new-password')) throw new Error("The bot's server account needs its password set first. Log in as the bot once in a browser, then put that password in Cloudflare.");
-    const jar = (res.headers.getSetCookie?.() ?? []).map((c) => c.split(';')[0]).join('; ');
-    if (!jar) throw new Error("The race server logged the bot in but didn't remember it.");
-    return jar;
-  }
-  const cookie = (url: string) => { if (!cookies.has(url)) cookies.set(url, login(url)); return cookies.get(url)!; };
+  const cookie = (url: string) => { if (!cookies.has(url)) cookies.set(url, emperorLogin(fetcher, url, user!, password!)); return cookies.get(url)!; };
 
   return {
     target,

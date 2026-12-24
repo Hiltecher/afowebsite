@@ -12,6 +12,15 @@ r2_buckets = [
   { binding = "LIVERIES", bucket_name = "afo-liveries" }
 ]
 
+# The Race Centre's live hub: one object that listens to both race servers for everyone watching (live.ts).
+[[durable_objects.bindings]]
+name = "LIVE"
+class_name = "LiveHub"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["LiveHub"]
+
 [vars]
 DISCORD_APP_ID = "1584245816187682858"
 GUILD_ID = "1137517270466310204"

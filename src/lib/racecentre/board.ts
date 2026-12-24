@@ -1,0 +1,222 @@
+// Draws the Race Centre in the browser. Everything from the race server is written as text, never as HTML.
+import { Feed, type Car, type Dot, type Point, type Session, type Update } from './feed';
+
+type League = 'L1' | 'L2';
+type Known = { name: string; number: string; team: string; helmet: string; league: string };
+type Team = { name: string; color: string; ink: boolean; logo?: string; filter: string };
+export type Dress = { drivers: Record<string, Known>; teams: Record<string, Team> };
+type Side = { session: Session | null; last: Session | null; line: Point[] | null; dots: Dot[]; at: number; down: boolean };
+
+const key = (n: string) => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const el = (tag: string, cls = '', text = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+const svg = (tag: string, at: Record<string, string | number> = {}) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(at)) e.setAttribute(k, String(v)); return e; };
+export const lapTime = (ms: number | null) => { if (!ms) return ''; const m = Math.floor(ms / 60000), s = ((ms % 60000) / 1000).toFixed(3); return m ? `${m}:${s.padStart(6, '0')}` : s; };
+export const gapText = (g: number | null) => (g === null ? '' : g < 0 ? `${-g} lap${g === -1 ? '' : 's'}` : g >= 60000 ? `+${lapTime(g)}` : `+${(g / 1000).toFixed(g < 10000 ? 3 : 1)}`);
+export const clock = (ms: number) => { const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return h ? `${h}:${String(m).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}` : `${m}:${String(s % 60).padStart(2, '0')}`; };
+const TYRE: Record<string, string> = { S: '#ff2d2d', SS: '#ff2d2d', US: '#c04cff', M: '#ffd500', H: '#ffffff', I: '#2fd27c', W: '#3aa0ff' };
+const KIND = { practice: 'Practice', qualifying: 'Qualifying', race: 'Race', other: 'Session' } as const;
+const store = { get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
+
+export function start(root: HTMLElement) {
+  const dress = JSON.parse(root.querySelector('[data-dress]')!.textContent || '{}') as Dress;
+  const $ = <T extends Element = HTMLElement>(s: string) => root.querySelector<T>(s)!;
+  const side = (): Side => ({ session: null, last: null, line: null, dots: [], at: 0, down: false });
+  const S: Record<League, Side> = { L1: side(), L2: side() };
+  let league: League = 'L1', chosen = false, rest = 0, follow: string | null = null, heard = 0;
+  const tower = $('[data-tower]'), map = $<SVGSVGElement>('[data-map]'), panel = $('[data-follow]'), wrap = $('[data-live]'), idle = $('[data-idle]'), note = $('[data-note]');
+
+  // The Sheet knows the drivers; the server's own spelling of a name or team is only used for guests.
+  const looks = (c: Car) => {
+    const d = dress.drivers[key(c.name)], t = dress.teams[key(d?.team || c.team)] ?? dress.teams[key(c.team)];
+    return { name: d?.name ?? c.name, no: d?.number || (c.no ? String(c.no) : ''), team: t?.name ?? c.team, color: t?.color ?? '#4a4a4a', ink: t?.ink ?? false, helmet: d?.helmet };
+  };
+  const live = (l: League) => !!S[l].session?.live;
+
+  // ---------- Which league ----------
+  const weight = (l: League) => { const s = S[l].session; return !s?.live ? 0 : (s.kind === 'race' ? 300 : s.kind === 'qualifying' ? 200 : 100) + s.cars.filter((c) => c.on).length; };
+  const pick = (l: League, byHand = false) => { if (byHand) chosen = true; if (l !== league) { league = l; follow = null; rows.clear(); tower.replaceChildren(); lineFor = null; } paint(); };
+  root.querySelectorAll<HTMLButtonElement>('[data-league]').forEach((b) => { b.onclick = () => pick(b.dataset.league as League, true); });
+
+  // ---------- Hide timing, for people watching the stream ----------
+  const hide = $<HTMLButtonElement>('[data-hide]'), cover = $('[data-cover]');
+  const setHidden = (on: boolean) => { store.set('afo-hide-timing', on ? '1' : ''); hide.setAttribute('aria-pressed', String(on)); hide.textContent = on ? 'Show timing' : 'Hide timing'; cover.hidden = !on; $('[data-body]').hidden = on; };
+  hide.onclick = () => setHidden(cover.hidden); $<HTMLButtonElement>('[data-unhide]').onclick = () => setHidden(false);
+  setHidden(store.get('afo-hide-timing') === '1');
+
+  // ---------- The tower ----------
+  type Row = { root: HTMLElement; cell: Record<string, HTMLElement>; y: number };
+  const rows = new Map<string, Row>();
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function row(c: Car): Row {
+    const have = rows.get(c.name); if (have) return have;
+    const k = looks(c), b = el('button', 'rc-row'); (b as HTMLButtonElement).type = 'button'; b.dataset.name = c.name;
+    const cell: Record<string, HTMLElement> = {};
+    const add = (n: string, cls: string, into: HTMLElement = b) => (into.append((cell[n] = el('span', cls))), cell[n]);
+    add('pos', 'rc-pos');
+    const tile = add('no', 'rc-no'); tile.textContent = k.no; tile.style.background = k.color; tile.style.color = k.ink ? '#000' : '#fff';
+    const who = el('span', 'rc-who'); who.append(el('b', '', k.name), (cell.sub = el('small', '', k.team))); b.append(who);
+    add('tag', 'rc-tag'); add('tyre', 'rc-tyre'); add('a', 'rc-t rc-a'); add('b', 'rc-t rc-b'); add('last', 'rc-t rc-last'); add('best', 'rc-t rc-best'); add('laps', 'rc-t rc-laps');
+    b.onclick = () => { follow = follow === c.name ? null : c.name; paint(); };
+    const r = { root: b, cell, y: 0 }; rows.set(c.name, r); return r;
+  }
+  const put = (e: HTMLElement, t: string) => { if (e.textContent !== t) e.textContent = t; };
+
+  function drawTower(s: Session, dots: Map<number, Dot>) {
+    const race = s.kind === 'race', list = [...s.cars];
+    if (s.live) for (const c of list) { const d = c.on ? dots.get(c.id) : undefined; if (d) { c.pos = d[3]; c.pit = !!d[6]; } }
+    // Off the track after their last lap: still in the order for qualifying and practice, at the back in a race.
+    list.sort((a, b) => (race && s.live ? Number(b.on || b.done) - Number(a.on || a.done) : 0) || (a.pos || 999) - (b.pos || 999));
+    const top = race ? null : Math.min(...list.map((c) => c.best ?? Infinity)), seen = new Set<string>();
+    if (!calm) rows.forEach((r) => { r.y = r.root.offsetTop; });
+    let before: Element | null = null;
+    list.forEach((c, i) => {
+      const r = row(c), d = c.on ? dots.get(c.id) : undefined, { cell } = r; seen.add(c.name);
+      put(cell.pos, String(i + 1));
+      const out = race && s.live && !c.on && !c.done, tag = c.done ? 'Finished' : out ? 'Out' : c.pit && s.live && c.on ? 'Pit' : '';
+      put(cell.tag, tag); cell.tag.dataset.k = tag;
+      put(cell.tyre, c.tyre); cell.tyre.style.color = TYRE[c.tyre] ?? '#fff'; cell.tyre.hidden = !c.tyre;
+      if (race) { put(cell.a, i === 0 ? (s.live ? 'Leader' : '') : gapText(d?.[7] ?? null)); put(cell.b, i === 0 ? '' : gapText(d?.[8] ?? null)); }
+      else { put(cell.a, lapTime(c.best)); put(cell.b, i && c.best && top !== null && c.best >= top ? `+${((c.best - top) / 1000).toFixed(3)}` : ''); }
+      put(cell.last, lapTime(c.last)); put(cell.best, race ? lapTime(c.best) : ''); put(cell.laps, String(c.laps));
+      cell.best.classList.toggle('rc-top', !!c.best && c.best === s.best); if (!race) cell.a.classList.toggle('rc-top', !!c.best && c.best === top); else cell.a.classList.remove('rc-top');
+      const fight = race && s.live && i > 0 && d?.[7] != null && d[7] >= 0 && d[7] < 1000 && !c.pit;
+      r.root.classList.toggle('rc-fight', fight); r.root.classList.toggle('rc-off', !c.on && s.live && !c.done); r.root.setAttribute('aria-pressed', String(follow === c.name));
+      const next: Element | null = before ? before.nextElementSibling : tower.firstElementChild;
+      if (next !== r.root) tower.insertBefore(r.root, next);
+      before = r.root;
+    });
+    rows.forEach((r, n) => { if (!seen.has(n)) { r.root.remove(); rows.delete(n); } });
+    if (!calm) rows.forEach((r) => { const dy = r.y - r.root.offsetTop; if (r.y && dy && Math.abs(dy) < 600) r.root.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 450, easing: 'cubic-bezier(.2,.8,.2,1)' }); });
+    tower.dataset.kind = race ? 'race' : 'time';
+  }
+
+  // ---------- The map ----------
+  let lineFor: Point[] | null = null, turn = false;
+  const marks = new Map<number, SVGElement>(), layer = svg('g');
+  const xy = (x: number, z: number): Point => (turn ? [z, -x] : [x, z]);
+  function drawMap(sd: Side) {
+    $('[data-mapbox]').hidden = !sd.line;
+    if (!sd.line) return;
+    if (lineFor !== sd.line) {
+      lineFor = sd.line;
+      const w = Math.max(...sd.line.map((p) => p[0])) - Math.min(...sd.line.map((p) => p[0])), h = Math.max(...sd.line.map((p) => p[1])) - Math.min(...sd.line.map((p) => p[1]));
+      turn = h > w; // lay tall circuits on their side
+      const P = sd.line.map(([x, z]) => xy(x, z)), xs = P.map((p) => p[0]), ys = P.map((p) => p[1]), W = Math.max(...xs) - Math.min(...xs), H = Math.max(...ys) - Math.min(...ys), u = Math.max(W, H * 1.5) / 100, pad = u * 7;
+      map.setAttribute('viewBox', `${Math.min(...xs) - pad} ${Math.min(...ys) - pad} ${W + pad * 2} ${H + pad * 2}`);
+      map.style.setProperty('--u', String(u));
+      const pts = P.map((p) => p.join(',')).join(' '), g0 = P[0], g1 = P[1], a = Math.atan2(g1[1] - g0[1], g1[0] - g0[0]) + Math.PI / 2, n = u * 3;
+      map.replaceChildren(svg('polygon', { points: pts, fill: 'none', stroke: '#fff', 'stroke-width': u * 2.6, 'stroke-linejoin': 'round' }), svg('polygon', { points: pts, fill: 'none', stroke: '#2a2a2a', 'stroke-width': u * 1.7, 'stroke-linejoin': 'round' }),
+        svg('line', { x1: g0[0] - Math.cos(a) * n, y1: g0[1] - Math.sin(a) * n, x2: g0[0] + Math.cos(a) * n, y2: g0[1] + Math.sin(a) * n, stroke: '#ff0000', 'stroke-width': u * 0.9 }), layer);
+      marks.clear(); layer.replaceChildren();
+    }
+    const u = Number(map.style.getPropertyValue('--u')), byId = new Map((sd.session?.cars ?? []).filter((c) => c.on).map((c) => [c.id, c])), here = new Set<number>();
+    for (const d of [...sd.dots].reverse()) {
+      const c = byId.get(d[0]); if (!c) continue;
+      here.add(d[0]);
+      let m = marks.get(d[0]);
+      if (!m) {
+        const k = looks(c); m = svg('g', { class: 'rc-dot' });
+        const t = svg('text', { 'text-anchor': 'middle', y: u * 1.05, 'font-size': u * 3, fill: k.ink ? '#000' : '#fff' }); t.textContent = k.no;
+        m.append(svg('circle', { r: u * 2.5, fill: k.color, stroke: '#fff', 'stroke-width': u * 0.4 }), t); m.addEventListener('click', () => { follow = c.name; paint(); });
+        marks.set(d[0], m); layer.append(m); m.classList.add('rc-new');
+        const fresh = m; requestAnimationFrame(() => requestAnimationFrame(() => fresh.classList.remove('rc-new')));
+      }
+      const [x, y] = xy(d[1], d[2]); m.style.transform = `translate(${x}px, ${y}px)`;
+      m.classList.toggle('rc-pick', follow === c.name); m.classList.toggle('rc-dim', !!follow && follow !== c.name); m.classList.toggle('rc-pit', !!d[6]);
+    }
+    marks.forEach((m, id) => { if (!here.has(id)) { m.remove(); marks.delete(id); } });
+    const picked = follow && [...byId.values()].find((c) => c.name === follow), pm = picked && marks.get(picked.id);
+    if (pm && layer.lastElementChild !== pm) layer.append(pm);
+  }
+
+  // ---------- One driver ----------
+  let shown: string | null = null;
+  function drawFollow(sd: Side) {
+    const c = follow ? sd.session?.cars.find((x) => x.name === follow) : undefined;
+    panel.hidden = !c;
+    if (!c) { shown = null; return; }
+    const k = looks(c), d = c.on ? sd.dots.find((x) => x[0] === c.id) : undefined;
+    if (shown !== c.name) {
+      shown = c.name; panel.style.background = k.color; panel.style.color = k.ink ? '#000' : '#fff';
+      const img = $<HTMLImageElement>('[data-f=helmet]'); img.hidden = !k.helmet; if (k.helmet) img.src = k.helmet;
+      put($('[data-f=name]'), k.name); put($('[data-f=team]'), k.team);
+    }
+    put($('[data-f=speed]'), d ? String(d[4]) : '0'); put($('[data-f=gear]'), d ? (d[5] <= 0 ? 'R' : d[5] === 1 ? 'N' : String(d[5] - 1)) : '-');
+    put($('[data-f=stops]'), String(c.stops)); put($('[data-f=lapsdone]'), String(c.laps));
+    const box = $('[data-f=sectors]'), sig = c.now.map((x) => `${x.ms}/${x.best}`).join();
+    if (box.dataset.sig !== sig) { box.dataset.sig = sig; box.replaceChildren(...[0, 1, 2].map((i) => { const x = c.now[i], e = el('span', `rc-sec${x ? ` rc-s${x.best}` : ''}`); e.append(el('small', '', `S${i + 1}`), el('b', '', x ? (x.ms / 1000).toFixed(3) : '')); return e; })); }
+  }
+
+  // ---------- The strip on top ----------
+  function drawStrip(s: Session, at: number) {
+    put($('[data-kind]'), s.live ? KIND[s.kind] : `Last ${KIND[s.kind].toLowerCase()}`);
+    put($('[data-track]'), s.track.split(/ [—–|-] /)[0]);
+    const lead = Math.max(0, ...s.cars.map((c) => c.laps)), left = s.mins * 60000 - s.elapsed - (Date.now() - at);
+    const laps = s.kind === 'race' && s.laps > 0;
+    put($('[data-clock-label]'), !s.live ? 'Laps' : laps ? 'Lap' : 'Time left'); put($('[data-clock]'), !s.live ? String(lead) : laps ? `${Math.min(lead + 1, s.laps)}/${s.laps}` : clock(left));
+    $('[data-weather]').hidden = !s.live; put($('[data-air]'), `${Math.round(s.air)}°`); put($('[data-road]'), `${Math.round(s.road)}°`);
+    root.querySelectorAll<HTMLElement>('[data-col]').forEach((h) => put(h, { a: s.kind === 'race' ? 'Ahead' : 'Best', b: 'Leader', last: 'Last lap', best: s.kind === 'race' ? 'Best lap' : '', laps: 'Laps' }[h.dataset.col!] ?? ''));
+    if (s.kind !== 'race') put($('[data-col=b]'), 'Gap');
+  }
+
+  function paint() {
+    if (!chosen) { const best = (['L1', 'L2'] as League[]).sort((a, b) => weight(b) - weight(a))[0]; if (weight(best) && best !== league && (!weight(league) || weight(best) >= weight(league) + 50)) { pick(best); return; } }
+    const sd = S[league], any = live('L1') || live('L2'), done = Number(root.dataset.done);
+    // After a race its order stays up, marked unofficial, until the Sheet has the round.
+    const old = sd.last && (sd.last.round ?? 99) > done ? sd.last : null, s = live(league) ? sd.session! : old;
+    root.querySelectorAll<HTMLButtonElement>('[data-league]').forEach((b) => {
+      const l = b.dataset.league as League, x = S[l].session, n = x?.cars.filter((c) => c.on).length ?? 0;
+      b.setAttribute('aria-pressed', String(l === league)); b.classList.toggle('on', live(l));
+      put(b.querySelector('small')!, live(l) ? `${KIND[x!.kind]}, ${n} driver${n === 1 ? '' : 's'}` : 'Nobody on track');
+    });
+    const either = any || (['L1', 'L2'] as League[]).some((l) => S[l].last && (S[l].last!.round ?? 99) > done);
+    document.body.classList.toggle('rc-on', either); wrap.hidden = !either; idle.classList.toggle('rc-second', either);
+    $('[data-empty]').hidden = !!s; $('[data-has]').hidden = !s; $('[data-unofficial]').hidden = !s || (s.live && s.kind !== 'race');
+    if (s) { drawStrip(s, s.at === sd.session?.at ? sd.at : Date.now()); drawTower(s, new Map(sd.dots.map((d) => [d[0], d]))); drawMap(s.live ? sd : { ...sd, line: null }); drawFollow(sd); }
+    if (rest > Date.now()) { note.hidden = false; put(note, `Live timing is resting until ${new Date(rest).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}, to leave room for the races.`); return; }
+    const quiet = heard && Date.now() - heard > 12_000, lost = quiet || sd.down;
+    note.hidden = !lost; put(note, quiet ? 'Lost the connection. Trying again.' : `Lost the ${league === 'L1' ? 'League 1' : 'League 2'} server for a moment. Trying again.`);
+  }
+
+  function take(u: Update) {
+    heard = Date.now();
+    if (u.t === 'rest') { rest = u.until; paint(); return; }
+    const sd = S[u.league];
+    if (u.t === 'down') { sd.down = true; return; }
+    if (u.t === 'cars') { sd.dots = u.cars; if (u.league === league) paint(); return; }
+    if (sd.session?.key !== u.session?.key) sd.dots = [];
+    sd.session = u.session; sd.last = u.last; sd.at = Date.now(); if (u.session) { sd.down = false; if (u.session.live) rest = 0; } if (u.line) sd.line = u.line;
+    paint();
+  }
+
+  // ---------- Where it comes from ----------
+  const demo = !/(^|\.)afoleague\.uk$/.test(location.hostname) && new URLSearchParams(location.search).get('demo');
+  if (demo) {
+    $('[data-demo]').hidden = false;
+    void import('./sim').then(({ simulate }) => {
+      const all = Object.values(dress.drivers), feeds = { L1: new Feed(), L2: new Feed() };
+      const grid = (l: League) => { const own = all.filter((d) => d.league === l && d.number); return (own.length > 5 ? own : all.filter((d) => d.league === l)).slice(0, l === 'L1' ? 22 : 9); };
+      const go = [simulate(feeds.L1, grid('L1'), demo !== 'practice'), simulate(feeds.L2, grid('L2'), false, 11)];
+      setInterval(() => go.forEach((f) => f()), 250);
+      const send = (l: League, line: boolean) => take({ t: 'session', league: l, session: structuredClone(feeds[l].session), last: null, line: line ? feeds[l].outline() : null });
+      send('L1', true); send('L2', true);
+      setInterval(() => { send('L1', false); send('L2', false); }, 5000);
+      setInterval(() => (['L1', 'L2'] as League[]).forEach((l) => take({ t: 'cars', league: l, cars: feeds[l].cars() })), 1000);
+      take({ t: 'cars', league: 'L1', cars: feeds.L1.cars() });
+    });
+    return;
+  }
+  const url = root.dataset.url;
+  if (!url) return;
+  let ws: WebSocket | null = null, wait = 1000, away: number | undefined;
+  const open = () => {
+    if (ws || document.hidden) return;
+    ws = new WebSocket(url);
+    ws.onmessage = (e) => { wait = 1000; try { take(JSON.parse(e.data)); } catch { /* a message we don't know */ } };
+    ws.onclose = () => { ws = null; setTimeout(open, wait); wait = Math.min(30_000, wait * 2); };
+  };
+  open();
+  // A tab nobody is looking at lets go after a minute, and picks up again when they come back.
+  document.addEventListener('visibilitychange', () => { clearTimeout(away); if (document.hidden) away = window.setTimeout(() => ws?.close(), 60_000); else { wait = 1000; open(); } });
+  setInterval(() => { const s = S[league].session; if (!wrap.hidden && s?.live) drawStrip(s, S[league].at); if (heard && Date.now() - heard > 12_000) paint(); }, 1000);
+}
