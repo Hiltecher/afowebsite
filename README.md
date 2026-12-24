@@ -191,7 +191,7 @@ An administrator runs `/raceweek` with the format and laps, checks the preview, 
 
 - `/delay` pushes a league back on race day: it moves the pings still to come, edits attendance and posts in #server-status. `/live` posts a stream by hand if the bot can't find it (it tells #admins after 25 minutes).
 - Streams are matched by title, so keep "Round 7 Season 5 | League 1" in it. League 2 titles need the round and "League 2".
-- Start times default to 18:00 and 19:30 (rulebook 2.5), not the times in `season5.json`. Lineups lock 24 hours before League 1's start.
+- Start times default to 18:00 and 19:30 UK time (rulebook 2.5), the same as `sessions` in `season5.json`. AFO keeps to BST all year (19:00 and 20:30 BST), so for rounds between the last Sundays of March and October both need to be an hour later on a UK clock. Lineups lock 24 hours before League 1's start.
 - Plans live in KV (`rw:<round>`), because they hold the server password and this repo is public.
 - `/setup` lists any channel permission the bot is missing.
 
