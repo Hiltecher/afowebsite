@@ -18,7 +18,7 @@ const W = 1000, H = 400;
 const x = (i: number) => (n ? (i / n) * W : 0);
 const y = (v: number) => H - (v / top) * H;
 const grid = Array.from({ length: top / step + 1 }, (_, k) => k * step);
-const shown = (v: number) => Math.round(v); // the tables round half points the same way
+const shown = (v: number) => Math.round(v * 10) / 10; // half points are kept, as in the tables
 
 // Zone line: the points of the team in the last safe place (League 1, 10th of 12) or the first place outside
 // promotion (League 2, 3rd) after every round. The drop zone is below it; promotion is above it.
