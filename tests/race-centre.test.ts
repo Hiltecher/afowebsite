@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Feed, restUntil, split } from '../src/lib/racecentre/feed';
+import { Feed, leanUntil, split } from '../src/lib/racecentre/feed';
 import { gapText, lapTime, clock } from '../src/lib/racecentre/board';
 import { simulate } from '../src/lib/racecentre/sim';
 
@@ -57,10 +57,10 @@ describe('Race Centre feed', () => {
   });
   it('saves the free allowance for the races', () => {
     const q = Date.UTC(2027, 0, 9, 19), h = 3_600_000, heavy = 1_100_000, races = [q];
-    expect(restUntil(q - 5 * h, 900_000, races)).toBeNull(); // under half: carry on
-    expect(restUntil(q - 5 * h, heavy, races)).toBe(q - 600_000);
-    expect(restUntil(q - 300_000, heavy, races)).toBeNull(); expect(restUntil(q + h, 1_900_000, races)).toBeNull(); // never once it's race time
-    expect(restUntil(q - 48 * h, heavy, races)).toBeNull(); expect(restUntil(q - 48 * h, 1_850_000, races)).toBe(Date.UTC(2027, 0, 8)); // other days: only near the limit
+    expect(leanUntil(q - 5 * h, 900_000, races)).toBeNull(); // under half: carry on
+    expect(leanUntil(q - 5 * h, heavy, races)).toBe(q - 600_000);
+    expect(leanUntil(q - 300_000, heavy, races)).toBeNull(); expect(leanUntil(q + h, 1_900_000, races)).toBeNull(); // never once it's race time
+    expect(leanUntil(q - 48 * h, heavy, races)).toBeNull(); expect(leanUntil(q - 48 * h, 1_850_000, races)).toBe(Date.UTC(2027, 0, 8)); // other days: only near the limit
   });
   it('writes times the way timing screens do', () => {
     expect([lapTime(75236), lapTime(31806), lapTime(null), gapText(412), gapText(12345), gapText(-1), gapText(-3), gapText(null), clock(5_393_000)]).toEqual(['1:15.236', '31.806', '', '+0.412', '+12.3', '1 lap', '3 laps', '', '1:29:53']);
@@ -88,6 +88,12 @@ describe('Race Centre feed', () => {
       const f = begin(); f.board(page(3, [driver(1, 'Ann', 1, 5, 0.5)]), 1_020_000); expect(f.session!.elapsed).toBe(80_000); // the server still said 60 s
       f.basic(short(['Ann', 1, 20, '0s'], ['Bob', 2, 19, '1 lap']), 1_030_000); expect(f.session!.cars.map((c) => c.done)).toEqual([true, false]);
       f.board(page(1, []), 1_040_000); expect(f.last).toMatchObject({ kind: 'race', live: false }); expect(f.last!.cars[0].laps).toBe(20);
+    });
+    it('carries on from the live socket without losing the race', () => {
+      const f = new Feed(); f.take(full(3, [driver(1, 'Ann', 1, 5, 0.5), driver(2, 'Bob', 2, 5, 0.4)]), 0); f.take(car(1, 0.51, 1), 100);
+      expect(f.basic(short(['Ann', 1, 5, '0s']), 1000)).toBe(true); f.board(page(3, [driver(1, 'Ann', 1, 5, 0.6), driver(2, 'Bob', 2, 5, 0.5)]), 2000);
+      expect(f.session).toMatchObject({ lite: true, kind: 'race' }); expect(f.last).toBeNull();
+      f.take(full(3, [driver(1, 'Ann', 1, 6, 0.1), driver(2, 'Bob', 2, 6, 0)]), 3000); expect(f.session!.lite).toBeUndefined(); expect(f.last).toBeNull();
     });
     it('needs the full page first', () => { expect(new Feed().basic(short(['Ann', 1, 0, '']), 0)).toBe(true); });
   });
