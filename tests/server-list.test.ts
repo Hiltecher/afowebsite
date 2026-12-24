@@ -59,14 +59,15 @@ const servers = { L1: { url: 'https://one.example', championship: null, test: tr
 const names = () => Object.fromEntries(seatsOf(split(site.text).classes).map((s) => [s.skin, s.name]));
 
 // ---------- Fake bot surroundings ----------
-let store: Map<string, string>, doc: LineupsDoc, posts: any[], edits: any[], work: Promise<unknown>[], told: string[], contracts: Contract[], roster: any[];
+let store: Map<string, string>, doc: LineupsDoc, posts: any[], edits: any[], work: Promise<unknown>[], told: string[], contracts: Contract[], roster: any[], sheet: any[] | null, starts: any[] | null, drivers: any[];
 const con = (n: number, driver: string, team: string, role: Role = 'main'): Contract => ({ id: String(n), driver, team, league: 'L2', role, signed: '2026-10-01', until: 5, clause: null, status: 'active', discordId: `d${n}` });
 const deps = (now = '2027-01-08T18:10:00Z', client = emperor(fake, servers, 'bot', 'pw', 0)): Deps => ({
   kv: { get: async (k) => store.get(k) ?? null, put: async (k, v) => void store.set(k, v), delete: async (k) => void store.delete(k), list: async (p) => [...store.keys()].filter((k) => k.startsWith(p)) },
   github: { read: async () => ({ doc: { season: 5, updated: '', aliases: {}, contracts } as ContractsDoc, sha: 'c' }), write: async () => {} },
   lineups: { read: async () => ({ doc: structuredClone(doc), sha: '1' }), write: async (x) => { doc = structuredClone(x); } },
+  drivers: { read: async () => ({ doc: { drivers: structuredClone(drivers) }, sha: 'd' }), write: async (x) => { drivers = structuredClone(x.drivers); } },
   garage: { read: async () => ({ doc: { files: '', pack: '', cars: [{ id: 'm', league: 'L2', team: 'Maier GP', number: '11', kind: 'season', folder: 'M11', car: 'rss', version: '', size: 1, updated: '', driver: 'Gus Seven' }], rounds: {} } as any, sha: 'g' }), write: async () => {} },
-  roster: async () => roster, entries: async () => null, starts: async () => [], server: client,
+  roster: async () => roster, entries: async () => sheet, starts: async () => starts, server: client,
   editOriginal: async (_t, b) => void edits.push(b), defer: (p) => void work.push(p), now: () => new Date(now),
   config: { managerRoleIds: ['mgr'], boardRoleIds: ['board'], adminRoleIds: ['adm'], siteUrl: 'x' },
   discord: { followup: async (t: string, b: any) => void told.push(`${t}: ${b.content}`), dm: async (u: string, b: any) => void told.push(`${u}: ${b.content}`), roles: async () => [], post: async (c: string, b: any) => void posts.push({ c, ...b }), open: async () => ({ channel: 't', message: 't' }), edit: async () => {}, send: async () => {} } as any,
@@ -81,7 +82,7 @@ beforeEach(() => {
   site = { text: go(champ()), racing: false, imports: 0, logins: 0, drivers: 0, practice: true, track: 'aa_ims', elapsed: 5_000_000, starts: [] };
   contracts = [con(1, 'Ann One', 'Northstar Racing'), con(2, 'Bob Two', 'Northstar Racing'), con(8, 'Hal Eight', 'Northstar Racing', 'reserve'), con(9, 'Ivy Nine', 'Northstar Racing', 'reserve'),
     con(3, 'Cat Three', 'Maier GP'), con(4, 'Dan Four', 'Maier GP', 'reserve'), con(7, 'Gus Seven', 'Maier GP'), con(5, 'Eve Five', 'Redwing Racing'), con(6, 'Fay Six', 'VSDDA'), con(10, 'Jo Ten', 'Redwing Racing')];
-  roster = [];
+  roster = []; sheet = []; starts = []; drivers = [];
   store = new Map(contracts.filter((c) => c.id !== '9').map((c) => [`steam:${c.discordId}`, g(Number(c.id))]));
   doc = { season: 5, rounds: {}, bans: [] }; posts = []; edits = []; work = []; told = []; store.set('srvl:L2', '7');
   store.set('managers', JSON.stringify(Object.fromEntries(rules.teams.map((t) => [t.name, ['x', 'boss', 'boss2']]))));
@@ -287,8 +288,8 @@ describe('lineups going in by themselves', () => {
     await serverTick(at()); expect(site.imports).toBe(0); expect(store.size && [...store.keys()].some((k) => k.startsWith('srvq'))).toBe(false);
     await lineup('Northstar Racing', [9, 2]); await lineup('Maier GP', [7, 3], at(), {}, 'boss2'); await serverTick(at());
     expect(names()).toMatchObject({ NR_81: '', NR_26: 'Bob Two', M11: 'Gus Seven' });
-    expect(told.find((t) => t.startsWith('tok-Northstar'))).toMatch(/isn't on the race server yet:\n• .*Ivy Nine has no valid Steam ID/);
-    const stops = () => posts.filter((p) => /stopped/.test(p.embeds?.[0]?.title)).length;
+    expect(told.find((t) => t.startsWith('tok-Northstar'))).toMatch(/Only part of[\s\S]*In:\*\* Bob Two\n\*\*Not in yet:\*\* Ivy Nine \(no valid Steam ID\)/);
+    const stops = () => posts.filter((p) => /not everyone is in/.test(p.embeds?.[0]?.title)).length;
     expect(stops()).toBe(1); await lineup('Maier GP', [7, 4], at(), {}, 'boss2'); await serverTick(at()); expect(stops()).toBe(1);
   });
   it("keeps a later round's lineup until that round is next", async () => {
@@ -356,6 +357,156 @@ describe('lineups going in by themselves', () => {
   });
 });
 
+describe('a driver with no Steam ID', () => {
+  const real = { ...servers, L2: { ...servers.L2, test: false } };
+  const at = (now = '2027-01-05T12:00:00Z') => deps(now, emperor(fake, real, 'bot', 'pw', 0));
+  const form = async (id: string, name: string, n: number, d = at()) => { await handle({ type: 5, token: 'f', member: { user: { id, username: id }, roles: [] }, data: { custom_id: 'su', components: Object.entries({ name, steam: g(n), nation: 'Italy' }).map(([custom_id, value]) => ({ components: [{ custom_id, value }] })) } } as any, d); await Promise.all(work); };
+  const lineup = async (team: string, ns: number[], d = at(), by = 'boss') => {
+    const options = Object.entries({ team, ...Object.fromEntries(ns.map((n, k) => [`driver${k + 1}`, contracts.find((c) => c.id === String(n) && c.team === team)!.id])) }).map(([name, value]) => ({ name, type: 3, value }));
+    await handle({ type: 2, token: `tok-${team}`, member: { user: { id: by, username: by }, roles: ['mgr'] }, data: { name: 'lineup', options } } as Interaction, d); await Promise.all(work); return edits.at(-1).content as string;
+  };
+  const queued = () => [...store.keys()].filter((k) => k.startsWith('srvq:'));
+  beforeEach(() => { // the two FOX drivers: one signed up, one not, both main drivers new to the team, with two older drivers in the cars
+    contracts.push(con(21, 'James Knox', 'Northstar Racing'), con(22, 'Anthony Smith', 'Northstar Racing')); store.set('steam:d21', g(21));
+  });
+
+  it('says so in the reply to /lineup, and still saves and queues it', async () => {
+    const t = await lineup('Northstar Racing', [21, 22]);
+    expect(t).toMatch(/✅[\s\S]*within about five minutes[\s\S]*⚠️ I have no valid Steam ID for \*\*Anthony Smith\*\*\. Unless they're already on the race server[\s\S]*Ask Anthony Smith to fill in the form in #driver-signup/);
+    expect(t).not.toMatch(/7656119/); expect(queued()).toHaveLength(1); expect(doc.rounds[7].L2!.teams['Northstar Racing'].drivers).toHaveLength(2);
+    expect(await lineup('Northstar Racing', [21, 2])).not.toMatch(/Steam ID/);
+  });
+  it('uses the sheets only for someone who has not signed up, and never blocks a lineup if they fail', async () => {
+    let reads = 0; const d = at(); d.roster = async () => { reads++; return roster; };
+    await lineup('Northstar Racing', [21, 2], d); expect(reads).toBe(0);
+    roster = [{ name: 'Anthony Smith', guid: g(22), number: '', league: 'L2', team: '' }]; expect(await lineup('Northstar Racing', [21, 22], d)).not.toMatch(/Steam ID/); expect(reads).toBe(1);
+    roster = []; sheet = null; expect(await lineup('Northstar Racing', [21, 22], d)).toMatch(/^✅(?![\s\S]*Steam ID)/);
+    d.roster = async () => { throw new Error('down'); }; expect(await lineup('Northstar Racing', [21, 22], d)).toMatch(/^✅(?![\s\S]*Steam ID)/);
+    expect(queued()).toHaveLength(4);
+  });
+  it('tells the board and the manager on a late change', async () => {
+    const d = at('2027-01-08T19:00:00Z'), sent: any[] = []; (d.discord as any).send = async (_c: string, b: any) => void sent.push(b);
+    expect(await lineup('Northstar Racing', [21, 22], d)).toMatch(/needs the Race Director's approval[\s\S]*no valid Steam ID for \*\*Anthony Smith/);
+    expect(JSON.stringify(sent[0].embeds)).toMatch(/I have no valid Steam ID for Anthony Smith\./);
+    await press(sent[0].components[0].components[0].custom_id, who('board'), d); expect(JSON.stringify(edits.at(-1))).toMatch(/approved.*no valid Steam ID for Anthony Smith/);
+    await serverTick(d); expect(names().NR_81).toBe('James Knox');
+  });
+  it("doesn't hold up his team mate: the one goes in, the other's car waits, and everyone hears exactly that", async () => {
+    await lineup('Northstar Racing', [21, 22]); await serverTick(at());
+    expect(names()).toMatchObject({ NR_81: 'James Knox', NR_26: 'Bob Two' });
+    expect(told).toHaveLength(1); expect(told[0]).toMatch(/Only part of Northstar Racing's Round 7 lineup is on the League 2 server\.\n\*\*In:\*\* James Knox\n\*\*Not in yet:\*\* Anthony Smith \(no valid Steam ID\)\n.*restarted/);
+    expect(told[0]).not.toMatch(/isn't on the race server yet/);
+    expect(posts.map((p) => p.embeds[0].title)).toEqual([expect.stringMatching(/: updated$/), expect.stringMatching(/: not everyone is in$/)]);
+    expect(posts[1].embeds[0].description).toBe("• Northstar Racing: Anthony Smith has no valid Steam ID, so that car is waiting. James Knox isn't affected.");
+  });
+  it('goes in when he signs up, and the manager who sent the lineup is told', async () => {
+    await lineup('Northstar Racing', [21, 22]); await serverTick(at()); told = [];
+    await form('d22', 'Anthony Smith', 22); expect(queued()).toHaveLength(1);
+    await serverTick(at('2027-01-05T13:00:00Z')); expect(names()).toMatchObject({ NR_81: 'James Knox', NR_26: 'Anthony Smith' });
+    expect(told).toEqual([expect.stringMatching(/^boss: ✅ Anthony Smith is on the League 2 server now, for Northstar Racing in Round 7\.\n.*restarted/)]);
+    expect(posts.at(-1).embeds[0].description).toMatch(/Anthony Smith's Steam ID was added or changed\./); expect(JSON.stringify([posts, told])).not.toMatch(/7656119/);
+    await form('d22', 'Anthony Smith', 22); expect(queued()).toHaveLength(0); // nothing new
+    await form('d22', 'Anthony Smith', 23); await serverTick(at()); expect(site.text).toContain(g(23)); expect(told).toHaveLength(1);
+  });
+  it('looks again after /driver, and not for someone who is in no lineup or only a later round', async () => {
+    await lineup('Northstar Racing', [21, 22]); await serverTick(at());
+    await form('d50', 'Zed Fifty', 50); expect(queued()).toHaveLength(0);
+    const options = Object.entries({ driver: 'd22', name: 'Anthony Smith', steam: g(22), nationality: 'Italy' }).map(([name, value]) => ({ name, type: 3, value }));
+    await handle({ type: 2, token: 't', member: who('adm'), data: { name: 'driver', options } } as Interaction, at()); await Promise.all(work);
+    expect(queued()).toHaveLength(1); await serverTick(at()); expect(names().NR_26).toBe('Anthony Smith');
+    doc.rounds[8] = { L2: { teams: { VSDDA: { drivers: [{ name: 'Zed Fifty', discordId: 'd50' }], by: 'm', at: '' } } } }; await form('d50', 'Zed Fifty', 51); expect(queued()).toHaveLength(0);
+  });
+  it('says nothing to the first manager once a newer lineup has gone in', async () => {
+    await lineup('Northstar Racing', [21, 22]); await serverTick(at());
+    await lineup('Northstar Racing', [21, 2], at('2027-01-05T14:00:00Z'), 'boss2'); await serverTick(at('2027-01-05T14:01:00Z')); told = [];
+    await form('d22', 'Anthony Smith', 22); await serverTick(at('2027-01-05T14:05:00Z')); expect(told).toEqual([]);
+  });
+  it('names only drivers who can join when practice restarts later', async () => {
+    site.drivers = 3; await lineup('Northstar Racing', [21, 22]); await serverTick(at()); site.drivers = 0; await serverTick(at()); await serverTick(at());
+    expect(told.at(-1)).toBe('boss: League 2 practice has restarted, so James Knox can join now.');
+  });
+  it('names both when the second gets in while the first is still waiting for the restart', async () => {
+    site.drivers = 3; await lineup('Northstar Racing', [21, 22]); await serverTick(at()); await form('d22', 'Anthony Smith', 22); await serverTick(at()); site.drivers = 0; await serverTick(at()); await serverTick(at());
+    expect(told.at(-1)).toBe('boss: League 2 practice has restarted, so James Knox and Anthony Smith can join now.');
+  });
+  it('leaves the team alone when neither has one, or a lineup breaks a rule', async () => {
+    store.delete('steam:d21'); await lineup('Northstar Racing', [21, 22]); await serverTick(at());
+    expect(site.imports).toBe(0); expect(names()).toMatchObject({ NR_81: 'Ann One', NR_26: 'Bob Two' });
+    expect(told[0]).toMatch(/isn't on the race server yet:[\s\S]*James Knox has no[\s\S]*Anthony Smith has no[\s\S]*Ask James Knox and Anthony Smith to fill in the form/); expect(told[0]).not.toMatch(/Send `\/lineup` again/);
+    store.set('steam:d21', g(21)); doc.bans.push({ name: 'James Knox', discordId: 'd21', league: 'L2', round: 7, kind: 'race', by: 'x' });
+    store.set('srvq:a', JSON.stringify({ league: 'L2', round: 7, at: '' })); await serverTick(at()); expect(site.imports).toBe(0);
+  });
+  it("sends the manager to an administrator when the contract has no Discord account, since the form can't help", async () => {
+    delete contracts.find((c) => c.id === '22')!.discordId;
+    expect(await lineup('Northstar Racing', [21, 22])).toMatch(/Anthony Smith's contract has no Discord account on it[\s\S]*administrator[\s\S]*Driver Roster tab/);
+    await serverTick(at()); expect(told[0]).toMatch(/form won't help/); expect(told[0]).not.toMatch(/fill in the form/);
+  });
+
+  describe('once an hour', () => {
+    const hour = (h = 12) => at(`2027-01-05T${h}:42:00Z`);
+    const hand = (skin: string, name: string, n: number) => { const c = JSON.parse(site.text), e: any = Object.values(c.Classes[0].Entrants).find((x: any) => x.Skin === skin); e.Name = name; e.GUID = name ? g(n) : ''; site.text = go(c); };
+    const settled = async () => { await lineup('Northstar Racing', [8, 2]); await serverTick(at()); posts = []; told = []; site.starts = []; site.imports = 0; };
+
+    it('puts back a hand edit for a team with a lineup, says it was the hourly check, and leaves other teams alone', async () => {
+      await settled(); hand('NR_81', 'Zed Fifty', 50); hand('V1', 'Yan Sixty', 60);
+      await serverTick(at('2027-01-05T12:37:00Z')); expect(site.imports).toBe(0);
+      await serverTick(hour()); expect(names()).toMatchObject({ NR_81: 'Hal Eight', NR_26: 'Bob Two', V1: 'Yan Sixty' });
+      expect(posts).toHaveLength(1); expect(posts[0].c).toBe('logs'); expect(posts[0].embeds[0].title).toMatch(/put right by the hourly check/); expect(posts[0].embeds[0].description).toMatch(/^The hourly check found/); expect(told).toEqual([]); expect(site.starts).toEqual(['e7']);
+      await serverTick(at('2027-01-05T12:47:00Z')); await serverTick(hour(13)); expect(posts).toHaveLength(1); expect(site.imports).toBe(1);
+    });
+    it('costs little and writes nothing when all is well', async () => {
+      await settled(); let n = 0, reads = 0, writes = 0;
+      const d = deps('2027-01-05T12:42:00Z', emperor(((u: string, o: any) => { n++; return (fake as any)(u, o); }) as typeof fetch, real, 'bot', 'pw', 0)), kv = d.kv;
+      d.kv = { ...kv, get: (k) => { reads++; return kv.get(k); }, put: async (k, v) => { writes++; return kv.put(k, v); }, delete: async (k) => { writes++; return kv.delete(k); } };
+      await serverTick(d, ['L2']); expect(n).toBe(3); expect(writes).toBe(0); expect(reads).toBeLessThan(15); expect(posts).toEqual([]);
+      hand('NR_81', '', 0); n = 0; writes = 0; await serverTick(d, ['L2']); expect(names().NR_81).toBe('Hal Eight'); expect(n).toBeLessThan(20); expect(writes).toBeLessThan(10);
+    });
+    it("doesn't put back what an administrator undid, whether it was a lineup or its own correction", async () => {
+      await lineup('Northstar Racing', [8, 2]); await serverTick(at()); await press(posts[0].components[0].components.at(-1).custom_id, who('adm'), at());
+      expect(names().NR_81).toBe('Ann One'); await serverTick(hour()); expect(names().NR_81).toBe('Ann One');
+      await lineup('Northstar Racing', [8, 2], at('2027-01-05T13:00:00Z')); await serverTick(at('2027-01-05T13:01:00Z')); hand('NR_81', 'Zed Fifty', 50); await serverTick(hour(13)); expect(names().NR_81).toBe('Hal Eight');
+      await press(posts.at(-1).components[0].components.at(-1).custom_id, who('adm'), at()); await serverTick(hour(14)); await serverTick(hour(15)); expect(names().NR_81).toBe('Zed Fifty');
+    });
+    it("holds an undo of a car it emptied for another team's lineup, and of a banned driver's", async () => {
+      contracts = contracts.filter((c) => c.id !== '6').concat(con(6, 'Fay Six', 'Northstar Racing')); await lineup('Northstar Racing', [1, 6]); await serverTick(at()); expect(names().V1).toBe('');
+      hand('V1', 'Fay Six', 6); await serverTick(hour()); expect(names().V1).toBe('');
+      await press(posts.at(-1).components[0].components.at(-1).custom_id, who('adm'), at()); await serverTick(hour(13)); expect(names().V1).toBe('Fay Six');
+      doc.bans.push({ name: 'Cat Three', discordId: 'd3', league: 'L2', round: 7, kind: 'race', by: 'x' }); store.set('srvq:a', JSON.stringify({ league: 'L2', round: 7, at: '' })); await serverTick(at()); expect(names().M10).toBe('');
+      await press(posts.at(-1).components[0].components.at(-1).custom_id, who('adm'), at()); await serverTick(hour(14)); expect(names().M10).toBe('Cat Three');
+    });
+    it('stays away while paused, racing, near or after qualifying, and when no team has sent a lineup', async () => {
+      await settled(); hand('NR_81', 'Zed Fifty', 50); site.logins = 0;
+      store.set('srvp:L2', 'x'); await serverTick(hour()); store.delete('srvp:L2'); expect(store.has('srvp:L2')).toBe(false);
+      site.racing = true; await serverTick(hour()); site.racing = false;
+      for (const t of ['16:42', '18:42', '19:42', '22:42']) await serverTick(at(`2027-01-09T${t}:00Z`)); // qualifying is at 19:30
+      expect([site.logins, site.imports, posts.length]).toEqual([0, 0, 0]);
+      await serverTick(at('2027-01-09T15:42:00Z')); expect(site.imports).toBe(1);
+      hand('NR_81', 'Zed Fifty', 50); store.set('srvl:L2', '8'); site.logins = 0; await serverTick(at('2027-01-10T10:42:00Z')); expect([site.logins, site.imports]).toEqual([0, 1]); expect(names().NR_81).toBe('Zed Fifty'); // Round 8 has no lineups yet
+    });
+    it('never disconnects anyone', async () => {
+      await settled(); hand('NR_81', 'Zed Fifty', 50); site.drivers = 2; await serverTick(hour()); expect(names().NR_81).toBe('Hal Eight'); expect(site.starts).toEqual([]);
+      expect(posts[0].components[0].components.map((b: any) => b.label)).toEqual(['Restart practice now', 'Undo']);
+    });
+    it('reports a problem once, not every hour, and not a Steam ID it could not look up', async () => {
+      enter('Northstar Racing', 21, 22); sheet = null; await serverTick(hour()); expect(names().NR_81).toBe('James Knox'); expect(posts).toHaveLength(1);
+      sheet = []; await serverTick(hour(13)); expect(posts).toHaveLength(2); expect(posts[1].embeds[0].description).toMatch(/^Found by the hourly check\.[\s\S]*Anthony Smith has no valid/);
+      sheet = null; await serverTick(hour(14)); sheet = []; await serverTick(hour(15)); await serverTick(hour(16)); expect(posts).toHaveLength(2); expect(site.imports).toBe(1);
+    });
+    it('finds an ID added to the roster by hand, and tells the manager', async () => {
+      await lineup('Northstar Racing', [21, 22]); await serverTick(at()); told = []; roster = [{ name: 'Anthony Smith', guid: g(22), number: '', league: 'L2', team: '' }];
+      await serverTick(hour()); expect(names().NR_26).toBe('Anthony Smith'); expect(told).toEqual([expect.stringMatching(/^boss: ✅ Anthony Smith is on/)]);
+    });
+    it('tells the admins once a day, not once an hour, when a correction will not go in, and keeps trying', async () => {
+      await settled(); hand('NR_81', 'Zed Fifty', 50); const d = (h: number) => { const x = hour(h); x.server = { ...x.server!, write: async () => { throw new Error('refused'); } }; return x; };
+      await serverTick(d(12)); await serverTick(d(13)); expect(posts).toHaveLength(1); expect(posts[0].c).toBe('admins'); expect(posts[0].content).toMatch(/hourly check couldn't update/);
+      await serverTick(hour(14)); expect(names().NR_81).toBe('Hal Eight');
+    });
+    it('works the same on a test copy, except that practice is left alone', async () => {
+      enter('Northstar Racing', 8, 2); await serverTick(deps('2027-01-05T12:42:00Z')); expect(names().NR_81).toBe('Hal Eight'); expect(site.starts).toEqual([]);
+    });
+  });
+});
+
 describe('seat rules', () => {
   const seat = (id: string, team: string, name: string, n: number): Seat => ({ id, team, name, guid: name ? g(n) : '', skin: id, pit: n });
   const go2 = (seats: Seat[], l: TeamLineup, league: League = 'L1') => plan({ seats, league, teams: [l.team], lineups: [l], names: sync.teams, aliases: {}, owner: () => undefined, last: {} });
@@ -369,6 +520,66 @@ describe('seat rules', () => {
   it("knows the server's own team names", () => {
     const r = go2([seat('a', 'Triple 8', 'X', 1), seat('b', 'Triple 8', 'Y', 2)], { team: '888 Vauxhall', drivers: [{ name: 'New', guid: g(5), main: false }, { name: 'Newer', guid: g(6), main: false }] });
     expect(r.changes.map((c) => [c.seat, c.to.name])).toEqual([['a', 'New'], ['b', 'Newer']]);
+  });
+});
+
+describe('whose car waits', () => {
+  const seat = (id: string, name: string, n: number, team = 'VSDDA'): Seat => ({ id, team, name, guid: name ? g(n) : '', skin: id, pit: n });
+  type D = TeamLineup['drivers'][number];
+  const yes = (name: string, n: number, main = false): D => ({ name, guid: g(n), main }), no = (name: string, main = false): D => ({ name, guid: null, main });
+  const run = (seats: Seat[], drivers: D[], o: { owner?: Record<string, string>; last?: Record<string, string>; barred?: any[] } = {}) => {
+    const r = plan({ seats, league: 'L2', teams: ['VSDDA', 'Maier GP'], lineups: [{ team: 'VSDDA', drivers }], names: {}, aliases: {}, owner: (s) => o.owner?.[s], last: o.last ?? {}, barred: o.barred });
+    const after = seats.map((s) => { const c = r.changes.find((x) => x.seat === s.id); return c ? { ...s, ...c.to } : s; });
+    return { ...r, now: Object.fromEntries(after.map((s) => [s.id, s.name])), after };
+  };
+  const two = () => [seat('a', 'Old One', 1), seat('b', 'Old Two', 2)];
+
+  it("keeps the missing driver's own car for him, whichever way round they were entered", () => {
+    for (const ds of [[yes('Val', 5), no('Mis')], [no('Mis'), yes('Val', 5)]]) {
+      expect(run(two(), ds, { owner: { a: 'Mis' } }).now).toEqual({ a: 'Old One', b: 'Val' });
+      expect(run(two(), ds, { owner: { b: 'Mis' } }).now).toEqual({ a: 'Val', b: 'Old Two' });
+      expect(run(two(), ds, { owner: { b: 'Val' } }).now).toEqual({ a: 'Old One', b: 'Val' });
+    }
+  });
+  it('lets a main driver keep his car, and a reserve the one he has', () => {
+    expect(run([seat('a', 'Old One', 1), seat('b', 'Val', 5)], [no('Mis', true), yes('Val', 5, true)]).changes).toEqual([]);
+    expect(run([seat('a', 'Old One', 1), seat('b', 'Val', 5)], [no('Mis', true), yes('Val', 5)]).changes).toEqual([]);
+    expect(run(two(), [no('Mis'), yes('Val', 5, true)], { last: { [g(5)]: 'a' } }).now).toEqual({ a: 'Val', b: 'Old Two' });
+  });
+  it('never leaves anyone on the list twice', () => {
+    const own = run([seat('a', 'Val', 5), seat('b', 'Old Two', 2)], [yes('Val', 5), no('Mis')], { owner: { a: 'Mis' } });
+    expect(own.now).toEqual({ a: '', b: 'Val' }); expect(own.notes).toEqual(["Val is in VSDDA's other car now, so this one is left empty until Mis can go in."]);
+    expect(run([seat('a', 'Val', 4), seat('b', 'Old Two', 2)], [yes('Val', 5), no('Mis')], { owner: { a: 'Mis' } }).now).toEqual({ a: '', b: 'Val' }); // an old Steam ID of his
+    expect(run([seat('a', 'Nickname', 5), seat('b', 'Old Two', 2)], [yes('Val', 5), no('Mis')], { owner: { a: 'Mis' } }).notes[0]).toMatch(/other car now/);
+    expect(run([...two(), seat('m', 'Val', 5, 'Maier GP')], [yes('Val', 5), no('Mis')]).now).toEqual({ a: 'Val', b: 'Old Two', m: '' });
+  });
+  it('still takes a banned driver out of the car that waits', () => {
+    const r = run(two(), [yes('Val', 5), no('Mis')], { barred: [{ name: 'Old Two', why: 'has a race ban' }] });
+    expect(r.now).toEqual({ a: 'Val', b: '' }); expect(r.notes[0]).toMatch(/left empty until Mis can go in/);
+  });
+  it('gives the only car to the driver who can race', () => {
+    for (const o of [{}, { owner: { a: 'Mis' } }]) for (const ds of [[yes('Val', 5), no('Mis', true)], [no('Mis', true), yes('Val', 5)]]) {
+      const r = run([seat('a', 'Old One', 1)], ds, o);
+      expect(r.now).toEqual({ a: 'Val' }); expect(r.seated.VSDDA).toEqual(['Val']); expect(r.fix).toHaveLength(1); expect(r.fix[0].text).toMatch(/only one car on the server, so Mis was left out.*no valid Steam ID either/);
+    }
+    expect(run([seat('a', 'Old One', 1)], [no('Mis')]).changes).toEqual([]);
+  });
+  it('counts a driver already on the server under his name, and changes nothing when neither has an ID', () => {
+    expect(run([seat('a', 'Mis', 1), seat('b', 'Old Two', 2)], [yes('Val', 5), no('Mis')])).toMatchObject({ now: { a: 'Mis', b: 'Val' }, fix: [] });
+    const r = run(two(), [no('Mis'), no('Miss Two')]); expect(r.changes).toEqual([]); expect(r.fix).toHaveLength(2); expect(r.seated).toEqual({});
+  });
+  it('settles: looking again straight after changes nothing, in any mix of cars and drivers', () => {
+    let k = 1; const rnd = (n: number) => { k = (k * 48271) % 2147483647; return k % n; }; // the same every run
+    const pool = ['P0', 'P1', 'P2', 'P3'];
+    for (let t = 0; t < 3000; t++) {
+      const seats = ['a', 'b', 'c'].slice(0, 1 + rnd(3)).map((id) => { const p = rnd(6); return p < 4 ? seat(id, pool[p], p + 1) : seat(id, '', 0); }).concat(rnd(2) ? [seat('m', pool[rnd(4)], 0, 'Maier GP')] : []);
+      seats.forEach((s) => { if (s.name) s.guid = g(pool.indexOf(s.name) + 1); });
+      const i = rnd(4), j = (i + 1 + rnd(3)) % 4, one = (p: number): D => ({ name: pool[p], guid: rnd(2) ? g(p + 1) : null, main: !!rnd(2) });
+      const ds = [one(i), one(j)], o = { owner: rnd(2) ? { [['a', 'b', 'c'][rnd(3)]]: pool[rnd(4)] } : {}, last: { [g(1 + rnd(4))]: ['a', 'b', 'c'][rnd(3)] } };
+      const r = run(seats, ds, o), again = run(r.after, ds, o);
+      expect(again.changes, JSON.stringify({ seats, ds, o })).toEqual([]);
+      if (r.seated.VSDDA) { const ids = r.after.filter((s) => s.guid && ds.some((d) => d.guid === s.guid)).map((s) => s.guid); expect(new Set(ids).size, JSON.stringify({ seats, ds, o })).toBe(ids.length); }
+    }
   });
 });
 
