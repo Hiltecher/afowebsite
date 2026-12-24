@@ -100,7 +100,7 @@ export class LiveHub {
       const cookie = await emperorLogin(fetch, base, this.env.SERVER_USERNAME, this.env.SERVER_PASSWORD);
       const res = await fetch(`${base}/api/race-control`, { headers: { upgrade: 'websocket', cookie } });
       const ws = res.webSocket;
-      if (!ws) throw new Error(`no live socket (${res.status})`);
+      if (!ws) throw new Error(`no live socket (${res.status}, ${res.headers.get('server') ?? 'no server name'}): ${(await res.text()).replace(/\s+/g, ' ').slice(0, 200)}`);
       ws.accept();
       if (!this.timer || this.rest) { ws.close(); return; } // everyone left, or it is resting
       k.ws = ws; k.heard = Date.now(); k.wait = 2000; k.sent = 0;
