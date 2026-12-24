@@ -13,9 +13,42 @@ const svg = (tag: string, at: Record<string, string | number> = {}) => { const e
 export const lapTime = (ms: number | null) => { if (!ms) return ''; const m = Math.floor(ms / 60000), s = ((ms % 60000) / 1000).toFixed(3); return m ? `${m}:${s.padStart(6, '0')}` : s; };
 export const gapText = (g: number | null) => (g === null ? '' : g < 0 ? `${-g} lap${g === -1 ? '' : 's'}` : g >= 60000 ? `+${lapTime(g)}` : `+${(g / 1000).toFixed(g < 10000 ? 3 : 1)}`);
 export const clock = (ms: number) => { const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return h ? `${h}:${String(m).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}` : `${m}:${String(s % 60).padStart(2, '0')}`; };
+/** A lap with a long stop in the garage isn't a lap time. */
+const sane = (ms: number | null) => (ms && ms < 600_000 ? ms : null);
 const TYRE: Record<string, string> = { S: '#ff2d2d', SS: '#ff2d2d', US: '#c04cff', M: '#ffd500', H: '#ffffff', I: '#2fd27c', W: '#3aa0ff' };
 const KIND = { practice: 'Practice', qualifying: 'Qualifying', race: 'Race', other: 'Session' } as const;
 const store = { get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
+
+/**
+ * The bot saves a lineup without rebuilding the site, so the page asks for the newest ones itself. If that fails, the ones it was built
+ * with stay. Only names are read; everything goes in as text.
+ */
+export function freshLineups(root: HTMLElement) {
+  const dress = JSON.parse(root.querySelector('[data-dress]')!.textContent || '{}') as Dress, round = root.dataset.round!;
+  const load = async () => {
+    if (document.hidden) return;
+    try {
+      const doc = await (await fetch('https://raw.githubusercontent.com/Hiltecher/afowebsite/main/src/data/lineups.json')).json();
+      for (const box of root.querySelectorAll<HTMLElement>('[data-lineups]')) {
+        const teams = Object.entries((doc.rounds?.[round]?.[box.dataset.lineups!]?.teams ?? {}) as Record<string, { drivers: { name: string }[] }>)
+          .map(([t, e]) => ({ t: dress.teams[key(t)] ?? { name: t, color: '#4a4a4a', ink: false, filter: '', logo: undefined }, who: e.drivers.map((d) => dress.drivers[key(d.name)] ?? { name: d.name, helmet: '' }) }))
+          .sort((a, b) => a.t.name.localeCompare(b.t.name));
+        if (!teams.length) continue;
+        const pic = (src: string, w = 0, h = 0) => { const i = el('img') as HTMLImageElement; i.alt = ''; i.loading = 'lazy'; if (w) { i.width = w; i.height = h; } i.src = src; return i; };
+        const ul = el('ul');
+        for (const { t, who } of teams) {
+          const li = el('li'), name = el('span', 'rc-tn'), ds = el('span', 'rc-ds'); li.style.background = t.color; li.style.color = t.ink ? '#000' : '#fff';
+          if (t.logo) { const i = pic(t.logo); i.style.filter = t.filter; name.append(i); }
+          name.append(t.name);
+          for (const d of who) { const s = el('span'); if (d.helmet) s.append(pic(d.helmet, 358, 400)); s.append(el('b', '', d.name)); ds.append(s); }
+          li.append(name, ds); ul.append(li);
+        }
+        if (box.textContent!.replace(/\s+/g, '') !== ul.textContent!.replace(/\s+/g, '')) box.replaceChildren(ul);
+      }
+    } catch { /* the ones it was built with stay */ }
+  };
+  void load(); setInterval(load, 300_000);
+}
 
 export function start(root: HTMLElement) {
   const dress = JSON.parse(root.querySelector('[data-dress]')!.textContent || '{}') as Dress;
@@ -65,7 +98,8 @@ export function start(root: HTMLElement) {
     const race = s.kind === 'race', list = [...s.cars];
     if (s.live) for (const c of list) { const d = c.on ? dots.get(c.id) : undefined; if (d) { c.pos = d[3]; c.pit = !!d[6]; } }
     // Off the track after their last lap: still in the order for qualifying and practice, at the back in a race.
-    list.sort((a, b) => (race && s.live ? Number(b.on || b.done) - Number(a.on || a.done) : 0) || (a.pos || 999) - (b.pos || 999));
+    // The server only ranks the drivers who are connected, so outside a race everyone goes by best lap.
+    list.sort((a, b) => (race ? (s.live ? Number(b.on || b.done) - Number(a.on || a.done) : 0) : (a.best ?? Infinity) - (b.best ?? Infinity) || 0) || (a.pos || 999) - (b.pos || 999));
     const top = race ? null : Math.min(...list.map((c) => c.best ?? Infinity)), seen = new Set<string>();
     if (!calm) rows.forEach((r) => { r.y = r.root.offsetTop; });
     let before: Element | null = null;
@@ -77,7 +111,7 @@ export function start(root: HTMLElement) {
       put(cell.tyre, c.tyre); cell.tyre.style.color = TYRE[c.tyre] ?? '#fff'; cell.tyre.hidden = !c.tyre;
       if (race) { put(cell.a, i === 0 ? (s.live ? 'Leader' : '') : gapText(d?.[7] ?? c.gap?.[0] ?? null)); put(cell.b, i === 0 ? '' : gapText(d?.[8] ?? c.gap?.[1] ?? null)); }
       else { put(cell.a, lapTime(c.best)); put(cell.b, i && c.best && top !== null && c.best >= top ? `+${((c.best - top) / 1000).toFixed(3)}` : ''); }
-      put(cell.last, lapTime(c.last)); put(cell.best, race ? lapTime(c.best) : ''); put(cell.laps, String(c.laps));
+      put(cell.last, lapTime(sane(c.last))); put(cell.best, race ? lapTime(c.best) : ''); put(cell.laps, String(c.laps));
       cell.best.classList.toggle('rc-top', !!c.best && c.best === s.best); if (!race) cell.a.classList.toggle('rc-top', !!c.best && c.best === top); else cell.a.classList.remove('rc-top');
       const near = d?.[7] ?? (c.on ? c.gap?.[0] : null), fight = race && s.live && i > 0 && near != null && near >= 0 && near < 1000 && !c.pit;
       r.root.classList.toggle('rc-fight', fight); r.root.classList.toggle('rc-off', !c.on && s.live && !c.done); r.root.setAttribute('aria-pressed', String(follow === c.name));
@@ -143,7 +177,7 @@ export function start(root: HTMLElement) {
       put($('[data-f=name]'), k.name); put($('[data-f=team]'), k.team);
     }
     put($('[data-f=speed]'), d ? String(d[4]) : '0'); put($('[data-f=gear]'), d ? (d[5] <= 0 ? 'R' : d[5] === 1 ? 'N' : String(d[5] - 1)) : '-');
-    put($('[data-f=stops]'), String(c.stops)); put($('[data-f=lapsdone]'), String(c.laps)); put($('[data-f=lastlap]'), lapTime(c.last) || '-'); put($('[data-f=bestlap]'), lapTime(c.best) || '-');
+    put($('[data-f=stops]'), String(c.stops)); put($('[data-f=lapsdone]'), String(c.laps)); put($('[data-f=lastlap]'), lapTime(sane(c.last)) || '-'); put($('[data-f=bestlap]'), lapTime(c.best) || '-');
     const box = $('[data-f=sectors]'), sig = c.now.map((x) => `${x.ms}/${x.best}`).join();
     if (box.dataset.sig !== sig) { box.dataset.sig = sig; box.replaceChildren(...[0, 1, 2].map((i) => { const x = c.now[i], e = el('span', `rc-sec${x ? ` rc-s${x.best}` : ''}`); e.append(el('small', '', `S${i + 1}`), el('b', '', x ? (x.ms / 1000).toFixed(3) : '')); return e; })); }
   }
