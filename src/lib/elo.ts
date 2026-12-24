@@ -23,7 +23,8 @@ export const canon = (name: string) => {
 /** One race: finishing position, or 'DNF'. Drivers who did not start are simply absent. */
 export type EloRace = { round: number | null; league: 'L1' | 'L2'; results: Record<string, number | 'DNF'> };
 
-export function replay(races: EloRace[]): Map<string, { rating: number; races: number }> {
+/** `seen` is told everyone's rating going into each race. */
+export function replay(races: EloRace[], seen?: (race: EloRace, before: Map<string, number>) => void): Map<string, { rating: number; races: number }> {
   const out = new Map<string, { rating: number; races: number }>();
   for (const race of races) {
     const field = Object.keys(race.results);
@@ -32,6 +33,7 @@ export function replay(races: EloRace[]): Map<string, { rating: number; races: n
     for (const d of field) if (!out.has(d)) out.set(d, { rating: 1500, races: 0 });
     // Everyone's change is worked out from the ratings going into the race.
     const before = new Map(field.map((d) => [d, out.get(d)!.rating]));
+    seen?.(race, before);
     const place = (d: string) => (race.results[d] === 'DNF' ? Infinity : (race.results[d] as number));
     for (const d of field) {
       let expected = 0, actual = 0;
