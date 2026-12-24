@@ -1,0 +1,10 @@
+---
+import Layout from '../layouts/Layout.astro';
+import PageHeader from '../components/PageHeader.astro';
+import TitleCalculator from '../components/title/TitleCalculator.astro';
+import { photos } from '../lib/photos';
+---
+<Layout title="Title calculator" description="Pick the results of the rounds to come and see who can still win the drivers' and teams' titles in both AFO leagues.">
+  <PageHeader photo={photos.miami} title="Title calculator" tone="black" intro="Pick the results to come. See who can still win." />
+  <TitleCalculator />
+</Layout>

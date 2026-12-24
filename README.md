@@ -63,6 +63,17 @@ The bot needs View Channel and Read Message History on the news channel, and the
 - Laps, hours, poles, fastest laps, laps led and closest finishes are in `src/data/wrapped-2026.json`, read once from the race servers on 24 December 2026. They cover sessions since 4 March, the oldest the servers still hold. The Sheet always wins: a charge or close finish only shows if the Sheet has the same drivers finishing in that place.
 - `src/lib/wrapped.ts` does the counting, `src/lib/wrappedCopy.ts` the wording. For next year, change `YEAR` and `SEASONS`, add the seasons' circuits to `CIRCUIT`, and make a new data file.
 
+## Title calculator
+
+`/title-calculator` shows who can still win the drivers' and teams' titles in each league, what they need, and lets people pick the results to come and share them as a link. It runs from the sheet, so it moves on by itself when a round's results are in, and into a new season with the rest of the site.
+
+- **Points** start from the Standings and Constructors totals (penalties included). Picked races add the Points tab's scale on top. Which rounds are left, and whether each is a feature or two sprints, comes from the Results tab's column headers, so those need to be there from the start of the season. A calendar round with no column counts at the most it could be worth and can't be picked yet.
+- **Order:** points, then most race wins that season in that league, sprints included. Teams use their drivers' wins for that team. If wins are level too, the page says so and names nobody.
+- **Who can be picked, and for which team:** the lineup if it's in, then a deal for that round, then the season's contract, then the sheet. League 1 mains can't be picked in League 2, nor anyone banned or on Sparks Law leave that round.
+- **"Champion" and "Can't win" are exact** on points and wins, and hold whatever the results. While a round is half typed in, neither is shown.
+- **Code:** `src/lib/title/title.ts` has the maths (pure), `data.ts` reads the sheet, `link.ts` the address, `words.ts` and `view.ts` the page. `tests/title.test.ts` checks the maths against every possible result of small seasons.
+- **To work on it without the sheet:** `NODE_OPTIONS="--import ./scripts/demo-sheet.mjs" npx astro dev` runs the whole site on an invented season (`DEMO_ROUNDS=9` picks how far in). It won't run on Cloudflare.
+
 ## Race Centre (live timing)
 
 `/race-centre` shows the next round and its lineups, and switches to live timing by itself while anyone is on a race server: tower, track map, gaps, sectors, tyres, and a card for the driver you tap. After a race the order stays up, marked unofficial, until the Sheet has that round.

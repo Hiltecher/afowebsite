@@ -420,6 +420,22 @@ export async function getSeasonShape(): Promise<{ round: number; track: string; 
   return (RT?.groups ?? []).map((g) => ({ round: g.round, track: g.track, races: g.cols.length }));
 }
 
+/** Every race on a league's Results tab, raced or not. `scored`: its points are in the standings. `cars` and `won`: what the Results tab has for it so far. */
+export type RaceCard = { round: number; track: string; session: string; sprint: boolean; scored: boolean; cars: number; won: boolean };
+export function raceCards(results: string[][], standings: string[][]): RaceCard[] | null {
+  const RT = resultTable(results), S = ranked(standings);
+  if (!RT || !S) return null;
+  const pts = roundColumns(S.header, S.total);
+  return RT.groups.flatMap((g) => g.cols.map((i, k) => {
+    const cells = RT.body.map((r) => r[i]?.trim()).filter(Boolean), col = pts.find((p) => p.round === g.round)?.cols[k], session = RT.sessions[i].trim();
+    return { round: g.round, track: g.track, session, sprint: /^SPRINT/i.test(session), scored: col !== undefined && S.body.some((r) => r[col]?.trim()), cars: cells.length, won: cells.some((c) => parseInt(c) === 1) };
+  }));
+}
+export async function getRaceCards(league: 'L1' | 'L2'): Promise<RaceCard[] | null> {
+  const [r, s] = await Promise.all(league === 'L1' ? [tab('l1Results'), tab('l1Standings')] : [tab('l2Results'), tab('l2Standings')]);
+  return r && s ? raceCards(r, s) : null;
+}
+
 // ---------- Records split by league (for the Trophy Room) ----------
 export type DriverRecord = { name: string; races: number; wins: number; podiums: number };
 
