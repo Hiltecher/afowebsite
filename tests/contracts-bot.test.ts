@@ -167,6 +167,13 @@ describe('Joao Contracts: rumour mill', () => {
     await handle(press(`acc:${pid}`, kid), d); await handle(press(`app:${pid}`, board), d); await settle();
     expect(kids()).toMatchObject([{ status: 'active', role: 'reserve' }]);
   });
+  it('shows no rumour of a deal that is already signed, when the same signing was proposed twice', async () => {
+    const d = deps(); d.kv.list = async (p) => [...store.keys()].filter((k) => k.startsWith(p));
+    const first = await propose(d), again = await propose(d); expect(kids()).toHaveLength(2);
+    await handle(press(`acc:${again}`, kid), d); await handle(press(`app:${again}`, board), d); await settle(); expect(kids().map((c) => c.status).sort()).toEqual(['active', 'rumoured']);
+    expect(await syncRumours(d)).toMatch(/2 open|1 open/); expect(kids()).toMatchObject([{ status: 'active' }]); expect(store.has(`p:${first}`)).toBe(true);
+    const n = commits.length; await syncRumours(d); expect(commits).toHaveLength(n);
+  });
   it('daily sync drops expired proposals and adds ones that predate this feature, and writes nothing when in step', async () => {
     const d = deps(); d.kv.list = async (p) => [...store.keys()].filter((k) => k.startsWith(p));
     const pid = await propose(d), saved = store.get(`p:${pid}`)!;

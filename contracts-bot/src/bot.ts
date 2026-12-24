@@ -3,7 +3,7 @@
 //
 // Flow for every move:  Manager proposes (/sign, /release, /move)  ->  driver accepts (signings only)  ->  board approves
 //   -> the bot re-checks the rules against the latest contracts.json, commits it to GitHub, and Cloudflare Pages rebuilds afoleague.uk.
-import { check, cleanName, formatContract, inForce, inLeagueTwo, leagueOneRounds, norm, raceOnOrAfter, roleOn, samePerson, type Contract, type EndedBy, type Proposal, type Race, type Role, type Rules, type Start } from '../../src/lib/contract-rules';
+import { check, cleanName, formatContract, inForce, inLeagueTwo, isOldNews, leagueOneRounds, norm, raceOnOrAfter, roleOn, samePerson, type Contract, type EndedBy, type Proposal, type Race, type Role, type Rules, type Start } from '../../src/lib/contract-rules';
 import rulesJson from '../../src/data/contract-rules.json';
 import { candidates, displayNames, earned, keptLeagues, plan, roleIds, withManaged, ROLE_LABEL, type GuildMember, type RoleIds, type RoleKey } from './roles';
 import season from '../../src/data/season5.json';
@@ -491,7 +491,9 @@ function putRumour(doc: ContractsDoc, p: Pending): boolean {
   if (p.proposal.kind !== 'sign') return false;
   const c = p.proposal.contract;
   if (doc.contracts.some((x) => x.proposal === p.id || (x.status === 'rumoured' && !x.proposal && x.team === c.team && samePerson(x, c, doc.aliases)))) return false;
-  doc.contracts.push({ id: nextId(doc), ...c, status: 'rumoured', proposal: p.id, note: `Proposed${c.fromSeason ? ` for Season ${c.fromSeason}` : ''}, but not confirmed yet.` });
+  const rumour: Contract = { id: nextId(doc), ...c, status: 'rumoured', proposal: p.id, note: `Proposed${c.fromSeason ? ` for Season ${c.fromSeason}` : ''}, but not confirmed yet.` };
+  if (isOldNews(rumour, doc.contracts, doc.aliases)) return false; // proposed twice, and the other one is signed
+  doc.contracts.push(rumour);
   return true;
 }
 async function addRumour(d: Deps, p: Pending) {
@@ -517,7 +519,7 @@ export async function syncRumours(d: Deps): Promise<string> {
   let added = 0, dropped = 0;
   await commit(d, 'Contracts: rumour mill matched to open proposals', (doc) => {
     added = dropped = 0;
-    const keep = doc.contracts.filter((c) => c.status !== 'rumoured' || !c.proposal || open.some((p) => p.id === c.proposal));
+    const keep = doc.contracts.filter((c) => c.status !== 'rumoured' || !c.proposal || (open.some((p) => p.id === c.proposal) && !isOldNews(c, doc.contracts, doc.aliases)));
     dropped = doc.contracts.length - keep.length;
     doc.contracts = keep;
     for (const p of open) if (putRumour(doc, p)) added++;

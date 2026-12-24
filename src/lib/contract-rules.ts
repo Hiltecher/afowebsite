@@ -84,6 +84,10 @@ export function samePerson(a: { driver: string; discordId?: string }, b: { drive
   return small.size >= 2 && [...small].every((w) => big.has(w));
 }
 
+/** A rumour of a deal that is already signed: the same person, team, role and seasons. It can happen when a signing is proposed twice. */
+export const isOldNews = (r: Contract, all: Contract[], aliases: Record<string, string[]> = {}) => r.status === 'rumoured'
+  && all.some((c) => c.status === 'active' && c.team === r.team && c.role === r.role && c.fromSeason === r.fromSeason && c.until === r.until && String(c.rounds ?? '') === String(r.rounds ?? '') && samePerson(c, r, aliases));
+
 /** A display name for a driver from a Discord nickname: drops car numbers, flags, emoji and [tags]. */
 export function cleanName(n: string) {
   return n

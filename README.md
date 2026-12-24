@@ -85,7 +85,6 @@ The bot needs View Channel and Read Message History on the news channel, and the
 - **To look at it without a race:** open a preview with `/race-centre?demo=race` or `?demo=practice`. The demo doesn't run on afoleague.uk.
 - `liveUrl` in `src/data/season5.json` is the hub's address. Empty it to take the Race Centre out of the menu. The menu link turns red from half an hour before League 1 qualifying until League 2's race is over.
 - Emperor's live feed isn't a documented API, so an update on their side could change it. Results and points still come from the Sheet.
-- `worker/` and `src/components/LiveBoard.astro` are the older version of live timing, never switched on. They can be deleted.
 
 ## Contracts and transfers
 
