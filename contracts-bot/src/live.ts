@@ -25,8 +25,8 @@ const QUALI = (season.calendar as { type: string; date?: string }[]).filter((c) 
 const today = (t: number) => Math.floor(t / DAY);
 
 type Link = { feed: Feed; ws: WebSocket | null; opening: boolean; heard: number; retry: number; wait: number; sent: number; line: number; lineSent: number; lastSaved: string;
-  /** Official feed: the login, when the full page was last asked for, whether there is news to pass on, and misses in a row. */
-  cookie: string; boardAt: number; news: boolean; misses: number };
+  /** Official feed: the login, when the full page was last asked for, and misses in a row. */
+  cookie: string; boardAt: number; misses: number };
 type LiveEnv = { SERVER_USERNAME?: string; SERVER_PASSWORD?: string };
 
 export class LiveHub {
@@ -42,7 +42,7 @@ export class LiveHub {
   private run = 0;
 
   constructor(private state: DurableObjectState, private env: LiveEnv) {
-    const link = (): Link => ({ feed: new Feed(place), ws: null, opening: false, heard: 0, retry: 0, wait: 2000, sent: 0, line: 0, lineSent: 0, lastSaved: '', cookie: '', boardAt: 0, news: false, misses: 0 });
+    const link = (): Link => ({ feed: new Feed(place), ws: null, opening: false, heard: 0, retry: 0, wait: 2000, sent: 0, line: 0, lineSent: 0, lastSaved: '', cookie: '', boardAt: 0, misses: 0 });
     this.links = { L1: link(), L2: link() };
     // What it learned before it last slept: the shape of the track, and the last race.
     state.blockConcurrencyWhile(async () => {
@@ -90,8 +90,7 @@ export class LiveHub {
     for (const l of LEAGUES) {
       const k = this.links[l];
       if (FEED === 'api') {
-        if (!k.feed.session || k.misses > 2 || (!k.news && now - k.sent < SESSION)) continue;
-        k.news = false; k.sent = now; this.all(this.picture(l, false)); this.keep(l);
+        if (k.feed.session && k.misses <= 2 && now - k.sent >= SESSION) this.tell(l);
         continue;
       }
       if (!rest && !k.ws && !k.opening && now >= k.retry) this.state.waitUntil(this.open(l));
@@ -128,6 +127,9 @@ export class LiveHub {
     if (this.timer && !this.rest) { this.run = Date.now(); await this.state.storage.setAlarm(Date.now()); } else this.run = 0;
   }
 
+  /** Passes the picture on the moment it is known, so nothing waits for the next beat. */
+  private tell(l: League) { if (!this.timer) return; this.links[l].sent = Date.now(); this.all(this.picture(l, false)); this.keep(l); }
+
   private async ask(l: League) {
     const k = this.links[l], base = (sync.servers as Record<string, { url: string }>)[l].url;
     const get = async (page: string) => {
@@ -140,9 +142,9 @@ export class LiveHub {
       if (!this.env.SERVER_USERNAME || !this.env.SERVER_PASSWORD) throw new Error('no login set');
       k.cookie ||= await emperorLogin(fetch, base, this.env.SERVER_USERNAME, this.env.SERVER_PASSWORD);
       let more = !k.feed.session;
-      if (!more) { const j = await get('basic'); if (j) { more = k.feed.basic(j, Date.now()); k.news = true; } }
+      if (!more) { const j = await get('basic'); if (j) { more = k.feed.basic(j, Date.now()); this.tell(l); } }
       const since = Date.now() - k.boardAt;
-      if (since > (more ? BOARD_SOON : BOARD)) { k.boardAt = Date.now(); const j = await get('leaderboard'); if (j) { k.feed.board(j, Date.now()); k.news = true; } }
+      if (since > (more ? BOARD_SOON : BOARD)) { k.boardAt = Date.now(); const j = await get('leaderboard'); if (j) { k.feed.board(j, Date.now()); this.tell(l); } }
       k.misses = 0;
     } catch (e) {
       k.misses++;
