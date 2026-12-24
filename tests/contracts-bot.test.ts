@@ -362,20 +362,44 @@ describe('Joao Contracts: /squad', () => {
 
 describe('Joao Contracts: transfer round-up', () => {
   it('lists one day of moves without rumours, and posts once', async () => {
-    const { roundupLines, roundupMessages, postRoundup } = await import('../contracts-bot/src/bot');
+    const { roundupLines, roundupMessages, postRoundup, movesTo } = await import('../contracts-bot/src/bot');
     const day = (seed as any).contracts.find((c: any) => c.status === 'active' && c.signed).signed;
     const lines = roundupLines(doc as any, day);
     expect(lines.length).toBeGreaterThan(0);
     expect(lines.join('\n')).not.toMatch(/rumour/i);
-    const msgs = roundupMessages(doc as any, day, 'https://afoleague.uk');
-    expect(msgs[0]).toMatch(/^\*\*Transfer round-up: /);
+    const msgs = roundupMessages(movesTo(doc as any, day), day, 'https://afoleague.uk');
+    expect(msgs[0]).toMatch(/^\*\*Transfer round-up: week to /);
     expect(msgs.every((m) => m.length <= 2000)).toBe(true);
+    for (const l of lines) expect(msgs.join('\n')).toContain(`• ${l}`);
     const posts: any[] = [];
     const d = { ...deps(), discord: { post: async (_c: string, b: any) => void posts.push(b) } } as any;
     expect(await postRoundup(d, day)).toMatch(/Posted/);
-    expect(await postRoundup(d, day)).toMatch(/already posted/);
     expect(posts[0].allowed_mentions).toEqual({ parse: [] });
     expect(await postRoundup(d, '2001-01-01')).toMatch(/nothing was posted/);
+  });
+  it('posts by itself on Sundays only, once, without repeating daily round-ups, and catches a late approval', async () => {
+    const { weeklyRoundup } = await import('../contracts-bot/src/bot');
+    const c = (driver: string, signed: string, more: any = {}) => ({ id: driver, driver, team: 'KV Group', league: 'L1', role: 'reserve', signed, until: 5, clause: null, status: 'active', ...more });
+    const kv = new Map([['roundup:2026-12-22', 'x']]), posts: string[] = [];
+    let contracts = [c('Before Weekly', '2026-12-19'), c('Already Out', '2026-12-22'), c('Thu Signing', '2026-12-24'), c('Sun Signing', '2026-12-27'), c('Only Rumoured', '2026-12-26', { status: 'rumoured' }), c('Next Week', '2026-12-28')];
+    const d = { ...deps(), kv: { get: async (k: string) => kv.get(k) ?? null, put: async (k: string, v: string) => void kv.set(k, v), delete: async () => {} },
+      github: { read: async () => ({ doc: { season: 5, aliases: {}, contracts }, sha: '' }) }, discord: { post: async (_c: string, b: any) => void posts.push(b.content) } } as any;
+    for (const day of ['2026-12-24', '2026-12-25', '2026-12-26']) expect(await weeklyRoundup(d, day)).toMatch(/Sundays/);
+    expect(await weeklyRoundup(d, '2026-12-27')).toMatch(/2 moves/);
+    expect(posts).toHaveLength(1);
+    expect(posts[0]).toMatch(/^\*\*Transfer round-up: week to Sunday 27 December\*\*\n\n\*\*Thursday 24 December\*\*\n• .*Thu Signing[\s\S]*\*\*Sunday 27 December\*\*\n• .*Sun Signing/);
+    expect(await weeklyRoundup(d, '2026-12-27')).toMatch(/No new moves/);
+    contracts = [...contracts, c('Late Approval', '2026-12-26')];
+    await weeklyRoundup(d, '2027-01-03');
+    expect(posts).toHaveLength(2);
+    expect(posts[1]).toContain('Late Approval'); expect(posts[1]).toContain('Next Week'); expect(posts[1]).not.toContain('Sun Signing');
+  });
+  it('splits a busy week into messages Discord accepts', async () => {
+    const { roundupMessages } = await import('../contracts-bot/src/bot');
+    const moves = ['2026-12-21', '2026-12-22'].map((day) => ({ day, lines: Array.from({ length: 40 }, (_, k) => `**Some Racing Team** sign **Driver Number ${k}** as a main driver`) }));
+    const msgs = roundupMessages(moves, '2026-12-27', 'https://afoleague.uk');
+    expect(msgs.length).toBeGreaterThan(1); expect(msgs.every((m) => m.length <= 2000)).toBe(true);
+    expect(msgs.join('').match(/• /g)).toHaveLength(80); expect(msgs.every((m) => /^\*\*Transfer round-up/.test(m))).toBe(true);
   });
 });
 

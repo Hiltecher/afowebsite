@@ -283,7 +283,7 @@ export async function getNewsWith(env: Env, deps?: Partial<Deps>): Promise<Post[
   const cfg = {
     token: env.DISCORD_TOKEN, channelId: env.DISCORD_NEWS_CHANNEL_ID,
     guildId: env.DISCORD_GUILD_ID, roleId: env.DISCORD_MEDIA_ROLE_ID,
-    // Joao Contracts (the contracts bot) posts a daily transfer round-up in the news channel.
+    // Joao Contracts (the contracts bot) posts a weekly transfer round-up in the news channel.
     trustedBots: (env.DISCORD_NEWS_BOT_IDS ?? '1584245816187682858').split(',').map((s: string) => s.trim()).filter(Boolean),
   };
   if (!cfg.token || !cfg.channelId || !cfg.guildId || !cfg.roleId) {

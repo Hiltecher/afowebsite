@@ -162,5 +162,6 @@ it('works out channel permissions the way Discord does', () => {
 });
 it('the round-up cron in the code matches wrangler.toml', () => {
   const c = index.match(/ROUNDUP_CRON = '([^']+)'/)![1];
+  expect(wrangler).toContain(`"${index.match(/LEAGUE2_CRON = '([^']+)'/)![1]}"`);
   expect(wrangler).toContain(`"${c}"`); expect(wrangler).toContain('"*/5 * * * *"');
 });

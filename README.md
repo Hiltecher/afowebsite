@@ -104,6 +104,46 @@ Managers run `/lineup`, pick the team, and choose from that team's contracted dr
 - Data: `src/data/lineups.json`, rules: `src/lib/lineup-rules.ts`, Discord side: `contracts-bot/src/lineups.ts`. Lineup commits carry `[CF-Pages-Skip]` so they don't rebuild the site.
 - The bot needs View Channel, Send Messages (create posts), Send Messages in Threads and Read Message History in the registration forum.
 
+### Lineups to the race servers
+
+A lineup that passes the rules goes onto its Emperor server by itself, within about five minutes of `/lineup` (or of a late change being approved). Changes made together go in as one update. #admins gets a card with what changed, **Undo** and **Restart practice now**; the manager is told privately when their driver can join. `/server` (administrators) checks a round and sends it by hand.
+
+- **What stops a lineup:** `/lineup` refuses anyone without a contract for that team and round, on Sparks Law leave, with a race ban, in two teams, a League 1 main in League 2, or past the 5-round limit. The server step checks those again, plus a missing Steam ID and a team with too few cars. Then that team's cars stay as they are, and #admins and the manager are told why. Rules that aren't in `lineup-rules.ts` aren't checked.
+- **Which round:** only the next one. A lineup entered early waits until the round before it has been run (the morning after race day).
+- **After an undo,** that team's lineup isn't sent again until they send a new one. If a send doesn't check out, automatic updates for that league pause until an administrator runs `/server`.
+
+- **Cars are fixed.** Only the driver's name and Steam ID change. Skins, numbers, teams and grid slots are never touched. A driver goes in their own car (the name in the skin, from the Garage), or the one they already have or last had, and otherwise in lineup order. A team sitting out keeps its cars, with nobody in them. A team with no lineup is left alone.
+- **How it talks to the server:** `contracts-bot/src/emperor.ts` logs in, exports the championship and imports it again, as a browser would. This isn't an official Emperor feature, so an update there can break it. If it does, use `/entrylist` and type the drivers in.
+- **Safety:** it only writes to the championship in `src/data/server-sync.json`, never while qualifying or a race is running. It keeps a backup (KV `srvb:`, 30 days), reads the list back, and compares it, results included. **Undo** swaps the same drivers back.
+- **Practice:** a running practice keeps the list it started with. If nobody is on, the bot restarts it straight after an update. Otherwise it waits until the server has been empty for two checks, five minutes apart, so nobody is cut off, and several changes share one restart. **Restart practice now** on the card does it at once (it asks first if anyone is on). It only restarts practice for the next round, never during qualifying or a race. New drivers can't join until then.
+- **New season:** put each league's new championship id (it's in the page address) in `server-sync.json`, or the bot keeps writing to the old one.
+- **Test mode:** `test: true` in `server-sync.json` only allows a championship called BOT TEST. Hidden copies are on both servers: `d9443a7c-902e-4fe5-aee8-80b6ca4420c8` (League 1) and `a439984d-d82d-4e4a-a880-979e987c4b7a` (League 2).
+- **Login:** the bot has its own account on each server, with the same username and password on both, stored as `SERVER_USERNAME` and `SERVER_PASSWORD`. `/setup` says whether it can log in.
+
+### Which rules the bot enforces (rulebook 2.5, checked 24 December 2026)
+
+| Rule | Where |
+|---|---|
+| 3.1 two drivers a team; new reserves at least 1 hour before qualifying (administrators can still ask) | `/lineup` |
+| 3.1.1 three reserves, two main seats | `/sign`, `/move` |
+| 3.7 to 3.7.7 Sparks Law, vague release clauses, league hops | `/sign`, `/release`, `/lineup`, race server |
+| 3.8 liveries by Thursday 23:59 GMT. Late ones go in the night after the round; late specials for that round are refused | `/livery`, uploads |
+| 3.9.1 to 3.9.6 league eligibility and the 5-round limit | `/sign`, `/move`, `/lineup`, race server |
+| 5.4 race bans, and season bans in both leagues (`/ban`). A banned driver also comes off the race server. Strikes aren't counted | `/ban`, `/lineup`, race server |
+| 9.1 contract format, consent, "release clause is none" | `/sign` |
+| Loans: only the team holding the driver can lend him; the approver is asked to check it agreed | `/sign` |
+| 1.4.1 feature race of 14 to 18 laps (a note, not a block) | `/raceweek` |
+
+Left to people: 3.2 to 3.6 (ownership, mergers, votes, two rounds without a finisher), 3.10 (spirit of the rules), 1.7 (promotion), 2.9 (107%), and everything decided from driving or behaviour (sections 4, 5 except bans, 6, 7, 8 and 9.2).
+
+### Who can change a team
+
+`/lineup`, `/sign`, `/release`, `/move` and `/livery` only work for the people listed as that team's managers, and for administrators. The list holds Discord account ids, so nicknames don't matter. It is in KV (`managers`), not in this repo.
+
+- **Administrators** use `/manager`: show, add, remove, or load many teams at once (`KV Group=@name; Banked GP=@name, @name`), which shows who it found before saving. Changes are noted in #admins.
+- A team can have several managers, and a person several teams. A team with nobody listed can only be changed by administrators.
+- The Manager role no longer lets someone change a team once a list is saved. Until then it works as before, and lineups aren't sent to the race servers.
+
 ### Joining and driver signup
 
 - **Verify:** the button in #non-verified gives the Member role at once. Discord accounts under 7 days old (`NEW_ACCOUNT_DAYS` in `join.ts`) wait for a click from an admin in #admins.
@@ -151,7 +191,7 @@ An administrator runs `/raceweek` with the format and laps, checks the preview, 
 - **Discord:** the *Joao Contracts* application (id `1584245816187682858`) in the Discord Developer Portal. Its *Interactions Endpoint URL* points at the Worker.
 - **Cloudflare:** the `joao-contracts` Worker, built from `contracts-bot/` in this repo by Workers Builds (root directory `contracts-bot`, deploy command `npx wrangler deploy`), so a push to `main` redeploys it. Pending proposals live in the KV namespace `joao-contracts-pending`.
 - **Settings:** `contracts-bot/wrangler.toml` holds the app id, server id and `MANAGER_ROLE_NAME` (members with that role can propose moves). Members with the Administrator permission, or the role in `ADMIN_ROLE_NAME`, approve contract moves. Members with **Administrator** or **Manage Server** are the board, for everything else; add extra board roles in `BOARD_ROLE_IDS`.
-- **Secrets** (Cloudflare dashboard, the Worker's Settings, Variables and Secrets; never in a file): `DISCORD_PUBLIC_KEY`, `DISCORD_BOT_TOKEN`, and `GITHUB_TOKEN` (a fine-grained token for this repo only, with Contents: Read and write).
+- **Secrets** (Cloudflare dashboard, the Worker's Settings, Variables and Secrets; never in a file): `DISCORD_PUBLIC_KEY`, `DISCORD_BOT_TOKEN`, `GITHUB_TOKEN` (a fine-grained token for this repo only, with Contents: Read and write), and `SERVER_USERNAME` and `SERVER_PASSWORD` (the bot's account on the race servers).
 - **Commands:** open `https://<worker url>/setup` once, and again after changing `commands.json`. It registers the slash commands on the server and says whether it found the Manager role. `/ruling` is hidden from non-admins; to show it to other board roles, use Server Settings, Integrations, Joao Contracts.
 
 ### Editing by hand

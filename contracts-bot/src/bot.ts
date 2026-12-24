@@ -14,6 +14,9 @@ import { garageAutocomplete, LIVERY_BUTTONS, LIVERY_COMMANDS, liveryButton, live
 import type { Bucket } from './garage';
 import type { GarageDoc } from '../../src/lib/garage';
 import { RACEWEEK_COMMANDS, raceweekButton, raceweekCommand } from './raceweek';
+import { SERVER_BUTTONS, SERVER_COMMANDS, serverButton, serverCommand } from './server';
+import type { ServerClient } from './emperor';
+import { MANAGER_COMMANDS, managerButton, managerCommand, managesAny, notTheirs, teamsFor } from './managers';
 import type { LineupsDoc } from '../../src/lib/lineup-rules';
 import type { RosterEntry } from '../../src/lib/roster';
 
@@ -40,6 +43,8 @@ export type Deps = {
   github: { read(): Promise<{ doc: ContractsDoc; sha: string }>; write(doc: ContractsDoc, sha: string, message: string): Promise<void> };
   /** Race lineups (src/data/lineups.json) and the Driver Roster tab, for /lineup and /entrylist (lineups.ts). */
   lineups?: { read(): Promise<{ doc: LineupsDoc; sha: string }>; write(doc: LineupsDoc, sha: string, message: string): Promise<void> };
+  /** The race servers' websites, for sending lineups to them (server.ts). */
+  server?: ServerClient;
   /** This league's YouTube stream for a round, once it is on the channel. */
   stream?: (round: number, league: 'L1' | 'L2') => Promise<string | null>;
   /** Signed-up drivers (src/data/drivers.json), everyone in the entry sheets, and Steam profile lookups, for join.ts. */
@@ -188,7 +193,9 @@ async function autocomplete(i: Interaction, d: Deps) {
     }
     return { type: 8, data: { choices: out.sort((a, b) => a.name.localeCompare(b.name)).slice(0, 25) } };
   }
-  const choices = rules.teams.filter((t) => norm(t.name).includes(q)).slice(0, 25).map((t) => ({ name: `${teamName(t.name)} (${t.league})`, value: t.name }));
+  // Commands that change a team only offer the ones this person manages.
+  const mine = focused?.name === 'team' && ['sign', 'release', 'move', 'lineup', 'livery'].includes(i.data?.name ?? '') ? await teamsFor(i, d) : rules.teams;
+  const choices = mine.filter((t) => norm(t.name).includes(q) || norm(teamName(t.name)).includes(q)).slice(0, 25).map((t) => ({ name: `${teamName(t.name)} (${t.league})`, value: t.name }));
   return { type: 8, data: { choices } };
 }
 
@@ -202,6 +209,8 @@ async function command(i: Interaction, d: Deps) {
   if (name && JOIN_COMMANDS.includes(name)) return joinCommand(i, d);
   if (name && LIVERY_COMMANDS.includes(name)) return liveryCommand(i, d);
   if (name && RACEWEEK_COMMANDS.includes(name)) return raceweekCommand(i, d);
+  if (name && SERVER_COMMANDS.includes(name)) return serverCommand(i, d);
+  if (name && MANAGER_COMMANDS.includes(name)) return managerCommand(i, d);
 
   if (name === 'contract') {
     const { doc } = await d.github.read();
@@ -245,7 +254,8 @@ async function command(i: Interaction, d: Deps) {
     return reply(lines.join('\n'));
   }
 
-  if (!isManager(i.member, d)) return reply('Only team managers and the board can propose contract moves.');
+  const board = ['ruling', 'roles', 'eligibility', 'roundup'].includes(name ?? '') && isBoard(i.member, d);
+  if (!board && !(await managesAny(i, d))) return reply('Only team managers and administrators can propose contract moves.');
   // Moves only count when made in the signings channel (Discord's own command lock doesn't apply to admins).
   const want = norm(d.config.signingsChannel ?? 'signings');
   if (['sign', 'release', 'move'].includes(name ?? '') && !norm(i.channel?.name ?? '').includes(want))
@@ -256,6 +266,8 @@ async function command(i: Interaction, d: Deps) {
     const team = String(o.team ?? '');
     const league = leagueOf(team);
     if (!league) return reply(`"${team}" is not a registered team. Pick one from the list.`);
+    const no = await notTheirs(i, d, team);
+    if (no) return reply(no);
     const role = o.role as Role;
     const driverId = String(o.driver);
     const starts = o.starts ? Number(o.starts) : undefined;
@@ -301,6 +313,8 @@ async function command(i: Interaction, d: Deps) {
 
   if (name === 'release' || name === 'move') {
     const team = String(o.team ?? '');
+    const no = leagueOf(team) ? await notTheirs(i, d, team) : null;
+    if (no) return reply(no);
     const driverId = o.driver ? String(o.driver) : undefined;
     if (!driverId && !o.name) return reply('Pick the driver, or choose their name from the name option (for drivers who have left the server).');
     const { doc } = await d.github.read();
@@ -340,10 +354,10 @@ async function command(i: Interaction, d: Deps) {
     if (!isBoard(i.member, d)) return reply('Only the board can post the transfer round-up.');
     const day = String(o.date ?? date);
     if (o.action !== 'post') {
-      const msgs = roundupMessages(await d.github.read().then((x) => x.doc), day, d.config.siteUrl);
-      return reply(msgs.length ? `Preview (not posted):\n\n${msgs[0]}`.slice(0, 1990) : `No moves on ${day}, so there is nothing to post.`);
+      const msgs = roundupMessages(movesTo((await d.github.read()).doc, day), day, d.config.siteUrl);
+      return reply(msgs.length ? `Preview (not posted):\n\n${msgs[0]}`.slice(0, 1990) : `No moves in the week to ${day}, so there is nothing to post.`);
     }
-    d.defer(postRoundup(d, day, true).then((r) => d.editOriginal(i.token, { content: r })).catch((e) => d.editOriginal(i.token, { content: `Round-up failed: ${String(e?.message ?? e).slice(0, 300)}` })));
+    d.defer(postRoundup(d, day).then((r) => d.editOriginal(i.token, { content: r })).catch((e) => d.editOriginal(i.token, { content: `Round-up failed: ${String(e?.message ?? e).slice(0, 300)}` })));
     return { type: 5, data: { flags: EPHEMERAL } };
   }
 
@@ -381,6 +395,8 @@ async function button(i: Interaction, d: Deps) {
   if (JOIN_BUTTONS.includes(action)) return joinButton(i, d, action, pid);
   if (LIVERY_BUTTONS.includes(action)) return liveryButton(i, d, action, pid);
   if (action === 'rwgo' || action === 'rwno') return raceweekButton(i, d, action, pid);
+  if (SERVER_BUTTONS.includes(action)) return serverButton(i, d, action, pid);
+  if (action === 'mgrok' || action === 'mgrno') return managerButton(i, d, action, pid);
   const p = await load(d, pid);
   if (!p) return { type: 7, data: { content: 'This proposal has expired or was already settled.', components: [] } };
   const user = i.member?.user.id ?? '';
@@ -660,7 +676,7 @@ async function rolesCommand(i: Interaction, d: Deps, action: string) {
   throw new Error(`Unknown action "${action}".`);
 }
 
-// ---------- Daily transfer round-up (posted in #news, which the website shows on its News page) ----------
+// ---------- Weekly transfer round-up (posted in #news, which the website shows on its News page) ----------
 const longDate = (ymd: string) => new Date(ymd + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
 
 /** One line per move on a date: signings, extensions, role changes and departures. Rumours are left out. */
@@ -723,33 +739,62 @@ export function roundupLines(doc: ContractsDoc, day: string): string[] {
   return out;
 }
 
-/** The round-up as Discord messages (split if it runs past Discord's 2000-character limit). */
-export function roundupMessages(doc: ContractsDoc, day: string, siteUrl: string): string[] {
-  const lines = roundupLines(doc, day);
-  if (!lines.length) return [];
-  const head = `**Transfer round-up: ${longDate(day)}**\n`;
-  const foot = `\nEvery contract: <${siteUrl}/transfers>`;
+type DayMoves = { day: string; lines: string[] };
+const WEEK = 7;
+/** Round-ups were daily until this date, so weekly ones never look further back. */
+const WEEKLY_FROM = '2026-12-21';
+const shift = (ymd: string, days: number) => new Date(Date.parse(`${ymd}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+/** Moves for the days up to and including `end`, oldest first. Days with none are left out. */
+export const movesTo = (doc: ContractsDoc, end: string, days = WEEK): DayMoves[] =>
+  Array.from({ length: days }, (_, k) => shift(end, k - days + 1)).map((day) => ({ day, lines: roundupLines(doc, day) })).filter((x) => x.lines.length);
+
+/** The week's round-up as Discord messages, grouped by day (split if it runs past Discord's 2000-character limit). */
+export function roundupMessages(moves: DayMoves[], end: string, siteUrl: string): string[] {
+  if (!moves.length) return [];
+  const title = `Transfer round-up: week to ${longDate(end)}`, foot = `\nEvery contract: <${siteUrl}/transfers>`;
   const msgs: string[] = [];
-  let cur = head;
-  for (const l of lines) {
-    if ((cur + `\n• ${l}` + foot).length > 1900) { msgs.push(cur); cur = `**Transfer round-up: ${longDate(day)} (continued)**\n`; }
-    cur += `\n• ${l}`;
+  let cur = `**${title}**\n`;
+  for (const { day, lines } of moves) {
+    lines.forEach((l, k) => {
+      const head = `\n**${longDate(day)}**`, add = `${k ? '' : head}\n• ${l}`;
+      if ((cur + add + foot).length > 1900) { msgs.push(cur); cur = `**${title} (continued)**\n${head}\n• ${l}`; } else cur += add;
+    });
+    cur += '\n';
   }
-  msgs.push(cur + '\n' + foot);
+  msgs.push(cur + foot);
   return msgs;
 }
 
-/** Post the round-up for a day once (KV remembers it). `force` posts again even if already posted. */
-export async function postRoundup(d: Deps, day: string, force = false): Promise<string> {
+const POSTED = 'roundup:posted';
+async function sendRoundup(d: Deps, moves: DayMoves[], end: string): Promise<string> {
+  for (const content of roundupMessages(moves, end, d.config.siteUrl)) await d.discord!.post(d.config.newsChannel ?? 'news', { content, allowed_mentions: { parse: [] }, flags: 4 /* no link previews */ });
+  const old = JSON.parse((await d.kv.get(POSTED)) ?? '[]') as string[], keep = shift(end, -30);
+  const now = moves.flatMap((m) => m.lines.map((l) => `${m.day}|${l}`));
+  await d.kv.put(POSTED, JSON.stringify([...new Set([...old.filter((x) => x.slice(0, 10) >= keep), ...now])]));
+  return `Posted the round-up for the week to ${end} in #${d.config.newsChannel ?? 'news'} (${now.length} moves).`;
+}
+
+/** /roundup: post the seven days up to a date, whatever has been posted before. */
+export async function postRoundup(d: Deps, end: string): Promise<string> {
   if (!d.discord) return 'Discord is not set up on this Worker.';
-  const key = `roundup:${day}`;
-  if (!force && (await d.kv.get(key))) return `The round-up for ${day} was already posted.`;
-  const { doc } = await d.github.read();
-  const msgs = roundupMessages(doc, day, d.config.siteUrl);
-  if (!msgs.length) return `No moves on ${day}, so nothing was posted.`;
-  for (const content of msgs) await d.discord.post(d.config.newsChannel ?? 'news', { content, allowed_mentions: { parse: [] }, flags: 4 /* no link previews */ });
-  await d.kv.put(key, new Date().toISOString(), { expirationTtl: 60 * 60 * 24 * 30 });
-  return `Posted the round-up for ${day} in #${d.config.newsChannel ?? 'news'} (${roundupLines(doc, day).length} moves).`;
+  const moves = movesTo((await d.github.read()).doc, end);
+  return moves.length ? sendRoundup(d, moves, end) : `No moves in the week to ${end}, so nothing was posted.`;
+}
+
+/**
+ * The timer runs this every night, and it posts on Sundays. It leaves out anything already posted, and looks back two weeks
+ * so a deal approved some days after it was signed still gets its line.
+ */
+export async function weeklyRoundup(d: Deps, day: string): Promise<string> {
+  if (!d.discord) return 'Discord is not set up on this Worker.';
+  if (new Date(`${day}T12:00:00Z`).getUTCDay() !== 0) return 'The transfer round-up goes out on Sundays.';
+  const posted = new Set(JSON.parse((await d.kv.get(POSTED)) ?? '[]') as string[]), moves: DayMoves[] = [];
+  for (const m of movesTo((await d.github.read()).doc, day, 2 * WEEK)) {
+    if (m.day < WEEKLY_FROM || (await d.kv.get(`roundup:${m.day}`))) continue; // that day had a daily round-up
+    const lines = m.lines.filter((l) => !posted.has(`${m.day}|${l}`));
+    if (lines.length) moves.push({ day: m.day, lines });
+  }
+  return moves.length ? sendRoundup(d, moves, day) : `No new moves in the week to ${day}, so nothing was posted.`;
 }
 
 export const londonToday = (now: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(now);

@@ -223,3 +223,21 @@ describe('results feed and eligibility check', () => {
     expect(lines).not.toMatch(/Kim/);
   });
 });
+
+describe('gaps closed when the bot was checked against rulebook 2.5', () => {
+  const l1r = k({ driver: 'Mia', team: 'Banked GP', league: 'L1', role: 'reserve', signed: '2026-10-01' });
+  const l2m = k({ driver: 'Mia', team: 'Maier GP', league: 'L2', role: 'main', signed: '2026-10-01' });
+  const promote = (book: Contract[]) => check({ kind: 'move', contractId: l1r.id, date: '2026-12-21', role: 'main' }, book, rules, races, S);
+  it("doesn't let /move make a League 1 main of a driver under contract in League 2 (3.9.1, 3.9.2)", () => {
+    expect(promote([l1r, l2m]).errors.join()).toMatch(/under contract with Maier GP in League 2.*3\.9\.2/);
+    expect(promote([l1r, { ...l2m, status: 'ended', ended: '2026-12-20' }]).ok).toBe(true);
+    expect(promote([l1r]).ok).toBe(true);
+  });
+  it('only lets the team that holds a driver lend him, and asks the board to check it agreed', () => {
+    const loan = { driver: 'Mia', team: 'Clark 7 Motorsport', league: 'L2' as const, role: 'loan' as const, rounds: [7], signed: '2026-12-21' };
+    const ok = sign([l2m], { ...loan, loanFrom: 'Maier GP' });
+    expect(ok.ok).toBe(true); expect(ok.warnings.join()).toMatch(/check that Maier GP have agreed/);
+    expect(sign([], { ...loan, loanFrom: 'Maier GP' }).errors.join()).toMatch(/no contract in force with Maier GP/);
+    expect(sign([l2m], { ...loan, loanFrom: 'VSDDA' }).ok).toBe(false);
+  });
+});

@@ -1,12 +1,15 @@
 // Lineups: /lineup, /lineups, /lineups-open, /entrylist and /ban.
 // Each league has one post per round in the registration channel. The bot edits it in place, so the latest lineup is
 // always the only one on show. Before the lock a valid lineup counts at once; after it, a board member must approve.
-import { isBoard, isManager, leagueOf, nameOf, newId, opts, races, reply, rules, teamName, today, loadStarts, type Deps, type Interaction } from './bot';
-import { cleanName, raceOnOrAfter, samePerson, type Contract, type League, type Race } from '../../src/lib/contract-rules';
-import { lockOf } from './raceweek';
-import { isSteam64 } from '../../src/lib/driver-rules';
+import { isBoard, leagueOf, nameOf, newId, opts, races, reply, rules, teamName, today, loadStarts, type Deps, type Interaction } from './bot';
+import { cleanName, raceOnOrAfter, roleOn, samePerson, type Contract, type League, type Race } from '../../src/lib/contract-rules';
+import { lockOf, startOf } from './raceweek';
+import { isSteam64, type SheetDriver } from '../../src/lib/driver-rules';
+import type { RosterEntry } from '../../src/lib/roster';
+import { managesAny, notTheirs } from './managers';
+import { queueCheck, queueLineup } from './server';
 import { carsFor } from '../../src/lib/garage';
-import { available, BAN_LABEL, checkLineup, pick, type BanKind, type Entry, type LineupDriver, type LineupsDoc } from '../../src/lib/lineup-rules';
+import { available, BAN_LABEL, banApplies, checkLineup, pick, type BanKind, type Entry, type LineupDriver, type LineupsDoc } from '../../src/lib/lineup-rules';
 
 const EPHEMERAL = 64;
 const LEAGUES: League[] = ['L1', 'L2'];
@@ -53,7 +56,7 @@ export function boardBody(doc: LineupsDoc, race: Race, league: League, lock: Dat
   const teams = rules.teams.filter((t) => t.league === league);
   const entries = doc.rounds[race.round]?.[league]?.teams ?? {};
   const inn = teams.filter((t) => entries[t.name]), out = teams.filter((t) => !entries[t.name]);
-  const bans = doc.bans.filter((b) => b.round === race.round && b.league === league);
+  const bans = doc.bans.filter((b) => banApplies(b, league, race.round));
   return {
     content: [
       `Team managers: use \`/lineup\` to enter your drivers. Use it again to change them; the newest one replaces the old one here.`,
@@ -118,7 +121,11 @@ export async function lineupAutocomplete(i: Interaction, d: Deps) {
 export async function lineupCommand(i: Interaction, d: Deps) {
   const name = i.data!.name!, o = opts(i);
   if (!d.lineups) return reply('Lineups are not set up on this Worker.');
-  if (name === 'lineup' && !isManager(i.member, d)) return reply('Only team managers and the board can submit a lineup.');
+  if (name === 'lineup') {
+    if (!(await managesAny(i, d))) return reply('Only team managers and administrators can submit a lineup.');
+    const team = String(opts(i).team ?? ''), no = leagueOf(team) ? await notTheirs(i, d, team) : null;
+    if (no) return reply(no);
+  }
   if (['lineups-open', 'entrylist', 'ban'].includes(name) && !isBoard(i.member, d)) return reply('Only the board can use this command.');
   const race = roundOf(o, d);
   if (typeof race === 'string') return reply(race);
@@ -156,6 +163,13 @@ async function submit(i: Interaction, d: Deps, race: Race, o: Record<string, any
   const user = i.member!.user;
   const entry: Entry = { drivers, by: user.username, at: d.now().toISOString() };
 
+  // 3.1: reserves are confirmed at least an hour before qualifying. Administrators can still ask, and it goes to approval as usual.
+  const quali = await startOf(d, race, league), before = doc.rounds[race.round]?.[league]?.teams[team]?.drivers ?? [];
+  const late = drivers.filter((p) => !before.some((b) => samePerson({ driver: b.name, discordId: b.discordId }, { driver: p.name, discordId: p.discordId }, cdoc.aliases))
+    && !squad.some((c) => samePerson(c, { driver: p.name, discordId: p.discordId }, cdoc.aliases) && roleOn(c, race.date) === 'main'));
+  if (late.length && d.now().getTime() > quali.getTime() - 3_600_000 && !isBoard(i.member, d))
+    return `It's too late to bring in ${list(late)}: reserves must be confirmed at least 1 hour before qualifying (3.1), which starts ${stamp(quali)}. If there's a good reason, ask an administrator.`;
+
   const lock = await lockOf(d, race);
   if (d.now() >= lock) {
     const at = await refresh(d, doc, race, league);
@@ -177,7 +191,9 @@ async function submit(i: Interaction, d: Deps, race: Race, o: Record<string, any
     slot(x, race.round, league).teams[team] = entry;
   });
   const at = await refresh(d, saved, race, league);
-  return `✅ **${teamName(team)}**, Round ${race.round} (${race.track}): **${list(drivers)}**.${notes}\nYou can change it with /lineup until ${stamp(lock)}.${at.link ? ` All lineups: ${at.link}` : `\n⚠️ ${at.problem}`}`;
+  const server = await queueLineup(d, race, league, { team, drivers: drivers.map((x) => x.name), by: user.id, token: i.token })
+    .catch((e) => { console.error('server queue failed', e); return "It's saved, but I couldn't line it up for the race server. Please tell an administrator."; });
+  return `✅ **${teamName(team)}**, Round ${race.round} (${race.track}): **${list(drivers)}**.${notes}${server ? `\n${server}` : ''}\nYou can change it with /lineup until ${stamp(lock)}.${at.link ? ` All lineups: ${at.link}` : `\n⚠️ ${at.problem}`}`;
 }
 
 function lateCard(p: LatePending, title: string, footer: string, before?: Entry, notes: string[] = []) {
@@ -215,6 +231,7 @@ export async function lineupButton(i: Interaction, d: Deps, action: string, id: 
       await d.kv.delete(`lu:${id}`);
       const at = await refresh(d, saved, race, p.league);
       await d.editOriginal(i.token, { embeds: [lateCard(p, '✅ Late change approved', `Approved by ${who}`, undefined, at.problem ? [at.problem] : [])], components: [] });
+      await queueLineup(d, race, p.league, { team: p.team, drivers: p.entry.drivers.map((x) => x.name), by: p.proposer }).catch((e) => console.error('server queue failed', e));
     } catch (e) {
       await d.editOriginal(i.token, { embeds: [lateCard(p, 'Late change blocked', 'Nothing was changed.', undefined, [message(e)])] });
     }
@@ -244,6 +261,14 @@ export async function openBoards(d: Deps, race: Race): Promise<string> {
   return out.join('\n');
 }
 
+/** A driver's Steam ID: their own signup first, then the Driver Roster tab, then the entry list. */
+export async function steamIdOf(d: Deps, p: LineupDriver, league: League, aliases: Record<string, string[]>, roster: RosterEntry[] | null, entries: SheetDriver[] | null) {
+  const mine = (roster ?? []).filter((r) => samePerson({ driver: r.name }, { driver: p.name }, aliases));
+  const entry = mine.find((x) => x.league === league && x.guid) ?? mine.find((x) => x.guid) ?? mine[0];
+  const guid = [p.discordId ? await d.kv.get(`steam:${p.discordId}`) : null, entry?.guid, entries?.find((x) => x.guid && samePerson({ driver: x.name }, { driver: p.name }, aliases))?.guid].find((x) => x && isSteam64(x));
+  return { guid: guid || null, entry };
+}
+
 /** Names, numbers and Steam IDs for the server's entry list, with anything still to fix. */
 async function entrylist(_i: Interaction, d: Deps, race: Race, o: Record<string, any>): Promise<{ content: string; embeds?: unknown[] }> {
   const league = o.league as League;
@@ -256,10 +281,7 @@ async function entrylist(_i: Interaction, d: Deps, race: Race, o: Record<string,
     fix.push(...checkLineup({ team: t.name, league, race, drivers: e.drivers, contracts: cdoc.contracts, doc, rules, races, season: cdoc.season, aliases: cdoc.aliases }).errors);
     const numbers: (string | undefined)[] = [];
     for (const p of e.drivers) {
-      const mine = (roster ?? []).filter((r) => samePerson({ driver: r.name }, { driver: p.name }, cdoc.aliases));
-      const r = mine.find((x) => x.league === league && x.guid) ?? mine.find((x) => x.guid) ?? mine[0];
-      // Their own signup first, then the Driver Roster tab, then the entry list.
-      const guid = [p.discordId ? await d.kv.get(`steam:${p.discordId}`) : null, r?.guid, entries?.find((x) => x.guid && samePerson({ driver: x.name }, { driver: p.name }, cdoc.aliases))?.guid].find((x) => x && isSteam64(x));
+      const { guid, entry: r } = await steamIdOf(d, p, league, cdoc.aliases, roster, entries);
       const good = !!guid;
       if (roster && !good) fix.push(`${p.name} has no valid Steam ID. Ask them to fill in the form in #driver-signup.`);
       lines.push(`${good ? guid : 'MISSING'.padEnd(17)}  ${p.name} (${teamName(t.name)}${r?.number ? `, #${r.number}` : ''})`);
@@ -281,13 +303,15 @@ async function ban(i: Interaction, d: Deps, race: Race, o: Record<string, any>):
   const who = { driver: name, discordId: id };
   let had = false;
   const saved = await commit(d, `Lineups: ${name}, R${race.round} ${league}: ${kind === 'remove' ? 'penalty removed' : BAN_LABEL[kind]}`, (x) => {
-    const mine = (b: LineupsDoc['bans'][number]) => b.round === race.round && b.league === league && samePerson({ driver: b.name, discordId: b.discordId }, who, cdoc.aliases);
+    const mine = (b: LineupsDoc['bans'][number]) => (b.kind === 'season' || kind === 'season' ? b.kind === 'season' && (kind === 'remove' || kind === 'season') : b.round === race.round && b.league === league) && samePerson({ driver: b.name, discordId: b.discordId }, who, cdoc.aliases);
     had = x.bans.some(mine);
     x.bans = x.bans.filter((b) => !mine(b));
     if (kind !== 'remove') x.bans.push({ name, discordId: id, league, round: race.round, kind, by: i.member!.user.username });
   });
-  if (saved.rounds[race.round]?.[league]?.board) await refresh(d, saved, race, league);
-  if (kind === 'remove') return had ? `Removed ${name}'s penalty for Round ${race.round}.` : `${name} had no penalty for Round ${race.round}.`;
-  const entered = Object.entries(saved.rounds[race.round]?.[league]?.teams ?? {}).find(([, e]) => e.drivers.some((x) => samePerson({ driver: x.name, discordId: x.discordId }, who, cdoc.aliases)));
-  return `${name}: ${BAN_LABEL[kind]} for ${leagueName(league)} Round ${race.round}.${kind === 'race' && entered ? ` ⚠️ He is in ${teamName(entered[0])}'s lineup, so they need to change it.` : ''}`;
+  for (const l of LEAGUES) if ((l === league || kind === 'season') && saved.rounds[race.round]?.[l]?.board) await refresh(d, saved, race, l);
+  // A ban takes the driver off the race server too, and lifting it lets a waiting lineup in.
+  for (const l of LEAGUES) if (l === league || kind === 'season' || kind === 'remove') await queueCheck(d, race, l).catch((e) => console.error('server queue failed', e));
+  if (kind === 'remove') return had ? `Removed ${name}'s penalty for Round ${race.round}, and any season ban.` : `${name} had no penalty for Round ${race.round}.`;
+  const entered = LEAGUES.filter((l) => l === league || kind === 'season').flatMap((l) => Object.entries(saved.rounds[race.round]?.[l]?.teams ?? {})).find(([, e]) => e.drivers.some((x) => samePerson({ driver: x.name, discordId: x.discordId }, who, cdoc.aliases)));
+  return `${name}: ${BAN_LABEL[kind]} ${kind === 'season' ? `in both leagues, from Round ${race.round}` : `for ${leagueName(league)} Round ${race.round}`}.${(kind === 'race' || kind === 'season') && entered ? ` ⚠️ He is in ${teamName(entered[0])}'s lineup, so they need to change it.` : ''}`;
 }

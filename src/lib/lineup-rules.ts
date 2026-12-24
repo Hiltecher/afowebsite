@@ -4,13 +4,15 @@ import { inForce, inLeagueTwo, leagueOneRounds, norm, roleOn, samePerson, type C
 
 export type LineupDriver = { name: string; discordId?: string };
 export type Entry = { drivers: LineupDriver[]; by: string; at: string; late?: boolean; approvedBy?: string };
-export type BanKind = 'race' | 'quali' | 'half-quali';
+export type BanKind = 'race' | 'quali' | 'half-quali' | 'season';
 export type Ban = LineupDriver & { league: League; round: number; kind: BanKind; by: string };
+/** A season ban (5.4) covers both leagues, from its round on. Every other penalty is for one league and round. */
+export const banApplies = (b: Ban, league: League, round: number) => (b.kind === 'season' ? round >= b.round : b.round === round && b.league === league);
 /** board: the forum post (or message) that always shows the current lineups. */
 export type LeagueRound = { board?: { channel: string; message: string }; teams: Record<string, Entry> };
 export type LineupsDoc = { season: number; rounds: Record<string, Partial<Record<League, LeagueRound>>>; bans: Ban[]; [k: string]: unknown };
 
-export const BAN_LABEL: Record<BanKind, string> = { race: 'race ban', quali: 'qualifying ban', 'half-quali': 'half qualifying ban' };
+export const BAN_LABEL: Record<BanKind, string> = { race: 'race ban', season: 'season ban', quali: 'qualifying ban', 'half-quali': 'half qualifying ban' };
 const asPerson = (d: LineupDriver) => ({ driver: d.name, discordId: d.discordId });
 const leagueName = (l: League) => (l === 'L1' ? 'League 1' : 'League 2');
 
@@ -65,8 +67,9 @@ export function checkLineup(x: LineupInput): { ok: boolean; errors: string[]; no
     if (league === 'L2' && mine.some((k) => k.league === 'L1' && inForce(k, race.date, x.races, x.season) && roleOn(k, race.date) === 'main'))
       errors.push(`${d.name} is a League 1 main driver, so he can't race in League 2 (3.9.2).`);
 
-    for (const b of x.doc.bans.filter((k) => k.round === race.round && k.league === league && same(k, d))) {
-      if (b.kind === 'race') errors.push(`${d.name} has a race ban for Round ${race.round}.`);
+    for (const b of x.doc.bans.filter((k) => banApplies(k, league, race.round) && same(k, d))) {
+      if (b.kind === 'season') errors.push(`${d.name} is banned for the rest of the season (5.4).`);
+      else if (b.kind === 'race') errors.push(`${d.name} has a race ban for Round ${race.round}.`);
       else notes.push(`${d.name} has a ${BAN_LABEL[b.kind]} this round.`);
     }
 
