@@ -1719,9 +1719,11 @@
       "signed": "2026-12-24",
       "until": 5,
       "clause": null,
-      "status": "rumoured",
-      "proposal": "ogk1fgo2",
-      "note": "Proposed, but not confirmed yet."
+      "status": "active",
+      "approvedBy": "manobhaga",
+      "gardeningLeave": [
+        7
+      ]
     }
   ]
 }
