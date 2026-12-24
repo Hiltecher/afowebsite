@@ -1,0 +1,14 @@
+{
+  "_readme": "Which championship the bot may write lineups to on each Emperor server (contracts-bot/src/server.ts). test: true means it only accepts a championship called BOT TEST. A league with no championship is switched off. teams: names on the server that differ from the bot's.",
+  "servers": {
+    "L1": { "url": "https://afoofficial.emperorservers.com", "championship": null, "test": true },
+    "L2": { "url": "https://afotwo.emperorservers.com", "championship": "a439984d-d82d-4e4a-a880-979e987c4b7a", "test": true }
+  },
+  "teams": {
+    "Triple 8": "888 Vauxhall",
+    "SKYCLAN": "SKY CLAN SIM eSPORTS",
+    "Aeron CF": "Aeron Maserati CF",
+    "Manthex eSports": "Manthex",
+    "Kuiper Darkstar Racing": "Kuiper-Darkstar Racing"
+  }
+}
