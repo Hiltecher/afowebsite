@@ -111,7 +111,8 @@ When lineups lock, the bot posts each league's driver changes in #admins. An adm
 - **Cars are fixed.** Only the driver's name and Steam ID change. Skins, numbers, teams and grid slots are never touched. A driver goes in their own car (the name in the skin, from the Garage), or the one they already have or last had, and otherwise in lineup order. A team sitting out keeps its cars, with nobody in them. A team with no lineup is left alone.
 - **How it talks to the server:** `contracts-bot/src/emperor.ts` logs in, exports the championship and imports it again, as a browser would. This isn't an official Emperor feature, so an update there can break it. If it does, use `/entrylist` and type the drivers in.
 - **Safety:** it only writes to the championship in `src/data/server-sync.json`, never while qualifying or a race is running. It keeps a backup (KV `srvb:`, 30 days), reads the list back, and compares it, results included. **Undo** swaps the same drivers back.
-- **Test mode:** `test: true` in `server-sync.json` only allows a championship called BOT TEST. To go live, set the league's real championship id (it's in the page address) and `test: false`.
+- **New season:** put each league's new championship id (it's in the page address) in `server-sync.json`, or the bot keeps writing to the old one.
+- **Test mode:** `test: true` in `server-sync.json` only allows a championship called BOT TEST. Hidden copies are on both servers: `d9443a7c-902e-4fe5-aee8-80b6ca4420c8` (League 1) and `a439984d-d82d-4e4a-a880-979e987c4b7a` (League 2).
 - **Login:** the bot has its own account on each server, with the same username and password on both, stored as `SERVER_USERNAME` and `SERVER_PASSWORD`. `/setup` says whether it can log in.
 
 ### Joining and driver signup
