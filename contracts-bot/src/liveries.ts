@@ -2,7 +2,7 @@
 //
 // /livery gives a manager a private, signed link to afoleague.uk/garage/upload. That page packs the skin in the browser and
 // sends it here in pieces, straight into the afo-liveries bucket as skins/<version>.zip. An administrator then approves it in
-// #admins, which updates src/data/garage.json, and the website rebuilds itself. No AI and no paid service is involved.
+// #logs, which updates src/data/garage.json, and the website rebuilds itself. No AI and no paid service is involved.
 import { isAdmin, leagueOf, opts, races, reply, teamName, today, type Deps, type Interaction } from './bot';
 import { listing, type Bucket } from './garage';
 import { managesAny, notTheirs } from './managers';
@@ -362,7 +362,7 @@ export async function uploads(req: Request, url: URL, d: Deps): Promise<Response
     // A one-off livery only brings a helmet when it says whose it is.
     if (h !== undefined && (t.car.kind !== 'special' || (h && driver))) { p.helmet = h; if (h) p.driver = driver; }
     await b.put(pendingKey(t.id), JSON.stringify(p));
-    try { await d.discord.post('admins', card(p)); } catch (e) { await b.delete(pendingKey(t.id)); throw e; }
+    try { await d.discord.post('logs', card(p)); } catch (e) { await b.delete(pendingKey(t.id)); throw e; }
     return json({ ok: true });
   }
   if (step === 'drop' && t.mode === 'drop') {

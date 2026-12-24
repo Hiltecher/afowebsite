@@ -37,7 +37,7 @@ const teamKey = (s: string) => rules.teams.find((t) => [t.name, teamName(t.name)
 const at = (ids: string[] | undefined) => (ids?.length ? ids.map((x) => `<@${x}>`).join(', ') : '⚠️ nobody, so only administrators');
 const lines = (list: Managers) => (['L1', 'L2'] as const).map((l) => `**League ${l === 'L1' ? 1 : 2}**\n${rules.teams.filter((t) => t.league === l).map((t) => `${teamName(t.name)}: ${at(list[t.name])}`).join('\n')}`).join('\n\n');
 const quiet = { allowed_mentions: { parse: [] as string[] } };
-const log = (d: Deps, content: string) => d.discord?.post('admins', { content, ...quiet }).catch((e) => console.error('could not log the manager change', e));
+const log = (d: Deps, content: string) => d.discord?.post('logs', { content, ...quiet }).catch((e) => console.error('could not log the manager change', e));
 
 export async function managerCommand(i: Interaction, d: Deps) {
   if (!isAdmin(i.member, d)) return reply('Only administrators can change who manages a team.');

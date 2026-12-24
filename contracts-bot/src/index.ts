@@ -138,8 +138,9 @@ function discordDeps(env: Env): NonNullable<Deps['discord']> {
     async post(channelName, body) {
       const res = await discordRetry(env, `${g}/channels`);
       if (!res.ok) throw new Error(`Discord channel list failed (${res.status}).`);
-      const want = norm(channelName);
-      const ch = ((await res.json()) as { id: string; name: string; type: number }[]).find((c) => (c.type === 0 || c.type === 5) && norm(c.name) === want);
+      const all = ((await res.json()) as { id: string; name: string; type: number }[]).filter((c) => c.type === 0 || c.type === 5);
+      const named = (n: string) => all.find((c) => norm(c.name) === norm(n));
+      const ch = named(channelName) ?? (channelName === 'logs' ? named('admins') : undefined); // a log is never lost because the channel was renamed
       if (!ch) throw new Error(`No text channel named "${channelName}".`);
       const sent = await discordRetry(env, `/channels/${ch.id}/messages`, { method: 'POST', body: JSON.stringify(body) });
       if (!sent.ok) throw new Error(`Discord refused the post (${sent.status}): ${(await sent.text()).slice(0, 200)}`);
