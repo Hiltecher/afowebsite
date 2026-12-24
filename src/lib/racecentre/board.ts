@@ -58,10 +58,18 @@ export function start(root: HTMLElement) {
   let league: League = 'L1', chosen = false, follow: string | null = null, heard = 0;
   const tower = $('[data-tower]'), map = $<SVGSVGElement>('[data-map]'), panel = $('[data-follow]'), wrap = $('[data-live]'), idle = $('[data-idle]'), note = $('[data-note]');
 
+  /** A team colour as text on black: dark ones are lightened just enough to read. */
+  const readable = (hex: string) => {
+    const m = /^#?([0-9a-f]{6})$/i.exec(hex); if (!m) return '#fff';
+    let c = [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16));
+    const light = () => { const [r, g, b] = c.map((v) => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    for (let i = 0; i < 12 && (light() + 0.05) / 0.05 < 5.5; i++) c = c.map((v) => Math.round(v + (255 - v) * 0.12));
+    return `rgb(${c.join(',')})`;
+  };
   // The Sheet knows the drivers; the server's own spelling of a name or team is only used for guests.
   const looks = (c: Car) => {
     const d = dress.drivers[key(c.name)], t = dress.teams[key(d?.team || c.team)] ?? dress.teams[key(c.team)];
-    return { name: d?.name ?? c.name, no: d?.number || (c.no ? String(c.no) : ''), team: t?.name ?? c.team, color: t?.color ?? '#4a4a4a', ink: t?.ink ?? false, helmet: d?.helmet };
+    return { name: d?.name ?? c.name, no: d?.number || (c.no ? String(c.no) : ''), team: t?.name ?? c.team, color: t?.color ?? '#4a4a4a', ink: t?.ink ?? false, logo: t?.logo, filter: t?.filter ?? '', helmet: d?.helmet };
   };
   const live = (l: League) => !!S[l].session?.live;
 
@@ -86,8 +94,8 @@ export function start(root: HTMLElement) {
     const cell: Record<string, HTMLElement> = {};
     const add = (n: string, cls: string, into: HTMLElement = b) => (into.append((cell[n] = el('span', cls))), cell[n]);
     add('pos', 'rc-pos');
-    const tile = add('no', 'rc-no'); tile.textContent = k.no; tile.style.background = k.color; tile.style.color = k.ink ? '#000' : '#fff';
-    const who = el('span', 'rc-who'); who.append(el('b', '', k.name), (cell.sub = el('small', '', k.team))); b.append(who);
+    const tile = add('no', 'rc-no'); if (k.logo) { const i = el('img') as HTMLImageElement; i.src = k.logo; i.alt = ''; i.style.filter = k.filter; tile.append(i); } else tile.textContent = k.team.replace(/[^A-Za-z0-9 ]/g, '').split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase(); tile.style.background = k.color; tile.style.color = k.ink ? '#000' : '#fff';
+    const who = el('span', 'rc-who'); const num = el('i', 'rc-num', k.no); num.style.color = readable(k.color); who.append(el('b', '', k.name), num, (cell.sub = el('small', '', k.team))); b.append(who);
     add('tag', 'rc-tag'); add('tyre', 'rc-tyre'); add('a', 'rc-t rc-a'); add('b', 'rc-t rc-b'); add('last', 'rc-t rc-last'); add('best', 'rc-t rc-best'); add('laps', 'rc-t rc-laps');
     b.onclick = () => { follow = follow === c.name ? null : c.name; paint(); };
     const r = { root: b, cell, y: 0 }; rows.set(c.name, r); return r;
