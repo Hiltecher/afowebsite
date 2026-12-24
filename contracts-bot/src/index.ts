@@ -5,7 +5,7 @@
 //   DISCORD_PUBLIC_KEY, DISCORD_BOT_TOKEN, GITHUB_TOKEN, and SERVER_USERNAME, SERVER_PASSWORD (the bot's account on the race servers).
 // Vars (wrangler.toml): DISCORD_APP_ID, GUILD_ID, MANAGER_ROLE_NAME, BOARD_ROLE_IDS, GITHUB_REPO, GITHUB_BRANCH, SITE_URL.
 // Visit /setup once (and after changing commands.json) to register the slash commands on the server.
-import { handle, postRoundup, syncRumours, londonToday, type ContractsDoc, type Deps, type Interaction } from './bot';
+import { handle, weeklyRoundup, syncRumours, londonToday, type ContractsDoc, type Deps, type Interaction } from './bot';
 import { norm } from '../../src/lib/contract-rules';
 import { loadStarts } from '../../src/lib/starts';
 import { loadEntries, loadRoster } from '../../src/lib/roster';
@@ -36,7 +36,7 @@ export interface Env {
   ADMIN_ROLE_NAME?: string;  // role that can approve contract moves, besides anyone with the Administrator permission
   REGISTRATION_CHANNEL_NAME?: string; // forum the lineup posts go in (default "registration")
   YOUTUBE_CHANNEL_ID?: string; // channel the race streams go out on
-  NEWS_CHANNEL_NAME?: string; // channel the daily transfer round-up goes to (default "news")
+  NEWS_CHANNEL_NAME?: string; // channel the weekly transfer round-up goes to (default "news")
   PENDING: KVNamespace;
   SERVER_USERNAME?: string;  // the bot's own account on the Emperor servers
   SERVER_PASSWORD?: string;
@@ -277,14 +277,14 @@ async function checkAccess(env: Env): Promise<string> {
 }
 
 export default {
-  // Two timers (wrangler.toml): race-week jobs every five minutes, and the transfer round-up daily at 22:45 UTC.
+  // Two timers (wrangler.toml): race-week jobs every five minutes, and a nightly one at 22:45 UTC: rumours, the Garage clean-up, and on Sundays the transfer round-up.
   async scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext) {
     const d = deps(env, ctx, { manager: [], admin: [] });
     if (event.cron !== ROUNDUP_CRON) {
       ctx.waitUntil(tick(d).then((log) => log.length && console.log(log.join('\n'))).catch((e) => console.error('race week failed', e)));
       return;
     }
-    ctx.waitUntil(postRoundup(d, londonToday(new Date())).then((r) => console.log(r)).catch((e) => console.error('round-up failed', e))
+    ctx.waitUntil(weeklyRoundup(d, londonToday(new Date())).then((r) => console.log(r)).catch((e) => console.error('round-up failed', e))
       .then(() => syncRumours(d)).then((r) => console.log(r)).catch((e) => console.error('rumour sync failed', e))
       .then(() => sweep(d)).then((r) => console.log(r)).catch((e) => console.error('garage clean-up failed', e)));
   },
