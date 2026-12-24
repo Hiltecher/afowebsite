@@ -12,7 +12,9 @@ const CLASSES = '\n  "Classes": [', EVENTS = '\n  "Events": [';
 export type Target = { url: string; championship: string; test: boolean };
 export type Driver = { name: string; guid: string };
 export type Seat = Driver & { id: string; team: string; skin: string; pit: number };
-export type Change = { seat: string; team: string; skin: string; from: Driver; to: Driver };
+/** team: the name on the server. of: the bot's name for the same team. */
+export type Change = { seat: string; team: string; of?: string; skin: string; from: Driver; to: Driver };
+export type Problem = { team: string; text: string };
 type Entrant = { InternalUUID: string; Name: string; Team: string; GUID: string; Skin: string; PitBox: number; [k: string]: unknown };
 type Klass = { Entrants: Record<string, Entrant>; [k: string]: unknown };
 
@@ -76,24 +78,25 @@ export type PlanInput = {
 };
 
 /** Who goes in which car. Teams with no lineup, or a problem, keep the drivers they have. */
-export function plan(x: PlanInput): { changes: Change[]; fix: string[]; notes: string[] } {
-  const fix: string[] = [], notes: string[] = [], label = x.label ?? ((t: string) => t);
+export function plan(x: PlanInput): { changes: Change[]; fix: Problem[]; notes: string[] } {
+  const fix: Problem[] = [], notes: string[] = [], label = x.label ?? ((t: string) => t);
   const known = Object.fromEntries(Object.entries(x.names).map(([k, v]) => [norm(k), v]));
   const teamOf = (s: Seat) => x.teams.find((t) => norm(t) === norm(known[norm(s.team)] ?? s.team));
   const same = (a: string, b: string) => samePerson({ driver: a }, { driver: b }, x.aliases);
   const to = new Map<string, Driver>(), settled = new Set<string>();
 
   for (const l of x.lineups) {
-    if (l.blocked?.length) { fix.push(...l.blocked); continue; }
+    const stop = (...texts: string[]) => fix.push(...texts.map((text) => ({ team: l.team, text })));
+    if (l.blocked?.length) { stop(...l.blocked); continue; }
     const seats = x.seats.filter((s) => teamOf(s) === l.team);
     const inIt = (s: Seat, d: TeamLineup['drivers'][number]) => (!!d.guid && s.guid === d.guid) || (!!s.name && same(s.name, d.name));
     // Someone already on the server doesn't need to have signed up: their Steam ID is there.
     const drivers = l.drivers.map((d) => ({ ...d, guid: d.guid ?? seats.find((s) => inIt(s, d))?.guid ?? null }));
     const missing = drivers.filter((d) => !d.guid);
-    if (missing.length) { fix.push(...missing.map((d) => `${label(l.team)}: ${d.name} has no valid Steam ID, so the team's cars were left as they are.`)); continue; }
-    if (!seats.length) { fix.push(`${label(l.team)} have no car on the server. Add one there first.`); continue; }
+    if (missing.length) { stop(...missing.map((d) => `${label(l.team)}: ${d.name} has no valid Steam ID, so the team's cars were left as they are.`)); continue; }
+    if (!seats.length) { stop(`${label(l.team)} have no car on the server. Add one there first.`); continue; }
     const marshal = drivers.map((d) => ({ d, s: x.seats.find((s) => s.guid === d.guid && !teamOf(s)) })).find((m) => m.s);
-    if (marshal) { fix.push(`${label(l.team)}: ${marshal.d.name} is in the ${marshal.s!.team || 'spare'} car on the server, so the team's cars were left as they are.`); continue; }
+    if (marshal) { stop(`${label(l.team)}: ${marshal.d.name} is in the ${marshal.s!.team || 'spare'} car on the server, so the team's cars were left as they are.`); continue; }
 
     const free = [...seats], placed = new Map<number, Seat>();
     const put = (want: (d: (typeof drivers)[number]) => Seat | undefined) => drivers.forEach((d, i) => {
@@ -109,7 +112,7 @@ export function plan(x: PlanInput): { changes: Change[]; fix: string[]; notes: s
     put(() => free[0]);                                                                         // then in lineup order
     drivers.forEach((d, i) => {
       const s = placed.get(i);
-      if (!s) { fix.push(`${label(l.team)} have ${seats.length === 1 ? 'only one car' : `only ${seats.length} cars`} on the server, so ${d.name} was left out. Add the car there, then run /server again.`); return; }
+      if (!s) { stop(`${label(l.team)} have ${seats.length === 1 ? 'only one car' : `only ${seats.length} cars`} on the server, so ${d.name} was left out. Add the car there, then run /server again.`); return; }
       to.set(s.id, { name: s.guid === d.guid ? s.name || d.name : d.name, guid: d.guid! });
     });
     for (const s of free) to.set(s.id, { name: '', guid: '' });
@@ -123,7 +126,7 @@ export function plan(x: PlanInput): { changes: Change[]; fix: string[]; notes: s
     notes.push(`${s.name} is racing for another team now, so ${s.team}'s old car for them is left empty.`);
   }
   const changes = x.seats.filter((s) => { const t = to.get(s.id); return t && (t.name !== s.name || t.guid !== s.guid); })
-    .map((s) => ({ seat: s.id, team: s.team, skin: s.skin, from: { name: s.name, guid: s.guid }, to: to.get(s.id)! }));
+    .map((s) => ({ seat: s.id, team: s.team, of: teamOf(s), skin: s.skin, from: { name: s.name, guid: s.guid }, to: to.get(s.id)! }));
   return { changes, fix, notes };
 }
 
