@@ -559,7 +559,7 @@
   },
   {
     "name": "ban",
-    "description": "Board only: record a race or qualifying ban for a round.",
+    "description": "Board only: record a race, qualifying or season ban.",
     "default_member_permissions": "0",
     "options": [
       {
@@ -593,6 +593,10 @@
           {
             "name": "Race ban",
             "value": "race"
+          },
+          {
+            "name": "Season ban (both leagues, from this round)",
+            "value": "season"
           },
           {
             "name": "Qualifying ban",
