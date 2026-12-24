@@ -68,6 +68,20 @@
             ],
             "by": "pyotr5602",
             "at": "2026-12-24T15:56:42.612Z"
+          },
+          "Insideways Racing": {
+            "drivers": [
+              {
+                "name": "Martijn van 't Land",
+                "discordId": "324299526519259136"
+              },
+              {
+                "name": "Jettz Logimi",
+                "discordId": "823934125911965737"
+              }
+            ],
+            "by": "jaapwgt",
+            "at": "2026-12-24T17:13:33.673Z"
           }
         },
         "board": {
