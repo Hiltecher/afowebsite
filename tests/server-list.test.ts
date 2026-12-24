@@ -84,6 +84,7 @@ beforeEach(() => {
   roster = [];
   store = new Map(contracts.filter((c) => c.id !== '9').map((c) => [`steam:${c.discordId}`, g(Number(c.id))]));
   doc = { season: 5, rounds: {}, bans: [] }; posts = []; edits = []; work = []; told = []; store.set('srvl:L2', '7');
+  store.set('managers', JSON.stringify(Object.fromEntries(rules.teams.map((t) => [t.name, ['x', 'boss', 'boss2']]))));
 });
 
 describe('sending a lineup', () => {
@@ -208,6 +209,12 @@ describe('safety', () => {
     const real = { L1: '5200d758-d72b-40b3-8d5c-7a5d88832567', L2: 'c2d88033-155d-4740-8094-6fa5feca4ba7' }, copies = { L1: 'd9443a7c-902e-4fe5-aee8-80b6ca4420c8', L2: 'a439984d-d82d-4e4a-a880-979e987c4b7a' };
     for (const l of ['L1', 'L2'] as const) expect(sync.servers[l].championship).toBe((sync.servers[l].test ? copies : real)[l]);
     for (const t of Object.values(sync.teams)) expect(rules.teams.map((x) => x.name)).toContain(t);
+  });
+  it('sends nothing by itself until there is a list of team managers', async () => {
+    store.delete('managers'); store.set('srvq:L2:7:Northstar Racing', '{}'); enter('Northstar Racing', 8, 2);
+    await serverTick(deps(), ['L2']); await Promise.all(work);
+    expect(site.imports + site.logins).toBe(0); expect(store.has('srvq:L2:7:Northstar Racing')).toBe(true);
+    expect(await serverStatus(deps())).toMatch(/^Team managers: no list yet/);
   });
   it('explains login, permission and outage problems in plain words', async () => {
     enter('Northstar Racing', 8, 2);
