@@ -55,7 +55,7 @@ export function start(root: HTMLElement) {
   const $ = <T extends Element = HTMLElement>(s: string) => root.querySelector<T>(s)!;
   const side = (): Side => ({ session: null, last: null, line: null, dots: [], at: 0, down: false });
   const S: Record<League, Side> = { L1: side(), L2: side() };
-  let league: League = 'L1', chosen = false, rest = 0, follow: string | null = null, heard = 0;
+  let league: League = 'L1', chosen = false, follow: string | null = null, heard = 0;
   const tower = $('[data-tower]'), map = $<SVGSVGElement>('[data-map]'), panel = $('[data-follow]'), wrap = $('[data-live]'), idle = $('[data-idle]'), note = $('[data-note]');
 
   // The Sheet knows the drivers; the server's own spelling of a name or team is only used for guests.
@@ -209,19 +209,17 @@ export function start(root: HTMLElement) {
     $('[data-empty]').hidden = !!s; $('[data-has]').hidden = !s; $('[data-unofficial]').hidden = !s || (s.live && s.kind !== 'race');
     $('[data-grid]').classList.toggle('rc-wide', !!s && (!!s.lite || !s.live) && !(follow && sd.session?.cars.some((c) => c.name === follow)));
     if (s) { drawStrip(s, s.at === sd.session?.at ? sd.at : Date.now()); drawTower(s, new Map(sd.dots.map((d) => [d[0], d]))); drawMap(s.live && !s.lite ? sd : { ...sd, line: null }); drawFollow(sd); }
-    if (rest > Date.now()) { note.hidden = false; put(note, `Live timing is resting until ${new Date(rest).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}, to leave room for the races.`); return; }
     const quiet = heard && Date.now() - heard > 12_000, lost = quiet || sd.down;
     note.hidden = !lost; put(note, quiet ? 'Lost the connection. Trying again.' : `Lost the ${league === 'L1' ? 'League 1' : 'League 2'} server for a moment. Trying again.`);
   }
 
   function take(u: Update) {
     heard = Date.now();
-    if (u.t === 'rest') { rest = u.until; paint(); return; }
     const sd = S[u.league];
     if (u.t === 'down') { sd.down = true; return; }
     if (u.t === 'cars') { sd.dots = u.cars; if (u.league === league) paint(); return; }
     if (sd.session?.key !== u.session?.key) sd.dots = [];
-    sd.session = u.session; sd.last = u.last; sd.at = Date.now(); if (u.session) { sd.down = false; if (u.session.live) rest = 0; } if (u.line) sd.line = u.line;
+    sd.session = u.session; sd.last = u.last; sd.at = Date.now(); if (u.session) { sd.down = false; if (u.session.lite) sd.dots = []; } if (u.line) sd.line = u.line;
     paint();
   }
 

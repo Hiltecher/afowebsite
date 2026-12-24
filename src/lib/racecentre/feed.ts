@@ -98,7 +98,7 @@ export class Feed {
   /** The official feed's short page (basic.json). Returns true when the full page is needed too: somebody came or went, or a new session began. */
   basic(j: Raw, now: number): boolean {
     const s = this.session, list = (Array.isArray(j?.ConnectedDrivers) ? j.ConnectedDrivers : []) as Raw[];
-    if (!s) return true;
+    if (!s?.lite) return true; // nothing yet, or it came from the socket: start from the full page
     const race = s.kind === 'race', here = new Set<string>();
     let ask = false, fell = 0, lead: number | null = 0;
     for (const d of list.filter((x) => text(x.DriverName)).sort((a, b) => (num(a.Position) || 999) - (num(b.Position) || 999))) {
@@ -141,11 +141,15 @@ export class Feed {
     // Drivers who left still belong in the order. They have no car on track, so they get ids of their own.
     off.forEach((d, i) => { const c = toCar(d, false, -1 - i); if (c && !names.has(c.name) && (c.laps > 0 || c.best)) { names.add(c.name); cars.push(c); } });
     cars.sort((a, b) => (a.pos || 999) - (b.pos || 999) || Number(b.on) - Number(a.on));
-    const track = [text(s.Track), text(s.TrackConfig)].filter(Boolean).join('/'), key = [text(m.SessionStartTime) || text(s.ServerName), num(s.CurrentSessionIndex), num(s.Type), track].join('|');
+    const track = [text(s.Track), text(s.TrackConfig)].filter(Boolean).join('/'), key = [text(s.ServerName), num(s.CurrentSessionIndex), num(s.Type), track].join('|');
     const was = this.session;
     if (was && was.key !== key) {
       if ((was.kind === 'race' || was.kind === 'qualifying') && was.cars.some((c) => c.laps > 0)) this.last = { ...was, live: false, cars: was.cars.map((c) => ({ ...c, on: false, pit: false })) };
       this.dots.clear(); this.runs.clear();
+    } else if (was) {
+      // The same session run again from the start: the old gaps mean nothing now.
+      const fell = cars.filter((c) => c.on && c.laps < (was.cars.find((x) => x.name === c.name)?.laps ?? 0)).length;
+      if (fell * 2 > cars.filter((c) => c.on).length) this.runs.clear();
     }
     if (this.lineKey !== track) { this.lineKey = track; this.line = Array(BINS).fill(null); this.lineAt++; }
     this.session = {
@@ -242,17 +246,15 @@ export class Feed {
 export type Update =
   | { t: 'session'; league: 'L1' | 'L2'; session: Session | null; last: Session | null; line: Point[] | null }
   | { t: 'cars'; league: 'L1' | 'L2'; cars: Dot[] }
-  | { t: 'down'; league: 'L1' | 'L2' }
-  /** Practice timing is resting until then, so the day's free allowance lasts for the races. */
-  | { t: 'rest'; until: number };
+  | { t: 'down'; league: 'L1' | 'L2' };
 
 /** Cloudflare's free plan allows 100,000 a day, and counts 20 live messages as one. The day turns over at midnight UTC. */
 export const DAILY = 100_000, PER = 20;
 /**
- * Should the hub stop listening for now? On a race day, once half the day's allowance has gone before qualifying, it rests until ten
- * minutes before qualifying, and nothing stops it after that. On any other day it only stops short of the limit.
+ * Should the hub leave the sockets shut and use the official feed for now? On a race day, once half the day's allowance has gone before
+ * qualifying, it does so until ten minutes before qualifying, and never after that. On any other day only when it nears the limit.
  */
-export function restUntil(now: number, messages: number, races: number[]): number | null {
+export function leanUntil(now: number, messages: number, races: number[]): number | null {
   const used = messages / PER, day = 86_400_000, midnight = (Math.floor(now / day) + 1) * day;
   const quali = races.find((q) => Math.floor(q / day) === Math.floor(now / day));
   if (quali !== undefined) return now < quali - 600_000 && used > DAILY * 0.5 ? quali - 600_000 : null;
