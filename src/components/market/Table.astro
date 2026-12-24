@@ -27,16 +27,22 @@ import { marketApi, marketMode } from '../../lib/market/dress';
 <script>
   import { api, coins, el, signedIn, type Me, type Row } from '../../scripts/market';
   const root = document.querySelector<HTMLElement>('[data-coin-table]');
-  if (root) (async () => {
+  if (root) {
+    const load = async () => {
     const $ = (s: string) => root.querySelector<HTMLElement>(`[data-${s}]`)!, ask = api(root.dataset.api!), note = $('note');
     if (root.dataset.mode === 'hidden' && !signedIn()) { note.textContent = 'Sign in on the market page first.'; return; }
-    const r = await ask<{ ok: true; season: number; after: number | null; rows: Row[]; past: { season: number; rows: Row[] }[] }>('table');
+    const r = await ask<{ ok: true; trial?: boolean; season: number; after: number | null; rows: Row[]; past: { season: number; rows: Row[] }[] }>('table');
     if (!r.ok) { note.textContent = r.error; return; }
     const me = signedIn() ? await ask<Me>('me') : null, mine = me?.ok ? me.place - 1 : -1;
-    $('sub').textContent = `Season ${r.season}${r.after ? `, after Round ${r.after}` : ''}. Coins on open bets are counted.`;
+    $('sub').textContent = r.trial ? 'A test round. Nothing here counts. Coins on open bets are included.' : `Season ${r.season}${r.after ? `, after Round ${r.after}` : ''}. Coins on open bets are counted.`;
     const row = (x: Row, i: number, own = false) => { const l = el('li', `${i === 0 ? 'top' : own ? 'me' : ''}`, el('span', 'pt-pos num', String(i + 1)), el('span', 'pt-who', el('b', '', own ? `${x.name} (you)` : x.name), el('span', '', x.of ? `${x.right} of ${x.of} right` : 'No finished bets yet')), el('span', 'pt-n num', coins(x.coins))); return l; };
     note.hidden = r.rows.length > 0; note.textContent = 'Nobody has played yet. Be the first.';
     $('rows').replaceChildren(...r.rows.map((x, i) => row(x, i, i === mine)));
-    for (const p of r.past) $('past').append(el('h2', 'display', `Season ${p.season}`), el('ol', '', ...p.rows.slice(0, 10).map((x, i) => row(x, i))));
-  })();
+    $('past').replaceChildren(); for (const p of r.past) $('past').append(el('h2', 'display', `Season ${p.season}`), el('ol', '', ...p.rows.slice(0, 10).map((x, i) => row(x, i))));
+    };
+    load();
+    // Up to date for someone who comes back to it, and during a test round, when things happen in minutes.
+    let at = Date.now(); const again = (every: number) => { if (!document.hidden && Date.now() - at > every) { at = Date.now(); load(); } };
+    document.addEventListener('visibilitychange', () => again(60_000)); if (root.dataset.mode === 'hidden') setInterval(() => again(15_000), 5000);
+  }
 </script>

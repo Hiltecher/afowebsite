@@ -155,7 +155,7 @@ const dress = await teamDress(), steps = [50, 100, 250].filter((x) => x <= setti
     }
 
     // ---------- A test round, for administrators while the market is hidden ----------
-    let step: 'trial' | 'trialrun' | 'trialend' = 'trial', asking = false;
+    let step: 'trial' | 'trialrun' = 'trial', asking = false, sure = 0;
     function test() {
       if (!hidden) return;
       const ls = board?.trial ? board.leagues : [], open = ls.some((l) => openNow(l.league)), over = ls.length > 0 && ls.every((l) => ['settled', 'cancelled'].includes(l.state)), go = $<HTMLButtonElement>('test-go');
@@ -163,11 +163,14 @@ const dress = await teamDress(), steps = [50, 100, 250].filter((x) => x <= setti
       step = !ls.length || over ? 'trial' : 'trialrun';
       const says = !ls.length ? "Try it out. A test round takes about ten minutes, uses today's prices, and counts for nothing." : open ? 'This is a test, and nothing in it counts. A made-up race runs a minute after betting closes.' : over ? 'The test is paid out. The results were made up, and one driver in each league stayed away so you can see a refund.' : 'Betting is closed. The made-up race is on, and this page updates by itself.';
       if ($('test-says').textContent !== says) $('test-says').textContent = says;
-      go.hidden = ls.length > 0 && !open && !over; go.disabled = asking; go.textContent = asking ? 'One moment' : !ls.length ? 'Start a test round' : over ? 'Start another test' : 'Close betting now';
+      go.hidden = ls.length > 0 && !open && !over; go.disabled = asking; go.textContent = asking ? 'One moment' : !ls.length ? 'Start a test round' : over ? 'Start another test' : Date.now() < sure ? 'Press again to close' : 'Close betting early';
     }
     if (hidden) {
       $('test-go').addEventListener('click', async () => {
-        if (asking) return; asking = true; test();
+        if (asking) return;
+        // It closes betting for everyone, and the button is where "Start" was a moment ago, so it takes two presses.
+        if (step === 'trialrun' && Date.now() >= sure) { sure = Date.now() + 5000; test(); setTimeout(test, 5100); return; }
+        sure = 0; asking = true; test();
         const r = await ask<{ ok: true }>('trial', { action: step }); asking = false;
         if (!r.ok) { say(r.error); if (r.status === 401) out(); test(); return; }
         say(null); picks = []; quote = null; fresh(); other = []; await load(); await mine();

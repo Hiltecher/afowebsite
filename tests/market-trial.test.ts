@@ -46,6 +46,13 @@ describe('a test round', () => {
     w.time += 12 * MIN; await again.tick(); expect((await admin(again, 'trial')).ok).toBe(true); expect(again.name).not.toBe(was); expect(again.me({ id: '9', name: 'Boss' }).coins).toBe(250);
     w.time += 24 * 60 * MIN; await again.tick(); expect(again.name).toBe('test-s5'); expect(w.engine().name).toBe('test-s5');
   });
+  it('takes several administrators at once, each with their own coins and place in the table', async () => {
+    const { w, e } = world(), pal = person('10', 'Pal', ['r-admin']); await admin(e, 'trial'); const win = e.board().leagues[0].markets[0].options;
+    bet(e, [win[0].id], 100); expect(await call(e, { op: 'me', person: pal })).toMatchObject({ ok: true, coins: 250, players: 2, bets: [] });
+    expect(e.table()).toMatchObject({ trial: true, rows: [{ name: 'Boss', coins: 250 }, { name: 'Pal', coins: 250 }] }); expect(e.locked().bets).toEqual([]);
+    const q = (await call(e, { op: 'quote', person: pal, legs: [win[1].id] })) as any; expect(await call(e, { op: 'bet', person: pal, legs: [win[1].id], stake: 20, odds: q.odds, key: 'pal-key-1' })).toMatchObject({ ok: true, coins: 230 });
+    w.time += 10 * MIN; await e.tick(); expect(e.locked().bets.map((b) => b.name).sort()).toEqual(['Boss', 'Pal']); w.time += MIN; await e.tick(); expect(e.table().rows.reduce((t, r) => t + r.of, 0)).toBeLessThanOrEqual(2); expect(e.book.audit(e.name)).toEqual([]);
+  });
   it('is for administrators in hidden mode only', async () => {
     const { e } = world(); expect(await call(e, { op: 'trial', person: person('1'), action: 'trial' })).toMatchObject({ ok: false, status: 403 }); expect(await call(e, { op: 'admin', person: person('1'), action: 'trial' })).toMatchObject({ ok: false });
     const o = new World(), live = o.engine(); expect(await call(live, { op: 'trial', person: person('1'), action: 'trial' })).toMatchObject({ ok: false }); expect(await call(live, { op: 'admin', person: boss, action: 'trial' })).toMatchObject({ ok: false }); expect(live.board().round).toBeNull();

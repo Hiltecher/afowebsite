@@ -476,7 +476,7 @@ export class Engine {
     const past = this.s.resetEachSeason && this.s.mode === 'open' ? this.db.exec<{ book: string }>('SELECT DISTINCT book FROM players').map((r) => r.book).filter((b) => /^s\d+$/.test(b) && b !== this.name) : [];
     const plain = (rows: ReturnType<Book['table']>) => rows.slice(0, 200).map(({ name, coins, right, of }) => ({ name, coins, right, of }));
     const paid = this.db.exec<{ n: number | null }>("SELECT MAX(round) AS n FROM rounds WHERE book = ? AND state = 'settled'", this.name)[0]?.n ?? null;
-    return { season: this.season_.season, after: paid, rows: plain(this.rows_()), past: past.map((b) => ({ season: Number(b.slice(1)), rows: plain(this.book.table(b)) })).sort((a, b) => b.season - a.season) };
+    return { ...(this.trial ? { trial: true } : {}), season: this.season_.season, after: paid, rows: plain(this.rows_()), past: past.map((b) => ({ season: Number(b.slice(1)), rows: plain(this.book.table(b)) })).sort((a, b) => b.season - a.season) };
   }
   /** Everyone's bets on this round, once every league in the bet has locked. Before that, nothing. */
   locked() {
