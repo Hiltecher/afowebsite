@@ -199,7 +199,10 @@ describe('safety', () => {
   });
   it('ships locked to the test copy', () => {
     expect(Object.values(sync.servers).every((s) => s.test)).toBe(true);
-    expect(sync.servers.L1.championship).toBeNull();
+    // The real championships must never be here while test mode is on.
+    for (const s of Object.values(sync.servers)) expect(['5200d758-d72b-40b3-8d5c-7a5d88832567', 'c2d88033-155d-4740-8094-6fa5feca4ba7']).not.toContain(s.championship);
+    // The real championships must never be here while test mode is on.
+    for (const s of Object.values(sync.servers)) expect(['5200d758-d72b-40b3-8d5c-7a5d88832567', 'c2d88033-155d-4740-8094-6fa5feca4ba7']).not.toContain(s.championship);
     for (const t of Object.values(sync.teams)) expect(rules.teams.map((x) => x.name)).toContain(t);
   });
   it('explains login, permission and outage problems in plain words', async () => {
@@ -229,6 +232,13 @@ describe('at the lineup lock', () => {
 describe('seat rules', () => {
   const seat = (id: string, team: string, name: string, n: number): Seat => ({ id, team, name, guid: name ? g(n) : '', skin: id, pit: n });
   const go2 = (seats: Seat[], l: TeamLineup, league: League = 'L1') => plan({ seats, league, teams: [l.team], lineups: [l], names: sync.teams, aliases: {}, owner: () => undefined, last: {} });
+  it('has a car on the server for every League 1 team, under the names used there', () => {
+    const onServer = ['Inforward Racing', 'Vega Sport GP', 'Banked GP', 'KV Group', 'Triple 8', 'FOX eSports', 'Camber Powerhouse', 'Kuiper Darkstar Racing', 'SKYCLAN', 'Maryland Simsport', 'Aeron CF', 'Manthex eSports'];
+    const seats = onServer.flatMap((t, i) => [seat(`${i}a`, t, 'X', i), seat(`${i}b`, t, 'Y', i + 50)]), teams = rules.teams.filter((t) => t.league === 'L1').map((t) => t.name);
+    const lineups = teams.map((team, i) => ({ team, drivers: [{ name: `New ${i}`, guid: g(200 + i), main: true }] }));
+    const r = plan({ seats, league: 'L1', teams, lineups, names: sync.teams, aliases: {}, owner: () => undefined, last: {} });
+    expect(r.fix).toEqual([]); expect(r.changes).toHaveLength(24);
+  });
   it("knows the server's own team names", () => {
     const r = go2([seat('a', 'Triple 8', 'X', 1), seat('b', 'Triple 8', 'Y', 2)], { team: '888 Vauxhall', drivers: [{ name: 'New', guid: g(5), main: false }, { name: 'Newer', guid: g(6), main: false }] });
     expect(r.changes.map((c) => [c.seat, c.to.name])).toEqual([['a', 'New'], ['b', 'Newer']]);
