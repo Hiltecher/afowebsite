@@ -123,7 +123,7 @@ async function league(standings: Tab, constructors: Tab, results: Tab): Promise<
   if (S.body.length === 0 || C.body.length === 0) return fail(`"${standings}" / "${constructors}" have no ranked rows`);
   const teamOf = new Map<string, string>();
   r?.slice(2).forEach((x) => x[0]?.trim() && teamOf.set(x[0].trim(), x[1]?.trim()));
-  const num = (v: string) => Math.round(parseFloat(v) || 0);
+  const num = (v: string) => Math.round((parseFloat(v) || 0) * 10) / 10; // sprints give half points for tenth, so keep them
   const rc = roundColumns(S.header, S.total);
   // A round counts as raced once any driver has a value in one of its columns.
   const played = new Set(rc.filter((g) => g.cols.some((i) => S.body.some((x) => x[i]?.trim()))).map((g) => g.round));
