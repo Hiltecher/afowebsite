@@ -107,6 +107,30 @@ describe('from /livery to the Garage', () => {
   });
 });
 
+describe('the Thursday deadline (3.8)', () => {
+  it('holds a late livery until the round has been run, then puts it in by itself', async () => {
+    clock = '2027-01-07T23:58:00Z'; const r = await cmd('livery', mgr, kv); expect(r.content).not.toMatch(/3\.8/);
+    clock = '2027-01-08T00:01:00Z'; expect((await cmd('livery', mgr, kv)).content).toMatch(/Thursday before the round \(3\.8\), so this one takes effect after Round 7/);
+    expect((await submit(tokenOf(r))).r.ok).toBe(true); expect(posts[0].body.embeds[0].description).toMatch(/Late for Round 7 \(3\.8\)/);
+    const ok = await press(posts[0].body.components[0].components[0].custom_id, admin);
+    expect(ok.embeds[0].footer.text).toMatch(/Approved by angel\. It goes in after Round 7/); expect(saves).toHaveLength(0); expect(dms[0].body.content).toMatch(/after that round/);
+    clock = '2027-01-08T22:45:00Z'; await sweep(d()); expect(saves).toHaveLength(0);
+    clock = '2027-01-09T22:45:00Z'; expect(await sweep(d())).toMatch(/put in 1 late/);
+    expect(saves).toHaveLength(1); expect(doc.cars.find((c) => c.id === 'kv-7')!.version).not.toBe('00000000'); expect(dms).toHaveLength(2);
+    clock = '2027-01-10T22:45:00Z'; await sweep(d()); expect(saves).toHaveLength(1);
+  });
+  it('goes straight in when it was sent in time, even if it is approved later', async () => {
+    clock = '2027-01-07T20:00:00Z'; await submit(tokenOf(await cmd('livery', mgr, kv)));
+    clock = '2027-01-08T10:00:00Z'; await press(posts[0].body.components[0].components[0].custom_id, admin); expect(saves).toHaveLength(1);
+  });
+  it('refuses a special for a round it is too late for, but not for a later one or from an administrator', async () => {
+    clock = '2027-01-08T10:00:00Z'; const sp = { ...kv, type: 'special', round: 7 };
+    expect((await cmd('livery', mgr, sp)).content).toMatch(/too late for a Round 7 special/);
+    expect((await cmd('livery', mgr, { ...sp, round: 8 })).components).toBeTruthy();
+    const z = await submit(tokenOf(await cmd('livery', admin, sp))); expect(z.r).toMatchObject({ ok: true }); await press(posts[0].body.components[0].components[0].custom_id, admin); expect(doc.rounds['7'].specials).toHaveLength(1);
+  });
+});
+
 describe('which car it is', () => {
   const at = (o: any, team = 'KV Group', admin = false, league: 'L1' | 'L2' = 'L1') => aim(doc, team, league, { type: 'season', ...o }, '2026-12-22', admin) as any;
   it('keeps numbers to the team, and to two season cars', () => {

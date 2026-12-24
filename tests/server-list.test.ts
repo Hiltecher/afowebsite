@@ -136,7 +136,7 @@ describe('sending a lineup', () => {
     const fix = posts[0].embeds[0].fields[0].value;
     expect(fix).toMatch(/Ivy Nine has no valid Steam ID/); expect(fix).toMatch(/Cat Three has a race ban/);
     await press(sendId());
-    expect(names()).toMatchObject({ NR_81: 'Ann One', NR_26: 'Bob Two', M10: 'Cat Three', M11: 'Dan Four', V1: '' });
+    expect(names()).toMatchObject({ NR_81: 'Ann One', NR_26: 'Bob Two', M10: '', M11: 'Dan Four', V1: '' }); // Cat is banned, so out of M10
   });
   it('uses the Steam ID already on the server for a driver who never signed up', async () => {
     store.delete('steam:d1'); enter('Northstar Racing', 1, 8); await cmd(); await press(sendId());
@@ -270,7 +270,7 @@ describe('lineups going in by themselves', () => {
     expect(await lineup('Northstar Racing', [3])).toMatch(/Nobody called/);
     await serverTick(at()); expect(site.imports).toBe(0); expect(store.size && [...store.keys()].some((k) => k.startsWith('srvq'))).toBe(false);
     await lineup('Northstar Racing', [9, 2]); await lineup('Maier GP', [7, 3], at(), {}, 'boss2'); await serverTick(at());
-    expect(names()).toMatchObject({ NR_81: 'Ann One', NR_26: 'Bob Two', M11: 'Gus Seven' });
+    expect(names()).toMatchObject({ NR_81: '', NR_26: 'Bob Two', M11: 'Gus Seven' });
     expect(told.find((t) => t.startsWith('tok-Northstar'))).toMatch(/isn't on the race server yet:\n• .*Ivy Nine has no valid Steam ID/);
     const stops = () => posts.filter((p) => /stopped/.test(p.embeds?.[0]?.title)).length;
     expect(stops()).toBe(1); await lineup('Maier GP', [7, 4], at(), {}, 'boss2'); await serverTick(at()); expect(stops()).toBe(1);
@@ -300,6 +300,20 @@ describe('lineups going in by themselves', () => {
     expect(await lineup('Northstar Racing', [8, 2], off)).not.toMatch(/race server/); await serverTick(off); await serverTick(off);
     expect([posts.length, told.length, site.logins]).toEqual([0, 0, 0]);
     await serverTick(at()); expect(names().NR_81).toBe('Hal Eight');
+  });
+  it('takes a banned driver out of his car, even when his team has sent no lineup, and only for a race or season ban', async () => {
+    const ban = async (kind: string, o: any = {}) => { const options = Object.entries({ driver: 'd6', league: 'L2', kind, ...o }).map(([name, value]) => ({ name, type: 3, value: value as any })); await handle({ type: 2, token: 't', member: who('board'), data: { name: 'ban', options } } as Interaction, at()); await Promise.all(work); return edits.at(-1).content; };
+    await ban('quali'); await serverTick(at()); expect(names().V1).toBe('Fay Six');
+    expect(await ban('season', { league: 'L1' })).toMatch(/season ban in both leagues, from Round 7/); await serverTick(at());
+    expect(names()).toMatchObject({ V1: '', M10: 'Cat Three' }); expect(posts.at(-1).embeds[0].description).toMatch(/Fay Six is banned for the season, so VSDDA's car is left empty/);
+    expect(await lineup('VSDDA', [6])).toMatch(/banned for the rest of the season/);
+    expect(await lineup('VSDDA', [6], at(), { round: 9 })).toMatch(/banned for the rest of the season/);
+    await ban('remove'); expect(doc.bans.filter((b) => b.kind === 'season')).toEqual([]);
+    expect(await lineup('VSDDA', [6])).toMatch(/✅/); await serverTick(at()); expect(names().V1).toBe('Fay Six');
+  });
+  it('takes a driver on Sparks Law leave out of the car he was in', async () => {
+    contracts.find((c) => c.id === '6')!.gardeningLeave = [7]; await lineup('Maier GP', [7, 4]); await serverTick(at());
+    expect(names()).toMatchObject({ V1: '', M11: 'Gus Seven' });
   });
   it('waits for a race to finish', async () => {
     await lineup('Northstar Racing', [8, 2]); site.racing = true; await serverTick(at()); expect(site.imports).toBe(0);

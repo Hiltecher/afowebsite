@@ -103,6 +103,16 @@ describe('/lineup', () => {
     const t: any = await handle(slash('lineup', manager, { team: 'kv' }, 'team'), deps());
     expect(t.data.choices[0].value).toBe('KV Group');
   });
+  it('stops new reserves an hour before qualifying (3.1), but not main drivers, drivers already entered, or an administrator', async () => {
+    await kv({ driver1: '1', driver2: '2' });
+    const at = (t: string) => deps(`2027-01-09T${t}:00Z`);
+    expect(await kv({ driver1: '1', driver2: '3' }, at('16:59'))).toMatch(/needs the Race Director's approval/);
+    expect(await kv({ driver1: '1', driver2: '3' }, at('17:01'))).toMatch(/too late to bring in Cat Three.*1 hour before qualifying \(3\.1\)/);
+    expect(await kv({ driver1: '2' }, at('17:30'))).toMatch(/needs the Race Director's approval/);
+    expect(await run(slash('lineup', board, { team: 'KV Group', driver1: '1', driver2: '3' }), at('17:30'))).toMatch(/needs the Race Director's approval/);
+    doc.rounds[7].L1!.teams['KV Group'].drivers = [{ name: 'Cat Three', discordId: 'd-3' }];
+    expect(await kv({ driver1: '3', driver2: '1' }, at('17:30'))).toMatch(/needs the Race Director's approval/);
+  });
   it('records a team sitting out', async () => {
     await kv({ not_racing: true });
     expect(posts[0].body.embeds[0].description).toContain('**KV Group**: not racing');
