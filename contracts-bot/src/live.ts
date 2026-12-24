@@ -1,6 +1,6 @@
 // The Race Centre's live hub. One Durable Object listens to both race servers and passes what it hears to everyone watching,
 // so a hundred viewers cost the race servers the same as one. It only listens while somebody has the page open.
-// Each league is heard the best way its server allows. The full way is the server's own live socket: map, speed, gear, sectors. It only opens
+// Each league is heard the best way its server allows. The full way is the server's own live socket: map, speed, gear, sectors at once. It only opens
 // where Emperor has turned off "Block Cross Origin Live Timings Requests". Everywhere else, and whenever the socket is lost, the servers'
 // official web API is asked every couple of seconds instead, and the socket is tried again now and then.
 // The page connects to wss://<worker>/live. Nothing it sends is acted on; it can only listen.

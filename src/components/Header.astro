@@ -5,6 +5,7 @@ import { isOpen } from '../lib/garage';
 // Every page keeps its own address; the groups only change how the links are shown.
 import { season, getNextRace } from '../lib/season';
 import { londonToUtc } from '../lib/racelights';
+import market from '../data/market.json';
 
 type Link = { href: string; label: string; note?: string };
 type Group = { label: string; href?: string; items?: Link[] };
@@ -29,6 +30,7 @@ const groups: Group[] = [
     { href: '/elo', label: 'ELO', note: 'All-time driver rating' },
   ] },
   { label: 'News', href: '/news' },
+  ...(market.mode === 'open' ? [{ label: 'Play', href: '/market' }] : []), // Paddock Market
 ];
 
 // From half an hour before League 1 qualifying until League 2's race is over.

@@ -1,0 +1,15 @@
+---
+// /market and /market/table. Not under src/pages, because while the switch in src/data/market.json is "off" nothing of them may be built, not even
+// their scripts: astro.config.mjs adds the route. "hidden" builds them without any link to them, and the bot shows them nothing unless an
+// administrator signs in.
+import Layout from '../../layouts/Layout.astro';
+import Market from './Market.astro';
+import Table from './Table.astro';
+import { marketMode } from '../../lib/market/dress';
+
+export const getStaticPaths = () => [{ params: { page: undefined } }, { params: { page: 'table' } }];
+const table = Astro.params.page === 'table', hidden = marketMode === 'hidden';
+---
+<Layout title={table ? 'Coin table' : 'Paddock Market'} description={table ? 'Who has the most coins in Paddock Market this season.' : 'Predict the AFO race weekend with play coins: winners, podiums, head to heads and season titles.'} noindex={hidden}>
+  {table ? <Table /> : <Market />}
+</Layout>

@@ -16,6 +16,7 @@ import type { GarageDoc } from '../../src/lib/garage';
 import { RACEWEEK_COMMANDS, raceweekButton, raceweekCommand } from './raceweek';
 import { SERVER_BUTTONS, SERVER_COMMANDS, serverButton, serverCommand } from './server';
 import type { ServerClient } from './emperor';
+import { MARKET_COMMANDS, marketButton, marketCommand } from './market-discord';
 import { MANAGER_COMMANDS, managerButton, managerCommand, managesAny, notTheirs, teamsFor } from './managers';
 import type { LineupsDoc } from '../../src/lib/lineup-rules';
 import type { RosterEntry } from '../../src/lib/roster';
@@ -53,6 +54,8 @@ export type Deps = {
   garage?: { read(): Promise<{ doc: GarageDoc; sha: string }>; write(doc: GarageDoc, sha: string, message: string): Promise<void> };
   bucket?: Bucket;
   secret?: string;
+  /** Paddock Market (market.ts). Missing while it is switched off. */
+  market?: (ask: { op: string; [k: string]: unknown }) => Promise<any>;
   entries?: () => Promise<SheetDriver[] | null>;
   steam?: (p: { id: string } | { vanity: string }) => Promise<{ id: string; name: string } | 'none' | null>;
   roster?: () => Promise<RosterEntry[] | null>;
@@ -80,6 +83,8 @@ export type Deps = {
     remove(channel: string): Promise<void>;
     addRole(userId: string, roleId: string, reason: string): Promise<void>;
     channelId(name: string): Promise<string | null>;
+    /** The server's own emojis. */
+    emojis?(): Promise<{ id: string; name: string; animated?: boolean; available?: boolean }[]>;
     /** Private message. Fails if they don't accept messages from the server. */
     dm(userId: string, body: unknown): Promise<void>;
     react(channel: string, message: string, emoji: string): Promise<void>;
@@ -211,6 +216,7 @@ async function command(i: Interaction, d: Deps) {
   if (name && RACEWEEK_COMMANDS.includes(name)) return raceweekCommand(i, d);
   if (name && SERVER_COMMANDS.includes(name)) return serverCommand(i, d);
   if (name && MANAGER_COMMANDS.includes(name)) return managerCommand(i, d);
+  if (name && d.market && MARKET_COMMANDS.includes(name)) return marketCommand(i, d);
 
   if (name === 'contract') {
     const { doc } = await d.github.read();
@@ -396,6 +402,7 @@ async function button(i: Interaction, d: Deps) {
   if (LIVERY_BUTTONS.includes(action)) return liveryButton(i, d, action, pid);
   if (action === 'rwgo' || action === 'rwno') return raceweekButton(i, d, action, pid);
   if (SERVER_BUTTONS.includes(action)) return serverButton(i, d, action, pid);
+  if (action === 'pm' && d.market) return marketButton(i, d);
   if (action === 'mgrok' || action === 'mgrno') return managerButton(i, d, action, pid);
   const p = await load(d, pid);
   if (!p) return { type: 7, data: { content: 'This proposal has expired or was already settled.', components: [] } };

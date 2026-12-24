@@ -11,6 +11,7 @@ import { raceOnOrAfter, type League, type Race } from '../../src/lib/contract-ru
 import { londonTime } from '../../src/lib/lineup-rules';
 import season from '../../src/data/season5.json';
 import rulesJson from '../../src/data/contract-rules.json';
+import market from '../../src/data/market.json';
 
 const MIN = 60_000, HOUR = 60 * MIN;
 const EPHEMERAL = 64;
@@ -34,6 +35,7 @@ export const NEEDS: { channel: string; perms: Perm[] }[] = [
   { channel: 'logs', perms: ['View Channel', 'Send Messages', 'Embed Links'] },
   { channel: 'non-verified', perms: ['View Channel', 'Send Messages', 'Embed Links'] },
   { channel: 'driver-signup', perms: ['View Channel', 'Send Messages', 'Embed Links'] },
+  ...((market.mode as string) === 'open' ? [{ channel: market.channel, perms: ['View Channel', 'Send Messages', 'Embed Links'] as Perm[] }] : []),
 ];
 export const PERMS = {
   'View Channel': 1n << 10n, 'Send Messages': 1n << 11n, 'Embed Links': 1n << 14n, 'Read Message History': 1n << 16n,

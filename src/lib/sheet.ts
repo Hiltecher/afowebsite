@@ -21,7 +21,10 @@ const GID = {
   s3Drivers: 514850249, s3Teams: 100129077,
   s4Drivers: 1547622109, s4Teams: 720149307,
 } as const;
-type Tab = keyof typeof GID;
+export type Tab = keyof typeof GID;
+export const tabUrl = (name: Tab) => `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${GID[name]}`;
+/** A tab's CSV as rows, with the league's renames applied. */
+export const tabRows = (csv: string) => renameDrivers(renameTeams(parseCsv(csv)));
 
 /** `ran` is true when the driver started at least one race that round (a position or DNF in the Results tab; blank means did not start). */
 export type RoundPts = { round: number; track: string; pts: number | null; ran?: boolean };
@@ -36,7 +39,8 @@ export type League = { drivers: Row[]; teams: Row[] };
 export function fail(what: string, detail?: unknown): null {
   const msg = `[sheet] ${what}${detail ? `: ${detail instanceof Error ? detail.message : detail}` : ''}`;
   console.error(msg);
-  if (process.env.SHEET_STRICT === '1' || process.env.CF_PAGES === '1') throw new Error(msg);
+  const env = globalThis.process?.env; // the market's Worker reads tabs with this file too, and has no process
+  if (env?.SHEET_STRICT === '1' || env?.CF_PAGES === '1') throw new Error(msg);
   return null;
 }
 
@@ -83,9 +87,9 @@ function tab(name: Tab) {
   if (!cache.has(name)) {
     cache.set(name, (async () => {
       try {
-        const res = await fetch(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${GID[name]}`);
+        const res = await fetch(tabUrl(name));
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return renameDrivers(renameTeams(parseCsv(await res.text())));
+        return tabRows(await res.text());
       } catch (e) {
         return fail(`could not load tab "${name}" (gid ${GID[name]})`, e);
       }
@@ -174,7 +178,7 @@ export async function getProgress() {
 
   const header = r && r.findIndex((x) => x[0]?.trim() === 'DRIVER');
   let podium: { pos: number; name: string; team: string }[] | null = null;
-  if (r && header !== undefined && header >= 0) {
+  if (r && typeof header === 'number' && header >= 0) {
     // Results tab shares the same column layout as Standings.
     podium = r.slice(header + 2)
       .map((x) => ({ pos: parseInt(x[col]), name: x[0]?.trim(), team: x[1]?.trim() }))
@@ -353,8 +357,9 @@ export type ResultRow = { pos: number | null; name: string; team: string; points
 export type SessionResult = { session: string; rows: ResultRow[] };
 export type RoundResult = { round: number; track: string; sessions: SessionResult[] };
 
-export async function pointsScale() {
-  const t = table(await tab('points'), 'POS', 'points');
+export const pointsScale = async () => scaleFrom(await tab('points'));
+export function scaleFrom(rows: string[][] | null) {
+  const t = table(rows, 'POS', 'points');
   if (!t) return null;
   const feature: number[] = [], sprint: number[] = [];
   t.forEach((g) => {
