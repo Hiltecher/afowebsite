@@ -1,0 +1,34 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { ghost } from '../../lib/careers';
+import { getWrapped, YEAR } from '../../lib/wrapped';
+const w = await getWrapped(), everyone = [...(w?.drivers ?? []), ...(w?.waiting ?? [])].sort((a, b) => a.name.localeCompare(b.name)), n = (x: number) => x.toLocaleString('en-GB');
+---
+<Layout title={`AFO Wrapped ${YEAR}`} description={`Your ${YEAR} in AFO: races, rivals and the moments that made it. Pick your name.`}>
+  <section class="bg-flag-red text-ink"><div class="max-w-6xl mx-auto px-5 py-14 md:py-20">
+    <h1 class="display text-[clamp(4.5rem,16vw,12rem)]">AFO Wrapped</h1>
+    {w && <p class="mt-6 max-w-[40ch] text-xl md:text-2xl font-medium leading-snug">{w.league.drivers} drivers, {w.league.races} races and {n(w.league.laps)} laps. That was {YEAR}. Now pick your name and see your part in it.</p>}
+  </div></section>
+  <section class="bg-paper text-ink"><div class="max-w-6xl mx-auto px-5 py-12 md:py-16">
+    {!w && <p class="font-bold">Wrapped isn't available right now. Check back soon.</p>}
+    {w && <>
+      <label for="who" class="display block text-[clamp(2.75rem,7vw,5rem)]">Which driver are you?</label>
+      <input id="who" type="search" autocomplete="off" placeholder="Type your name" class="mt-5 w-full max-w-xl border-4 border-black bg-white px-4 py-3 text-xl font-medium" />
+      <ul class="mt-8 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-3" data-list>
+        {everyone.map((d, i) => <li data-name={`${d.name} ${d.team} ${d.number}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()}>
+          <a href={`/wrapped/${d.id}`} class:list={['group relative overflow-hidden flex h-full flex-col', d.textOn === 'ink' ? 'text-black' : 'text-white']} style={`background-color:${d.color}`}>
+            <span aria-hidden="true" class="absolute -right-1 top-1 select-none font-black leading-[.8]" style={`font-family:var(--font-display);font-size:10rem;color:${ghost(d.color, d.textOn)}`}>{d.number}</span>
+            <img src={d.helmet.small} alt="" width="358" height="400" loading={i < 10 ? 'eager' : 'lazy'} decoding="async" class="relative z-[1] mx-auto mt-5 -mb-4 h-36 w-[85%] object-contain" />
+            <span class="relative flex-1 bg-black text-white px-3 pt-6 pb-3 display !leading-none text-2xl sm:text-[1.75rem] group-hover:underline decoration-[3px] underline-offset-4">{d.name}</span>
+          </a></li>)}
+      </ul>
+      <p class="mt-8 text-lg font-bold" data-none hidden>No one by that name yet. Try your surname, or just your number.</p>
+      <p class="mt-10 max-w-[70ch] text-[15px] font-medium text-black/70">Results cover Season 3, Season 4 and Season 5 up to the winter break. Laps are from the race servers since 4 March.</p>
+    </>}
+  </div></section>
+</Layout>
+<script>
+  const q = document.querySelector<HTMLInputElement>('#who'), items = [...document.querySelectorAll<HTMLElement>('[data-list] li')], none = document.querySelector<HTMLElement>('[data-none]');
+  q?.addEventListener('input', () => { const v = q.value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(); let n = 0; items.forEach((li) => { const on = v.split(/\s+/).every((w) => li.dataset.name!.includes(w)); li.hidden = !on; if (on) n++; }); none!.hidden = n > 0; });
+  q?.addEventListener('keydown', (e) => { if (e.key !== 'Enter') return; const on = items.filter((li) => !li.hidden); if (on.length === 1) on[0].querySelector('a')!.click(); });
+</script>

@@ -1,0 +1,23 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Story from '../../components/wrapped/Story.astro';
+import { getWrapped, YEAR } from '../../lib/wrapped';
+export async function getStaticPaths() {
+  const w = await getWrapped();
+  if (!w) return [];
+  return [
+    ...w.drivers.map((d) => ({ params: { id: d.id }, props: { d, soon: null, drivers: w.drivers.length } })),
+    ...w.waiting.map((soon) => ({ params: { id: soon.id }, props: { d: null, soon, drivers: 0 } })),
+  ];
+}
+const { d, soon, drivers } = Astro.props;
+---
+{d && <Layout title={`${d.name}'s AFO Wrapped ${YEAR}`} description={`${d.trait.name}. ${d.races} ${d.races === 1 ? 'race' : 'races'} in ${YEAR}. See ${d.name}'s year in AFO.`}><Story d={d} drivers={drivers} /></Layout>}
+{soon && <Layout title={`${soon.name}: your AFO story starts in ${YEAR + 1}`} description={`${soon.name} joins the AFO grid.`}>
+  <section class="relative overflow-hidden" style={`background-color:${soon.color};color:${soon.textOn === 'ink' ? '#000' : '#fff'}`}><div class="mx-auto grid max-w-6xl items-center gap-8 px-5 py-14 md:min-h-[78svh] md:grid-cols-[1.2fr_1fr]">
+    <div><p class="text-[1.375rem] font-bold">{soon.name}</p><h1 class="display mt-3 text-[clamp(4rem,12vw,9rem)]">Your story starts in {YEAR + 1}</h1>
+      <p class="mt-6 max-w-[34ch] text-xl font-medium md:text-2xl">You're on the grid{soon.team && ` with ${soon.team}`}. Come back next Christmas and see what you made of it.</p>
+      <a href="/calendar" class="mt-7 inline-flex min-h-12 items-center bg-black px-6 py-3 text-lg font-bold text-white hover:underline underline-offset-4 decoration-2">See the next race</a></div>
+    <img src={soon.helmet.left} alt="" width="895" height="1000" class="mx-auto max-h-[60svh] w-auto object-contain" />
+  </div></section>
+</Layout>}
