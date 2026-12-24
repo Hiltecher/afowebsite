@@ -17,7 +17,7 @@ const entered = (['L1', 'L2'] as const).map((l) => ({ l, name: l === 'L1' ? 'Lea
 const quali = finished ? 0 : londonToUtc(race.date, s.league1.quali);
 const cols = [['a', 'rc-a'], ['b', 'rc-b'], ['last', 'rc-last'], ['best', 'rc-best'], ['laps', 'rc-laps']];
 ---
-<div class="rc" data-race-centre data-url={url} data-done={done}>
+<div class="rc" data-race-centre data-url={url} data-done={done} data-round={race.round}>
   <script type="application/json" data-dress set:html={JSON.stringify(dress).replace(/</g, '\\u003c')} />
 
   <section class="rc-live" data-live hidden>
@@ -70,10 +70,10 @@ const cols = [['a', 'rc-a'], ['b', 'rc-b'], ['last', 'rc-last'], ['best', 'rc-be
         <div class="rc-grids">
           {entered.map((e) => <div class={`rc-grid1 ${e.l === 'L1' ? 'lg1' : 'lg2'}`}>
             <div class="rc-gh"><h3 class="display">{e.name}</h3><p>Qualifying <b>{e.at.quali}</b>, race <b>{e.at.race}</b> UK</p></div>
-            {e.teams.length ? <ul>{e.teams.map((t) => <li style={`background:${t.team.color};color:${t.team.ink ? '#000' : '#fff'}`}>
+            <div data-lineups={e.l}>{e.teams.length ? <ul>{e.teams.map((t) => <li style={`background:${t.team.color};color:${t.team.ink ? '#000' : '#fff'}`}>
               <span class="rc-tn">{t.team.logo && <img src={t.team.logo} alt="" style={`filter:${t.team.filter}`} loading="lazy" />}{t.team.name}</span>
               <span class="rc-ds">{t.drivers.map((d) => <span>{d.helmet && <img src={d.helmet} alt="" width="358" height="400" loading="lazy" />}<b>{d.name}</b></span>)}</span></li>)}</ul>
-              : <p class="rc-none">No lineups in yet. They show here as teams send them.</p>}
+              : <p class="rc-none">No lineups in yet. They show here as teams send them.</p>}</div>
           </div>)}
         </div></>}
       <p class="rc-foot">Live timing starts by itself when someone joins a race server. Races are also on <a href={season.youtube} target="_blank" rel="noopener noreferrer">YouTube</a>.</p>
@@ -125,10 +125,10 @@ const cols = [['a', 'rc-a'], ['b', 'rc-b'], ['last', 'rc-last'], ['best', 'rc-be
 </style>
 
 <script>
-  import { start } from '../../lib/racecentre/board';
+  import { start, freshLineups } from '../../lib/racecentre/board';
   const root = document.querySelector<HTMLElement>('[data-race-centre]');
   if (root) {
-    start(root);
+    start(root); freshLineups(root);
     const c = root.querySelector<HTMLElement>('[data-count]');
     if (c) { const tick = () => { const t = Math.floor((Number(c.dataset.at) - Date.now()) / 60000); c.hidden = t < 0; const d = Math.floor(t / 1440), h = Math.floor((t % 1440) / 60); c.querySelector('b')!.textContent = d ? `${d}d ${h}h ${t % 60}m` : h ? `${h}h ${t % 60}m` : `${t}m`; }; tick(); setInterval(tick, 20000); }
   }
