@@ -1,0 +1,11 @@
+---
+import Layout from '../layouts/Layout.astro';
+import PageHeader from '../components/PageHeader.astro';
+import RaceCentre from '../components/racecentre/RaceCentre.astro';
+import { season } from '../lib/season';
+import { photos } from '../lib/photos';
+---
+<Layout title="Race Centre" description="Live timing and a track map for League 1 and League 2, and the lineups for the next round.">
+  <PageHeader photo={photos.northstar} title="Race Centre" tone="black" />
+  <RaceCentre url={(season as any).liveUrl} />
+</Layout>
