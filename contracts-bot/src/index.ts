@@ -17,7 +17,7 @@ import type { DriversDoc } from '../../src/lib/driver-rules';
 import type { LineupsDoc } from '../../src/lib/lineup-rules';
 import { accessProblems, findStream, permsIn, tick, type ChannelInfo } from './raceweek';
 import { emperor } from './emperor';
-import { serverStatus } from './server';
+import { practiceTick, serverStatus } from './server';
 import sync from '../../src/data/server-sync.json';
 import commands from '../commands.json';
 
@@ -281,7 +281,8 @@ export default {
   async scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext) {
     const d = deps(env, ctx, { manager: [], admin: [] });
     if (event.cron !== ROUNDUP_CRON) {
-      ctx.waitUntil(tick(d).then((log) => log.length && console.log(log.join('\n'))).catch((e) => console.error('race week failed', e)));
+      ctx.waitUntil(tick(d).then((log) => log.length && console.log(log.join('\n'))).catch((e) => console.error('race week failed', e))
+        .then(() => practiceTick(d)).then((log) => log?.length && console.log(log.join('\n'))).catch((e) => console.error('practice restart failed', e)));
       return;
     }
     ctx.waitUntil(weeklyRoundup(d, londonToday(new Date())).then((r) => console.log(r)).catch((e) => console.error('round-up failed', e))

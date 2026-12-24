@@ -4,14 +4,14 @@
 // administrator presses the button. Each send keeps a backup, reads the list back and compares it. No AI is involved.
 import { isAdmin, newId, opts, races, reply, rules, teamName, today, type Deps, type Interaction } from './bot';
 import { steamIdOf } from './lineups';
-import { apply, plan, seatsOf, split, undo, verify, type Change, type TeamLineup } from '../../src/lib/server-list';
+import { apply, nextRound, plan, seatsOf, split, undo, verify, type Change, type TeamLineup } from '../../src/lib/server-list';
 import { checkLineup } from '../../src/lib/lineup-rules';
 import { inForce, raceOnOrAfter, roleOn, samePerson, type League, type Race } from '../../src/lib/contract-rules';
 import sync from '../../src/data/server-sync.json';
 
 const EPHEMERAL = 64, RED = 0xe2001a, GREEN = 0x1a9b4b, GREY = 0x6b7280, HOUR = 3600, DAY = 24 * HOUR;
 export const SERVER_COMMANDS = ['server'];
-export const SERVER_BUTTONS = ['srvgo', 'srvno', 'srvun', 'srvbk'];
+export const SERVER_BUTTONS = ['srvgo', 'srvno', 'srvun', 'srvbk', 'srvrs', 'srvry'];
 const leagueName = (l: League) => (l === 'L1' ? 'League 1' : 'League 2');
 const message = (e: any) => String(e?.message ?? e).slice(0, 300);
 const bullets = (xs: string[]) => xs.map((x) => `• ${x}`).join('\n');
@@ -97,7 +97,7 @@ export async function serverCommand(i: Interaction, d: Deps) {
 
 /** Back up, send, read back, compare. Returns what's wrong with the result, if anything. */
 async function send(d: Deps, league: League, id: string, text: string, changes: Change[]): Promise<string[]> {
-  if (await d.server!.racing(league)) throw new Error('A qualifying or race session is running on that server. Nothing was sent. Try again when it has finished.');
+  if ((await d.server!.state(league)).racing) throw new Error('A qualifying or race session is running on that server. Nothing was sent. Try again when it has finished.');
   const next = apply(text, changes);
   await d.kv.put(`srvb:${id}`, text, { expirationTtl: 30 * DAY });
   await d.server!.write(league, next);
@@ -112,6 +112,7 @@ async function send(d: Deps, league: League, id: string, text: string, changes: 
 
 export async function serverButton(i: Interaction, d: Deps, action: string, id: string) {
   if (!isAdmin(i.member, d)) return reply('Only administrators can send drivers to the race servers.');
+  if (action === 'srvrs' || action === 'srvry') return restartButton(i, d, id as League, action === 'srvry');
   const by = i.member!.user.username, key = action === 'srvgo' || action === 'srvno' ? `srv:${id}` : `srvs:${id}`;
   const s = await d.kv.get(key);
   if (!s || !d.server) return { type: 7, data: { components: [] } };
@@ -128,7 +129,9 @@ export async function serverButton(i: Interaction, d: Deps, action: string, id: 
       return put(plain(`⚠️ ${title}: check the server`, `The list was sent, but afterwards ${bad.join(', and ')}.\n\nLook at the championship on the server. **Restore backup** puts the whole championship back as it was just before this, results included. It works for an hour.`, RED, row(button(`srvbk:${n}`, 'Restore backup', 4))));
     }
     await d.kv.put(`srvs:${n}`, JSON.stringify({ ...o, changes, by, at: d.now().toISOString() } satisfies Sent), { expirationTtl: 7 * DAY });
-    return put(plain(`✅ ${title}: ${done}`, `${lines(changes)}\n\nRead back and checked. Results and settings are unchanged.`, GREEN, action === 'srvgo' ? row(button(`srvun:${n}`, 'Undo', 2)) : []));
+    const practice = await queueRestart(d, o.league);
+    const tools = [...(practice.queued ? [button(`srvrs:${o.league}`, 'Restart practice now', 2)] : []), ...(action === 'srvgo' ? [button(`srvun:${n}`, 'Undo', 2)] : [])];
+    return put(plain(`✅ ${title}: ${done}`, `${lines(changes)}\n\nRead back and checked. Results and settings are unchanged.\n\n${practice.text}`, GREEN, tools.length ? row(...tools) : []));
   };
 
   d.defer((async () => {
@@ -150,7 +153,7 @@ export async function serverButton(i: Interaction, d: Deps, action: string, id: 
       }
       const backup = await d.kv.get(`srvb:${id}`);
       if (!backup) throw new Error('That backup is no longer there.');
-      if (await d.server!.racing(o.league)) throw new Error('A qualifying or race session is running on that server. Try again when it has finished.');
+      if ((await d.server!.state(o.league)).racing) throw new Error('A qualifying or race session is running on that server. Try again when it has finished.');
       const text = apply(backup, []);
       await d.server!.write(o.league, text);
       const bad = verify(text, await d.server!.read(o.league));
@@ -165,11 +168,94 @@ export async function serverButton(i: Interaction, d: Deps, action: string, id: 
   return { type: 6 };
 }
 
+// ---------- Practice ----------
+// A running practice keeps the driver list it started with. The new one needs a restart, which disconnects everyone, so the bot
+// waits until the server is empty. However many changes are sent meanwhile, that is one restart.
+type Waiting = { since: string; empty: number; failed: number };
+const EMPTY_CHECKS = 2; // five minutes apart (the race-week timer)
+const count = (n: number) => `${n} driver${n === 1 ? '' : 's'}`;
+const waitKey = (l: League) => `srvr:${l}`;
+const saveWait = (d: Deps, l: League, w: Waiting) => d.kv.put(waitKey(l), JSON.stringify(w), { expirationTtl: 3 * DAY });
+
+/** After a new list has been sent: line up one restart, and say what will happen. */
+async function queueRestart(d: Deps, league: League): Promise<{ queued: boolean; text: string }> {
+  if (d.server!.target(league)?.test) return { queued: false, text: "**Practice:** left alone, because this is the test copy." };
+  try {
+    const s = await d.server!.state(league);
+    if (!s.practice) return { queued: false, text: "**Practice:** none is running, so there's nothing to restart." };
+    await saveWait(d, league, { since: d.now().toISOString(), empty: s.drivers ? 0 : 1, failed: 0 });
+    return { queued: true, text: s.drivers ? `**Practice:** ${count(s.drivers)} on now. It restarts with the new list once the server is empty, so nobody's session is cut short.` : '**Practice:** nobody is on, so it restarts with the new list in a few minutes.' };
+  } catch (e) {
+    await saveWait(d, league, { since: d.now().toISOString(), empty: 0, failed: 0 });
+    return { queued: true, text: '**Practice:** restarts with the new list once the server is empty.' };
+  }
+}
+
+/** Restart practice for the round it is running. Returns why not, if it can't. `kick`: go ahead with drivers on the server. */
+async function restartPractice(d: Deps, league: League, kick: boolean): Promise<string | null> {
+  const srv = d.server!;
+  if (srv.target(league)?.test) return "This is the test copy, so practice isn't touched.";
+  const [text, on] = await Promise.all([srv.read(league), srv.session(league)]), round = nextRound(text);
+  if (!round || round.track !== on.track || round.layout !== on.layout) return "The practice that's running isn't for the next round, so I left it alone. Restart it on the server if you need to.";
+  // Looked at last, so somebody who has just joined isn't thrown off.
+  const s = await srv.state(league);
+  if (s.racing) return 'A qualifying or race session is running, so I left it alone.';
+  if (!s.practice) return "No championship practice is running, so there's nothing to restart.";
+  if (s.drivers && !kick) return `${count(s.drivers)} joined just now, so I left it alone.`;
+  await srv.startPractice(league, round.id);
+  const after = await srv.session(league);
+  if (after.elapsed > 120_000 || !(await srv.state(league)).practice) throw new Error("Practice didn't restart. The bot's account may not have permission to start events.");
+  await d.kv.delete(waitKey(league));
+  return null;
+}
+
+/** Every five minutes: restart practice where a new list is waiting and the server has been empty for two checks. */
+export async function practiceTick(d: Deps): Promise<string[]> {
+  const log: string[] = [];
+  for (const l of ['L1', 'L2'] as League[]) {
+    const raw = d.server?.target(l) ? await d.kv.get(waitKey(l)) : null;
+    if (!raw) continue;
+    const w = JSON.parse(raw) as Waiting;
+    try {
+      const s = await d.server!.state(l);
+      // The race loads the new list itself, and so does whatever is started next.
+      if (s.racing || !s.practice) { await d.kv.delete(waitKey(l)); log.push(`${l} practice: no restart needed`); continue; }
+      if (s.drivers) { if (w.empty) await saveWait(d, l, { ...w, empty: 0 }); continue; }
+      if (w.empty + 1 < EMPTY_CHECKS) { await saveWait(d, l, { ...w, empty: w.empty + 1 }); continue; }
+      const why = await restartPractice(d, l, false);
+      if (why && /joined just now/.test(why)) { await saveWait(d, l, { ...w, empty: 0 }); continue; }
+      await d.kv.delete(waitKey(l));
+      await d.discord!.post('admins', { content: why ? `**${leagueName(l)} practice wasn't restarted.** ${why}` : `**${leagueName(l)} practice restarted** with the new drivers. Nobody was on.`, allowed_mentions: { parse: [] } });
+      log.push(`${l} practice: ${why ?? 'restarted'}`);
+    } catch (e) {
+      log.push(`${l} practice: ${message(e)}`);
+      if (w.failed + 1 < 3) { await saveWait(d, l, { ...w, failed: w.failed + 1 }); continue; }
+      await d.kv.delete(waitKey(l));
+      await d.discord!.post('admins', { content: `**I couldn't restart ${leagueName(l)} practice**, so new drivers can't join it yet. ${message(e)} Please restart it on the server with **Start Practice Event**.`, allowed_mentions: { parse: [] } });
+    }
+  }
+  return log;
+}
+
+/** "Restart practice now": straight away if the server is empty, otherwise it asks first, because everyone on it is disconnected. */
+function restartButton(i: Interaction, d: Deps, league: League, sure: boolean) {
+  const put = (content: string, components: unknown[] = []) => d.editOriginal(i.token, { content, components, allowed_mentions: { parse: [] } });
+  d.defer((async () => {
+    try {
+      const s = await d.server!.state(league);
+      if (s.drivers && s.practice && !sure) return put(`**${count(s.drivers)} on the ${leagueName(league)} server.** Restarting disconnects them, and they can rejoin straight away.`, row(button(`srvry:${league}`, 'Restart anyway', 4)));
+      const why = await restartPractice(d, league, sure);
+      return put(why ?? `${leagueName(league)} practice has restarted with the new drivers.`);
+    } catch (e) { console.error('practice restart failed', e); return put(message(e)); }
+  })());
+  return sure ? { type: 6 } : { type: 5, data: { flags: EPHEMERAL } };
+}
+
 /** One line per league for /setup: can the bot log in and see its championship? Changes nothing. */
 export async function serverStatus(d: Deps): Promise<string> {
   return (await Promise.all((['L1', 'L2'] as League[]).map(async (l) => {
     if (!d.server?.target(l)) return `${leagueName(l)} server: not switched on.`;
-    try { return `${where(d, l)}: logged in, ${seatsOf(split(await d.server.read(l)).classes).length} cars${(await d.server.racing(l)) ? ', a race is running' : ''}.`; }
+    try { return `${where(d, l)}: logged in, ${seatsOf(split(await d.server.read(l)).classes).length} cars${await d.server.state(l).then((s) => (s.racing ? ', a race is running' : `, ${s.practice ? 'practice is on' : 'no practice running'}, ${count(s.drivers)} on`))}.`; }
     catch (e) { return `${where(d, l)}: ${message(e)}`; }
   }))).join('\n');
 }

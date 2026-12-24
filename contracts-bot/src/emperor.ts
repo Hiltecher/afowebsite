@@ -5,15 +5,19 @@ import type { League } from '../../src/lib/contract-rules';
 
 export type ServerClient = {
   target(l: League): Target | null;
-  /** A qualifying or race session is running (looping practice doesn't count). */
-  racing(l: League): Promise<boolean>;
+  /** racing: a qualifying or race session is running. practice: this server is looping practice for a championship round. */
+  state(l: League): Promise<{ racing: boolean; practice: boolean; drivers: number }>;
   read(l: League): Promise<string>;
   write(l: League, text: string): Promise<void>;
+  /** What the running session is on, and for how long. */
+  session(l: League): Promise<{ track: string; layout: string; elapsed: number }>;
+  /** Start practice for a round again. It loads the driver list as it is now. Anyone on the server is disconnected. */
+  startPractice(l: League, round: string): Promise<void>;
 };
 type Settings = Record<string, { url: string; championship: string | null; test: boolean }>;
 const WAIT = 12_000;
 
-export function emperor(fetcher: typeof fetch, servers: Settings, user?: string, password?: string): ServerClient {
+export function emperor(fetcher: typeof fetch, servers: Settings, user?: string, password?: string, settle = 3000): ServerClient {
   const cookies = new Map<string, Promise<string>>();
   const target = (l: League): Target | null => { const s = servers[l]; return s?.championship ? { url: s.url, championship: s.championship, test: s.test !== false } : null; };
   const need = (l: League) => { const t = target(l); if (!t) throw new Error(`${l === 'L1' ? 'League 1' : 'League 2'}'s server isn't switched on yet.`); return t; };
@@ -35,11 +39,25 @@ export function emperor(fetcher: typeof fetch, servers: Settings, user?: string,
 
   return {
     target,
-    async racing(l) {
+    async state(l) {
       const res = await fetcher(`${need(l).url}/healthcheck.json`, { signal: AbortSignal.timeout(WAIT) });
-      const j = res.ok ? ((await res.json()) as { EventIsCritical?: boolean }) : {};
-      if (typeof j.EventIsCritical !== 'boolean') throw new Error("I couldn't tell whether a race is running, so nothing was sent.");
-      return j.EventIsCritical;
+      const j = res.ok ? ((await res.json()) as { EventIsCritical?: boolean; EventIsPractice?: boolean; EventIsChampionship?: boolean; EventInProgress?: boolean; NumConnectedDrivers?: number }) : {};
+      if (typeof j.EventIsCritical !== 'boolean' || typeof j.NumConnectedDrivers !== 'number') throw new Error("I couldn't tell what the race server is doing, so I left it alone.");
+      return { racing: j.EventIsCritical, practice: !!(j.EventInProgress && j.EventIsPractice && j.EventIsChampionship), drivers: j.NumConnectedDrivers };
+    },
+    async session(l) {
+      const t = need(l);
+      const res = await fetcher(`${t.url}/api/live-timings/leaderboard.json`, { redirect: 'manual', signal: AbortSignal.timeout(WAIT), headers: { cookie: await cookie(t.url) } });
+      if (!res.ok) throw new Error(`The race server wouldn't show its live timing (${res.status}).`);
+      const j = (await res.json()) as { Track?: string; TrackConfig?: string; ElapsedMilliseconds?: number };
+      return { track: j.Track ?? '', layout: j.TrackConfig ?? '', elapsed: j.ElapsedMilliseconds ?? Infinity };
+    },
+    async startPractice(l, round) {
+      const t = need(l);
+      // Not ".../restart": that one starts the race itself.
+      const res = await fetcher(`${t.url}/championship/${t.championship}/event/${round}/practice`, { redirect: 'manual', signal: AbortSignal.timeout(WAIT), headers: { cookie: await cookie(t.url) } });
+      if (res.status >= 400) throw new Error(`The race server refused to restart practice (${res.status}). The bot's account may not have permission.`);
+      await new Promise((r) => setTimeout(r, settle));
     },
     async read(l) {
       const t = need(l);
