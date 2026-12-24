@@ -127,4 +127,17 @@ export function plan(x: PlanInput): { changes: Change[]; fix: string[]; notes: s
   return { changes, fix, notes };
 }
 
+export type Round = { id: string; track: string; layout: string };
+/** The championship's next round that hasn't been run: the one the server loops practice for. Reads only the few lines it needs. */
+export function nextRound(text: string): Round | null {
+  let now: Round | null = null;
+  for (const m of split(text).events.matchAll(/\n {6}"(ID|CompletedTime)": "([^"]*)"|\n {8}"(Track|TrackLayout)": "([^"]*)"/g)) {
+    if (m[1] === 'ID') now = { id: m[2], track: '', layout: '' };
+    else if (now && m[3] === 'Track') now.track ||= m[4];
+    else if (now && m[3] === 'TrackLayout') now.layout ||= m[4];
+    else if (now && m[1] === 'CompletedTime' && m[2].startsWith('0001-')) return now;
+  }
+  return null;
+}
+
 export const undo = (changes: Change[]): Change[] => changes.map((c) => ({ ...c, from: c.to, to: c.from }));
