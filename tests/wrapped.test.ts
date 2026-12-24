@@ -31,6 +31,12 @@ describe('AFO Wrapped', () => {
   it('gives a trait that fits: champions first, newcomers and returning drivers apart', () => {
     expect(all.map((w) => [w.name, w.trait.name])).toEqual([['Ann', 'The Old Guard'], ['Bob', 'The Old Guard'], ['Cat', 'The Champion'], ['Dan', 'The Fresh Face']]);
   });
+  it('believes the Sheet over the race servers', () => {
+    const extra = (to: number, w: string): Map<string, Server> => new Map([['ann', { ...server, charge: { from: 9, to, season: 5, track: 'Bahrain' }, close: { ms: 40, with: w, season: 5, track: 'Bahrain' } }]]);
+    const ann = (m: Map<string, Server>) => wrap(log, { server: m }).find((w) => w.key === 'ann')!.server!;
+    expect(ann(extra(2, 'Bob'))).toMatchObject({ charge: { to: 2 }, close: { with: 'Bob' } });
+    expect(ann(extra(4, 'Cat'))).not.toHaveProperty('charge'); expect(ann(extra(4, 'Cat'))).not.toHaveProperty('close'); // the Sheet has Ann 2nd and Cat out
+  });
   it('ranks laps, and leaves them out for drivers the servers have no laps for', () => {
     expect(of('ann').lapsRank).toBe(1); expect(of('bob')).toMatchObject({ server: null, lapsRank: null });
   });
