@@ -106,7 +106,7 @@ Managers run `/lineup`, pick the team, and choose from that team's contracted dr
 
 ### Lineups to the race servers
 
-A lineup that passes the rules goes onto its Emperor server by itself, within about five minutes of `/lineup` (or of a late change being approved). Changes made together go in as one update. #admins gets a card with what changed, **Undo** and **Restart practice now**; the manager is told privately when their driver can join. `/server` (administrators) checks a round and sends it by hand.
+A lineup that passes the rules goes onto its Emperor server by itself, within about five minutes of `/lineup` (or of a late change being approved). Changes made together go in as one update. #logs gets a card with what changed, **Undo** and **Restart practice now**; the manager is told privately when their driver can join. `/server` (administrators) checks a round and sends it by hand.
 
 - **What stops a lineup:** `/lineup` refuses anyone without a contract for that team and round, on Sparks Law leave, with a race ban, in two teams, a League 1 main in League 2, or past the 5-round limit. The server step checks those again, plus a missing Steam ID and a team with too few cars. Then that team's cars stay as they are, and #admins and the manager are told why. Rules that aren't in `lineup-rules.ts` aren't checked.
 - **Which round:** only the next one. A lineup entered early waits until the round before it has been run (the morning after race day).
@@ -136,11 +136,15 @@ A lineup that passes the rules goes onto its Emperor server by itself, within ab
 
 Left to people: 3.2 to 3.6 (ownership, mergers, votes, two rounds without a finisher), 3.10 (spirit of the rules), 1.7 (promotion), 2.9 (107%), and everything decided from driving or behaviour (sections 4, 5 except bans, 6, 7, 8 and 9.2).
 
+### #logs and #admins
+
+The bot's routine posts go in #logs: lineups going onto the servers (and ones that were stopped), practice restarts, livery requests and team manager changes. #admins only gets what needs someone to step in: a server update or practice restart that failed, a new Discord account waiting to be let in, a race week nobody has set up, and a stream the bot can't find. If there is no #logs channel, those posts go in #admins.
+
 ### Who can change a team
 
 `/lineup`, `/sign`, `/release`, `/move` and `/livery` only work for the people listed as that team's managers, and for administrators. The list holds Discord account ids, so nicknames don't matter. It is in KV (`managers`), not in this repo.
 
-- **Administrators** use `/manager`: show, add, remove, or load many teams at once (`KV Group=@name; Banked GP=@name, @name`), which shows who it found before saving. Changes are noted in #admins.
+- **Administrators** use `/manager`: show, add, remove, or load many teams at once (`KV Group=@name; Banked GP=@name, @name`), which shows who it found before saving. Changes are noted in #logs.
 - A team can have several managers, and a person several teams. A team with nobody listed can only be changed by administrators.
 - The Manager role no longer lets someone change a team once a list is saved. Until then it works as before, and lineups aren't sent to the race servers.
 
@@ -157,7 +161,7 @@ Left to people: 3.2 to 3.6 (ownership, mergers, votes, two rounds without a fini
 
 `/garage` shows every car with its skin; each team page shows its own cars. Data is in `src/data/garage.json`, pictures in `public/garage`, and the zips in the `afo-liveries` R2 bucket as `skins/<version>.zip` (public at files.afoleague.uk). The bot keeps all three up to date. No AI or paid service is involved.
 
-- **New liveries:** a manager runs `/livery` and gets a private link (24 hours) to `/garage/upload`. The page checks and packs the skin in the browser, and the Worker stores it. #admins gets a post with the picture and **Approve** / **Reject**. Approving commits `garage.json`, so the site rebuilds, and the manager is told by DM.
+- **New liveries:** a manager runs `/livery` and gets a private link (24 hours) to `/garage/upload`. The page checks and packs the skin in the browser, and the Worker stores it. #logs gets a post with the picture and **Approve** / **Reject**. Approving commits `garage.json`, so the site rebuilds, and the manager is told by DM.
 - **Helmets:** the upload page also draws the driver's helmet from the skin (`src/scripts/helmet.ts`), on the shape that skin wears in the game. It uploads three pictures (facing left, facing right, small), the admin card shows it, and approving puts it on the driver page, team page and The Grid. A skin with no helmet of its own gets one in full team colour with the logo on the forehead and an AFO visor strip, `public/helmets/plain-<team>-l/r/s.webp`; a team with no plain one yet gets `plain-l/r/s.webp`. The helmet belongs to the driver named in the skin's `ui_skin.json` (saved as `driver` in `garage.json`), one-off liveries included; the car's number only decides when that name isn't a driver we know. A driver who changes teams keeps the last helmet they had until the new team sends one in. If a helmet can't be drawn, the old one stays. The shapes belong to the mods' makers: they live in the Worker's private KV under `helmet:shapes`, are only sent to upload links, and must not be added to this repo. To replace them, use `/garage`, **upload skins folders**, and drop `afo-helmet-shapes.json` on the page.
 - **Many skins at once:** `/garage action:drop` (administrators) gives a link (12 hours) that takes whole `skins` folders. It only picks up folders listed in `garage.json`, and goes live without approval.
 - **Track mods:** `/track` sets a round's link. **Permanent post:** `/garage action:post` puts it in #content; the bot then reminds drivers there once a round, after lineups lock. **Remove a car:** `/garage action:remove`.

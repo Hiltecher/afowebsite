@@ -70,14 +70,14 @@ describe('/manager', () => {
     expect(saved()).toEqual({ Manthex: [J] });
     expect(commands.find((c) => c.name === 'manager')!.default_member_permissions).toBe('0');
   });
-  it('adds and removes people, noting each change in #admins', async () => {
+  it('adds and removes people, noting each change in #logs', async () => {
     set({ 'KV Group': [A] });
     expect((await run('manager', adm, { action: 'add', team: 'KV Group', person: J })).content).toMatch(/Done/);
     expect(saved()['KV Group']).toEqual([A, J]);
     expect((await run('manager', adm, { action: 'add', team: 'KV Group', person: J })).content).toMatch(/already manages/);
     await run('manager', adm, { action: 'remove', team: 'KV Group', person: J });
     expect(saved()['KV Group']).toEqual([A]);
-    expect(posts.map((p) => p.c)).toEqual(['admins', 'admins']); expect(posts[0].allowed_mentions.parse).toEqual([]);
+    expect(posts.map((p) => p.c)).toEqual(['logs', 'logs']); expect(posts[0].allowed_mentions.parse).toEqual([]);
     expect((await run('manager', adm, { action: 'list' })).embeds[0].description).toMatch(new RegExp(`KV Group.*<@${A}>[\\s\\S]*nobody`));
   });
   it("won't start a list with one team, which would lock everyone else out", async () => {

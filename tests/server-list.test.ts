@@ -93,7 +93,7 @@ describe('sending a lineup', () => {
     const before = site.text;
     expect(await cmd()).toMatch(/1 change for the League 2 server \(BOT TEST copy\)/);
     expect(site.imports).toBe(0);
-    expect(posts[0].c).toBe('admins');
+    expect(posts[0].c).toBe('logs');
     expect(posts[0].embeds[0].description).toBe('**Northstar Racing** `NR_81`: Ann One ➜ **Hal Eight**');
     expect(posts[0].embeds[0].fields.at(-1).value).toContain('Maier GP');
     expect(JSON.stringify(posts)).not.toMatch(/7656119/); // no Steam IDs in Discord
@@ -264,7 +264,7 @@ describe('lineups going in by themselves', () => {
     expect(names()).toMatchObject({ NR_81: 'Hal Eight', NR_26: 'Bob Two', M10: 'Cat Three' });
     expect(site.starts).toEqual(['e7']);
     expect(told).toEqual([expect.stringMatching(/^tok-Northstar Racing: ✅.*is on the League 2 server: Hal Eight and Bob Two\.\n.*restarted and the new drivers can join now/)]);
-    expect(posts).toHaveLength(1); expect(posts[0].c).toBe('admins'); expect(posts[0].embeds[0].title).toMatch(/updated/);
+    expect(posts).toHaveLength(1); expect(posts[0].c).toBe('logs'); expect(posts[0].embeds[0].title).toMatch(/updated/);
     expect(posts[0].components[0].components.map((b: any) => b.label)).toEqual(['Undo']);
     await serverTick(at('2027-01-05T12:09:00Z')); expect(site.imports).toBe(1); expect(site.starts).toHaveLength(1); expect(posts).toHaveLength(1);
   });
@@ -280,7 +280,7 @@ describe('lineups going in by themselves', () => {
     expect(site.imports).toBe(1); expect(site.starts).toHaveLength(1); expect(told).toHaveLength(2);
     expect(names()).toMatchObject({ NR_81: 'Ann One', NR_26: 'Hal Eight', M11: 'Gus Seven', M10: 'Dan Four' });
   });
-  it('stops what breaks a rule, says why once in #admins, and still sends everyone else', async () => {
+  it('stops what breaks a rule, says why once in #logs, and still sends everyone else', async () => {
     doc.bans.push({ name: 'Ann One', discordId: 'd1', league: 'L2', round: 7, kind: 'race', by: 'x' });
     expect(await lineup('Northstar Racing', [1, 2])).toMatch(/can't go in[\s\S]*race ban/);
     expect(await lineup('Northstar Racing', [3])).toMatch(/Nobody called/);

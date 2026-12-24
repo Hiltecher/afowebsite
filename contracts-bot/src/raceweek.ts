@@ -31,6 +31,7 @@ export const NEEDS: { channel: string; perms: Perm[] }[] = [
   { channel: 'reports', perms: ['View Channel', 'Send Messages', 'Send Messages in Threads', 'Read Message History'] },
   { channel: 'content', perms: ['View Channel', 'Send Messages', 'Send Messages in Threads', 'Mention Everyone'] },
   { channel: 'admins', perms: ['View Channel', 'Send Messages', 'Embed Links'] },
+  { channel: 'logs', perms: ['View Channel', 'Send Messages', 'Embed Links'] },
   { channel: 'non-verified', perms: ['View Channel', 'Send Messages', 'Embed Links'] },
   { channel: 'driver-signup', perms: ['View Channel', 'Send Messages', 'Embed Links'] },
 ];

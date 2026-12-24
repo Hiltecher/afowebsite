@@ -72,7 +72,7 @@ describe('from /livery to the Garage', () => {
     const r = await cmd('livery', mgr, kv); expect(r.content).toMatch(/KV Group #7, season car/);
     const { info, r: sent } = await submit(tokenOf(r));
     expect(info.car.folder).toBe('KV_7_PST'); expect(sent.ok).toBe(true); expect(saves).toHaveLength(0);
-    const p = posts[0]; expect(p.c).toBe('admins'); expect(p.body.embeds[0].image.url).toMatch(/^https:\/\/files\.test\/pics\//);
+    const p = posts[0]; expect(p.c).toBe('logs'); expect(p.body.embeds[0].image.url).toMatch(/^https:\/\/files\.test\/pics\//);
     const [yes] = p.body.components[0].components;
     expect((await press(yes.custom_id, mgr)).content).toMatch(/Only administrators/); expect(saves).toHaveLength(0);
     race409 = 1;

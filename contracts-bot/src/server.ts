@@ -82,7 +82,10 @@ const cardOf = (d: Deps, race: Race, o: Offer, id: string, w: { fix: Problem[]; 
 });
 const plain = (title: string, description: string, color = GREY, components: unknown[] = []) => ({ content: '', embeds: [{ title, color, description: description.slice(0, 3900) }], components, allowed_mentions: { parse: [] as string[] } });
 
-/** Post the changes in #admins with a Send button. Says so, rather than posting a button, when there is nothing to send. */
+/** Routine posts go in #logs. Only what needs somebody to step in goes in #admins. */
+const LOGS = 'logs';
+
+/** Post the changes in #logs with a Send button. Says so, rather than posting a button, when there is nothing to send. */
 export async function offerList(d: Deps, race: Race, league: League, why: string): Promise<string> {
   if (!d.server?.target(league) || !d.discord) return `${leagueName(league)}'s server isn't switched on yet.`;
   const w = await work(d, race, league);
@@ -90,13 +93,13 @@ export async function offerList(d: Deps, race: Race, league: League, why: string
   if (!w.changes.length) {
     await d.kv.delete(`srvp:${league}`); // looked at by hand, and right: automatic updates can carry on
     const text = `The ${where(d, league)} already matches the Round ${race.round} lineups.${w.fix.length ? `\n\n**To fix**\n${bullets(w.fix.map((f) => f.text))}` : ''}`;
-    if (w.fix.length) await d.discord.post('admins', plain(`Round ${race.round} drivers for the ${where(d, league)}`, text, RED));
+    if (w.fix.length) await d.discord.post(LOGS, plain(`Round ${race.round} drivers for the ${where(d, league)}`, text, RED));
     return text;
   }
   const o: Offer = { league, round: race.round, changes: w.changes, why }, id = newId();
   await d.kv.put(`srv:${id}`, JSON.stringify(o), { expirationTtl: 3 * DAY });
-  await d.discord.post('admins', cardOf(d, race, o, id, w));
-  return `${w.changes.length} change${w.changes.length === 1 ? '' : 's'} for the ${where(d, league)}. Check and send ${w.changes.length === 1 ? 'it' : 'them'} in #admins.`;
+  await d.discord.post(LOGS, cardOf(d, race, o, id, w));
+  return `${w.changes.length} change${w.changes.length === 1 ? '' : 's'} for the ${where(d, league)}. Check and send ${w.changes.length === 1 ? 'it' : 'them'} in #logs.`;
 }
 
 export async function serverCommand(i: Interaction, d: Deps) {
@@ -258,7 +261,7 @@ async function practiceTick(d: Deps, leagues: League[]): Promise<string[]> {
       const why = await restartPractice(d, l, false);
       if (why && /joined just now/.test(why)) { await saveWait(d, l, { ...w, empty: 0 }); continue; }
       await d.kv.delete(waitKey(l));
-      await d.discord!.post('admins', { content: why ? `**${leagueName(l)} practice wasn't restarted.** ${why}` : `**${leagueName(l)} practice restarted** with the new drivers. Nobody was on.`, allowed_mentions: { parse: [] } });
+      await d.discord!.post(why ? 'admins' : LOGS, { content: why ? `**${leagueName(l)} practice wasn't restarted.** ${why}` : `**${leagueName(l)} practice restarted** with the new drivers. Nobody was on.`, allowed_mentions: { parse: [] } });
       log.push(`${l} practice: ${why ?? 'restarted'}`);
     } catch (e) {
       log.push(`${l} practice: ${message(e)}`);
@@ -387,13 +390,13 @@ async function autoSend(d: Deps, race: Race, league: League, jobs: Job[]): Promi
       else if (why === LATER || /joined just now/.test(why)) { await saveWait(d, league, { ...all, empty: 0 }); practice = '**Practice:** it restarts with the new list once the server is empty.'; }
       else { queued = false; await d.kv.delete(waitKey(league)); practice = `**Practice:** ${why}`; }
     }
-    await d.discord!.post('admins', {
+    await d.discord!.post(LOGS, {
       ...plain(`✅ ${title}: updated`, `${lines(w.changes)}${w.notes.length ? `\n${bullets(w.notes)}` : ''}\n\nRead back and checked. Results and settings are unchanged.\n\n${practice}${teams.length ? `\n\nSent in by ${teams.map((j) => `<@${j.by}> (${teamName(j.team!)})`).join(', ')}.` : ''}`, GREEN,
         row(...(queued ? [button(`srvrs:${league}`, 'Restart practice now', 2)] : []), button(`srvun:${id}`, 'Undo', 2))),
     });
     out = `${w.changes.length} changed`;
   }
-  if (fresh.length) await d.discord!.post('admins', plain(`${title}: stopped`, `${bullets(fresh.map((f) => f.text))}\n\nThose teams' cars were left as they are.`, RED));
+  if (fresh.length) await d.discord!.post(LOGS, plain(`${title}: stopped`, `${bullets(fresh.map((f) => f.text))}\n\nThose teams' cars were left as they are.`, RED));
   for (const j of teams) {
     const why = stopped(j);
     await tellManager(d, j, why.length ? `Your Round ${race.round} lineup isn't on the race server yet:\n${bullets(why)}\nSend \`/lineup\` again once that's sorted.`
