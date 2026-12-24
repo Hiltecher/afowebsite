@@ -1,7 +1,7 @@
 {
   "_readme": "Official AFO contracts. Written by the Joao Contracts bot after board approval; edit by hand only to correct a mistake. See README \"Contracts\".",
   "season": 5,
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "source": "Season 5 contracts as posted in #signings up to 20 December 2026, cross-checked against Rounds 1-6 results. Entries marked rumoured are awaiting a board ruling.",
   "aliases": {
     "Church Ortiz": [
@@ -1686,6 +1686,21 @@
       "clause": null,
       "status": "active",
       "approvedBy": "pika3821"
+    },
+    {
+      "id": "s5-140",
+      "driver": "Noah Sparks",
+      "discordId": "526768645834014762",
+      "team": "FOX eSports",
+      "league": "L1",
+      "role": "loan",
+      "signed": "2026-12-24",
+      "until": 5,
+      "clause": null,
+      "loanFrom": "KV Group",
+      "status": "rumoured",
+      "proposal": "xy67f12c",
+      "note": "Proposed, but not confirmed yet."
     }
   ]
 }
