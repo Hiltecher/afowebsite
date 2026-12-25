@@ -4,6 +4,7 @@
 import { opts, reply, type Deps, type Interaction } from './bot';
 import { displayName, settings, type Mode } from './market';
 import { cash, colour, leagueName, linkButton, num, plain, siteUrl, times, withCoins } from './market-posts';
+import { overall, PARLAY_RULE, parlayWhy } from '../../src/lib/market/words';
 import list from '../market-commands.json';
 
 export const MARKET_COMMANDS = ['market', 'bets', 'marketadmin'];
@@ -78,7 +79,7 @@ async function slip(i: Interaction, d: Deps, numbers: string, want?: number, not
   return show(false, {
     embeds: [{
       title: q.labels.length > 1 ? `${q.labels.length}-pick parlay` : 'Your bet', color: colour(legs[0].slice(0, 2)),
-      description: `${note ? `**${note}**\n\n` : ''}${(q.labels as string[]).map((l) => `• ${plain(l)}`).join('\n')}\n\n${q.q < 10 ? q.q.toFixed(1) : Math.round(q.q)}% chance, pays ${times(q.odds)}\n\n${can ? `**${cash(stake)}** pays **${cash(Math.round((stake * q.odds) / 100))}** if it comes in. You have ${cash(q.coins)}.` : `You have ${cash(q.coins)}, and the smallest bet is ${cash(settings.minStake)}.`}`,
+      description: `${note ? `**${note}**\n\n` : ''}${(q.labels as string[]).map((l) => `• ${plain(l)}`).join('\n')}\n${q.labels.length > 1 ? `\n${PARLAY_RULE}\n` : ''}\n${q.q < 10 ? q.q.toFixed(1) : Math.round(q.q)}% chance, pays ${times(q.odds)}\n\n${can ? `**${cash(stake)}** pays **${cash(Math.round((stake * q.odds) / 100))}** if it comes in. You have ${cash(q.coins)}.` : `You have ${cash(q.coins)}, and the smallest bet is ${cash(settings.minStake)}.`}`,
     }],
     components: [
       ...(can ? [select(`pm:stake:${numbers}`, 'Stake', amounts.map((x) => ({ label: x === most && x === q.coins ? `All ${num(x)} coins` : `${num(x)} coins`, value: String(x), default: x === stake })))] : []),
@@ -90,9 +91,10 @@ const MARK: Record<string, string> = { won: '✅', lost: '❌', void: '➖' };
 async function mine(i: Interaction, d: Deps, fresh: boolean) {
   const m = await d.market!({ op: 'me', person: person(i) });
   if (!m.ok) return fresh ? reply(m.error) : show(false, { content: m.error });
-  const line = (b: Bet) => `${b.status === 'open' ? `**${cash(b.stake)}** pays **${cash(Math.round((b.stake * b.odds) / 100))}**` : b.status === 'won' ? `Won **${cash(b.paid)}** from ${cash(b.stake)}` : b.status === 'void' ? `${cash(b.stake)} given back${b.note ? `. ${b.note}` : ''}` : `Lost ${cash(b.stake)}`}\n${b.labels.map((l, k) => `${MARK[b.outs?.[k] ?? ''] ?? '•'} ${plain(l)}`).join('\n')}`;
+  const why = (b: Bet) => { const x = parlayWhy(b); return x ? `\n${x}` : ''; };
+  const line = (b: Bet) => `${b.status === 'open' ? `**${cash(b.stake)}** pays **${cash(Math.round((b.stake * b.odds) / 100))}**` : b.status === 'won' ? `Won **${cash(b.paid)}** from ${cash(b.stake)}` : b.status === 'void' ? `${cash(b.stake)} given back${b.note ? `. ${b.note}` : ''}` : `Lost ${cash(b.stake)}`}\n${b.labels.map((l, k) => `${MARK[b.outs?.[k] ?? ''] ?? '•'} ${plain(l)}`).join('\n')}${why(b)}`, sum = m.over ? overall(m.over, cash) : null;
   const open = (m.bets as Bet[]).filter((b) => b.status === 'open'), done = (m.bets as Bet[]).filter((b) => b.status !== 'open'), cut = (l: Bet[], n: number) => l.slice(0, n).map(line).join('\n\n') + (l.length > n ? `\n\nAnd ${l.length - n} more on the website.` : '');
-  return show(fresh, { embeds: [{ title: 'Your bets', color: 0xff0000, description: `You have **${cash(m.coins)}**. ${m.place ? `Number ${m.place} of ${m.players}.` : ''}\n\n${open.length ? `**Open bets**\n${cut(open, 8)}` : 'No open bets.'}${done.length ? `\n\n**Finished**\n${cut(done, 5)}` : ''}`.slice(0, 4000) }], components: [row(btn('pm:new:', 'Bet', 4), linkButton('The coin table'))] });
+  return show(fresh, { embeds: [{ title: 'Your bets', color: 0xff0000, description: `You have **${cash(m.coins)}**. ${m.place ? `Number ${m.place} of ${m.players}.` : ''}\n\n${sum ? `**Round ${m.over.round}: ${sum.head}.** ${sum.says}\n\n` : ''}${open.length ? `**Open bets**\n${cut(open, 8)}` : 'No open bets.'}${done.length ? `\n\n**Finished**\n${cut(done, 5)}` : ''}`.slice(0, 4000) }], components: [row(btn('pm:new:', 'Bet', 4), linkButton('The coin table'))] });
 }
 
 export const marketCommand = async (i: Interaction, d: Deps) => withCoins(await command(i, d), await coinEmoji(d));

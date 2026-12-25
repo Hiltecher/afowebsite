@@ -2,21 +2,29 @@
 // The market itself: prices on the left, the slip on the right (a sheet at the bottom of the screen on a phone). Drawn in the browser from what the bot says.
 import Coin from './Coin.astro';
 import settings from '../../data/market.json';
+import { PARLAY_RULE } from '../../lib/market/words';
 import { marketApi, marketMode, teamDress } from '../../lib/market/dress';
 const dress = await teamDress(), steps = [50, 100, 250].filter((x) => x <= settings.maxStake);
 ---
 <div class="pm" data-market data-api={marketApi} data-mode={marketMode} data-picks={settings.maxPicks}>
   <template data-coin><Coin /></template>
+  <template data-marks>
+    <svg viewBox="0 0 20 20" data-m="won"><path d="M0 0h20v20H0z" fill="#fff" /><path d="m4 10.5 4 4 8-9" fill="none" stroke="#000" stroke-width="3" /></svg>
+    <svg viewBox="0 0 20 20" data-m="lost"><path d="m4 4 12 12M16 4 4 16" fill="none" stroke="#ff0000" stroke-width="3.5" /></svg>
+    <svg viewBox="0 0 20 20" data-m="void"><path d="M3 10h14" fill="none" stroke="#bdbdbd" stroke-width="3.5" /></svg>
+  </template>
   <script is:inline type="application/json" data-dress set:html={JSON.stringify(dress).replace(/</g, '\\u003c')} />
   <div class="pm-in">
     <header class="pm-top">
       <div><h1 class="display">Paddock Market</h1><p class="pm-sub" data-sub></p></div>
-      <div class="pm-lock" data-lock hidden><span data-lock-says></span><b class="num" data-lock-at></b></div>
+      <div class="pm-lock" data-lock hidden><span data-lock-says></span><b class="num" data-lock-left></b><small data-lock-at></small></div>
     </header>
 
     <div class="pm-me" data-who hidden>
       <span class="pm-purse num" data-purse></span><span data-place></span><a class="pm-link" href="#pm-mine" data-jump hidden>Your bets</a><button type="button" class="pm-link" data-out>Sign out</button>
     </div>
+    <p class="sr-only" data-aloud role="status"></p>
+    <section class="pm-over" data-over aria-label="How your round went" hidden><h2 class="display" data-over-head></h2><p data-over-says></p></section>
     <div class="pm-hello" data-hello hidden>
       {marketMode === 'hidden' ? <p><b>Not open yet.</b> Administrators can sign in to try it.</p> : <p><b>Everyone gets {settings.roundCoins} coins a round.</b> Back your picks, and see who reads the grid best.</p>}
       <button type="button" class="btn btn-red" data-in>Sign in with Discord</button>
@@ -38,6 +46,7 @@ const dress = await teamDress(), steps = [50, 100, 250].filter((x) => x <= setti
             <h2 class="display" data-slip-title tabindex="-1">Your bet</h2>
             <p class="pm-empty" data-empty>Tap a price to add it here. Two or more make a parlay.</p>
             <ul data-list></ul>
+            <p class="pm-rule" data-rule hidden>{PARLAY_RULE}</p>
             <form data-form novalidate>
               <label for="pm-stake">Your stake</label>
               <div class="pm-stake"><input id="pm-stake" type="number" inputmode="numeric" min={settings.minStake} max={settings.maxStake} step="1" value="50" />{steps.map((x) => <button type="button" data-set={x} aria-label={`Stake ${x} coins`}>{x}</button>)}</div>
@@ -53,6 +62,7 @@ const dress = await teamDress(), steps = [50, 100, 250].filter((x) => x <= setti
 
     <section class="pm-sec" id="pm-mine" data-mine hidden><h2 class="display">Your bets</h2><div data-mine-list></div></section>
     <section class="pm-sec" data-all hidden><h2 class="display">Everyone's bets</h2><p class="pm-sub">Shown once qualifying has started.</p><div data-all-list></div></section>
+    <details class="pm-sec pm-last" data-last hidden><summary class="display" data-last-says></summary><div data-last-list></div></details>
   </div>
 </div>
 
@@ -61,7 +71,7 @@ const dress = await teamDress(), steps = [50, 100, 250].filter((x) => x <= setti
   .pm button { cursor: pointer; } .pm [hidden] { display: none !important; }
   .pm-coin { display: inline-block; height: .68em; width: calc(.68em * 1.15); fill: currentColor; flex: none; } .pm-coins { display: inline-flex; align-items: center; gap: .14em; white-space: nowrap; }
   .pm-top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1.25rem 2.5rem; } .pm-top h1 { font-size: clamp(3.5rem, 9vw, 7rem); font-weight: 900; }
-  .pm-sub { margin-top: .8rem; font-size: 1.1875rem; font-weight: 600; } .pm-lock span { display: block; font-weight: 600; } .pm-lock b { font-size: 2.75rem; color: #ff0000; }
+  .pm-sub { margin-top: .8rem; font-size: 1.1875rem; font-weight: 600; } .pm-lock span { display: block; font-weight: 600; } .pm-lock b { display: block; margin-top: .2rem; font-size: 2.75rem; color: #ff0000; } .pm-lock small { display: block; margin-top: .35rem; max-width: 32ch; font-size: 1rem; font-weight: 600; line-height: 1.35; }
   .pm-me { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.25rem; margin-top: 1.5rem; font-weight: 600; } .pm-purse { background: #fff; color: #000; padding: .45rem .9rem; font-size: 1.75rem; }
   .pm-link { min-height: 44px; display: inline-flex; align-items: center; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; } .pm-link:hover { color: #ff0000; }
   .pm-hello { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; margin-top: 1.75rem; padding: 1.1rem 1.25rem; background: #161616; } .pm-hello p { font-size: 1.125rem; max-width: 44ch; }
@@ -83,7 +93,12 @@ const dress = await teamDress(), steps = [50, 100, 250].filter((x) => x <= setti
   .pm-slip label { display: block; margin-top: 1.1rem; font-weight: 700; } .pm-stake { display: flex; gap: 6px; margin-top: 6px; } .pm-stake input { flex: 1; min-width: 0; height: 48px; padding: 0 .75rem; border: 2px solid #000; border-radius: 0; background: #fff; color: #000; font-weight: 700; font-size: 1.25rem; } .pm-stake button { width: 56px; height: 48px; background: #ececec; font-weight: 700; } .pm-stake button:hover { background: #000; color: #fff; }
   .pm-if { display: flex; justify-content: space-between; align-items: flex-end; gap: .75rem; margin-top: 1.25rem; } .pm-if b { display: block; font-weight: 600; } .pm-if > div span { font-size: .875rem; color: #555; } .pm-if output { font-size: 3.25rem; font-weight: 900; line-height: .9; }
   .pm-go { width: 100%; min-height: 56px; margin-top: 1rem; background: #ff0000; color: #000; font-weight: 700; font-size: 1.1875rem; } .pm-go:hover:not(:disabled) { background: #000; color: #fff; } .pm-go:disabled { background: #ececec; color: #595959; cursor: not-allowed; } .pm-wrong { margin-top: 1rem; padding: .7rem .875rem; background: #000; color: #fff; font-weight: 600; line-height: 1.35; } .pm-small { margin-top: .75rem; font-size: .875rem; color: #444; }
-  .pm-sec { margin-top: 3.5rem; scroll-margin-top: 5rem; } .pm-note { scroll-margin: 5rem 0 8rem; } .pm-sec h2 { font-size: 2.5rem; font-weight: 900; line-height: 1; border-bottom: 6px solid #ff0000; padding-bottom: .5rem; } .pm-bet { padding: .875rem 0; border-bottom: 1px solid #2b2b2b; } .pm-bet > div { display: flex; justify-content: space-between; gap: .75rem; font-weight: 700; } .pm-bet ul { margin-top: .4rem; color: #d0d0d0; } .pm-bet small { display: block; margin-top: .3rem; font-size: .875rem; color: #bdbdbd; } .pm-won { color: #fff; } .pm-lost { color: #bdbdbd; }
+  .pm-sec { margin-top: 3.5rem; scroll-margin-top: 5rem; } .pm-note { scroll-margin: 5rem 0 8rem; } .pm-sec h2 { font-size: 2.5rem; font-weight: 900; line-height: 1; border-bottom: 6px solid #ff0000; padding-bottom: .5rem; } .pm-bet { padding: .875rem 0; border-bottom: 1px solid #2b2b2b; } .pm-bet > div { display: flex; justify-content: space-between; gap: .75rem; font-weight: 700; } .pm-bet ul { margin-top: .4rem; color: #d0d0d0; } .pm-bet small { display: block; margin-top: .3rem; font-size: .875rem; color: #bdbdbd; } .pm-bet .pm-end { flex: none; } .pm-lost { color: #bdbdbd; } .pm-has { display: flex; align-items: flex-start; gap: .6rem; min-width: 0; } .pm-has > svg { flex: none; width: 1.1rem; height: 1.1rem; margin-top: .2rem; } .pm-bet li { padding: .15rem 0; } .pm-has span { text-wrap: pretty; } .pm-bet li em { font-style: normal; color: #bdbdbd; } .pm-dot { flex: none; width: 1.1rem; height: 1.1rem; margin-top: .2rem; display: grid; place-items: center; } .pm-dot::after { content: ''; width: 6px; height: 6px; background: #bdbdbd; }
+  .pm-rule { margin-top: .9rem; font-weight: 600; line-height: 1.35; }
+  .pm-over { margin-top: 1.75rem; padding: 1.25rem; background: #161616; } .pm .pm-last h2 { border: 0; padding: 0; } .pm .pm-over h2 { border: 0; padding: 0; font-size: clamp(2.5rem, 8vw, 4rem); font-weight: 900; line-height: .95; } .pm-over p { margin-top: .6rem; text-wrap: pretty; font-size: 1.125rem; font-weight: 600; max-width: 60ch; } .pm-over.up { background: #fff; color: #000; }
+  .pm-res { display: grid; gap: 2.5rem 2rem; } .pm-main > .pm-more { justify-self: start; margin-top: 0; } .pm-res li { display: flex; align-items: center; gap: .8rem; padding: .4rem 0; border-bottom: 1px solid #2b2b2b; } .pm-res li > b { flex: none; width: 2rem; font-size: 1.75rem; } .pm-res .pm-badge { width: 36px; height: 36px; } .pm-res .pm-badge img { width: 25px; height: 25px; } .pm-res p { margin-top: .7rem; font-size: .9375rem; color: #d0d0d0; line-height: 1.4; } .pm-res p b { color: #fff; font-weight: 700; }
+  .pm-last > summary { cursor: pointer; font-size: 2.5rem; font-weight: 900; line-height: 1; border-bottom: 6px solid #ff0000; padding-bottom: .5rem; min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 1rem; } .pm-last > summary::-webkit-details-marker { display: none; } .pm-last > summary::after { content: ''; flex: none; width: .4em; height: .4em; margin-right: .2em; border: solid #fff; border-width: 4px 4px 0 0; transform: translateY(-.1em) rotate(135deg); } .pm-last[open] > summary::after { transform: translateY(.1em) rotate(-45deg); } .pm-last > div { padding-top: 2rem; } .pm-last .pm-res + .pm-res { margin-top: 2.5rem; }
+  @media (min-width: 700px) { .pm-res { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 899px) {
     .pm-in { padding-top: 1.5rem; padding-bottom: 8rem; } .pm-lock b { font-size: 2.25rem; } .pm-meter { display: none; } .pm-row .pm-pick { min-width: 118px; } .pm-q h2 { font-size: 2.25rem; }
     .pm-slip { position: fixed; inset: auto 0 0; z-index: 40; max-height: 86dvh; border-top: 6px solid #ff0000; } .pm-slip:not(.on) { display: none; }
@@ -94,15 +109,16 @@ const dress = await teamDress(), steps = [50, 100, 250].filter((x) => x <= setti
 </style>
 
 <script>
-  import { api, comeBack, coins, el, forget, num, pct, signedIn, signIn, times, type Bet, type Board, type Market, type Me, type Option } from '../../scripts/market';
+  import { api, comeBack, coins, el, forget, num, pct, signedIn, signIn, times, type Bet, type Board, type Market, type Me, type Option, type Race } from '../../scripts/market';
   import { teamKey } from '../../lib/market/names';
+  import { overall, parlayWhy, timeLeft } from '../../lib/market/words';
 
   const root = document.querySelector<HTMLElement>('[data-market]');
   if (root) {
     const $ = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector<T>(`[data-${s}]`)!, base = root.dataset.api!, ask = api(base), most = Number(root.dataset.picks), hidden = root.dataset.mode === 'hidden';
     const dress = JSON.parse($('dress').textContent!) as Record<string, { bg: string; filter: string; logo?: string }>, stake = root.querySelector<HTMLInputElement>('#pm-stake')!, slip = $('slip');
     type Quote = { ok: true; q: number; odds: number; coins: number };
-    let board: Board | null = null, me: Me | null = null, tab = 'L1', picks: Option[] = [], quote: { q: number; odds: number } | null = null, wrong = '', busy = false, key = '', at = 0, turn = 0, timer = 0, whole = new Set<string>(), other: Bet[] = [];
+    let board: Board | null = null, me: Me | null = null, tab = 'L1', picks: Option[] = [], quote: { q: number; odds: number } | null = null, wrong = '', busy = false, key = '', at = 0, turn = 0, timer = 0, whole = new Set<string>(), chances = false, other: Bet[] = [];
     const say = (t: string | null) => { $('note').hidden = !t; $('note').textContent = t ?? ''; };
     const when = (ms: number) => { const z = Intl.DateTimeFormat().resolvedOptions().timeZone === 'Europe/London'; return { at: new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(ms), own: !z }; };
     const league = () => board?.leagues.find((l) => l.league === (tab === 'T' ? 'L1' : tab)), openNow = (id: string) => { const l = board?.leagues.find((x) => x.league === id.slice(0, 2)); return !!l && l.state === 'open' && Date.now() < l.lock; };
@@ -131,7 +147,13 @@ const dress = await teamDress(), steps = [50, 100, 250].filter((x) => x <= setti
     function prices() {
       const main = $('main'), l = league(); main.replaceChildren(); main.className = `pm-main ${tab === 'L2' ? 'lg2' : 'lg1'}`;
       const ms = (tab === 'T' ? board!.leagues.flatMap((x) => x.markets.filter((m) => m.kind === 'title')) : l?.markets.filter((m) => m.kind !== 'title')) ?? [];
+      if (!ms.length && l?.state === 'cancelled') { main.append(el('p', 'pm-sub', `${tab === 'L2' ? 'League 2' : 'League 1'} was called off this round.`)); return; }
       if (!ms.length) { main.append(el('p', 'pm-sub', tab === 'L2' ? "League 2's market isn't open yet. It opens once enough lineups are in." : "This market isn't open yet. It opens once enough lineups are in.")); return; }
+      if (tab !== 'T' && l && ['settled', 'locked'].includes(l.state) && board!.results?.round === board!.round) {
+        const done = results(l.league); if (done.length) { main.append(el('div', 'pm-res', ...done));
+          // What matters now is who won. The prices are still there for anyone who wants to look back.
+          if (!chances) { const b = el('button', 'pm-more', 'Show the chances from before the race'); b.type = 'button'; b.addEventListener('click', () => { chances = true; prices(); root!.querySelector<HTMLElement>('.pm-main > .pm-q h2')?.setAttribute('tabindex', '-1'); root!.querySelector<HTMLElement>('.pm-main > .pm-q h2')?.focus(); }); main.append(b); return; } }
+      }
       const races = new Map<string, Market[]>(); for (const m of ms) { const r = m.id.split(':')[0]; races.set(r, [...(races.get(r) ?? []), m]); }
       for (const [r, group] of races) {
         const big_ = group.filter((m) => ['win', 'pod', 'title'].includes(m.kind)), duels = group.filter((m) => m.kind === 'h2h'), yn = group.filter((m) => m.kind === 'yn'), nth = races.size > 1 && tab !== 'T' ? ` in race ${Number(r.slice(3)) + 1}` : '';
@@ -145,13 +167,58 @@ const dress = await teamDress(), steps = [50, 100, 250].filter((x) => x <= setti
       const t = $('tabs'), had = (document.activeElement as HTMLElement)?.dataset?.tab; t.replaceChildren(...([['L1', 'League 1', 'lg1'], ['L2', 'League 2', 'lg2'], ['T', 'Season titles', '']] as const).map(([k, label, cls]) => { const b = el('button', cls, label); b.type = 'button'; b.dataset.tab = k; b.setAttribute('aria-pressed', String(tab === k)); b.addEventListener('click', () => { tab = k; draw(); }); return b; }));
       if (had) t.querySelector<HTMLElement>(`[data-tab="${had}"]`)?.focus();
     }
+    /** The league the countdown is for. Season titles: whichever closes next. */
+    const timed = () => (tab === 'T' ? board?.leagues.find((l) => openNow(l.league)) : null) ?? league();
     function top() {
-      const l = league(), on = !!l && l.state === 'open' && Date.now() < l.lock, w = l && when(l.lock);
-      $('sub').textContent = board?.round ? `Round ${board.round}, ${board.track}` : board?.next ? `Next up: Round ${board.next.round}, ${board.next.track}` : '';
-      $('lock').hidden = !l; if (l && w) { $('lock-says').textContent = on ? `${board!.trial ? 'Betting closes' : 'Locks at qualifying'}${w.own ? ', your time' : ''}` : l.state === 'settled' ? 'This round is' : l.state === 'cancelled' ? 'This round was' : 'Betting is'; $('lock-at').textContent = on ? w.at : l.state === 'settled' ? 'Paid out' : l.state === 'cancelled' ? 'Called off' : 'Closed'; }
+      const l = timed(), next = board?.next;
+      $('sub').textContent = board?.round ? `Round ${board.round}, ${board.track}` : next ? `Next up: Round ${next.round}, ${next.track}` : '';
+      $('lock').hidden = !l; if (l) clock();
       const s = !!me; $('who').hidden = !s; $('hello').hidden = s;
-      test();
-      if (me) { $('purse').replaceChildren(coins(me.coins)); $('place').textContent = `${me.name}, number ${me.place} of ${me.players}`; }
+      test(); outcome();
+      if (me) { $('purse').replaceChildren(coins(me.coins)); $('place').textContent = me.place ? `${me.name}, number ${me.place} of ${me.players}` : me.name; }
+    }
+    const put = (k: string, v: string) => { const e = $(k); if (e.textContent !== v) e.textContent = v; };
+    /** Runs every second. It is never read out; `aloud` says the few moments that matter. */
+    function clock() {
+      const l = timed(); if (!board || !l) return;
+      const now = Date.now(), on = l.state === 'open' && now < l.lock, over = l.state === 'settled' || l.state === 'cancelled', which = tab === 'T' && board.leagues.length > 1 ? (l.league === 'L1' ? 'League 1 ' : 'League 2 ') : '', at = (ms: number) => { const w = when(ms); return `${w.at}${w.own ? ' your time' : ''}`; }, due = l.due;
+      const next = board.next && board.next.round !== board.round ? board.next : null;
+      const [says, big, small] = on ? [which ? `${which}closes in` : 'Betting closes in', timeLeft(l.lock - now), board.trial ? at(l.lock) : `${at(l.lock)}, when qualifying starts`]
+        : l.state === 'cancelled' ? ['This round was', 'Called off', "Everyone's coins on it are back."] : over ? ['This round is', 'Paid out', next ? (next.opens > now ? `Round ${next.round} opens ${at(next.opens)}.` : `Round ${next.round} opens once enough lineups are in.`) : '']
+        : board.trial && due ? [now < due ? 'Betting is closed. Made-up race in' : 'The made-up race is', now < due ? timeLeft(due - now) : 'Run', now < due ? '' : 'The result is on its way.']
+        : [`${which}Betting is`.replace(' B', ' b'), 'Closed', due && now < due ? `You get paid once the results are final. That should be about ${at(Math.ceil(due / 3600_000) * 3600_000)}.` : due ? 'The results are taking longer than usual. You get paid as soon as they are final.' : 'You get paid once the results are final.'];
+      put('lock-says', says); put('lock-left', big); put('lock-at', small); $('lock-at').hidden = !small;
+      const left = l.lock - now, mark = `${l.league}${l.lock}`;
+      if (on) { const m = [600_000, 300_000, 60_000].filter((x) => left <= x).pop(); if (told.for === mark && m && m < told.at) put('aloud', `Betting closes in ${m === 60_000 ? '1 minute' : `${m / 60_000} minutes`}.`); told = { for: mark, at: m ?? Infinity }; }
+    }
+    let told = { for: '', at: Infinity }, wasOpen = '';
+    const openSet = () => board?.leagues.filter((l) => openNow(l.league)).map((l) => l.league).join() ?? '';
+    function second() {
+      if (document.hidden || !board) return;
+      clock();
+      const o = openSet(); if (o === wasOpen) return;
+      // A league has just closed: its prices go grey, and its picks leave the slip.
+      const had = picks.length; picks = picks.filter((p) => openNow(p.id)); const cut = had !== picks.length;
+      say(cut ? 'Betting has closed on some of your picks, so they were taken off your slip.' : null); put('aloud', 'Betting is closed.');
+      draw(); if (cut) changed();
+    }
+    setInterval(second, 1000); document.addEventListener('visibilitychange', second);
+
+    // ---------- How it ended ----------
+    /** What the round came to. Above everything while that round is the one on the page; with "Your bets" once a newer one is up. */
+    function outcome() {
+      const o = me?.over, here = !!o && o.round === board?.round, x = o ? overall(o) ?? (here ? { head: 'No bets this time', says: `You didn't bet on Round ${o.round}.${board!.next && board!.next.round !== o.round ? ` Everyone gets ${board!.limits.roundCoins} more coins when Round ${board!.next.round} opens.` : ''}` } : null) : null, box = $('over');
+      box.hidden = !x; if (!o || !x) return;
+      box.classList.toggle('up', o.back > o.stake); put('over-head', here ? x.head : `Round ${o.round}: ${x.head[0].toLowerCase()}${x.head.slice(1)}`); put('over-says', x.says);
+      if (here) $('aloud').after(box); else $('mine-list').before(box);
+    }
+    const names = (says: string, l: string[]) => l.length > 0 && el('p', '', el('b', '', `${says}: `), l.join(', '));
+    const race = (x: Race, title: string) => { const ol = el('ol', '', ...x.top.map((c) => el('li', '', el('b', 'num', String(c.place)), badge(c.team), el('div', 'pm-name', el('b', '', c.name), el('span', '', c.team))))); return el('section', 'pm-q', head(title), ol, names('Retired', x.out), names('Did not start', x.away)); };
+    function results(l: 'L1' | 'L2', of = '') { const r = board?.results?.leagues.find((x) => x.league === l)?.races ?? []; return r.map((x, i) => race(x, `${of}${r.length > 1 ? `Race ${i + 1} result` : 'Race result'}`)); }
+    /** Last round's results, once the next one is up. */
+    function last() {
+      const r = board?.results, box = $('last'), on = !!r && r.round !== board!.round && r.leagues.some((l) => l.races.length); box.hidden = !on; if (!on) return;
+      put('last-says', `Round ${r!.round}, ${r!.track}: results`); $('last-list').replaceChildren(...r!.leagues.filter((l) => l.races.length).map((l) => { const d = el('div', `pm-res ${l.league === 'L2' ? 'lg2' : 'lg1'}`, ...results(l.league, l.league === 'L1' ? 'League 1: ' : 'League 2: ')); return d; }));
     }
 
     // ---------- A test round, for administrators while the market is hidden ----------
@@ -161,7 +228,7 @@ const dress = await teamDress(), steps = [50, 100, 250].filter((x) => x <= setti
       const ls = board?.trial ? board.leagues : [], open = ls.some((l) => openNow(l.league)), over = ls.length > 0 && ls.every((l) => ['settled', 'cancelled'].includes(l.state)), go = $<HTMLButtonElement>('test-go');
       $('test').hidden = !me || !board || (!ls.length && board.leagues.some((l) => ['open', 'locked'].includes(l.state)));
       step = !ls.length || over ? 'trial' : 'trialrun';
-      const says = !ls.length ? "Try it out. A test round takes about ten minutes, uses today's prices, and counts for nothing." : open ? 'This is a test, and nothing in it counts. A made-up race runs a minute after betting closes.' : over ? 'The test is paid out. The results were made up, and one driver in each league stayed away so you can see a refund.' : 'Betting is closed. The made-up race is on, and this page updates by itself.';
+      const says = !ls.length ? "Try it out. A test round takes about ten minutes, uses today's prices, and counts for nothing." : open ? 'This is a test, and nothing in it counts. A made-up race runs a minute after betting closes.' : over ? 'The test is paid out. The results were made up, and one driver in each league stayed away so you can see a refund.' : 'Betting is closed. The result comes up here by itself as soon as the made-up race is run.';
       if ($('test-says').textContent !== says) $('test-says').textContent = says;
       go.hidden = ls.length > 0 && !open && !over; go.disabled = asking; go.textContent = asking ? 'One moment' : !ls.length ? 'Start a test round' : over ? 'Start another test' : Date.now() < sure ? 'Press again to close' : 'Close betting early';
     }
@@ -173,10 +240,13 @@ const dress = await teamDress(), steps = [50, 100, 250].filter((x) => x <= setti
         sure = 0; asking = true; test();
         const r = await ask<{ ok: true }>('trial', { action: step }); asking = false;
         if (!r.ok) { say(r.error); if (r.status === 401) out(); test(); return; }
-        say(null); picks = []; quote = null; fresh(); other = []; await load(); await mine();
+        say(null); picks = []; quote = null; fresh(); other = []; await load(true);
       });
+      // Anyone in a test can close it early, so look every half minute whether somebody has.
+      let looked = 0;
+      setInterval(async () => { if (document.hidden || !me || !board?.trial || !board.leagues.some((l) => openNow(l.league)) || Date.now() - Math.max(looked, at) < 30_000) return; looked = Date.now(); const was = board, r = await ask<Board>('board'); if (r.ok && board === was && (!r.trial || r.leagues.some((l) => l.lock !== was.leagues.find((x) => x.league === l.league)?.lock))) load(); }, 5000);
       // Once betting has closed the result is a minute or so away.
-      setInterval(async () => { if (!document.hidden && me && board?.trial && board.leagues.some((l) => !openNow(l.league) && !['settled', 'cancelled'].includes(l.state)) && Date.now() - at > 12_000) { await load(); await mine(); } }, 5000);
+      setInterval(() => { const now = Date.now(); if (!document.hidden && me && board?.trial && board.leagues.some((l) => !openNow(l.league) && !['settled', 'cancelled'].includes(l.state) && (now - at > 12_000 || (!!l.due && now > l.due && at <= l.due)))) load(); }, 1000);
     }
 
     // ---------- The slip ----------
@@ -191,12 +261,12 @@ const dress = await teamDress(), steps = [50, 100, 250].filter((x) => x <= setti
     }
     function changed() { fresh(); quote = picks.length === 1 ? { q: picks[0].q, odds: picks[0].odds } : null; mark(); draw_(); if (picks.length > 1) later(); }
     /** Parlays are priced by the bot, once the person has stopped tapping. */
-    function later() { clearTimeout(timer); const mine = ++turn; if (!me) return; timer = window.setTimeout(async () => { const r = await ask<Quote>('quote', { legs: picks.map((p) => p.id) }); if (mine !== turn) return; if (r.ok) { quote = r; wrong = ''; } else { quote = null; wrong = r.error; if (r.status === 401) out(); } draw_(); }, 350); }
+    function later() { clearTimeout(timer); const mine = ++turn; if (!me) return; timer = window.setTimeout(async () => { const r = await ask<Quote>('quote', { legs: picks.map((p) => p.id) }); if (mine !== turn) return; if (r.ok) { quote = r; wrong = ''; } else { quote = null; wrong = r.error; if (r.status === 401) out(); if (r.status === 409) await load(); } draw_(); }, 350); }
     const mark = () => root!.querySelectorAll<HTMLElement>('.pm-pick').forEach((b) => b.setAttribute('aria-pressed', String(picks.some((p) => p.id === b.dataset.id))));
     function draw_() {
       const n = picks.length, amount = Number(stake.value), title = n > 1 ? `${n}-pick parlay` : 'Your bet', back = quote && amount > 0 ? Math.round((amount * quote.odds) / 100) : 0;
       slip.classList.toggle('on', n > 0); slip.hidden = !n && !board?.leagues.some((l) => openNow(l.league)); if (!n) up(false);
-      $('slip-title').textContent = title; $('empty').hidden = n > 0; $('grab-says').textContent = n > 1 ? title : picks[0]?.label ?? ''; $('grab-pays').textContent = quote ? times(quote.odds) : '';
+      $('slip-title').textContent = title; $('empty').hidden = n > 0; $('rule').hidden = n < 2; $('grab-says').textContent = n > 1 ? title : picks[0]?.label ?? ''; $('grab-pays').textContent = quote ? times(quote.odds) : '';
       $('list').replaceChildren(...picks.map((p) => { const x = el('button', '', '×'); x.type = 'button'; x.setAttribute('aria-label', `Remove ${p.label}`); x.addEventListener('click', () => { const i = picks.indexOf(p); picks = picks.filter((q) => q !== p); wrong = ''; changed(); ($('list').querySelectorAll('button')[Math.min(i, picks.length - 1)] as HTMLElement ?? $('slip-title')).focus(); }); return el('li', '', el('div', '', el('b', '', p.label), el('span', '', `${pct(p.q)} chance`)), x); }));
       $('odds').textContent = quote ? `${pct(quote.q)} chance, pays ${times(quote.odds)}` : n > 1 && !me ? 'Sign in to see what a parlay pays' : n > 1 && !wrong ? 'Working it out' : n ? '' : 'No picks yet'; $('back').replaceChildren(coins(back));
       $('wrong').hidden = !wrong; $('wrong').textContent = wrong;
@@ -216,26 +286,38 @@ const dress = await teamDress(), steps = [50, 100, 250].filter((x) => x <= setti
       const r = await ask<{ ok: true; bet: Bet; coins: number }>('bet', { legs: picks.map((p) => p.id), stake: amount, odds: quote.odds, key });
       busy = false;
       // No answer at all: the same key goes again, so trying twice can never place it twice.
-      if (!r.ok) { wrong = r.error; if (r.odds) { quote = { q: 10_000 / r.odds, odds: r.odds }; fresh(); } if (r.status === 401) out(); draw_(); return; }
+      if (!r.ok) { wrong = r.error; if (r.odds) { quote = { q: 10_000 / r.odds, odds: r.odds }; fresh(); } if (r.status === 401) out(); if (r.status === 409 && !r.odds) await load(); draw_(); return; }
       picks = []; quote = null; fresh(); draw_(); mark(); say(`Bet placed: ${num(r.bet.stake)} coins, paying ${num((r.bet.stake * r.bet.odds) / 100)} if it comes in.`); $('note').scrollIntoView({ block: 'nearest' }); await mine();
     });
 
     // ---------- Bets ----------
-    const line = (b: Bet) => { const n = b.labels.length, back = Math.round((b.stake * b.odds) / 100), end = b.status === 'open' ? el('span', '', `${num(b.stake)} pays `, coins(back)) : b.status === 'won' ? el('span', 'pm-won', 'Won ', coins(b.paid)) : b.status === 'void' ? el('span', '', 'Given back ', coins(b.stake)) : el('span', 'pm-lost', `Lost ${num(b.stake)}`); const mark_ = (k: number) => ({ won: ', came in', lost: ', missed', void: ', does not count' })[b.outs?.[k] ?? ''] ?? ''; return el('div', 'pm-bet', el('div', '', el('span', '', `${b.name ? `${b.name}: ` : ''}${n > 1 ? `${n}-pick parlay` : b.labels[0]}`), end), n > 1 && el('ul', '', ...b.labels.map((x, k) => el('li', '', x + mark_(k)))), b.note && el('small', '', b.note)); };
-    function bets() { const l = me?.bets ?? [], o = l.filter((b) => b.status === 'open'), d = l.filter((b) => b.status !== 'open'); $('mine').hidden = $('jump').hidden = !me || !l.length; $('mine-list').replaceChildren(...o.map(line), ...d.slice(0, 20).map(line)); $('all').hidden = !other.length; $('all-list').replaceChildren(...other.slice(-40).reverse().map(line)); }
+    /** A tick, cross or dash, in shape as well as colour. Nothing yet: a dot. */
+    const sign = (how?: string | null) => root!.querySelector<HTMLTemplateElement>('template[data-marks]')!.content.querySelector(`[data-m="${how}"]`)?.cloneNode(true) as SVGElement ?? el('span', 'pm-dot');
+    const marked = (how: string | null | undefined, text: string, after?: string, quiet?: string) => { const m = sign(how); m.setAttribute('aria-hidden', 'true'); return el('span', 'pm-has', m, el('span', '', text, quiet && el('span', 'sr-only', quiet), after && el('em', '', after))); };
+    const SAID: Record<string, string> = { won: ', came in', lost: ', missed' };
+    const line = (b: Bet) => {
+      const n = b.labels.length, back = Math.round((b.stake * b.odds) / 100), known = !!b.outs?.some(Boolean), why = parlayWhy(b);
+      const end = b.status === 'open' ? el('span', '', `${num(b.stake)} pays `, coins(back)) : b.status === 'won' ? el('span', '', 'Won ', coins(b.paid), ` from ${num(b.stake)}`) : b.status === 'void' ? el('span', '', coins(b.stake), ' given back') : el('span', 'pm-lost', 'Lost ', coins(b.stake)); end.classList.add('pm-end');
+      const pick = (k: number) => { const o = b.outs?.[k]; return el('li', '', marked(o, b.labels[k], o === 'void' ? ", didn't count" : !o && known ? ', not known yet' : '', SAID[o ?? ''])); };
+      return el('div', 'pm-bet', el('div', '', marked(b.status, `${b.name ? `${b.name}: ` : ''}${n > 1 ? `${n}-pick parlay` : b.labels[0]}`), end), n > 1 && el('ul', '', ...b.labels.map((_, k) => pick(k))), why && el('small', '', why), b.note && el('small', '', b.note));
+    };
+    function bets() { const l = me?.bets ?? [], o = l.filter((b) => b.status === 'open'), d = l.filter((b) => b.status !== 'open'); $('mine').hidden = $('jump').hidden = !me || !l.length; $('mine-list').replaceChildren(...o.map(line), ...d.slice(0, 20).map(line)); $('all').hidden = !other.length; $('all-list').replaceChildren(...other.slice(-40).reverse().map(line)); last(); }
     async function mine() { if (!signedIn()) { me = null; return; } const r = await ask<Me>('me'); if (r.ok) me = r; else { if (r.status === 401) me = null; say(r.error); } top(); bets(); prices(); draw_(); }
     const out = () => { forget(); me = null; top(); bets(); if (hidden) { board = null; draw(); } };
     $('in').addEventListener('click', () => signIn(base)); $('out').addEventListener('click', async () => { await ask('logout', {}); out(); prices(); draw_(); });
 
-    const draw = () => { $('body').hidden = !board?.leagues.length; top(); bets(); if (board?.leagues.length) { tabs(); prices(); draw_(); } else if (board) say(board.next ? board.next.opens > Date.now() ? `The market opens on the Monday of race week. Round ${board.next.round}, ${board.next.track}: ${when(board.next.opens).at}.` : `The market for Round ${board.next.round}, ${board.next.track}, opens once enough lineups are in.` : 'The season is over. See you at the next one.'); };
-    async function load() {
-      at = Date.now();
+    const draw = () => { wasOpen = openSet(); $('body').hidden = !board?.leagues.length; top(); bets(); if (board?.leagues.length) { tabs(); prices(); draw_(); } else if (board) say(board.next ? board.next.opens > Date.now() ? `The market opens on the Monday of race week. Round ${board.next.round}, ${board.next.track}: ${when(board.next.opens).at}.` : `The market for Round ${board.next.round}, ${board.next.track}, opens once enough lineups are in.` : 'The season is over. See you at the next one.'); };
+    const states = () => board?.leagues.map((l) => `${board!.round}${l.league}${l.state}`).join() ?? '';
+    /** `mineToo`: fetch the person's own bets as well. That also happens whenever a league has moved on, so that the results and the bets on the page always agree. */
+    async function load(mineToo = false) {
+      at = Date.now(); const was_ = states();
       if (hidden && !signedIn()) { draw(); return; }
       const r = await ask<Board>('board'); if (!r.ok) { say(r.error); if (!board) draw(); return; }
       board = r; if (!board.leagues.some((l) => l.league === tab) && tab !== 'T' && board.leagues[0]) tab = board.leagues[0].league;
       // Prices may have moved since these were picked.
       const now = new Map(board.leagues.flatMap((l) => l.markets.flatMap((m) => m.options.map((o) => [o.id, o] as const)))), was = picks; picks = picks.flatMap((p) => (now.has(p.id) && openNow(p.id) ? [now.get(p.id)!] : [])); if (was.length !== picks.length || was.some((p) => now.get(p.id)?.odds !== p.odds)) { quote = null; if (picks.length) changed(); }
       if (board.leagues.some((l) => !openNow(l.league))) { const x = await ask<{ ok: true; bets: Bet[] }>('locked'); if (x.ok) other = x.bets; }
+      if (me && (mineToo || states() !== was_)) { const m = await ask<Me>('me'); if (m.ok) { const o = m.over, before = me.over; me = m; if (o && JSON.stringify(o) !== JSON.stringify(before)) { say(null); const x = overall(o); if (x) put('aloud', `${x.head}. ${x.says}`); } } }
       draw();
     }
     (async () => {
