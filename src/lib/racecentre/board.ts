@@ -5,7 +5,7 @@ type League = 'L1' | 'L2';
 type Known = { name: string; number: string; team: string; helmet: string; league: string };
 type Team = { name: string; color: string; ink: boolean; logo?: string; filter: string };
 export type Dress = { drivers: Record<string, Known>; teams: Record<string, Team> };
-type Side = { session: Session | null; last: Session | null; line: Point[] | null; dots: Dot[]; at: number; down: boolean };
+type Side = { session: Session | null; last: Session | null; line: Point[] | null; dots: Dot[]; moved: number; at: number; down: boolean };
 
 const key = (n: string) => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const el = (tag: string, cls = '', text = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
@@ -13,6 +13,14 @@ const svg = (tag: string, at: Record<string, string | number> = {}) => { const e
 export const lapTime = (ms: number | null) => { if (!ms) return ''; const m = Math.floor(ms / 60000), s = ((ms % 60000) / 1000).toFixed(3); return m ? `${m}:${s.padStart(6, '0')}` : s; };
 export const gapText = (g: number | null) => (g === null ? '' : g < 0 ? `${-g} lap${g === -1 ? '' : 's'}` : g >= 60000 ? `+${lapTime(g)}` : `+${(g / 1000).toFixed(g < 10000 ? 3 : 1)}`);
 export const clock = (ms: number) => { const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return h ? `${h}:${String(m).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}` : `${m}:${String(s % 60).padStart(2, '0')}`; };
+/** Up or down on a lap, to a tenth: our own watch is no better than that. */
+export const byText = (ms: number) => { const t = Math.round(ms / 100); return t ? `${t < 0 ? '−' : '+'}${(Math.abs(t) / 10).toFixed(1)}` : '0.0'; };
+/** Places gained (or lost, negative) since the start of the race, or null when that isn't known. at: the place shown in the table. */
+export function places(s: Session, c: Car, at: number): number | null {
+  // On the way to the end of lap one the order is still settling. A driver who is out has no place to compare.
+  const started = s.cars.some((x) => x.laps > 0), here = s.live ? c.on || c.done : c.done;
+  return s.kind === 'race' && c.grid && started && here ? c.grid - at : null;
+}
 /** A lap with a long stop in the garage isn't a lap time. */
 const sane = (ms: number | null) => (ms && ms < 600_000 ? ms : null);
 const TYRE: Record<string, string> = { S: '#ff2d2d', SS: '#ff2d2d', US: '#c04cff', M: '#ffd500', H: '#ffffff', I: '#2fd27c', W: '#3aa0ff' };
@@ -54,7 +62,7 @@ export function freshLineups(root: HTMLElement) {
 export function start(root: HTMLElement) {
   const dress = JSON.parse(root.querySelector('[data-dress]')!.textContent || '{}') as Dress;
   const $ = <T extends Element = HTMLElement>(s: string) => root.querySelector<T>(s)!;
-  const side = (): Side => ({ session: null, last: null, line: null, dots: [], at: 0, down: false });
+  const side = (): Side => ({ session: null, last: null, line: null, dots: [], moved: 0, at: 0, down: false });
   const S: Record<League, Side> = { L1: side(), L2: side() };
   let league: League = 'L1', chosen = false, follow: string | null = null, heard = 0;
   const tower = $('[data-tower]'), map = $<SVGSVGElement>('[data-map]'), panel = $('[data-follow]'), wrap = $('[data-live]'), idle = $('[data-idle]'), note = $('[data-note]');
@@ -97,7 +105,9 @@ export function start(root: HTMLElement) {
     add('pos', 'rc-pos');
     const tile = add('no', 'rc-no'); if (k.logo) { const i = el('img') as HTMLImageElement; i.src = k.logo; i.alt = ''; i.style.filter = k.filter; tile.append(i); } else tile.textContent = k.team.replace(/[^A-Za-z0-9 ]/g, '').split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase(); tile.style.background = k.color; tile.style.color = k.ink ? '#000' : '#fff';
     const who = el('span', 'rc-who'); const num = el('i', 'rc-num', k.no); num.style.color = readable(k.color); who.append(el('b', '', k.name), num, (cell.sub = el('small', '', k.team))); b.append(who);
+    cell.sub.replaceChildren((cell.team = el('span', '', k.team)), (cell.stops = el('span', 'rc-stops')));
     add('tag', 'rc-tag'); add('tyre', 'rc-tyre'); add('a', 'rc-t rc-a'); add('b', 'rc-t rc-b'); add('last', 'rc-t rc-last'); add('best', 'rc-t rc-best'); add('laps', 'rc-t rc-laps'); add('secs', 'rc-sx').setAttribute('role', 'img');
+    add('up', 'rc-low rc-up').setAttribute('role', 'img'); add('age', 'rc-low rc-age').setAttribute('role', 'img'); add('by', 'rc-low rc-by').setAttribute('role', 'img');
     b.onclick = () => { follow = follow === c.name ? null : c.name; paint(); };
     const r = { root: b, cell, y: 0 }; rows.set(c.name, r); return r;
   }
@@ -108,6 +118,10 @@ export function start(root: HTMLElement) {
     box.dataset.sig = sig; box.replaceChildren(...k.map((b) => el('i', b === '-' ? '' : `rc-k${b}`)));
     box.setAttribute('aria-label', k.flatMap((b, i) => (b === '-' ? [] : `Sector ${i + 1} ${SECTOR[b]}`)).join(', ') || 'No sectors yet');
   }
+  /** Better is green and worse is red, always with a sign or an arrow as well. */
+  function mark(e: HTMLElement, t: string, good: number, words: string) { put(e, t); e.dataset.k = t ? (good > 0 ? 'good' : good < 0 ? 'bad' : '') : ''; e.hidden = !t; if (t) e.setAttribute('aria-label', words); }
+  const laps = (n: number) => `${n} lap${n === 1 ? '' : 's'}`, stops = (n: number) => `${n} stop${n === 1 ? '' : 's'}`;
+  let keyed = '', shows: Record<string, boolean> = {}; // what the key explains: only what has been on show in this session
   const count = (s: Session) => Math.min(4, Math.max(s.secs ?? 3, ...s.cars.map((c) => c.now.length)));
   const put = (e: HTMLElement, t: string) => { if (e.textContent !== t) e.textContent = t; };
 
@@ -119,6 +133,7 @@ export function start(root: HTMLElement) {
     // Off the track after their last lap: still in the order for qualifying and practice, at the back in a race.
     // The server only ranks the drivers who are connected, so outside a race everyone goes by best lap.
     list.sort((a, b) => (race ? (s.live ? Number(b.on || b.done) - Number(a.on || a.done) : 0) : (a.best ?? Infinity) - (b.best ?? Infinity) || 0) || (a.pos || 999) - (b.pos || 999));
+    if (keyed !== s.key) { keyed = s.key; shows = {}; }
     const top = race ? null : Math.min(...list.map((c) => c.best ?? Infinity)), seen = new Set<string>();
     if (!calm) rows.forEach((r) => { r.y = r.root.offsetTop; });
     let before: Element | null = null;
@@ -127,11 +142,17 @@ export function start(root: HTMLElement) {
       put(cell.pos, String(i + 1));
       const out = race && s.live && !c.on && !c.done, tag = c.done ? 'Finished' : out ? 'Out' : c.pit && s.live && c.on ? 'Pit' : '';
       put(cell.tag, tag); cell.tag.dataset.k = tag;
-      put(cell.tyre, c.tyre); cell.tyre.style.color = TYRE[c.tyre] ?? '#fff'; cell.tyre.hidden = !c.tyre;
+      put(cell.tyre, c.tyre); cell.tyre.style.color = TYRE[c.tyre] ?? '#fff'; cell.tyre.classList.toggle('rc-none1', !c.tyre);
       if (race) { put(cell.a, i === 0 ? (s.live ? 'Leader' : '') : gapText(d?.[7] ?? c.gap?.[0] ?? null)); put(cell.b, i === 0 ? '' : gapText(d?.[8] ?? c.gap?.[1] ?? null)); }
       else { put(cell.a, lapTime(c.best)); put(cell.b, i && c.best && top !== null && c.best >= top ? `+${((c.best - top) / 1000).toFixed(3)}` : ''); }
       put(cell.last, lapTime(sane(c.last))); put(cell.best, race ? lapTime(c.best) : ''); put(cell.laps, String(c.laps));
       cell.secs.hidden = !secs; blocks(cell.secs, c.now, n);
+      const up = places(s, c, i + 1), racing = race && s.live && c.on && !c.done, age = racing && c.tyre ? c.age : undefined, by = race ? undefined : d?.[9];
+      mark(cell.up, up === null ? '' : up ? `${up > 0 ? '▲' : '▼'}${Math.abs(up)}` : '=', up ?? 0, up ? `${up > 0 ? 'Up' : 'Down'} ${Math.abs(up)} since the start` : 'Same place as at the start');
+      mark(cell.age, age === undefined ? '' : String(age), 0, `${laps(age ?? 0)} since the last stop`);
+      mark(cell.by, by === undefined ? '' : byText(by), -Math.round((by ?? 0) / 100), `${byText(by ?? 0)} on own best lap`);
+      put(cell.stops, race && c.made && !out ? stops(c.made) : '');
+      if (up !== null) shows.up = true; if (age !== undefined) shows.age = true; if (by !== undefined) shows.by = true;
       cell.best.classList.toggle('rc-top', !!c.best && c.best === s.best); if (!race) cell.a.classList.toggle('rc-top', !!c.best && c.best === top); else cell.a.classList.remove('rc-top');
       const near = d?.[7] ?? (c.on ? c.gap?.[0] : null), fight = race && s.live && i > 0 && near != null && near >= 0 && near < 1000 && !c.pit;
       r.root.classList.toggle('rc-fight', fight); r.root.classList.toggle('rc-off', !c.on && s.live && !c.done); r.root.setAttribute('aria-pressed', String(follow === c.name));
@@ -141,7 +162,8 @@ export function start(root: HTMLElement) {
     });
     rows.forEach((r, n) => { if (!seen.has(n)) { r.root.remove(); rows.delete(n); } });
     if (!calm) rows.forEach((r) => { const dy = r.y - r.root.offsetTop; if (r.y && dy && Math.abs(dy) < 600) r.root.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 450, easing: 'cubic-bezier(.2,.8,.2,1)' }); });
-    tower.dataset.kind = race ? 'race' : 'time';
+    root.querySelectorAll<HTMLElement>('[data-k-of]').forEach((e) => { e.hidden = !shows[e.dataset.kOf!]; });
+    tower.dataset.kind = race ? 'race' : 'time'; tower.classList.toggle('rc-timed', !!shows.by);
   }
 
   // ---------- The map ----------
@@ -198,7 +220,10 @@ export function start(root: HTMLElement) {
       put($('[data-f=name]'), k.name); put($('[data-f=team]'), k.team);
     }
     put($('[data-f=speed]'), d ? String(d[4]) : '0'); put($('[data-f=gear]'), d ? (d[5] <= 0 ? 'R' : d[5] === 1 ? 'N' : String(d[5] - 1)) : '-');
-    put($('[data-f=stops]'), String(c.stops)); put($('[data-f=lapsdone]'), String(c.laps)); put($('[data-f=lastlap]'), lapTime(sane(c.last)) || '-'); put($('[data-f=bestlap]'), lapTime(c.best) || '-');
+    const s = sd.session!, by = s.kind === 'race' ? undefined : d?.[9], made = s.kind === 'race' ? c.made : undefined, age = s.kind === 'race' && !c.done ? c.age : undefined;
+    const facts: [string, string][] = [['by', by === undefined ? '' : byText(by)], ['stops', made === undefined ? '' : String(made)], ['age', made && age !== undefined ? laps(age) : ''], ['top', c.top ? `${c.top} km/h` : '']];
+    for (const [f, t] of facts) { const e = $(`[data-f=${f}]`); put(e, t); e.parentElement!.hidden = !t; }
+    put($('[data-f=lapsdone]'), String(c.laps)); put($('[data-f=lastlap]'), lapTime(sane(c.last)) || '-'); put($('[data-f=bestlap]'), lapTime(c.best) || '-');
     const box = $('[data-f=sectors]'), n = count(sd.session!), sig = n + c.now.map((x) => `${x.ms}/${x.best}`).join();
     if (box.dataset.sig !== sig) { box.dataset.sig = sig; box.style.gridTemplateColumns = `repeat(${n}, 1fr)`; box.replaceChildren(...Array.from({ length: n }, (_, i) => { const x = c.now[i]?.ms ? c.now[i] : undefined, e = el('span', `rc-sec${x ? ` rc-s${x.best}` : ''}`); e.append(el('small', '', `S${i + 1}`), el('b', '', x ? (x.ms / 1000).toFixed(3) : '')); return e; })); }
   }
@@ -240,11 +265,14 @@ export function start(root: HTMLElement) {
     heard = Date.now();
     const sd = S[u.league];
     if (u.t === 'down') { sd.down = true; return; }
-    if (u.t === 'cars') { sd.dots = u.cars; if (u.league === league) paint(); return; }
+    if (u.t === 'cars') { sd.dots = u.cars; sd.moved = Date.now(); if (u.league === league) paint(); return; }
     if (sd.session?.key !== u.session?.key) sd.dots = [];
     sd.session = u.session; sd.last = u.last; sd.at = Date.now(); if (u.session) { sd.down = false; if (u.session.lite) sd.dots = []; } if (u.line) sd.line = u.line;
     paint();
   }
+
+  // A gap to a lap is only worth showing while it is live. If the cars go quiet, it goes.
+  setInterval(() => { for (const l of ['L1', 'L2'] as League[]) { const x = S[l]; if (Date.now() - x.moved > 4000 && x.dots.some((d) => d[9] !== undefined)) { x.dots = x.dots.map((d) => d.slice(0, 9) as unknown as Dot); if (l === league) paint(); } } }, 1000);
 
   // ---------- Where it comes from ----------
   const demo = !/(^|\.)afoleague\.uk$/.test(location.hostname) && new URLSearchParams(location.search).get('demo');
@@ -253,13 +281,13 @@ export function start(root: HTMLElement) {
     void import('./sim').then(({ simulate }) => {
       const all = Object.values(dress.drivers), feeds = { L1: new Feed(), L2: new Feed() };
       const grid = (l: League) => { const own = all.filter((d) => d.league === l && d.number); return (own.length > 5 ? own : all.filter((d) => d.league === l)).slice(0, l === 'L1' ? 22 : 9); };
-      const go = [simulate(feeds.L1, grid('L1'), demo !== 'practice' && demo !== 'empty'), simulate(feeds.L2, grid('L2'), false, 11)];
+      const go = [simulate(feeds.L1, grid('L1'), demo === 'qualifying' ? 'qualifying' : demo !== 'practice' && demo !== 'empty'), simulate(feeds.L2, grid('L2'), demo === 'qualifying' ? 'qualifying' : false, 11)];
       setInterval(() => go.forEach((f) => f()), 250);
       const lite = demo === 'official';
       const send = (l: League, line: boolean) => {
         const session = structuredClone(feeds[l].session);
         if (session && demo === 'empty') { session.live = false; for (const c of session.cars) { c.on = false; } }
-        if (session && lite) { session.lite = true; const d = new Map(feeds[l].cars().map((x) => [x[0], x])); for (const c of session.cars) { const x = d.get(c.id); if (x) { c.pos = x[3]; if (session.kind === 'race') c.gap = [x[7], x[8]]; } } }
+        if (session && lite) { session.lite = true; for (const c of session.cars) if (c.made && c.id % 3) { delete c.made; delete c.age; } /* it can seldom tell a stop from a drive through */ const d = new Map(feeds[l].cars().map((x) => [x[0], x])); for (const c of session.cars) { const x = d.get(c.id); if (x) { c.pos = x[3]; if (session.kind === 'race') c.gap = [x[7], x[8]]; } } }
         take({ t: 'session', league: l, session, last: null, line: line && !lite ? feeds[l].outline() : null });
       };
       send('L1', true); send('L2', true);

@@ -26,7 +26,7 @@ const sleep = (t: number) => new Promise((r) => setTimeout(r, t));
 const QUALI = (season.calendar as { type: string; date?: string }[]).filter((c) => c.type === 'race' && c.date).map((c) => londonTime(c.date!, season.sessions.league1.quali).getTime());
 const today = (t: number) => Math.floor(t / DAY);
 
-type Link = { feed: Feed; ws: WebSocket | null; opening: boolean; heard: number; retry: number; wait: number; sent: number; line: number; lineSent: number; lastSaved: string;
+type Link = { feed: Feed; ws: WebSocket | null; opening: boolean; heard: number; retry: number; wait: number; sent: number; line: number; lineSent: number; lastSaved: string; noted: string;
   /** When the socket was lost. */
   lost: number;
   /** Official feed: the login, when the full page was last asked for, and misses in a row. */
@@ -48,15 +48,16 @@ export class LiveHub {
   private born = Date.now();
 
   constructor(private state: DurableObjectState, private env: LiveEnv) {
-    const link = (): Link => ({ feed: new Feed(place), ws: null, opening: false, heard: 0, retry: 0, wait: 2000, sent: 0, line: 0, lineSent: 0, lastSaved: '', lost: 0, cookie: '', boardAt: 0, misses: 0 });
+    const link = (): Link => ({ feed: new Feed(place), ws: null, opening: false, heard: 0, retry: 0, wait: 2000, sent: 0, line: 0, lineSent: 0, lastSaved: '', noted: '', lost: 0, cookie: '', boardAt: 0, misses: 0 });
     this.links = { L1: link(), L2: link() };
-    // What it learned before it last slept: the shape of the track, and the last race.
+    // What it learned before it last slept: the shape of the track, the last race, and the start and stops of the race that may still be on.
     state.blockConcurrencyWhile(async () => {
       this.count = (await state.storage.get<{ day: number; n: number }>('count')) ?? this.count;
       for (const l of LEAGUES) {
-        const f = this.links[l].feed, line = await state.storage.get<{ key: string; line: Feed['line'] }>(`line:${l}`), last = await state.storage.get<Feed['last']>(`last:${l}`);
+        const f = this.links[l].feed, line = await state.storage.get<{ key: string; line: Feed['line'] }>(`line:${l}`), last = await state.storage.get<Feed['last']>(`last:${l}`), note = await state.storage.get<Feed['memory']['note']>(`note:${l}`);
         if (line) { f.line = line.line; f.lineKey = line.key; }
         if (last) { f.last = last; this.links[l].lastSaved = last.key; }
+        if (note) { f.memory.note = note; this.links[l].noted = f.memory.sig(); }
       }
     });
   }
@@ -116,8 +117,8 @@ export class LiveHub {
       if (k.feed.session.live) this.all({ t: 'cars', league: l, cars: k.feed.cars() });
     }
   }
-  /** The last race is kept, so its order is still there tomorrow. */
-  private keep(l: League) { const k = this.links[l], last = k.feed.last; if (last && last.key !== k.lastSaved) { k.lastSaved = last.key; this.state.waitUntil(this.state.storage.put(`last:${l}`, last)); } }
+  /** The last race is kept, so its order is still there tomorrow. So are the start and the stops of this one, each time they change. */
+  private keep(l: League) { const k = this.links[l], last = k.feed.last, sig = k.feed.memory.sig(); if (sig !== k.noted) { k.noted = sig; if (sig) this.state.waitUntil(this.state.storage.put(`note:${l}`, k.feed.memory.note)); } if (last && last.key !== k.lastSaved) { k.lastSaved = last.key; this.state.waitUntil(this.state.storage.put(`last:${l}`, last)); } }
 
   /**
    * Official feed. Cloudflare allows 50 outside requests per run, so the asking is done in runs of 20 seconds, one after the other,
