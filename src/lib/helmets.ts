@@ -45,4 +45,4 @@ export function pairOf<D extends Omit<Who, 'league' | 'team'> & { status: string
     .sort((a, b) => b.n - a.n || (a.x.d.pos ?? 99) - (b.x.d.pos ?? 99)).slice(0, 2).map(({ x }) => x);
 }
 /** Surname with its particles: "van 't Land", "Zeilinger". */
-export const surname = (name: string) => /((van|von|de|da|di|del|der|'t)\s+)*\S+$/i.exec(name)?.[0] ?? name;
+export const surname = (name: string) => /(?:^|\s)((?:(?:van't|van|von|de|da|di|del|der|'t)\s+)*\S+)\s*$/i.exec(name)?.[1] ?? name;

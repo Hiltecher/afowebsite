@@ -9,6 +9,6 @@ describe('the two drivers a team is shown with', () => {
     expect(pairOf({ ...team, drivers: [] }, () => true)).toEqual([]);
   });
   it('keeps the particles of a surname', () => {
-    expect(["Martijn van 't Land", 'Mike van Doorn', 'Nico Zeilinger', 'Prince'].map(surname)).toEqual(["van 't Land", 'van Doorn', 'Zeilinger', 'Prince']);
+    expect(["Martijn van 't Land", "Martijn Van't Land", 'Arda Simsek', 'Mike van Doorn', 'Nico Zeilinger', 'Prince'].map(surname)).toEqual(["van 't Land", "Van't Land", 'Simsek', 'van Doorn', 'Zeilinger', 'Prince']);
   });
 });
