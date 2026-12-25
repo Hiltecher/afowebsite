@@ -10,11 +10,17 @@
       "kind": "season",
       "folder": "71_Inforward_Racing_Nico",
       "car": "rss_formula_rss_3_v6_2026",
-      "version": "58a54548",
-      "size": 13003737,
-      "updated": "2026-12-22",
-      "image": "/garage/inforward-racing-71-4da604a0.webp",
-      "ready": true
+      "version": "0795d019",
+      "size": 15380436,
+      "updated": "2026-12-25",
+      "image": "https://files.afoleague.uk/pics/0795d019-cHkgy_b5QD9J.webp",
+      "ready": true,
+      "helmet": [
+        "https://files.afoleague.uk/pics/0795d019-1B4itPGcOnuN.webp",
+        "https://files.afoleague.uk/pics/0795d019-lSURzkgxk08M.webp",
+        "https://files.afoleague.uk/pics/0795d019-JQKTblwGSpCq.webp"
+      ],
+      "driver": "Nico Zeilinger"
     },
     {
       "id": "inforward-racing-87",
