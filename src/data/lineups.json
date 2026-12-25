@@ -116,6 +116,20 @@
             ],
             "by": "sky_tsunami.",
             "at": "2026-12-25T14:14:15.577Z"
+          },
+          "Kuiper-Darkstar Racing": {
+            "drivers": [
+              {
+                "name": "Jacob Ordoñez",
+                "discordId": "718719442263212102"
+              },
+              {
+                "name": "Jacob Formy",
+                "discordId": "1127675412521164830"
+              }
+            ],
+            "by": "darkstar_space",
+            "at": "2026-12-25T15:28:33.354Z"
           }
         },
         "board": {
