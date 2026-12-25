@@ -1,5 +1,6 @@
 // The Race Centre's live hub. One Durable Object listens to both race servers and passes what it hears to everyone watching,
-// so a hundred viewers cost the race servers the same as one. It only listens while somebody has the page open.
+// so a hundred viewers cost the race servers the same as one. It listens while somebody has the page open, and by itself on race nights,
+// so the starting order and every stop are known even if nobody was there for them.
 // Each league is heard the best way its server allows. The full way is the server's own live socket: map, speed, gear, sectors at once. It only opens
 // where Emperor has turned off "Block Cross Origin Live Timings Requests". Everywhere else, and whenever the socket is lost, the servers'
 // official web API is asked every couple of seconds instead, and the socket is tried again now and then.
@@ -24,6 +25,11 @@ const place = (round: number) => (season.calendar as { type: string; round?: num
 const sleep = (t: number) => new Promise((r) => setTimeout(r, t));
 /** When each round's League 1 qualifying starts. */
 const QUALI = (season.calendar as { type: string; date?: string }[]).filter((c) => c.type === 'race' && c.date).map((c) => londonTime(c.date!, season.sessions.league1.quali).getTime());
+/** Race nights: from 15 minutes before League 1 qualifying until League 2 is over. */
+const EARLY = 15 * 60_000, NIGHT = 3.5 * 3600_000;
+export const raceNight = (t: number) => QUALI.some((q) => t >= q - EARLY && t < q + NIGHT);
+/** How long one call from the five-minute job keeps the hub listening: past the next one, so a late job leaves no gap. */
+const KEEP = 11 * 60_000;
 const today = (t: number) => Math.floor(t / DAY);
 
 type Link = { feed: Feed; ws: WebSocket | null; opening: boolean; heard: number; retry: number; wait: number; sent: number; line: number; lineSent: number; lastSaved: string; noted: string;
@@ -38,6 +44,8 @@ export class LiveHub {
   private links: Record<League, Link>;
   private timer: ReturnType<typeof setInterval> | null = null;
   private empty = 0;
+  /** Listening until then with nobody watching (race nights). */
+  private until = 0;
   /** Messages heard today, counted against the free allowance. */
   private count = { day: 0, n: 0 };
   private counted = 0;
@@ -63,7 +71,8 @@ export class LiveHub {
   }
 
   async fetch(req: Request): Promise<Response> {
-    if (req.headers.get('upgrade') !== 'websocket') return new Response('This address is for the Race Centre page.', { status: 426 });
+    const keep = new URL(req.url).pathname === KEEP_PATH;
+    if (!keep && req.headers.get('upgrade') !== 'websocket') return new Response('This address is for the Race Centre page.', { status: 426 });
     // An object that is being watched keeps running the code it started with. When a newer bot sends a viewer here, it starts again with the
     // new code, and the pages reconnect by themselves. Never while a race or qualifying is on.
     const newest = req.headers.get('x-bot-version'), busy = LEAGUES.some((l) => { const s = this.links[l].feed.session; return s?.live && s.kind !== 'practice'; });
@@ -72,6 +81,12 @@ export class LiveHub {
       for (const l of LEAGUES) this.shut(l);
       await this.state.storage.put('count', this.count); await this.state.storage.sync();
       this.state.abort('new version');
+    }
+    if (keep) {
+      this.until = Date.now() + KEEP;
+      if (!this.timer) { console.log('live: race night, listening'); this.timer = setInterval(() => this.beat(), EVERY); }
+      this.beat();
+      return new Response('Listening.');
     }
     if (this.viewers.size >= MAX_VIEWERS) return new Response('Full', { status: 503 });
     const [client, server] = Object.values(new WebSocketPair()) as [WebSocket, WebSocket];
@@ -99,7 +114,7 @@ export class LiveHub {
     const lean = leanUntil(now, this.count.n, QUALI);
     if (lean && !this.lean) { console.log(`live: official feed only until ${new Date(lean).toISOString()}, after ${this.count.n} messages`); for (const l of LEAGUES) this.shut(l); }
     this.lean = lean;
-    if (!this.viewers.size && now - this.empty > LINGER) { this.sleep(); return; }
+    if (!this.viewers.size && now - this.empty > LINGER && now > this.until) { this.sleep(); return; }
     if (now - this.run > RUN * 3) { this.run = now; this.state.waitUntil(this.state.storage.setAlarm(now)); }
     for (const l of LEAGUES) {
       const k = this.links[l];
@@ -211,6 +226,16 @@ export class LiveHub {
     console.log(`live: nobody watching, hanging up. ${this.count.n} messages today`);
     for (const l of LEAGUES) this.hang(l);
   }
+}
+
+const KEEP_PATH = '/keep';
+/** Called every five minutes by the bot. Only the bot can reach this address: visitors only ever get as far as /live. */
+export async function listen(hub: DurableObjectNamespace | undefined, version: string | undefined, now: number): Promise<string | null> {
+  if (!hub || !raceNight(now)) return null;
+  const call = () => hub.get(hub.idFromName('hub2')).fetch(new Request(`https://hub${KEEP_PATH}`, { headers: version ? { 'x-bot-version': version } : {} }));
+  // The first call can find an old version, which starts again with the new one.
+  const res = await call().catch(() => call());
+  return res.ok ? null : `live: could not start listening (${res.status})`;
 }
 
 /** The way in: the site only, and only to listen. */

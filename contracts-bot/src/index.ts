@@ -18,7 +18,7 @@ import type { LineupsDoc } from '../../src/lib/lineup-rules';
 import { accessProblems, findStream, permsIn, tick, type ChannelInfo } from './raceweek';
 import { emperor } from './emperor';
 import { serverStatus, serverTick } from './server';
-import { live } from './live';
+import { listen, live } from './live';
 export { LiveHub } from './live';
 import { marketTick } from './market-tick';
 import { ask, marketWeb, mode as marketMode } from './market-web';
@@ -303,6 +303,7 @@ export default {
       return;
     }
     if (event.cron !== ROUNDUP_CRON) {
+      ctx.waitUntil(listen(env.LIVE, env.VERSION?.id, Date.now()).then((r) => r && console.log(r)).catch((e) => console.error('live listening failed', e)));
       ctx.waitUntil(tick(d).then((log) => log.length && console.log(log.join('\n'))).catch((e) => console.error('race week failed', e))
         .then(() => serverTick(d, ['L1'])).then((log) => log?.length && console.log(log.join('\n'))).catch((e) => console.error('League 1 server failed', e)));
       return;
