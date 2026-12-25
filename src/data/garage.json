@@ -1171,6 +1171,26 @@
       "updated": "2026-12-22",
       "image": "/garage/vsdda-92-sepang-special-2449f6d3.webp",
       "ready": true
+    },
+    {
+      "league": "L1",
+      "team": "SKY CLAN eSPORTS",
+      "number": "63",
+      "car": "rss_formula_rss_3_v6_2026",
+      "id": "sky-clan-esports-63-reserve",
+      "kind": "reserve",
+      "folder": "AFO_sky_clan_esports_63_reserve",
+      "version": "fd29ebee",
+      "size": 19305540,
+      "updated": "2026-12-25",
+      "image": "https://files.afoleague.uk/pics/fd29ebee-wrLokf_Ly6aq.webp",
+      "ready": true,
+      "helmet": [
+        "https://files.afoleague.uk/pics/fd29ebee-jNgB8rQ_IFi_.webp",
+        "https://files.afoleague.uk/pics/fd29ebee-LNrRinsN097c.webp",
+        "https://files.afoleague.uk/pics/fd29ebee-1eZGCYE8gO8s.webp"
+      ],
+      "driver": "Jettz Logimi"
     }
   ],
   "rounds": {
