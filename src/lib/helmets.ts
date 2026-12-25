@@ -2,6 +2,8 @@
 // everyone else gets one in their team's colour (public/helmets/plain-<team>).
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { teamSheet } from './contracts';
+import { canon } from './elo';
 import { garage, type Car } from './garage';
 import { norm, slug } from './sheet';
 import { isDriver } from './profiles';
@@ -38,10 +40,10 @@ export function helmetOf(d: Who, cars: Car[] = garage.cars): Helmet {
 }
 
 type Kit<D> = { d: D; h: Helmet };
-/** The two drivers a team is shown with: its race drivers, those with their own helmet first. */
-export function pairOf<D extends Omit<Who, 'league' | 'team'> & { status: string; pos?: number }>(team: { name: string; league: string; drivers: D[] }, started: (d: D) => boolean): Kit<D>[] {
+/** The two drivers a team is shown with: under contract as its main drivers now. Where there are more, or fewer, those with their own helmet and a race behind them come first. */
+export function pairOf<D extends Omit<Who, 'league' | 'team'> & { status: string; pos?: number }>(team: { name: string; league: string; drivers: D[] }, started: (d: D) => boolean, mains = teamSheet(team.name).mains.filter((m) => m.c.league === team.league).map((m) => canon(m.c.driver))): Kit<D>[] {
   return team.drivers.map((d) => ({ d, h: helmetOf({ ...d, league: team.league, team: team.name }) }))
-    .map((x) => ({ x, n: (x.h.own ? 3 : 0) + (started(x.d) ? 2 : 0) + (x.d.status !== 'Reserve' ? 1 : 0) }))
+    .map((x) => ({ x, n: (mains.includes(canon(x.d.name ?? '')) ? 8 : 0) + (x.h.own ? 3 : 0) + (started(x.d) ? 2 : 0) + (x.d.status !== 'Reserve' ? 1 : 0) }))
     .sort((a, b) => b.n - a.n || (a.x.d.pos ?? 99) - (b.x.d.pos ?? 99)).slice(0, 2).map(({ x }) => x);
 }
 /** Surname with its particles: "van 't Land", "Zeilinger". */
