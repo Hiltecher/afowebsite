@@ -3,13 +3,13 @@
 import data from '../data/contracts.json';
 import season from '../data/season5.json';
 import { londonDate } from './racelights';
-import { inForce, roleOn, samePerson, norm, type Contract, type Race, type Role } from './contract-rules';
+import { inForce, isOldNews, roleOn, samePerson, norm, type Contract, type Race, type Role } from './contract-rules';
 
 export type { Contract, Role } from './contract-rules';
 
 export const SEASON: number = data.season;
-export const contracts = data.contracts as Contract[];
 export const aliases = data.aliases as Record<string, string[]>;
+export const contracts = (data.contracts as Contract[]).filter((c, _, all) => !isOldNews(c, all, aliases));
 export const races: Race[] = (season.calendar as any[]).filter((c) => c.type === 'race').map((c) => ({ round: c.round, date: c.date, track: c.track }));
 
 const display = (season as any).displayNames as Record<string, string>;
