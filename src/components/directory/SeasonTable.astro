@@ -24,7 +24,7 @@ const placed = !!(row.pos && row.pts);
 
 <style is:global>
   .st { display: grid; grid-template-columns: 1fr auto; } .st + .st { margin-top: 1.75rem; }
-  .st-head { background: #000; color: #fff; padding: .7rem .8rem; border-left: 8px solid var(--lg); } .st-head h3 { font-size: 1.875rem; line-height: 1; } .st-head p { margin-top: .2rem; font-weight: 600; line-height: 1.2; }
+  .st-head { background: #000; color: #fff; padding: .7rem .8rem; border-left: 8px solid var(--lg); } .st-head h3 { font-size: 1.875rem; line-height: 1; white-space: nowrap; } .st-head p { margin-top: .2rem; font-weight: 600; line-height: 1.2; }
   .st-sum { display: grid; grid-template-columns: auto auto; text-align: center; } .st-sum div { display: flex; flex-direction: column; justify-content: center; min-width: 4.6rem; padding: .4rem .5rem; background: #d9d9d9; } .st-sum div + div { background: #efefef; } .st-sum dt { font-size: .875rem; font-weight: 600; line-height: 1.2; } .st-sum dd { font-size: 1.875rem; line-height: 1.05; }
   .st-body { grid-column: 1 / -1; order: 1; border-bottom: 3px solid #000; }
   .st-line { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); } .st-line + .st-line { border-top: 1px solid #bdbdbd; }
@@ -34,7 +34,7 @@ const placed = !!(row.pos && row.pts);
   .st .mk { width: 100%; height: 32px; font-size: 17px; } .st .mk-dnf { font-size: 11px; border-width: 1px; } .st .mk-dns { font-size: 11px; border-width: 1px; } .st .mk-next { border-width: 1px; } .st a.mk:hover { outline-width: 2px; position: relative; z-index: 1; }
   @media (min-width: 768px) { .st .mk { height: 38px; font-size: 23px; } .st .mk-dnf, .st .mk-dns { font-size: 15px; } .st-code { font-size: 1rem; } }
   @media (min-width: 1024px) {
-    .st { grid-template-columns: 132px minmax(0, 1fr) auto; } .st-body { grid-column: auto; order: 0; border-top: 3px solid #000; } .st-head { display: flex; flex-direction: column; justify-content: center; }
+    .st { grid-template-columns: 138px minmax(0, 1fr) auto; } .st-body { grid-column: auto; order: 0; border-top: 3px solid #000; } .st-head { display: flex; flex-direction: column; justify-content: center; }
     .st-line { grid-template-columns: 196px repeat(var(--n), minmax(0, 1fr)); } .st-line .st-team { grid-column: auto; padding: .45rem .6rem; font-size: .9375rem; } .st-codes .st-team { display: flex; background: #efefef; }
     .st-cell { padding: 5px 1px 5px 1px; } .st-cell.first { box-shadow: inset 1px 0 0 #d9d9d9; } .st-sum div { min-width: 4.75rem; }
   }
