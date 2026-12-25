@@ -20,15 +20,15 @@ const tabs = [
 
 <Layout title="The Teams" description="Every Season 5 team in both AFO leagues: line-ups, standings and titles.">
   <PageHeader photo={photos.insideways} intro="Both leagues, in championship order." title="The Teams" tone="red" />
-  <div data-directory>
-    <section class="bg-white text-black">
-      <div class="max-w-6xl mx-auto px-5 pt-10 pb-1">
+  <div data-directory class="bg-black text-white">
+    <section class="on-black">
+      <div class="max-w-6xl mx-auto px-5 pt-10">
         {data ? <Controls tabs={tabs} noun="teams" sorts={[{ key: 'pos', label: 'Championship' }, { key: 'name', label: 'Name' }]} /> : <p class="font-bold pb-10">The team list is not available right now. Check back soon.</p>}
       </div>
     </section>
     {data && (
-      <section class="bg-black text-white">
-        <div class="max-w-6xl mx-auto px-5 pt-12 pb-16 md:pt-16 md:pb-24">
+      <section>
+        <div class="max-w-6xl mx-auto px-5 pt-4 pb-16 md:pb-24">
           <div class="tc-grid" data-grid>{ordered.map((t) => <TeamCard t={t} i={place.get(t)!} listed />)}</div>
           <p class="text-xl font-bold" data-empty hidden>No teams match that search.</p>
         </div>

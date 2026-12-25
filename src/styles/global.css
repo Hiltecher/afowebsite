@@ -66,6 +66,7 @@ body { font-family: var(--font-sans); font-size: 1.0625rem; line-height: 1.55; }
 .tab-btn { font-size: 1.125rem; font-weight: 700; padding: 0.35rem 0; border-bottom: 5px solid transparent; color: rgb(0 0 0 / 0.55); }
 .tab-btn[aria-selected="true"] { color: #000; border-bottom-color: #ff0000; }
 .tab-btn:hover { color: #000; }
+.on-black .tab-btn { color: rgb(255 255 255 / 0.7); } .on-black .tab-btn[aria-selected="true"], .on-black .tab-btn:hover { color: #fff; } .on-black [data-count] { color: rgb(255 255 255 / 0.7); } .on-black :is(input, select) { color: #000; }
 
 /* Session times */
 .slot { display: grid; grid-template-columns: 6.5rem 1fr 1fr; gap: 0.5rem; align-items: baseline; padding: 0.7rem 1rem; border-left: 6px solid var(--lg); background: var(--color-tarmac); }
