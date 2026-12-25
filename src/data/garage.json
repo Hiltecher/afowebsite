@@ -1211,6 +1211,26 @@
         "https://files.afoleague.uk/pics/d0f558d2-N1ZlAa_5amVo.webp"
       ],
       "driver": "Frederick Nicholls"
+    },
+    {
+      "league": "L2",
+      "team": "Mandelbaum Motorsport",
+      "number": "47",
+      "car": "rss_formula_rss_4_2024",
+      "id": "mandelbaum-motorsport-47-reserve",
+      "kind": "reserve",
+      "folder": "AFO_mandelbaum_motorsport_47_reserve",
+      "version": "82effc7d",
+      "size": 19344667,
+      "updated": "2026-12-25",
+      "image": "https://files.afoleague.uk/pics/82effc7d-4uUneQGWK56s.webp",
+      "ready": true,
+      "helmet": [
+        "https://files.afoleague.uk/pics/82effc7d-7O7iEM2g8xP5.webp",
+        "https://files.afoleague.uk/pics/82effc7d-yNUHvdO3wvNJ.webp",
+        "https://files.afoleague.uk/pics/82effc7d-GFcW0XEYCi50.webp"
+      ],
+      "driver": "Joshi Mandelbaum"
     }
   ],
   "rounds": {
