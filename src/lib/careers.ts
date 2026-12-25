@@ -3,14 +3,19 @@
 import { canon } from './elo';
 import { canonTeam } from './rivalries';
 import { getArchive, getLeague1, getLeague2, getSeasonShape, getTeamRaceLog, teamColor, type TeamRace } from './sheet';
-import { SEASON } from './contracts';
+import { SEASON, driverContracts, races as calendar, teamName } from './contracts';
+import { inForce, roleOn, samePerson, type Contract } from './contract-rules';
+import type { LineupsDoc } from './lineup-rules';
+import lineupData from '../data/lineups.json';
 
 type League = 'L1' | 'L2';
 /** A finishing position, DNF, null for a race they missed, 'next' for one still to come. */
 export type Mark = number | 'DNF' | null | 'next';
 export type Cell = { mark: Mark; label: string; href?: string };
-export type RoundGroup = { code: string; cells: Cell[] };
-export type SeasonRow = { season: number; league: League; teams: { name: string; color: string }[]; pos?: number; pts?: number; rounds: RoundGroup[] };
+export type RoundGroup = { code: string; cells: Cell[]; round?: number };
+/** One car a driver raced in a season: a cell per race, null where they were with another team, or not signed yet. */
+export type Line = { name: string; color: string; cells: (Cell | null)[] };
+export type SeasonRow = { season: number; league: League; teams: { name: string; color: string }[]; pos?: number; pts?: number; rounds: RoundGroup[]; lines: Line[] };
 export type Totals = { seasons: number; races: number; wins: number; podiums: number; top10: number; points: number; best: number | null; bestCount: number; first: string | null; last: string | null };
 
 const CODES: Record<string, string> = { Bahrain: 'BHR', AU: 'AUS', US: 'USA', TR: 'TUR', CA: 'CAN', GB: 'UK', FR: 'FRA', JP: 'JPN', NL: 'NED', ES: 'SPA', DE: 'GER', IT: 'ITA', MY: 'MAL', BH: 'BHR', HU: 'HUN', AT: 'AUT', KW: 'KUW' };
@@ -30,7 +35,7 @@ export function lay(log: TeamRace[], season: number, league: League, pick: (r: T
     if (last && r.round !== null && last.round === r.round) last.cells.push(cell); else out.push({ round: r.round, code: code(r.track), cells: [cell] });
   }
   if (season === SEASON) for (const s of shape) if (!out.some((g) => g.round === s.round)) out.push({ round: s.round, code: code(s.track), cells: Array.from({ length: s.races }, () => ({ mark: 'next' as const, label: `Round ${s.round} ${s.track}` })) });
-  return out.map(({ code: c, cells }) => ({ code: c, cells }));
+  return out.map(({ code: c, cells, round }) => ({ code: c, cells, ...(round === null ? {} : { round }) }));
 }
 
 const raced = (m: Mark): m is number | 'DNF' => m !== null && m !== 'next';
@@ -70,6 +75,43 @@ export function settle(log: TeamRace[], league: League, drivers: Pts[], teams: P
     : { ...r, drivers: Object.fromEntries(Object.entries(r.drivers).map(([k, x]) => [k, { ...x, team: moved.get(`${r.round}/${k}`) ?? x.team }])) }));
 }
 
+// ---------- Which team a driver was with ----------
+const same = (a: string, b: string) => canonTeam(teamName(a)) === canonTeam(teamName(b));
+const dayOf = (round: number) => calendar.find((r) => r.round === round)?.date ?? '';
+/** A one-off or short loan that covers this round. */
+const roundDeal = (deals: Contract[], league: League, round: number) => deals.find((c) => c.league === league && c.status !== 'rumoured' && c.rounds?.includes(round) && c.signed <= dayOf(round) && !(c.status === 'ended' && c.ended && c.ended <= dayOf(round)));
+/** Contracts in force on race day, a main seat first. */
+const standing = (deals: Contract[], league: League, round: number) => { const day = dayOf(round); return deals.filter((c) => c.league === league && !c.rounds?.length && inForce(c, day, calendar, SEASON)).sort((a, b) => Number(roleOn(b, day) === 'main') - Number(roleOn(a, day) === 'main')); };
+const lineupTeam = (doc: LineupsDoc, name: string, league: League, round: number) => Object.entries(doc.rounds[String(round)]?.[league]?.teams ?? {}).find(([, e]) => e.drivers.some((d) => samePerson({ driver: d.name }, { driver: name })))?.[0];
+
+/**
+ * The team a driver raced for in a round this season. The Results tab has one team per driver for the whole season, so once someone
+ * moves, their earlier races read as the new team's too. A declared lineup or a one-off says who the car belonged to. Otherwise the
+ * sheet stands, unless their deal with that team was only signed after the race.
+ */
+export function racedFor(name: string, league: League, round: number, sheet: string, deals: Contract[], doc: LineupsDoc): string {
+  const sure = lineupTeam(doc, name, league, round) ?? roundDeal(deals, league, round)?.team;
+  if (sure) return teamName(sure);
+  const held = standing(deals, league, round);
+  return held.length && !held.some((c) => same(c.team, sheet)) && deals.some((c) => c.league === league && same(c.team, sheet) && c.signed > dayOf(round)) ? teamName(held[0].team) : sheet;
+}
+
+/** A driver's season as a line per team, in the order they drove for them. A race they missed goes to the team they were with. */
+export function byTeam(name: string, season: number, league: League, rounds: RoundGroup[], raced: (string | null)[], deals: Contract[], doc: LineupsDoc): Line[] {
+  const flat = rounds.flatMap((g) => g.cells.map((cell) => ({ cell, round: g.round ?? 0 }))), drove = raced.filter((t): t is string => !!t), now = season === SEASON, lines = new Map<string, Line>();
+  const known = (t: string) => drove.some((x) => same(x, t));
+  const where = flat.map(({ cell, round }, i) => {
+    if (raced[i]) return raced[i];
+    const before = raced.slice(0, i).filter(Boolean).pop() ?? null;
+    if (!now) return before ?? drove[0] ?? null;
+    const deal = roundDeal(deals, league, round) ?? standing(deals, league, round).find((c) => roleOn(c, dayOf(round)) === 'main' || known(c.team));
+    if (cell.mark === 'next') return deal?.gardeningLeave?.includes(round) ? null : lineupTeam(doc, name, league, round) ?? deal?.team ?? null;
+    return deal?.team ?? before ?? (deals.some((c) => c.league === league && c.signed > dayOf(round)) ? null : drove[0] ?? null);
+  }).map((t) => t && canonTeam(teamName(t)));
+  for (const t of where) if (t && !lines.has(t)) lines.set(t, { name: t, color: teamColor(t), cells: flat.map(({ cell }, i) => (where[i] === t ? cell : null)) });
+  return [...lines.values()];
+}
+
 let sources: Promise<{ log: TeamRace[]; archive: NonNullable<Awaited<ReturnType<typeof getArchive>>>; shape: Awaited<ReturnType<typeof getSeasonShape>> } | null> | undefined;
 const load = () => (sources ??= (async () => {
   const [raw, archive, shape, l1, l2] = await Promise.all([getTeamRaceLog(), getArchive(), getSeasonShape(), getLeague1(), getLeague2()]);
@@ -77,6 +119,8 @@ const load = () => (sources ??= (async () => {
   let log = raw;
   if (l1) log = settle(log, 'L1', l1.drivers, l1.teams);
   if (l2) log = settle(log, 'L2', l2.drivers, l2.teams);
+  const deals = new Map<string, Contract[]>(), of = (name: string) => deals.get(name) ?? (deals.set(name, driverContracts(name)), deals.get(name)!);
+  log = log.map((r) => (r.season !== SEASON || !r.round ? r : { ...r, drivers: Object.fromEntries(Object.entries(r.drivers).map(([k, x]) => [k, { ...x, team: racedFor(x.name, r.league, r.round!, x.team, of(x.name), lineupData as unknown as LineupsDoc) }])) }));
   return { log, archive, shape };
 })());
 
@@ -91,8 +135,9 @@ export async function driverCareer(d: { name: string; entries: { league: League;
     if (!here.length && !(entry && d.status !== 'Reserve')) continue;
     const old = src.archive.drivers.filter((x) => x.season === season && canon(x.name) === key);
     const teams = [...new Set(here.map((r) => canonTeam(mine(r).team)).filter(Boolean))].map((name) => ({ name, color: teamColor(name) }));
+    const raced: (string | null)[] = [], rounds = lay(src.log, season, league, (r) => { raced.push(mine(r)?.team || null); return mine(r)?.pos ?? null; }, src.shape);
     rows.push({
-      season, league, teams, rounds: lay(src.log, season, league, (r) => mine(r)?.pos ?? null, src.shape),
+      season, league, teams, rounds, lines: byTeam(d.name, season, league, rounds, raced, driverContracts(d.name), lineupData as unknown as LineupsDoc),
       pos: entry ? entry.pos : old.length ? Math.min(...old.map((x) => x.pos)) : undefined, pts: round1(entry ? entry.pts : old.reduce((n, x) => n + x.pts, 0)),
     });
   }

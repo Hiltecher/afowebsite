@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { code, lay, settle, tally } from '../src/lib/careers';
+import { byTeam, code, lay, racedFor, settle, tally } from '../src/lib/careers';
 import { carOf, helmetOf } from '../src/lib/helmets';
 import garage from '../src/data/garage.json';
 import { existsSync } from 'node:fs';
@@ -16,7 +16,7 @@ describe('results grids', () => {
     const pick = (r: TeamRace) => r.drivers.ann?.pos ?? null, shape = [{ round: 1, track: 'Bahrain', races: 1 }, { round: 3, track: 'Spa', races: 2 }];
     expect(lay(log, 5, 'L1', pick, shape).map((g) => [g.code, ...g.cells.map((c) => c.mark)])).toEqual([['BHR', null], ['MIA', 3, 'DNF'], ['SPA', 'next', 'next']]);
     expect(lay(log, 5, 'L1', pick, shape)[1].cells[0].href).toBe('/results/2');
-    expect(lay(log, 4, 'L1', pick, shape)).toEqual([{ code: 'AUS', cells: [{ mark: 2, label: 'Round 1 R1 🇦🇺 FEATURE' }] }]);
+    expect(lay(log, 4, 'L1', pick, shape)).toEqual([{ code: 'AUS', round: 1, cells: [{ mark: 2, label: 'Round 1 R1 🇦🇺 FEATURE' }] }]);
   });
   it('counts a career: DNFs are starts, missed and future races are not', () => {
     const t = tally([1, 3, 11, 'DNF', null, 'next'], 40, 2, [race(1, 1, 'German GP', 1), race(5, 6, 'Silverstone', 3)]);
@@ -29,6 +29,27 @@ it('puts a driver who changed teams back in the car they drove, only when the po
   r.drivers.bob = { name: 'Bob', team: 'A', pos: 9 };
   const who = (teamA: number, teamB: number, bob = 2) => settle([r], 'L1', [{ name: 'Ann', rounds: at(14) }, { name: 'Bob', rounds: at(bob) }], [{ name: 'A', rounds: at(teamA) }, { name: 'B', rounds: at(teamB) }])[0].drivers.ann.team;
   expect(who(2, 14)).toBe('B'); expect(who(16, 0)).toBe('A'); expect(who(5, 11)).toBe('A'); expect(who(14, 14, 14)).toBe('A');
+});
+
+describe('a driver who changes teams during the season', () => {
+  const deal = (team: string, signed: string, o = {}) => ({ id: team + signed, driver: 'Noah Sparks', team, league: 'L1', role: 'main', signed, until: 5, status: 'active', ...o }) as any;
+  const deals = [deal('KV Group', '2026-09-15', { status: 'ended', ended: '2026-12-23' }), deal('FOX eSports', '2026-12-24', { gardeningLeave: [7] })], none = { season: 5, rounds: {}, bans: [] } as any;
+  const g = (round: number, ...marks: any[]) => ({ code: 'X', round, cells: marks.map((mark) => ({ mark, label: '' })) });
+  const rows = (rounds: any[], raced: (string | null)[], d = deals, doc = none, season = 5) => byTeam('Noah Sparks', season, 'L1', rounds, raced, d, doc).map((l) => [l.name, l.cells.map((c) => (c ? c.mark ?? 'DNS' : '-')).join(' ')]);
+  it('keeps his old races with the old team, even once the sheet has him at the new one', () => {
+    expect(racedFor('Noah Sparks', 'L1', 6, 'FOX eSports', deals, none)).toBe('KV Group');
+    expect(racedFor('Noah Sparks', 'L1', 8, 'FOX eSports', deals, none)).toBe('FOX eSports');
+    expect(racedFor('Noah Sparks', 'L1', 6, 'Banked GP', deals, none)).toBe('Banked GP'); // nothing says the sheet is wrong
+    expect(racedFor('Noah Sparks', 'L1', 3, 'KV Group', [...deals, deal('Vega Sport GP', '2026-11-20', { role: 'one-off', rounds: [3] })], none)).toBe('Vega Sport GP');
+    expect(racedFor('Noah Sparks', 'L1', 8, 'KV Group', [], { ...none, rounds: { 8: { L1: { teams: { 'FOX eSports': { drivers: [{ name: 'Noah Sparks' }] } } } } } })).toBe('FOX eSports');
+  });
+  it('gives each team a line: missed races where he was then, races to come at the new team, none on gardening leave', () => {
+    expect(rows([g(5, 4), g(6, null), g(7, 'next', 'next'), g(8, 'next')], ['KV Group', null])).toEqual([['KV Group', '4 DNS - - -'], ['FOX eSports', '- - - - next']]);
+  });
+  it("shows nothing for races before a driver signed, and keeps old seasons' misses with the team he last drove for", () => {
+    expect(rows([g(5, null), g(8, 'next')], [null], [deals[1]])).toEqual([['FOX eSports', '- next']]);
+    expect(rows([g(1, null), g(2, 5), g(3, null), g(4, 9)], [null, 'A', null, 'B'], [], none, 4)).toEqual([['A', 'DNS 5 DNS -'], ['B', '- - - 9']]);
+  });
 });
 
 describe('helmets', () => {

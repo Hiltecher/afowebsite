@@ -1,11 +1,21 @@
 ---
-const { items } = Astro.props as { items: [string, number | string][] };
+// Numbers side by side, each in its own shaded block. `lead` is the one in black.
+type Item = [string, number | string];
+const { items, lead = items[items.length - 1]?.[0] } = Astro.props as { items: Item[]; lead?: string };
+const across = items.length === 4 ? 2 : 3, spare = items.length % across;
 ---
-<dl class="grid grid-cols-3 md:grid-cols-[repeat(auto-fit,minmax(130px,1fr))] gap-x-3 gap-y-7">
-  {items.map(([label, value]) => (
-    <div class="flex flex-col-reverse justify-end">
-      <dt class="font-semibold">{label}</dt>
-      <dd class:list={['num text-[64px] md:text-[92px] !leading-[0.95]', value === 0 && 'text-[#767676]']}>{value}</dd>
+<dl class="bs" style={`--n:${items.length};--m:${across}`}>
+  {items.map(([label, value], i) => (
+    <div class:list={['bs-box', label === lead ? 'lead' : label === 'Titles' && Number(value) > 0 ? 'gold' : i % 2 ? 'b' : 'a']} style={spare && i === items.length - 1 ? `--w:${across - spare + 1}` : undefined}>
+      <dt>{label}</dt>
+      <dd class:list={['num', value === 0 && 'none']}>{value}</dd>
     </div>
   ))}
 </dl>
+<style>
+  .bs { display: grid; grid-template-columns: repeat(var(--m), minmax(0, 1fr)); }
+  .bs-box { grid-column: span var(--w, 1); padding: .85rem .5rem .7rem; text-align: center; }
+  .a { background: #d9d9d9; } .b { background: #efefef; } .gold { background: var(--color-gold); } .lead { background: #000; color: #fff; }
+  dt { font-weight: 600; font-size: 1rem; line-height: 1.2; } dd { margin-top: .35rem; font-size: 3rem; line-height: 1; } .none { color: #6b6b6b; }
+  @media (min-width: 768px) { .bs { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); } .bs-box { grid-column: auto; padding: 1.15rem .5rem 1rem; } dt { font-size: 1.0625rem; } dd { font-size: 4.25rem; } }
+</style>

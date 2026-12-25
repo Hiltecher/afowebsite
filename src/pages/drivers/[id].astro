@@ -2,12 +2,12 @@
 import Layout from '../../layouts/Layout.astro';
 import BigStats from '../../components/BigStats.astro';
 import Facts from '../../components/Facts.astro';
-import Mark from '../../components/Mark.astro';
 import MarkKey from '../../components/MarkKey.astro';
 import DriverCard from '../../components/directory/DriverCard.astro';
 import TeamLogo from '../../components/TeamLogo.astro';
-import CareerPath from '../../components/directory/CareerPath.astro';
+import SeasonTable from '../../components/directory/SeasonTable.astro';
 import { carOf, helmetOf } from '../../lib/helmets';
+import { canonTeam } from '../../lib/rivalries';
 import { country, driverCareer, ghost, longest } from '../../lib/careers';
 import { fileUrl, isOpen, isReady, mb } from '../../lib/garage';
 import { getProfiles, ordinal, headToHead } from '../../lib/profiles';
@@ -18,12 +18,13 @@ import { londonDate } from '../../lib/racelights';
 
 export async function getStaticPaths() {
   const data = await getProfiles();
+  const teamIds = Object.fromEntries((data?.teams ?? []).map((t) => [canonTeam(t.name), t.id]));
   return (data?.drivers ?? []).map((driver) => ({
     params: { id: driver.id },
-    props: { driver, mates: ((data?.teams ?? []).find((t) => t.id === driver.teamId && t.league === driver.league)?.drivers ?? []).filter((d) => d.id !== driver.id) },
+    props: { driver, teamIds, mates: ((data?.teams ?? []).find((t) => t.id === driver.teamId && t.league === driver.league)?.drivers ?? []).filter((d) => d.id !== driver.id) },
   }));
 }
-const { driver, mates } = Astro.props;
+const { driver, mates, teamIds } = Astro.props;
 const l1 = driver.league === 'L1';
 const color = driver.team ? driver.color : l1 ? '#ff0000' : '#00ffb7';
 const on = driver.team ? driver.textOn : 'ink';
@@ -41,7 +42,6 @@ const facts: [string, string | null | undefined][] = [
   ['First race', T?.first ?? 'Still to come'],
   ['Last race', T && T.races > 1 ? T.last : null],
 ];
-const pastTeams = driver.career.some((s) => !s.current || s.seasons.length > 1);
 const leagueName = (l: string) => (l === 'L1' ? 'League 1' : 'League 2');
 // Contracts in force today, plus rumoured moves (src/data/contracts.json).
 const day = londonDate(new Date());
@@ -95,25 +95,7 @@ const h2h = mates.flatMap((m) => {
             <h2 class="display text-[54px] md:text-7xl">Every race</h2>
             <MarkKey next={run.rows[0].season === SEASON} dns />
           </div>
-          <div class="mt-6 md:mt-9 border-t-[3px] border-black">
-            {run.rows.map((y) => (
-              <div class="grid grid-cols-1 lg:grid-cols-[230px_minmax(0,1fr)] gap-x-8 gap-y-4 py-6 border-b border-[#bdbdbd]">
-                <div>
-                  <h3 class="display !leading-none text-[34px] md:text-[40px]">Season {y.season}</h3>
-                  {y.teams.map((t) => <p class="mt-2 flex items-center gap-2.5 font-bold leading-tight"><span class="w-2 h-[22px] shrink-0 ring-1 ring-black/20" style={`background-color:${t.color}`} aria-hidden="true"></span>{t.name}</p>)}
-                  <p class="mt-1 font-medium text-[#4a4a4a]">{y.pos && y.pts ? `${ordinal(y.pos)} in ${leagueName(y.league)}, ${y.pts} ${y.pts === 1 ? 'point' : 'points'}` : leagueName(y.league)}</p>
-                </div>
-                <ol class="flex flex-wrap items-end gap-x-1.5 gap-y-3.5">
-                  {y.rounds.map((r) => (
-                    <li class="flex flex-col gap-1.5">
-                      <span class="text-[14px] font-bold text-[#4a4a4a] min-h-[21px] leading-[21px]">{r.code}</span>
-                      <span class="flex gap-0.5">{r.cells.map((c) => <Mark cell={c} dns />)}</span>
-                    </li>
-                  ))}
-                </ol>
-              </div>
-            ))}
-          </div>
+          <div class="mt-6 md:mt-9">{run.rows.map((row) => <SeasonTable row={row} ids={teamIds} />)}</div>
         </div>
       )}
 
@@ -146,24 +128,12 @@ const h2h = mates.flatMap((m) => {
       <div>
         <h2 class="display text-5xl md:text-6xl mb-8">ELO rating</h2>
         {driver.rating ? (
-          <dl class="flex flex-wrap gap-x-10 gap-y-4">
-            <div><dd class="num text-5xl">{driver.rating}</dd><dt class="font-medium text-black/70">All-time ELO</dt></div>
-            {driver.rank && <div><dd class="num text-5xl">{ordinal(driver.rank)}</dd><dt class="font-medium text-black/70">ELO rank</dt></div>}
-            {driver.peak && <div><dd class="num text-5xl">{driver.peak}</dd><dt class="font-medium text-black/70">Peak rating</dt></div>}
-            {driver.first && <div><dd class="num text-5xl">{driver.first}</dd><dt class="font-medium text-black/70">First season</dt></div>}
-          </dl>
+          <BigStats lead="Rating now" items={([['Rating now', driver.rating], ['Rank', driver.rank && ordinal(driver.rank)], ['Best rating', driver.peak], ['Since', driver.first]] as [string, any][]).filter(([, v]) => v)} />
         ) : (
           <p class="text-xl font-medium">No rated races yet. New drivers start at 1500.</p>
         )}
         {driver.notes && <p class="mt-5 text-lg font-medium">{driver.notes}.</p>}
       </div>
-
-      {pastTeams && (
-        <div>
-          <h2 class="display text-5xl md:text-6xl mb-8">Career path</h2>
-          <CareerPath career={driver.career} />
-        </div>
-      )}
 
       {mates.length > 0 && (
         <div>
