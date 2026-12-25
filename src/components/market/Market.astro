@@ -85,7 +85,13 @@ const dress = await teamDress(), steps = [50, 100, 250].filter((x) => x <= setti
   .pm-meter { flex: 0 1 150px; min-width: 30px; height: 10px; background: #262626; } .pm-meter i { display: block; height: 10px; background: #fff; }
   .pm-pick { background: #262626; color: #fff; font-weight: 700; min-height: 48px; padding: 0 .875rem; display: flex; align-items: center; justify-content: space-between; gap: .75rem; text-align: left; transition: background-color .12s; } .pm-pick b { font-family: var(--font-display); font-weight: 900; font-size: 1.625rem; line-height: 1; }
   .pm-pick:hover:not(:disabled) { background: #3d3d3d; } .pm-pick[aria-pressed='true'], .pm-pick[aria-pressed='true']:hover { background: #ff0000; color: #000; } .pm-pick:disabled { cursor: not-allowed; background: #161616; color: #8c8c8c; } .pm-row .pm-pick { flex: none; min-width: 124px; } .pm-pick span { font-size: .9375rem; }
-  .pm-duel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding-top: 10px; } .pm-duel .pm-pick { min-height: 64px; padding: .5rem .875rem; flex-wrap: wrap; gap: 0 .6rem; } .pm-duel .pm-pick span { font-size: 1.0625rem; line-height: 1.2; }
+  .pm-q-ask { margin: .8rem 0 .2rem; font-size: 1.0625rem; font-weight: 600; } .pm-duels { display: grid; gap: 16px; padding-top: 12px; }
+  .pm-duel { display: grid; grid-template-columns: minmax(0, 1fr) 2.25rem minmax(0, 1fr); } .pm-vs { display: grid; place-items: center; background: #fff; color: #000; font-family: var(--font-display); font-weight: 900; font-size: 1.25rem; line-height: 1; }
+  .pm-duel .pm-pick { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; gap: .6rem .5rem; padding: .75rem; border-top: 6px solid var(--team, #444); } .pm-duel .pm-pick > b { font-size: 2.5rem; align-self: center; text-align: right; } .pm-duel .pm-name { grid-column: 1 / -1; }
+  .pm-duel .pm-pick .pm-name b { font-family: inherit; font-size: 1.125rem; font-weight: 700; line-height: 1.15; } .pm-duel .pm-pick .pm-name span { margin-top: .2rem; font-size: .875rem; } .pm-duel .pm-pick .pm-mine-tag { display: none; }
+  .pm-vs + .pm-pick { grid-template-columns: minmax(0, 1fr) auto; text-align: right; } .pm-vs + .pm-pick .pm-badge { order: 1; } .pm-vs + .pm-pick > b { text-align: left; } .pm-vs + .pm-pick .pm-name { order: 2; }
+  .pm-duel .pm-pick[aria-pressed='true'] { border-top-color: #ff0000; } .pm-duel .pm-pick[aria-pressed='true'] .pm-name span { color: #000; font-weight: 700; } .pm-duel .pm-pick[aria-pressed='true'] .pm-team-tag { display: none; } .pm-duel .pm-pick[aria-pressed='true'] .pm-mine-tag { display: block; }
+  .pm-duel:has([aria-pressed='true']) .pm-pick[aria-pressed='false'] { background: #161616; color: #a6a6a6; }
   .pm-yn { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; padding: .625rem 0; border-bottom: 1px solid #2b2b2b; } .pm-yn > p { flex: 1 1 240px; font-weight: 700; font-size: 1.125rem; line-height: 1.25; } .pm-yn > div { display: flex; gap: 6px; } .pm-yn .pm-pick { min-width: 108px; }
   .pm-more { margin-top: .75rem; min-height: 48px; font-weight: 700; text-decoration: underline; text-underline-offset: 5px; } .pm-more:hover { color: #ff0000; }
   .pm-slip { flex: 0 0 340px; background: #fff; color: #000; position: sticky; top: 5rem; max-height: calc(100vh - 6rem); overflow-y: auto; } .pm-slip-in { padding: 1.375rem; } .pm-slip h2 { font-size: 2.75rem; font-weight: 900; line-height: 1; } .pm-grab { display: none; } .pm-empty { margin-top: .9rem; font-weight: 600; }
@@ -98,6 +104,7 @@ const dress = await teamDress(), steps = [50, 100, 250].filter((x) => x <= setti
   .pm-over { margin-top: 1.75rem; padding: 1.25rem; background: #161616; } .pm .pm-last h2 { border: 0; padding: 0; } .pm .pm-over h2 { border: 0; padding: 0; font-size: clamp(2.5rem, 8vw, 4rem); font-weight: 900; line-height: .95; } .pm-over p { margin-top: .6rem; text-wrap: pretty; font-size: 1.125rem; font-weight: 600; max-width: 60ch; } .pm-over.up { background: #fff; color: #000; }
   .pm-res { display: grid; gap: 2.5rem 2rem; } .pm-main > .pm-more { justify-self: start; margin-top: 0; } .pm-res li { display: flex; align-items: center; gap: .8rem; padding: .4rem 0; border-bottom: 1px solid #2b2b2b; } .pm-res li > b { flex: none; width: 2rem; font-size: 1.75rem; } .pm-res .pm-badge { width: 36px; height: 36px; } .pm-res .pm-badge img { width: 25px; height: 25px; } .pm-res p { margin-top: .7rem; font-size: .9375rem; color: #d0d0d0; line-height: 1.4; } .pm-res p b { color: #fff; font-weight: 700; }
   .pm-last > summary { cursor: pointer; font-size: 2.5rem; font-weight: 900; line-height: 1; border-bottom: 6px solid #ff0000; padding-bottom: .5rem; min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 1rem; } .pm-last > summary::-webkit-details-marker { display: none; } .pm-last > summary::after { content: ''; flex: none; width: .4em; height: .4em; margin-right: .2em; border: solid #fff; border-width: 4px 4px 0 0; transform: translateY(-.1em) rotate(135deg); } .pm-last[open] > summary::after { transform: translateY(.1em) rotate(-45deg); } .pm-last > div { padding-top: 2rem; } .pm-last .pm-res + .pm-res { margin-top: 2.5rem; }
+  @media (min-width: 1000px) { .pm-duels { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (min-width: 700px) { .pm-res { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 899px) {
     .pm-in { padding-top: 1.5rem; padding-bottom: 8rem; } .pm-lock b { font-size: 2.25rem; } .pm-meter { display: none; } .pm-row .pm-pick { min-width: 118px; } .pm-q h2 { font-size: 2.25rem; }
@@ -144,6 +151,20 @@ const dress = await teamDress(), steps = [50, 100, 250].filter((x) => x <= setti
       if (!all) { const b = el('button', 'pm-more', `Show all ${m.options.length}`); b.type = 'button'; b.addEventListener('click', () => { whole.add(m.id); prices(); (root!.querySelectorAll(`[data-id^="${m.id}:"]`)[few] as HTMLElement)?.focus(); }); s.append(b); }
       return s;
     }
+    /** One driver against another. Each pair reads as one card with two sides, so it is plain which two belong together. */
+    function duel(m: Market) {
+      const [a, b] = m.options.map((o, i) => {
+        const x = button(o, badge(o.team), big(side(m, i)), el('div', 'pm-name', el('b', '', o.short), el('span', 'pm-team-tag', o.team ?? ''), el('span', 'pm-mine-tag', 'Your pick'), el('span', '', `Pays ${times(o.odds)}`)));
+        x.style.setProperty('--team', dress[teamKey(o.team ?? '')]?.bg ?? '#444'); return x;
+      });
+      const vs = el('span', 'pm-vs', 'VS'), d = el('div', 'pm-duel', a, vs, b); vs.setAttribute('aria-hidden', 'true'); d.setAttribute('role', 'group'); d.setAttribute('aria-label', `${m.options[0].short} against ${m.options[1].short}`); return d;
+    }
+    function versus(title: string, race: string, duels: Market[]) {
+      const id = `${race}:h2h`, few = 6, all = whole.has(id) || duels.length <= few + 2, cards = el('div', 'pm-duels', ...(all ? duels : duels.filter((m, i) => i < few || m.options.some((o) => picks.some((p) => p.id === o.id)))).map(duel));
+      const s = el('section', 'pm-q', head(title), el('p', 'pm-q-ask', 'Two drivers in each pair. Pick the one you think finishes in front.'), cards);
+      if (!all) { const b = el('button', 'pm-more', `Show all ${duels.length} pairs`); b.type = 'button'; b.addEventListener('click', () => { whole.add(id); prices(); root!.querySelectorAll<HTMLElement>(`[data-id^="${id}:"]`)[few * 2]?.focus(); }); s.append(b); }
+      return s;
+    }
     function prices() {
       const main = $('main'), l = league(); main.replaceChildren(); main.className = `pm-main ${tab === 'L2' ? 'lg2' : 'lg1'}`;
       const ms = (tab === 'T' ? board!.leagues.flatMap((x) => x.markets.filter((m) => m.kind === 'title')) : l?.markets.filter((m) => m.kind !== 'title')) ?? [];
@@ -158,7 +179,7 @@ const dress = await teamDress(), steps = [50, 100, 250].filter((x) => x <= setti
       for (const [r, group] of races) {
         const big_ = group.filter((m) => ['win', 'pod', 'title'].includes(m.kind)), duels = group.filter((m) => m.kind === 'h2h'), yn = group.filter((m) => m.kind === 'yn'), nth = races.size > 1 && tab !== 'T' ? ` in race ${Number(r.slice(3)) + 1}` : '';
         const parts = big_.map(list);
-        if (duels.length) parts.splice(1, 0, el('section', 'pm-q', head(`Who finishes ahead${nth}?`), ...duels.map((m) => el('div', 'pm-duel', ...m.options.map((o, i) => button(o, el('span', '', o.short), big(side(m, i))))))));
+        if (duels.length) parts.splice(1, 0, versus(`Who finishes ahead${nth}?`, r, duels));
         if (yn.length) parts.splice(2, 0, el('section', 'pm-q', head(`Yes or no${nth}`), ...yn.map((m) => el('div', 'pm-yn', el('p', '', m.title), el('div', '', ...m.options.map((o, i) => button(o, el('span', '', o.short), big(side(m, i)))))))));
         main.append(...parts);
       }

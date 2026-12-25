@@ -1,11 +1,12 @@
 ---
 // One race as a box: the finishing position, a DNF, a race missed, or one still to come.
 import { say, type Cell } from '../lib/careers';
-const { cell } = Astro.props as { cell: Cell };
+// `dns` draws a missed race as a full box marked DNS, as on a driver's page.
+const { cell, dns = false } = Astro.props as { cell: Cell; dns?: boolean };
 const m = cell.mark;
-const look = m === null ? 'no' : m === 'next' ? 'next' : m === 'DNF' ? 'dnf' : m === 1 ? 'win' : m === 2 ? '2nd' : m === 3 ? '3rd' : m <= 10 ? 'top' : 'out';
-const text = m === null || m === 'next' ? '' : m, label = `${cell.label}: ${say(m)}`;
+const look = m === null ? (dns ? 'dns' : 'no') : m === 'next' ? 'next' : m === 'DNF' ? 'dnf' : m === 1 ? 'win' : m === 2 ? '2nd' : m === 3 ? '3rd' : m <= 10 ? 'top' : 'out';
+const text = m === null ? (dns ? 'DNS' : '') : m === 'next' ? '' : m, label = `${cell.label}: ${dns && m === null ? 'did not start' : say(m)}`;
 ---
-{cell.href && text !== ''
+{cell.href && m !== null && m !== 'next'
   ? <a href={cell.href} class={`mk mk-${look}`} title={label} aria-label={label}>{text}</a>
   : <span class={`mk mk-${look}`} title={label} role="img" aria-label={label}>{text}</span>}

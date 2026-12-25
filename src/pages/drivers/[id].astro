@@ -93,7 +93,7 @@ const h2h = mates.flatMap((m) => {
         <div>
           <div class="flex flex-wrap items-end justify-between gap-5">
             <h2 class="display text-[54px] md:text-7xl">Every race</h2>
-            <MarkKey next={run.rows[0].season === SEASON} />
+            <MarkKey next={run.rows[0].season === SEASON} dns />
           </div>
           <div class="mt-6 md:mt-9 border-t-[3px] border-black">
             {run.rows.map((y) => (
@@ -106,8 +106,8 @@ const h2h = mates.flatMap((m) => {
                 <ol class="flex flex-wrap items-end gap-x-1.5 gap-y-3.5">
                   {y.rounds.map((r) => (
                     <li class="flex flex-col gap-1.5">
-                      <span class="text-[14px] font-bold text-[#4a4a4a] min-h-[21px] leading-[21px]">{r.cells.some((c) => c.mark !== null) ? r.code : ''}</span>
-                      <span class="flex gap-0.5">{r.cells.map((c) => <Mark cell={c} />)}</span>
+                      <span class="text-[14px] font-bold text-[#4a4a4a] min-h-[21px] leading-[21px]">{r.code}</span>
+                      <span class="flex gap-0.5">{r.cells.map((c) => <Mark cell={c} dns />)}</span>
                     </li>
                   ))}
                 </ol>
