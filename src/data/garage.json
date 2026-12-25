@@ -1191,6 +1191,26 @@
         "https://files.afoleague.uk/pics/fd29ebee-1eZGCYE8gO8s.webp"
       ],
       "driver": "Jettz Logimi"
+    },
+    {
+      "league": "L1",
+      "team": "SKY CLAN eSPORTS",
+      "number": "15",
+      "car": "rss_formula_rss_3_v6_2026",
+      "id": "sky-clan-esports-15-reserve",
+      "kind": "reserve",
+      "folder": "AFO_sky_clan_esports_15_reserve",
+      "version": "d0f558d2",
+      "size": 20108949,
+      "updated": "2026-12-25",
+      "image": "https://files.afoleague.uk/pics/d0f558d2-jRwZO_rXlnOD.webp",
+      "ready": true,
+      "helmet": [
+        "https://files.afoleague.uk/pics/d0f558d2-8kyMsjv8w_LL.webp",
+        "https://files.afoleague.uk/pics/d0f558d2-NTAUndIV2_s7.webp",
+        "https://files.afoleague.uk/pics/d0f558d2-N1ZlAa_5amVo.webp"
+      ],
+      "driver": "Frederick Nicholls"
     }
   ],
   "rounds": {
