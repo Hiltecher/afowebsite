@@ -45,7 +45,7 @@ const names = pair.map(({ d }) => surname(d.name)).join(', ') || 'Line-up to com
   @media (min-width: 860px) {
     /* Two by two, the right side half a slot back, as on a starting grid. */
     .tc-grid { grid-template-columns: 1fr 1fr; gap: 3rem 3.5rem; padding-bottom: 5rem; } .tc[data-side='b'] { translate: 0 5rem; }
-    .tc-top { min-height: 18.5rem; } .tc-kit { width: 59%; bottom: -1.75rem; } .tc-id { width: 50%; } .tc-id { padding: 1.4rem 0 1.5rem 1.5rem; } .tc-pos .num { font-size: 6rem; } .tc-name { font-size: min(3.6rem, calc(15rem / (var(--long) * .47))); } .tc-plate { padding: .9rem 1.5rem; }
+    .tc-top { min-height: 18.5rem; } .tc-kit { width: 53%; bottom: -1.4rem; } .tc-id { padding: 1.4rem 0 1.5rem 1.5rem; } .tc-pos .num { font-size: 6rem; } .tc-name { font-size: min(3.4rem, calc(13.4rem / (var(--long) * .47))); } .tc-plate { padding: .9rem 1.5rem; }
   }
   @media (prefers-reduced-motion: reduce) { .tc-kit img { transition: none; } .tc:hover .tc-kit img { translate: none; } }
 </style>

@@ -56,7 +56,7 @@ const Box = fold ? 'details' : 'section', Bar = fold ? 'summary' : 'div';
   .st-total { background: #efefef; } .st-total .st-team { padding-left: .5rem; } .st-sumcell { padding: .3rem 0 .45rem; text-align: center; font-size: 1rem; line-height: 1; }
   summary.st-bar { cursor: pointer; list-style: none; } summary.st-bar::-webkit-details-marker { display: none; } .st-plus { position: absolute; right: 1rem; top: 50%; translate: 0 -50%; font-size: 2.5rem; line-height: 1; } details[open] > .st-bar .st-plus { rotate: 45deg; } summary.st-bar:hover h3 { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 4px; }
   @media (min-width: 1024px) {
-    .st-t .st-head { display: flex; align-items: baseline; gap: 1rem; padding-block: 1rem; } .st-t .st-head h3 { font-size: 2.5rem; } .st-t .st-sum > span { min-width: 7rem; } .st-t .st-sum b { font-size: 2.25rem; }
+    .st-t .st-head { display: flex; flex-direction: row; align-items: baseline; justify-content: flex-start; gap: 1rem; padding-block: 1rem; } .st-t .st-head h3 { font-size: 2.5rem; } .st-t .st-sum > span { min-width: 7rem; } .st-t .st-sum b { font-size: 2.25rem; }
     .st-t .st-line { grid-template-columns: 250px repeat(var(--n), minmax(0, 1fr)); } .st-p .st-line { grid-template-columns: 250px repeat(var(--n), minmax(0, 1fr)) 72px; }
     .st-t .st-team { font-size: 1.0625rem; } .st-t .st-team img { width: 44px; height: 44px; } .st-t .st-cell { padding-block: 9px; } .st-pts { display: none; } .st-line > .st-end { display: grid; place-items: center; font-size: 1.75rem; line-height: 1; } .st-codes > .st-end { font-size: 1rem; background: #d9d9d9; } .st-sumcell { padding: .7rem 0; font-size: 1.375rem; }
   }
