@@ -30,11 +30,17 @@
       "kind": "season",
       "folder": "87_Inforward_Racing_Simon",
       "car": "rss_formula_rss_3_v6_2026",
-      "version": "c70cfe33",
-      "size": 13024161,
-      "updated": "2026-12-22",
-      "image": "/garage/inforward-racing-87-4d5356dd.webp",
-      "ready": true
+      "version": "c59d9fd3",
+      "size": 17840635,
+      "updated": "2026-12-25",
+      "image": "https://files.afoleague.uk/pics/c59d9fd3-RKIqOuhBjpnG.webp",
+      "ready": true,
+      "helmet": [
+        "https://files.afoleague.uk/pics/c59d9fd3-528ephf7dE49.webp",
+        "https://files.afoleague.uk/pics/c59d9fd3-FZ2eL4vlWaov.webp",
+        "https://files.afoleague.uk/pics/c59d9fd3-LixPazOap6s0.webp"
+      ],
+      "driver": "Simon Wagenvoort"
     },
     {
       "id": "aeron-maserati-cf-2",
