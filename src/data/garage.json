@@ -1231,6 +1231,26 @@
         "https://files.afoleague.uk/pics/82effc7d-GFcW0XEYCi50.webp"
       ],
       "driver": "Joshi Mandelbaum"
+    },
+    {
+      "league": "L1",
+      "team": "Inforward Racing",
+      "number": "1",
+      "car": "rss_formula_rss_3_v6_2026",
+      "id": "inforward-racing-1-reserve",
+      "kind": "reserve",
+      "folder": "AFO_inforward_racing_1_reserve",
+      "version": "0fa5232e",
+      "size": 14162993,
+      "updated": "2026-12-25",
+      "image": "https://files.afoleague.uk/pics/0fa5232e-jcb-WXft1zJB.webp",
+      "ready": true,
+      "helmet": [
+        "https://files.afoleague.uk/pics/0fa5232e-grhJWovhy-6E.webp",
+        "https://files.afoleague.uk/pics/0fa5232e-Gj1ePej3FRMN.webp",
+        "https://files.afoleague.uk/pics/0fa5232e-fsdyFc9WE0-Y.webp"
+      ],
+      "driver": "Jaap Wagenvoort"
     }
   ],
   "rounds": {
