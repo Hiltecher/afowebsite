@@ -3,7 +3,7 @@ import { byTeam, code, lay, racedFor, settle, tally } from '../src/lib/careers';
 import { carOf, helmetOf } from '../src/lib/helmets';
 import garage from '../src/data/garage.json';
 import { existsSync } from 'node:fs';
-import type { TeamRace } from '../src/lib/sheet';
+import { archiveTeamResults, perTeam, type TeamRace } from '../src/lib/sheet';
 
 const race = (season: number, round: number, track: string, pos?: number | 'DNF', league: 'L1' | 'L2' = 'L1'): TeamRace => ({ season, race: 1, round, track, session: '', label: `Round ${round} ${track}`, league, results: {}, drivers: pos ? { ann: { name: 'Ann', team: 'A', pos } } : {} });
 
@@ -49,6 +49,17 @@ describe('a driver who changes teams during the season', () => {
   it("shows nothing for races before a driver signed, and keeps old seasons' misses with the team he last drove for", () => {
     expect(rows([g(5, null), g(8, 'next')], [null], [deals[1]])).toEqual([['FOX eSports', '- next']]);
     expect(rows([g(1, null), g(2, 5), g(3, null), g(4, 9)], [null, 'A', null, 'B'], [], none, 4)).toEqual([['A', 'DNS 5 DNS -'], ['B', '- - - 9']]);
+  });
+});
+
+describe('Season 4 drivers who raced for several teams', () => {
+  const head = ['POS', 'CAR#', 'DRIVER', 'TEAM', 'POINTS', 'DIF', ...'🇦🇺 FEATURE,🇺🇸 SPRINT 1,🇺🇸 SPRINT 2,🇹🇷 FEATURE,🇨🇦 SPRINT 1,🇨🇦 SPRINT 2,🇬🇧 FEATURE,🇫🇷 SPRINT 1,🇫🇷 SPRINT 2,🇯🇵 FEATURE,🇳🇱 FEATURE,🇪🇸 SPRINT 1,🇪🇸 SPRINT 2,🇩🇪 SPRINT 1,🇩🇪 SPRINT 2'.split(',').map((x, i) => `R${[1, 2, 2, 3, 4, 4, 5, 6, 6, 7, 8, 9, 9, 10, 10][i]} ${x}`)];
+  const noah = ['21', '3', 'Noah Sparks', 'SKY CLAN', '8.5', '0', '--', '11', '7', '--', '18', '10', '--', '7', '8', '--', '--', '--', '--', '--', '--'], jaap = ['1', '1', 'Jaap Wagenvoort', 'Inforward Racing', '164', '0', ...Array(15).fill('1')];
+  it('gives each race to the team they drove for, and leaves everyone else alone', () => {
+    const rows = perTeam([head, jaap, noah])!, log = archiveTeamResults(rows, 4);
+    expect(rows[1]).toBe(jaap);
+    expect(log.map((r) => r.drivers['noah sparks']?.team ?? '-').join()).toBe('-,SKY CLAN,SKY CLAN,-,KV Group,KV Group,-,Banked GP,Banked GP,-,-,-,-,-,-');
+    expect(log.map((r) => r.drivers['noah sparks']?.pos).filter(Boolean)).toEqual([11, 7, 18, 10, 7, 8]);
   });
 });
 

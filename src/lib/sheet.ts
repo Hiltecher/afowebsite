@@ -1,6 +1,7 @@
 // Live data from the AFO "Standings + Library" workbook. Fetched at build time
 // via Google's CSV export; every loader returns null on failure so callers can
 // fall back to the sample data in season5.json.
+import season4 from '../data/season4-teams.json';
 import data from '../data/season5.json';
 import { canon, type EloRace } from './elo';
 
@@ -537,7 +538,7 @@ export async function getTeamRecords(): Promise<Map<string, TeamRecord> | null> 
   const [archives, l1, l2] = await Promise.all([Promise.all(tabs.map(tab)), tab('l1Results'), tab('l2Results')]);
   if (archives.every((a) => !a) && !l1 && !l2) return null;
   const out = new Map<string, TeamRecord>();
-  archives.forEach((rows) => rows && archiveTeamCounts(rows, out));
+  archives.forEach((a, i) => { const rows = i === 3 ? perTeam(a) : a; if (rows) archiveTeamCounts(rows, out); });
   if (l1) resultsTeamCounts(l1, out);
   if (l2) resultsTeamCounts(l2, out);
   return out;
@@ -545,6 +546,22 @@ export async function getTeamRecords(): Promise<Map<string, TeamRecord> | null> 
 
 // ---------- Team history: distinct races contested and constructors finish per season ----------
 export type TeamSeason = { season: number; pos: number; of: number; pts: number; top: number };
+
+/**
+ * The Season 4 archive gives a driver one team for the whole season. Anyone who raced for more is split into a row per team here, with
+ * only the races they did for it. For counting by team only: a driver then has several rows.
+ */
+export function perTeam(rows: string[][] | null): string[][] | null {
+  const h = rows?.findIndex((r) => r[0]?.trim() === 'POS') ?? -1;
+  if (!rows || h < 0) return rows;
+  const head = rows[h].map((c) => c.trim()), nameI = head.indexOf('DRIVER'), teamI = head.indexOf('TEAM'), first = head.indexOf('DIF') + 1;
+  if (nameI < 0 || teamI < 0 || !first) return rows;
+  const moved = new Map(Object.entries(season4.drivers as Record<string, Record<string, number[]>>).map(([n, t]) => [canon(n), t]));
+  return rows.flatMap((row, i) => {
+    const teams = i > h && /^\d+$/.test(row[0]?.trim() ?? '') ? moved.get(canon(row[nameI] ?? '')) : undefined;
+    return teams ? Object.entries(teams).map(([team, races]) => row.map((v, c) => (c === teamI ? team : c >= first && !races.includes(c - first + 1) ? '' : v))) : [row];
+  });
+}
 
 /** Distinct races (columns) in which at least one car of each team started, per archived season. */
 export function archiveTeamRaces(rows: string[][], tag: string, into: Map<string, Set<string>>) {
@@ -607,7 +624,7 @@ export async function getTeamHistory(): Promise<{ races: Map<string, Set<string>
   const [dr, tm, l1, l2] = await Promise.all([Promise.all(drivers.map(tab)), Promise.all(teams.map(tab)), tab('l1Results'), tab('l2Results')]);
   if (dr.every((x) => !x) && tm.every((x) => !x)) return null;
   const races = new Map<string, Set<string>>(), seasons = new Map<string, TeamSeason[]>();
-  dr.forEach((rows, i) => rows && archiveTeamRaces(rows, `s${i + 1}`, races));
+  dr.forEach((a, i) => { const rows = i === 3 ? perTeam(a) : a; if (rows) archiveTeamRaces(rows, `s${i + 1}`, races); });
   tm.forEach((rows, i) => rows && archiveTeamSeason(rows, i + 1, seasons));
   if (l1) resultsTeamRaces(l1, 's5a', races);
   if (l2) resultsTeamRaces(l2, 's5b', races);
@@ -762,7 +779,7 @@ export async function getTeamRaceLog(): Promise<TeamRace[] | null> {
   const ds: Tab[] = ['s1Drivers', 's2Drivers', 's3Drivers', 's4Drivers'];
   const [archives, results] = await Promise.all([Promise.all(ds.map(tab)), getResults()]);
   if (!results || archives.some((a) => !a)) return null;
-  const out: TeamRace[] = archives.flatMap((a, i) => archiveTeamResults(a!, i + 1));
+  const out: TeamRace[] = archives.flatMap((a, i) => archiveTeamResults((i === 3 ? perTeam(a) : a)!, i + 1));
   for (const league of ['L1', 'L2'] as const) {
     let n = 0;
     for (const r of results[league]) for (const s of r.sessions) {
