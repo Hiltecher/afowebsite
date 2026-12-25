@@ -4,7 +4,7 @@ type Item = [string, number | string];
 const { items, lead = items[items.length - 1]?.[0] } = Astro.props as { items: Item[]; lead?: string };
 const across = items.length === 4 ? 2 : 3, spare = items.length % across;
 ---
-<dl class="bs" style={`--n:${items.length};--m:${across}`}>
+<dl class:list={['bs', across === 2 && 'pairs']} style={`--n:${items.length};--m:${across}`}>
   {items.map(([label, value], i) => (
     <div class:list={['bs-box', label === lead ? 'lead' : label === 'Titles' && Number(value) > 0 ? 'gold' : i % 2 ? 'b' : 'a']} style={spare && i === items.length - 1 ? `--w:${across - spare + 1}` : undefined}>
       <dt>{label}</dt>
@@ -17,5 +17,6 @@ const across = items.length === 4 ? 2 : 3, spare = items.length % across;
   .bs-box { grid-column: span var(--w, 1); padding: .85rem .5rem .7rem; text-align: center; }
   .a { background: #d9d9d9; } .b { background: #efefef; } .gold { background: var(--color-gold); } .lead { background: #000; color: #fff; }
   dt { font-weight: 600; font-size: 1rem; line-height: 1.2; } dd { margin-top: .35rem; font-size: 3rem; line-height: 1; } .none { color: #6b6b6b; }
+  @media (max-width: 767px) { .pairs .bs-box:nth-child(4n+3):not(.lead) { background: #efefef; } .pairs .bs-box:nth-child(4n+4):not(.lead) { background: #d9d9d9; } }
   @media (min-width: 768px) { .bs { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); } .bs-box { grid-column: auto; padding: 1.15rem .5rem 1rem; } dt { font-size: 1.0625rem; } dd { font-size: 4.25rem; } }
 </style>
