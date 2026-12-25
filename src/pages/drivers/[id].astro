@@ -93,9 +93,9 @@ const h2h = mates.flatMap((m) => {
         <div>
           <div class="flex flex-wrap items-end justify-between gap-5">
             <h2 class="display text-[54px] md:text-7xl">Every race</h2>
-            <MarkKey next={run.rows[0].season === SEASON} dns />
+            <MarkKey next={run.rows[0].season === SEASON} />
           </div>
-          <div class="mt-6 md:mt-9">{run.rows.map((row) => <SeasonTable row={row} ids={teamIds} />)}</div>
+          <div class="mt-6 md:mt-9">{run.rows.map((row) => <SeasonTable row={{ ...row, lines: row.lines.map((l) => ({ ...l, href: teamIds[l.name] && `/teams/${teamIds[l.name]}` })) }} />)}</div>
         </div>
       )}
 

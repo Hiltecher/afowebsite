@@ -59,7 +59,7 @@ const { tabs, teamOptions = [], sorts, noun } = Astro.props as {
         : key === 'name' ? (a.dataset.sortname ?? '').localeCompare(b.dataset.sortname ?? '')
         : num(a, 'pos') - num(b, 'pos'));
       cards.forEach((c) => { c.hidden = !shown.includes(c); });
-      shown.forEach((c) => grid.appendChild(c));
+      shown.forEach((c, i) => { grid.appendChild(c); if (c.dataset.side) c.dataset.side = i % 2 ? 'b' : 'a'; });
       count.textContent = `Showing ${shown.length} of ${cards.length}`;
       if (empty) empty.hidden = shown.length > 0;
     };

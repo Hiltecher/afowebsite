@@ -3,7 +3,7 @@
 import { canon } from './elo';
 import { canonTeam } from './rivalries';
 import { getArchive, getLeague1, getLeague2, getSeasonShape, getTeamRaceLog, teamColor, type TeamRace } from './sheet';
-import { SEASON, driverContracts, races as calendar, teamName } from './contracts';
+import { SEASON, driverContracts, races as calendar, teamName, teamSheet } from './contracts';
 import { inForce, roleOn, samePerson, type Contract } from './contract-rules';
 import type { LineupsDoc } from './lineup-rules';
 import lineupData from '../data/lineups.json';
@@ -14,7 +14,7 @@ export type Mark = number | 'DNF' | null | 'next';
 export type Cell = { mark: Mark; label: string; href?: string };
 export type RoundGroup = { code: string; cells: Cell[]; round?: number };
 /** One car a driver raced in a season: a cell per race, null where they were with another team, or not signed yet. */
-export type Line = { name: string; color: string; cells: (Cell | null)[] };
+export type Line = { name: string; color: string; cells: (Cell | null)[]; href?: string; img?: string; pts?: number };
 export type SeasonRow = { season: number; league: League; teams: { name: string; color: string }[]; pos?: number; pts?: number; rounds: RoundGroup[]; lines: Line[] };
 export type Totals = { seasons: number; races: number; wins: number; podiums: number; top10: number; points: number; best: number | null; bestCount: number; first: string | null; last: string | null };
 
@@ -39,7 +39,7 @@ export function lay(log: TeamRace[], season: number, league: League, pick: (r: T
 }
 
 const raced = (m: Mark): m is number | 'DNF' => m !== null && m !== 'next';
-export const say = (m: Mark) => (m === null ? 'did not race' : m === 'next' ? 'still to come' : m === 'DNF' ? 'did not finish' : `finished ${m}`);
+export const say = (m: Mark) => (m === null ? 'did not start' : m === 'next' ? 'still to come' : m === 'DNF' ? 'did not finish' : `finished ${m}`);
 /** "Round 6 Silverstone" in Season 5 reads as "Silverstone, Season 5". */
 const place = (r: TeamRace) => `${r.label.replace(/^Round \d+ /, '').replace(/ (R\d|S\d|Final)$/, '')}, Season ${r.season}`;
 export function tally(marks: Mark[], points: number, seasons: number, races: TeamRace[]): Totals {
@@ -146,7 +146,13 @@ export async function driverCareer(d: { name: string; team?: string; entries: { 
   return { rows, totals: tally(races.map((r) => mine(r).pos), round1(rows.reduce((n, r) => n + (r.pts ?? 0), 0)), new Set(races.map((r) => r.season)).size, races) };
 }
 
-export type CarRow = { name: string; key: string; rounds: RoundGroup[]; races: number };
+/** `cells`: what the driver did in this team's car. Empty where somebody else had it, a DNS only for a main driver who missed a race. */
+export type CarRow = { name: string; key: string; rounds: RoundGroup[]; races: number; cells: (Cell | null)[] };
+/** Is the driver this team's main driver in a round this season? `ahead`: a race to come, so leave and the lineup count too. */
+function seated(name: string, team: string, league: League, round: number, ahead: boolean): boolean {
+  const d = standing(driverContracts(name), league, round).find((c) => roleOn(c, dayOf(round)) === 'main'), named = ahead ? lineupTeam(lineupData as unknown as LineupsDoc, name, league, round) : undefined;
+  return named ? same(named, team) : !!d && same(d.team, team) && !(ahead && d.gardeningLeave?.includes(round));
+}
 /** Every season a team has raced, newest first, with a line per driver. Counts every car, so one race can give two podiums. */
 export async function teamCareer(team: { name: string; league: League; seasons: { pts: number }[]; pts?: number }) {
   const src = await load();
@@ -156,8 +162,14 @@ export async function teamCareer(team: { name: string; league: League; seasons: 
   for (let season = SEASON; season >= 1; season--) for (const league of ['L1', 'L2'] as const) {
     const here = races.filter((r) => r.season === season && r.league === league), who = new Map<string, { name: string; races: number }>();
     here.forEach((r) => cars(r).forEach(([k, x]) => who.set(k, { name: x.name, races: (who.get(k)?.races ?? 0) + 1 })));
+    // Main drivers who haven't raced for the team yet still have a line this season.
+    if (season === SEASON && league === team.league) for (const { c } of teamSheet(team.name).mains) if (c.league === league && !who.has(canon(c.driver))) who.set(canon(c.driver), { name: c.driver, races: 0 });
     if (!who.size) continue;
-    seasons.push({ season, league, drivers: [...who].sort((a, b) => b[1].races - a[1].races).map(([key, x]) => ({ key, ...x, rounds: lay(src.log, season, league, (r) => { const c = r.drivers[key]; return c && canonTeam(c.team) === name ? c.pos : null; }, src.shape) })) });
+    seasons.push({ season, league, drivers: [...who].sort((a, b) => b[1].races - a[1].races).map(([key, x]) => {
+      const run: (string | null)[] = [], rounds = lay(src.log, season, league, (r) => { const c = r.drivers[key]; run.push(c ? canonTeam(c.team) : null); return c && canonTeam(c.team) === name ? c.pos : null; }, src.shape);
+      const cells = rounds.flatMap((g) => g.cells.map((cell) => ({ cell, round: g.round ?? 0 }))).map(({ cell, round }, i) => (run[i] ? run[i] === name : season === SEASON && seated(x.name, team.name, league, round, cell.mark === 'next')) ? cell : null);
+      return { key, ...x, rounds, cells };
+    }) });
   }
   const t = tally(races.flatMap((r) => cars(r).map(([, x]) => x.pos)), round1(team.seasons.reduce((n, s) => n + s.pts, team.pts ?? 0)), new Set(races.map((r) => r.season)).size, races);
   return { seasons, totals: { ...t, races: races.length } };

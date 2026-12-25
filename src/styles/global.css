@@ -108,12 +108,10 @@ body { font-family: var(--font-sans); font-size: 1.0625rem; line-height: 1.55; }
 .mk-top { background: #000; color: #fff; } .mk-out { background: #e6e6e6; }
 .mk-dnf { border: 2px solid #000; font-size: 22px; background: repeating-linear-gradient(135deg, #fff 0 6px, #d2d2d2 6px 8px); }
 .mk-dns { border: 2px solid #c4c4c4; color: #6b6b6b; font-size: 20px; }
-.mk-no { width: 12px; background: #dedede; } .mk-next { width: 48px; border: 2px dashed #a8a8a8; }
+.mk-next { width: 48px; border: 2px dashed #a8a8a8; }
 a.mk:hover { outline: 3px solid #ff0000; outline-offset: 0; }
-.mk-key .mk { width: 18px; height: 18px; font-size: 0; } .mk-key .mk-no { width: 8px; }
-.mk-table .mk { width: 46px; height: 50px; font-size: 28px; } .mk-table .mk-dnf { font-size: 18px; }
-.mk-table .mk-no { background: linear-gradient(#dedede, #dedede) center / 10px 100% no-repeat; }
-@media (max-width: 760px) { .mk, .mk-next { width: 44px; height: 48px; font-size: 27px; } .mk-dnf { font-size: 17px; } .mk-dns { font-size: 16px; } .mk-no { width: 10px; } .mk-table .mk { width: 42px; height: 46px; font-size: 25px; } }
+.mk-key .mk { width: 18px; height: 18px; font-size: 0; }
+@media (max-width: 760px) { .mk, .mk-next { width: 44px; height: 48px; font-size: 27px; } .mk-dnf { font-size: 17px; } .mk-dns { font-size: 16px; } }
 
 /* Buttons */
 .btn { display: inline-block; font-weight: 700; font-size: 1rem; padding: 0.8rem 1.4rem; border: 2px solid currentColor; line-height: 1.2; }

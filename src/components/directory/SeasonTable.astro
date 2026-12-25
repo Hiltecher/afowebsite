@@ -1,32 +1,44 @@
 ---
-// A driver's season as a table: a line per team they raced for, a column per race, all on one row whatever the screen.
+// A season as a table: a line per team a driver raced for, or per driver a team ran. A column per race, all on one row whatever the screen.
 import Mark from '../Mark.astro';
 import TeamLogo from '../TeamLogo.astro';
 import { ordinal } from '../../lib/profiles';
 import type { SeasonRow } from '../../lib/careers';
-const { row, ids = {} } = Astro.props as { row: SeasonRow; ids?: Record<string, string> };
+// team: the lines are drivers. totals: the team's points per round, for a last line. fold: only the bar shows until it is opened.
+const { row, team = false, totals, fold = false } = Astro.props as { row: Omit<SeasonRow, 'teams'>; team?: boolean; totals?: (number | null)[]; fold?: boolean };
 const count = row.rounds.reduce((n, g) => n + g.cells.length, 0), starts = new Set(row.rounds.reduce<number[]>((a, g) => [...a, a[a.length - 1] + g.cells.length], [0]));
-const placed = !!(row.pos && row.pts);
+const placed = !!(row.pos && row.pts), league = row.league === 'L1' ? 'League 1' : 'League 2', pts = team && row.lines.some((l) => l.pts !== undefined);
+const Box = fold ? 'details' : 'section', Bar = fold ? 'summary' : 'div';
 ---
-<section class="st" style={`--n:${count};--lg:${row.league === 'L1' ? '#ff0000' : '#00ffb7'}`} aria-label={`Season ${row.season}, ${row.league === 'L1' ? 'League 1' : 'League 2'}`}>
-  <div class="st-head"><h3 class="display">Season {row.season}</h3><p>{row.league === 'L1' ? 'League 1' : 'League 2'}</p></div>
+<Box class:list={['st', team && 'st-t', pts && 'st-p']} style={`--n:${count};--lg:${row.league === 'L1' ? '#ff0000' : '#00ffb7'}`} aria-label={fold ? undefined : `Season ${row.season}, ${league}`}>
+  <Bar class="st-bar">
+    <span class="st-head"><h3 class="display">Season {row.season}</h3><span>{league}</span>{fold && <span class="st-plus num" aria-hidden="true">+</span>}</span>
+    <span class="st-sum"><span><span>Position</span><b class="num">{placed ? ordinal(row.pos!) : '–'}</b></span><span><span>Points</span><b class="num">{row.pts ?? 0}</b></span></span>
+  </Bar>
   <div class="st-body">
-    <div class="st-line st-codes" aria-hidden="true"><span class="st-team"></span>{row.rounds.map((g) => <span class="st-code" style={`grid-column:span ${g.cells.length}`}>{g.code}</span>)}</div>
+    <div class="st-line st-codes" aria-hidden="true"><span class="st-team"></span>{row.rounds.map((g) => <span class="st-code" style={`grid-column:span ${g.cells.length}`}>{g.code}</span>)}{pts && <span class="st-code st-end">Pts</span>}</div>
     {row.lines.map((l) => (
       <div class="st-line">
-        <p class="st-team"><TeamLogo team={l.name} size="xs" alt="" />{ids[l.name] ? <a href={`/teams/${ids[l.name]}`}>{l.name}</a> : <span>{l.name}</span>}</p>
-        {l.cells.map((c, i) => <span class:list={['st-cell', starts.has(i) && 'first']}>{c && <Mark cell={c} dns />}</span>)}
+        <p class="st-team">{team ? l.img && <img src={l.img} alt="" width="54" height="54" loading="lazy" /> : <TeamLogo team={l.name} size="xs" alt="" />}{l.href ? <a href={l.href}>{l.name}</a> : <span>{l.name}</span>}{pts && <span class="st-pts num">{l.pts ?? 0}<span> pts</span></span>}</p>
+        {l.cells.map((c, i) => <span class:list={['st-cell', starts.has(i) && 'first']}>{c && <Mark cell={c} />}</span>)}
+        {pts && <span class="st-end num" aria-hidden="true">{l.pts ?? 0}</span>}
       </div>
     ))}
+    {totals && (
+      <div class="st-line st-total">
+        <p class="st-team">Team points</p>
+        {row.rounds.map((g, i) => <span class="st-sumcell num" style={`grid-column:span ${g.cells.length}`}>{totals[i] ?? ''}</span>)}
+        <span class="st-end num">{row.pts ?? 0}</span>
+      </div>
+    )}
   </div>
-  <dl class="st-sum"><div><dt>Position</dt><dd class="num">{placed ? ordinal(row.pos!) : '–'}</dd></div><div><dt>Points</dt><dd class="num">{row.pts ?? 0}</dd></div></dl>
-</section>
+</Box>
 
 <style is:global>
-  .st { display: grid; grid-template-columns: 1fr auto; } .st + .st { margin-top: 1.75rem; }
-  .st-head { background: #000; color: #fff; padding: .7rem .8rem; border-left: 8px solid var(--lg); } .st-head h3 { font-size: 1.875rem; line-height: 1; white-space: nowrap; } .st-head p { margin-top: .2rem; font-weight: 600; line-height: 1.2; }
-  .st-sum { display: grid; grid-template-columns: auto auto; text-align: center; } .st-sum div { display: flex; flex-direction: column; justify-content: center; min-width: 4.6rem; padding: .4rem .5rem; background: #d9d9d9; } .st-sum div + div { background: #efefef; } .st-sum dt { font-size: .875rem; font-weight: 600; line-height: 1.2; } .st-sum dd { font-size: 1.875rem; line-height: 1.05; }
-  .st-body { grid-column: 1 / -1; order: 1; border-bottom: 3px solid #000; }
+  .st-bar { display: grid; grid-template-columns: 1fr auto; } .st + .st { margin-top: 1.75rem; }
+  .st-head { display: block; position: relative; background: #000; color: #fff; padding: .7rem .8rem; border-left: 8px solid var(--lg); } .st-head h3 { font-size: 1.875rem; line-height: 1; white-space: nowrap; } .st-head > span:not(.st-plus) { display: block; margin-top: .2rem; font-weight: 600; line-height: 1.2; }
+  .st-sum { display: grid; grid-template-columns: auto auto; text-align: center; } .st-sum > span { display: flex; flex-direction: column; justify-content: center; min-width: 4.6rem; padding: .4rem .5rem; background: #d9d9d9; } .st-sum > span + span { background: #efefef; } .st-sum > span > span { font-size: .875rem; font-weight: 600; line-height: 1.2; } .st-sum b { font-weight: 800; font-size: 1.875rem; line-height: 1.05; }
+  .st-body { border-bottom: 3px solid #000; }
   .st-line { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); } .st-line + .st-line { border-top: 1px solid #bdbdbd; }
   .st-code { padding: .3rem 0; background: #efefef; font-family: var(--font-display); font-weight: 800; font-size: .8125rem; line-height: 1.2; text-align: center; white-space: nowrap; } .st-code:nth-child(odd) { background: #d9d9d9; }
   .st-line .st-team { grid-column: 1 / -1; display: flex; align-items: center; gap: .55rem; padding: .5rem 0 .4rem; font-weight: 700; line-height: 1.2; } .st-codes .st-team { display: none; } .st-team a:hover { text-decoration: underline; text-underline-offset: 4px; }
@@ -34,8 +46,18 @@ const placed = !!(row.pos && row.pts);
   .st .mk { width: 100%; height: 32px; font-size: 17px; } .st .mk-dnf { font-size: 11px; border-width: 1px; } .st .mk-dns { font-size: 11px; border-width: 1px; } .st .mk-next { border-width: 1px; } .st a.mk:hover { outline-width: 2px; position: relative; z-index: 1; }
   @media (min-width: 768px) { .st .mk { height: 38px; font-size: 23px; } .st .mk-dnf, .st .mk-dns { font-size: 15px; } .st-code { font-size: 1rem; } }
   @media (min-width: 1024px) {
-    .st { grid-template-columns: 138px minmax(0, 1fr) auto; } .st-body { grid-column: auto; order: 0; border-top: 3px solid #000; } .st-head { display: flex; flex-direction: column; justify-content: center; }
+    .st:not(.st-t) { display: grid; grid-template-columns: 138px minmax(0, 1fr) auto; } .st:not(.st-t) .st-bar { display: contents; } .st:not(.st-t) .st-sum { order: 1; } .st:not(.st-t) .st-body { border-top: 3px solid #000; } .st-head { display: flex; flex-direction: column; justify-content: center; }
     .st-line { grid-template-columns: 196px repeat(var(--n), minmax(0, 1fr)); } .st-line .st-team { grid-column: auto; padding: .45rem .6rem; font-size: .9375rem; } .st-codes .st-team { display: flex; background: #efefef; }
-    .st-cell { padding: 5px 1px 5px 1px; } .st-cell.first { box-shadow: inset 1px 0 0 #d9d9d9; } .st-sum div { min-width: 4.75rem; }
+    .st-cell { padding: 5px 1px 5px 1px; } .st-cell.first { box-shadow: inset 1px 0 0 #d9d9d9; } .st-sum > span { min-width: 4.75rem; }
+  }
+
+  /* A team's season: the bar sits on top, and the lines are drivers with the points they scored for the team. */
+  .st-team img { width: 34px; height: 34px; object-fit: contain; } .st-pts { margin-left: auto; font-size: 1.375rem; line-height: 1; } .st-pts span { font: 600 .875rem var(--font-sans); } .st-line > .st-end { display: none; }
+  .st-total { background: #efefef; } .st-total .st-team { padding-left: .5rem; } .st-sumcell { padding: .3rem 0 .45rem; text-align: center; font-size: 1rem; line-height: 1; }
+  summary.st-bar { cursor: pointer; list-style: none; } summary.st-bar::-webkit-details-marker { display: none; } .st-plus { position: absolute; right: 1rem; top: 50%; translate: 0 -50%; font-size: 2.5rem; line-height: 1; } details[open] > .st-bar .st-plus { rotate: 45deg; } summary.st-bar:hover h3 { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 4px; }
+  @media (min-width: 1024px) {
+    .st-t .st-head { display: flex; align-items: baseline; gap: 1rem; padding-block: 1rem; } .st-t .st-head h3 { font-size: 2.5rem; } .st-t .st-sum > span { min-width: 7rem; } .st-t .st-sum b { font-size: 2.25rem; }
+    .st-t .st-line { grid-template-columns: 250px repeat(var(--n), minmax(0, 1fr)); } .st-p .st-line { grid-template-columns: 250px repeat(var(--n), minmax(0, 1fr)) 72px; }
+    .st-t .st-team { font-size: 1.0625rem; } .st-t .st-team img { width: 44px; height: 44px; } .st-t .st-cell { padding-block: 9px; } .st-pts { display: none; } .st-line > .st-end { display: grid; place-items: center; font-size: 1.75rem; line-height: 1; } .st-codes > .st-end { font-size: 1rem; background: #d9d9d9; } .st-sumcell { padding: .7rem 0; font-size: 1.375rem; }
   }
 </style>

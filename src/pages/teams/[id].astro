@@ -4,10 +4,10 @@ import { Image } from 'astro:assets';
 import BigStats from '../../components/BigStats.astro';
 import Facts from '../../components/Facts.astro';
 import MarkKey from '../../components/MarkKey.astro';
-import MarkTable from '../../components/MarkTable.astro';
+import SeasonTable from '../../components/directory/SeasonTable.astro';
 import DriverCard from '../../components/directory/DriverCard.astro';
 import { hasStarted } from '../../lib/profiles';
-import { helmetOf } from '../../lib/helmets';
+import { helmetOf, pairOf, surname } from '../../lib/helmets';
 import { longest, teamCareer } from '../../lib/careers';
 import { canon } from '../../lib/elo';
 import { SEASON } from '../../lib/contracts';
@@ -38,9 +38,7 @@ const rivalries = ((await getRivalries()) ?? []).filter((r) => r.a.id === team.i
 const run = await teamCareer(team);
 const T = run?.totals;
 // The two helmets in the hero: this season's race drivers, those with their own helmet first.
-const lid = (d: (typeof team.drivers)[number]) => helmetOf({ ...d, league: team.league, team: team.name });
-const seen = (d: (typeof team.drivers)[number]) => (lid(d).own ? 3 : 0) + (hasStarted(d) ? 2 : 0) + (d.status !== 'Reserve' ? 1 : 0);
-const shown = [...team.drivers].sort((a, b) => seen(b) - seen(a) || (a.pos ?? 99) - (b.pos ?? 99)).slice(0, 2).map((d) => ({ d, h: lid(d) }));
+const shown = pairOf(team, hasStarted);
 const plain = helmetOf({ team: team.name, league: team.league, number: '' });
 const kit = shown.length ? shown : [{ d: null, h: plain }];
 const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -51,21 +49,22 @@ const joined = run?.seasons.length ? run.seasons[run.seasons.length - 1].season 
 const won = team.seasons.filter((s) => s.pos === 1).map((s) => s.season);
 const times = (n: number) => (n === 1 ? '' : n === 2 ? ', twice' : `, ${n} times`);
 const facts: [string, string | null][] = [
-  ['Drivers', shown.map(({ d }) => `${d!.number} ${/((van|von|de|da|di|del|der)\s+)*\S+$/i.exec(d!.name)?.[0] ?? d!.name}`.trim()).join(', ') || 'To be announced'],
+  ['Drivers', shown.map(({ d }) => `${d!.number} ${surname(d!.name)}`.trim()).join(', ') || 'To be announced'],
   ['Joined', `Season ${joined}`],
   won.length ? ['Constructors titles', `${won.length}, in Season ${won.join(' and ')}`] : ['Best constructors finish', team.seasons.length ? ordinal(Math.min(...team.seasons.map((s) => s.pos))) : 'None yet, first season'],
   ['Best race result', T?.best ? `${ordinal(T.best)}${times(T.bestCount)}` : 'Still to come'],
 ];
-const now = run?.seasons.filter((s) => s.season === SEASON) ?? [], before = run?.seasons.filter((s) => s.season !== SEASON) ?? [];
-// This season's line per driver: their helmet, and the points they scored for this team.
-const who = (key: string) => team.drivers.find((d) => canon(d.name) === key);
-const named = (rows: (typeof now)[number]['drivers']) => rows.map((r) => ({ ...r, name: everyone[r.key]?.name ?? r.name, id: everyone[r.key]?.id }));
-const line = (s: (typeof now)[number]) => named(s.drivers).map((r) => {
-  const d = who(r.key), mine = everyone[r.key]?.entries.find((x) => x.league === s.league);
-  const pts = mine && r.rounds.reduce((n, g, i) => n + (g.cells.some((c) => c.mark !== null && c.mark !== 'next') ? mine.rounds[i]?.pts ?? 0 : 0), 0); // only the rounds they drove for this team
-  return { ...r, helmet: helmetOf({ name: r.name, number: d?.number ?? '', league: s.league, team: team.name }).small, pts };
-});
-const finishes = Array.from({ length: SEASON - joined }, (_, i) => ({ season: joined + i, s: team.seasons.find((x) => x.season === joined + i) }));
+// A line per driver, with their helmet and, this season, the points they scored for this team.
+const table = (s: NonNullable<typeof run>['seasons'][number]) => {
+  const current = s.season === SEASON && s.league === team.league, past = team.seasons.find((x) => x.season === s.season);
+  return { season: s.season, league: s.league, rounds: s.drivers[0].rounds, pos: current ? team.pos : past?.pos, pts: current ? team.pts : past?.pts, lines: s.drivers.map((r) => {
+    const p = everyone[r.key], name = p?.name ?? r.name, mine = s.season === SEASON ? p?.entries.find((x) => x.league === s.league) : undefined;
+    return { name, color: team.color, cells: r.cells, href: p && `/drivers/${p.id}`, img: helmetOf({ name, number: team.drivers.find((d) => canon(d.name) === r.key)?.number ?? '', league: s.league, team: team.name }).small,
+      pts: s.season === SEASON ? r.rounds.reduce((n, g, i) => n + (g.cells.some((c) => c.mark !== null && c.mark !== 'next') ? mine?.rounds[i]?.pts ?? 0 : 0), 0) : undefined }; // only the rounds they drove for this team
+  }) };
+};
+const seasons = run?.seasons.map(table) ?? [], live = seasons.some((s) => s.season === SEASON);
+const totals = team.rounds.map((r) => r.pts);
 ---
 
 <Layout title={`${team.name} | Team`} description={`${team.name}: Season 5 line-up, constructors' standing and results in Assetto Formula Open.`}>
@@ -93,43 +92,21 @@ const finishes = Array.from({ length: SEASON - joined }, (_, i) => ({ season: jo
   <section class="bg-white text-black">
     <div class="max-w-6xl mx-auto px-5 py-14 md:py-[72px] space-y-16 md:space-y-[84px]">
       {T && <BigStats items={[['Seasons', T.seasons], ['Titles', won.length], ['Races', T.races], ['Wins', T.wins], ['Podiums', T.podiums], ['Points', T.points]]} />}
-      {now.map((s) => (
+
+      <div>
+        <h2 class="display text-[54px] md:text-7xl mb-6 md:mb-8">The drivers</h2>
+        {team.drivers.length > 0
+          ? <div class="grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-3">{team.drivers.map((d) => <DriverCard d={d} as={team.league} />)}</div>
+          : <p class="text-xl font-medium">Line-up to be announced.</p>}
+      </div>
+
+      {seasons.length > 0 && (
         <div>
           <div class="flex flex-wrap items-end justify-between gap-5">
-            <h2 class="display text-[54px] md:text-7xl">Season {s.season}</h2>
-            <MarkKey />
+            <h2 class="display text-[54px] md:text-7xl">Every race</h2>
+            <MarkKey next={live} />
           </div>
-          <MarkTable rows={line(s)} total={{ rounds: team.rounds, pts: team.pts }} />
-        </div>
-      ))}
-      {finishes.length > 0 && (
-        <div>
-          <h2 class="display text-[54px] md:text-7xl mb-8">Constructors</h2>
-          <ol class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-            {finishes.map(({ season, s }) => (
-              <li class:list={['p-4 min-h-[150px] flex flex-col justify-between', !s ? 'border-2 border-dashed border-[#a8a8a8]' : s.pos === 1 ? 'bg-gold' : 'bg-chalk']}>
-                <span class="font-semibold">Season {season}</span>
-                <span><span class:list={['block num text-6xl', !s && 'text-[#767676]']}>{s ? ordinal(s.pos) : 'Out'}</span><span class="block mt-1 font-medium">{s ? `of ${s.of}, ${s.pts} points` : 'Did not race'}</span></span>
-              </li>
-            ))}
-            {team.pos && team.pts ? <li class="p-4 min-h-[150px] flex flex-col justify-between bg-black text-white"><span class="font-semibold">Season {SEASON} so far</span><span><span class="block num text-6xl">{ordinal(team.pos)}</span><span class="block mt-1 font-medium">{team.pts} points</span></span></li> : null}
-          </ol>
-        </div>
-      )}
-      {before.length > 0 && (
-        <div>
-          <h2 class="display text-[54px] md:text-7xl mb-6">Earlier seasons</h2>
-          <div class="border-t-[3px] border-black">
-            {before.map((s) => (
-              <details class="group border-b border-[#bdbdbd]">
-                <summary class="flex cursor-pointer list-none items-baseline justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
-                  <span class="flex flex-wrap items-baseline gap-x-5"><span class="display !leading-none text-[34px] md:text-[40px] group-hover:underline decoration-[3px] underline-offset-4">Season {s.season}</span><span class="font-medium text-[#4a4a4a]">{named(s.drivers).map((d) => d.name).join(', ')}</span></span>
-                  <span class="num text-4xl shrink-0 group-open:rotate-45" aria-hidden="true">+</span>
-                </summary>
-                <div class="pb-6"><MarkTable rows={named(s.drivers)} /></div>
-              </details>
-            ))}
-          </div>
+          <div class="mt-6 md:mt-9">{seasons.map((s, i) => <SeasonTable row={s} team fold={i > 0} totals={s.season === SEASON && s.league === team.league && totals.length === s.rounds.length ? totals : undefined} />)}</div>
         </div>
       )}
     </div>
@@ -143,13 +120,6 @@ const finishes = Array.from({ length: SEASON - joined }, (_, i) => ({ season: jo
 
   <section class="bg-white text-black">
     <div class:list={['max-w-6xl mx-auto px-5 space-y-20', photo ? 'py-16 md:py-24' : 'pb-16 md:pb-24']}>
-      <div>
-        <h2 class="display text-5xl md:text-6xl mb-8">Driver line-up</h2>
-        {team.drivers.length > 0
-          ? <div class="grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-3">{team.drivers.map((d) => <DriverCard d={d} as={team.league} />)}</div>
-          : <p class="text-xl font-medium">Line-up to be announced.</p>}
-      </div>
-
       {cars.length > 0 && (
         <div>
           <div class="flex flex-wrap items-end justify-between gap-4 mb-8">

@@ -36,3 +36,13 @@ export function helmetOf(d: Who, cars: Car[] = garage.cars): Helmet {
   const h = (mine.find((c) => theirs(c, d)) ?? (numbered?.helmet && !(numbered.driver && isDriver(numbered.driver)) ? numbered : undefined) ?? mine[0])?.helmet ?? byHand(d.name);
   return h ? { left: h[0], right: h[1], small: h[2] ?? h[0], own: true } : plain(d.team);
 }
+
+type Kit<D> = { d: D; h: Helmet };
+/** The two drivers a team is shown with: its race drivers, those with their own helmet first. */
+export function pairOf<D extends Omit<Who, 'league' | 'team'> & { status: string; pos?: number }>(team: { name: string; league: string; drivers: D[] }, started: (d: D) => boolean): Kit<D>[] {
+  return team.drivers.map((d) => ({ d, h: helmetOf({ ...d, league: team.league, team: team.name }) }))
+    .map((x) => ({ x, n: (x.h.own ? 3 : 0) + (started(x.d) ? 2 : 0) + (x.d.status !== 'Reserve' ? 1 : 0) }))
+    .sort((a, b) => b.n - a.n || (a.x.d.pos ?? 99) - (b.x.d.pos ?? 99)).slice(0, 2).map(({ x }) => x);
+}
+/** Surname with its particles: "van 't Land", "Zeilinger". */
+export const surname = (name: string) => /((van|von|de|da|di|del|der|'t)\s+)*\S+$/i.exec(name)?.[0] ?? name;

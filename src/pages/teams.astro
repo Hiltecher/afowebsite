@@ -10,6 +10,7 @@ const data = await getProfiles();
 const all = data?.teams ?? [];
 const l = (k: string) => all.filter((t) => t.league === k);
 const ordered = [...l('L1'), ...l('L2')].sort((a, b) => (a.league === b.league ? (a.pos ?? 999) - (b.pos ?? 999) : a.league < b.league ? -1 : 1));
+const place = new Map(['L1', 'L2'].flatMap((k) => ordered.filter((t) => t.league === k).map((t, i) => [t, i] as const)));
 const tabs = [
   { key: 'L1', label: 'League 1', count: l('L1').length },
   { key: 'L2', label: 'League 2', count: l('L2').length },
@@ -18,19 +19,20 @@ const tabs = [
 ---
 
 <Layout title="The Teams" description="Every Season 5 team in both AFO leagues: line-ups, standings and titles.">
-  <PageHeader photo={photos.insideways} intro="Line-ups and constructors points for every team." title="The Teams" tone="red" />
-  <section class="bg-paper text-ink">
-    <div class="max-w-6xl mx-auto px-5 py-14 md:py-16" data-directory>
-      {!data && <p class="font-bold">The team list is not available right now. Check back soon.</p>}
-      {data && (
-        <>
-          <Controls tabs={tabs} noun="teams" sorts={[{ key: 'pos', label: 'Championship' }, { key: 'name', label: 'Name' }]} />
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-start" data-grid>
-            {ordered.map((t) => <TeamCard t={t} listed />)}
-          </div>
-          <p class="mt-10 font-bold" data-empty hidden>No teams match that search.</p>
-        </>
-      )}
-    </div>
-  </section>
+  <PageHeader photo={photos.insideways} intro="Both leagues, in championship order." title="The Teams" tone="red" />
+  <div data-directory>
+    <section class="bg-white text-black">
+      <div class="max-w-6xl mx-auto px-5 pt-10 pb-1">
+        {data ? <Controls tabs={tabs} noun="teams" sorts={[{ key: 'pos', label: 'Championship' }, { key: 'name', label: 'Name' }]} /> : <p class="font-bold pb-10">The team list is not available right now. Check back soon.</p>}
+      </div>
+    </section>
+    {data && (
+      <section class="bg-black text-white">
+        <div class="max-w-6xl mx-auto px-5 pt-12 pb-16 md:pt-16 md:pb-24">
+          <div class="tc-grid" data-grid>{ordered.map((t) => <TeamCard t={t} i={place.get(t)!} listed />)}</div>
+          <p class="text-xl font-bold" data-empty hidden>No teams match that search.</p>
+        </div>
+      </section>
+    )}
+  </div>
 </Layout>

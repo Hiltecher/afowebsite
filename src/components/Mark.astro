@@ -1,11 +1,10 @@
 ---
-// One race as a box: the finishing position, a DNF, a race missed, or one still to come.
+// One race as a box: the finishing position, a DNF, a race missed (DNS), or one still to come.
 import { say, type Cell } from '../lib/careers';
-// `dns` draws a missed race as a full box marked DNS, as on a driver's page.
-const { cell, dns = false } = Astro.props as { cell: Cell; dns?: boolean };
+const { cell } = Astro.props as { cell: Cell };
 const m = cell.mark;
-const look = m === null ? (dns ? 'dns' : 'no') : m === 'next' ? 'next' : m === 'DNF' ? 'dnf' : m === 1 ? 'win' : m === 2 ? '2nd' : m === 3 ? '3rd' : m <= 10 ? 'top' : 'out';
-const text = m === null ? (dns ? 'DNS' : '') : m === 'next' ? '' : m, label = `${cell.label}: ${dns && m === null ? 'did not start' : say(m)}`;
+const look = m === null ? 'dns' : m === 'next' ? 'next' : m === 'DNF' ? 'dnf' : m === 1 ? 'win' : m === 2 ? '2nd' : m === 3 ? '3rd' : m <= 10 ? 'top' : 'out';
+const text = m === null ? 'DNS' : m === 'next' ? '' : m, label = `${cell.label}: ${say(m)}`;
 ---
 {cell.href && m !== null && m !== 'next'
   ? <a href={cell.href} class={`mk mk-${look}`} title={label} aria-label={label}>{text}</a>
