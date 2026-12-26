@@ -12,14 +12,23 @@ export type Car = {
   ready?: boolean;
   /** The helmet its driver wears, facing left and right, then a small copy of the left one for tiles. Missing when the skin keeps the game's stock helmet. */
   helmet?: string[];
+  /** Pictures of the car drawn from its skin, one per view in VIEWS order, and the skin version they show. When a new livery couldn't be drawn, the old pictures stay but `drawn` no longer matches. */
+  shots?: string[]; drawn?: string;
   /** Whose helmet it is, from the skin's own info file (ui_skin.json). Two drivers can share a car's number. */
   driver?: string;
 };
+/** Where the pictures are taken from. right and left: a front corner, one each way. low: the same from the ground. top: from above, nose up. */
+export const VIEWS = ['right', 'left', 'side', 'front', 'rear', 'top', 'low'] as const;
+export type View = (typeof VIEWS)[number];
 export type GarageDoc = { files: string; pack: string; cars: Car[]; rounds: Record<string, RoundKit> };
 export type RoundKit = { track?: { name: string; url: string; note?: string }; specials?: string[] };
 export const garage = data as unknown as GarageDoc;
 
 export const fileUrl = (c: Car) => `${garage.files}/skins/${c.version}.zip`;
+/** A picture of the car, if it has been drawn. */
+export const shot = (c: Car | undefined, v: View) => c?.shots?.[VIEWS.indexOf(v)];
+/** The car's pictures show the livery it has now. */
+export const isDrawn = (c: Car) => !!c.shots && c.drawn === c.version;
 export const isReady = (c: Car) => c.ready === true;
 /** Until the first skins are uploaded, nothing on the site links to the Garage. */
 export const isOpen = garage.cars.some(isReady);

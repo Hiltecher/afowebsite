@@ -40,7 +40,8 @@ export type Pending = {
   created: string;
 };
 export type Deps = {
-  kv: { get(key: string): Promise<string | null>; put(key: string, value: string, opts?: { expirationTtl?: number }): Promise<void>; delete(key: string): Promise<void>; list?(prefix: string): Promise<string[]> };
+  kv: { get(key: string): Promise<string | null>; put(key: string, value: string, opts?: { expirationTtl?: number }): Promise<void>; delete(key: string): Promise<void>; list?(prefix: string): Promise<string[]>;
+    /** Files, for the cars' shapes. */ getBytes?(key: string): Promise<ArrayBuffer | null>; putBytes?(key: string, value: ArrayBuffer): Promise<void> };
   github: { read(): Promise<{ doc: ContractsDoc; sha: string }>; write(doc: ContractsDoc, sha: string, message: string): Promise<void> };
   /** Race lineups (src/data/lineups.json) and the Driver Roster tab, for /lineup and /entrylist (lineups.ts). */
   lineups?: { read(): Promise<{ doc: LineupsDoc; sha: string }>; write(doc: LineupsDoc, sha: string, message: string): Promise<void> };

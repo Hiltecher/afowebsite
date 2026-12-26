@@ -1,0 +1,14 @@
+# Car pictures
+
+Draws a league car with a team's skin on a clear background, from any angle.
+
+1. `export.py <car>.kn5 web/l1` turns the car (RSS 3 2026 for League 1, RSS 4 2024 for League 2) into shapes and textures.
+2. `skin.py "l1|<skin folder>|web/<name>"` reads a skin, its driver's helmet, and the league's Siratus tyres (`extension/tyres/Soft.dds` in League 1; the skin's own `RSS4_Tire.dds` in League 2).
+3. Bundle `car.ts` into `web/car.js` with esbuild, serve `web/`, then `shot.py "out.png=car=l1&skin=<name>&az=35"`. `az` turns the car (35 front corner, 90 side, 0 head on, 150 rear), `el` is the height of the camera.
+
+The cars, helmet shapes and skins belong to their makers. Never put them, or anything in `web/`, in this repository: only the pictures go on the site.
+
+## New liveries draw themselves
+The upload page (`src/pages/garage/upload.astro`) draws a car in the manager's browser with `src/scripts/car.ts`, which does the same as `car.ts` here. It gets the car's shape from the bot, which keeps it privately (KV `car:L1` and `car:L2`) and only hands it to upload links.
+
+`bundle.py` makes those files from `export.py`'s output. They only change when a league moves to a new car: run `export.py`, then `bundle.py`, use `/garage` with "Upload my skins folders" in Discord and drop the `afo-car-….bin` files on that page. Cars without pictures of their latest livery can be drawn from the same page with "Draw them now". Never commit the `.bin` files.

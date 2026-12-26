@@ -1,0 +1,31 @@
+---
+// The top of a team page: both race cars on the team's colour, seen from whichever side you pick.
+import TeamLogo from '../TeamLogo.astro';
+import { shot, SIZE, type TeamCar, type View } from '../../lib/carshots';
+import { carName } from '../../lib/garage';
+import { longest } from '../../lib/careers';
+import { ordinal, type TeamProfile } from '../../lib/profiles';
+import '../../styles/cars.css';
+const { team, cars } = Astro.props as { team: TeamProfile; cars: TeamCar[] };
+const views: [string, View, View][] = [['Front', 'right', 'left'], ['Side', 'side', 'side'], ['Nose', 'front', 'front'], ['Back', 'rear', 'rear'], ['Above', 'top', 'top']];
+---
+<section class="ct" style={`--c:${team.color};--ink:${team.textOn === 'ink' ? '#000' : '#fff'};--lg:${team.league === 'L1' ? '#ff0000' : '#00ffb7'};--long:${longest(team.name)}`}>
+  <div class="cars-in">
+    <a href={`/teams#${team.league}`} class="ct-back">The Teams</a>
+    <div class="ct-head">
+      <div><p class="ct-lg">League {team.league[1]}{team.pos && team.pts ? `, ${ordinal(team.pos)}` : ''}</p><h1 class="display">{team.name}</h1>{team.principal && <p class="ct-boss">Principal: {team.principal}</p>}</div>
+      <TeamLogo team={team.name} size="lg" alt="" eager />
+    </div>
+  </div>
+  <div data-stage>
+    {views.map(([n, a, b], i) => <div class={`ct-view v-${a}`} data-view={n} hidden={i > 0}>{cars.map(({ car, last }, j) => { const v = j ? b : a; return <figure><img src={shot(car, v)} alt={`${team.name}'s ${car.number ? `number ${car.number} ` : ''}car, ${n.toLowerCase()}`} width={SIZE[v][0]} height={SIZE[v][1]} loading={i ? 'lazy' : 'eager'} fetchpriority={i ? undefined : 'high'} /><figcaption>{car.number && <b class="num">{car.number}</b>}{last ?? carName(car)}</figcaption></figure>; })}</div>)}
+  </div>
+  <div class="ct-pick" role="group" aria-label="See the cars from">{views.map(([n], i) => <button type="button" data-pick={n} aria-pressed={String(i === 0)}>{n}</button>)}</div>
+</section>
+<script>
+  const s = document.querySelector('[data-stage]'), picks = [...document.querySelectorAll<HTMLButtonElement>('.ct-pick [data-pick]')];
+  picks.forEach((b) => b.addEventListener('click', () => {
+    picks.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    s!.querySelectorAll<HTMLElement>('[data-view]').forEach((x) => { x.hidden = x.dataset.view !== b.dataset.pick; });
+  }));
+</script>

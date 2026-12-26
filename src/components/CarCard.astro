@@ -4,19 +4,21 @@ import TeamLogo from './TeamLogo.astro';
 import { teamColor } from '../lib/sheet';
 import { slug } from '../lib/sheet';
 import { textOn } from '../lib/profiles';
-import { carName, fileUrl, isReady, mb, type Car } from '../lib/garage';
+import { carName, fileUrl, isDrawn, isReady, mb, shot, type Car } from '../lib/garage';
 const { car, pick = false, pos = 9999, teamName = car.team } = Astro.props as { car: Car; pick?: boolean; pos?: number; teamName?: string };
 const color = teamColor(car.team);
 const ink = textOn(color) === 'ink';
 const ready = isReady(car);
+// The drawing, unless it still shows the livery before this one.
+const art = isDrawn(car) ? shot(car, 'right') : undefined;
 const name = `${teamName}${car.number ? ` number ${car.number}` : ''}, ${carName(car).toLowerCase()}`;
 ---
 <article class="group relative flex flex-col bg-chalk text-black has-[:checked]:ring-4 has-[:checked]:ring-flag-red" style={`border-left:6px solid ${car.league === 'L1' ? '#ff0000' : '#00ffb7'}`}
   data-car={car.id} data-league={car.league} data-kind={car.kind} data-size={car.size} data-version={car.version} data-ready={ready ? 'yes' : undefined} data-pos={pos}
   data-name={`${teamName} ${car.team} ${car.number} ${carName(car)}`.toLowerCase()}>
-  <label class:list={['relative block aspect-[16/9] overflow-hidden bg-black', pick && ready && 'cursor-pointer']}>
-    {car.image
-      ? <img src={car.image} alt={`${teamName}'s ${car.number ? `number ${car.number} ` : ''}car`} width="960" height="540" loading="lazy" decoding="async" class="h-full w-full object-cover" />
+  <label class:list={['relative block aspect-[16/9] overflow-hidden', art ? 'bg-[#242424]' : 'bg-black', pick && ready && 'cursor-pointer']}>
+    {art || car.image
+      ? <img src={art ?? car.image} alt={`${teamName}'s ${car.number ? `number ${car.number} ` : ''}car`} width={art ? 1200 : 960} height={art ? 570 : 540} loading="lazy" decoding="async" class:list={['h-full w-full', art ? 'object-contain p-2' : 'object-cover']} />
       : (
         <span class:list={['hatch grid h-full w-full place-items-center', ink ? 'text-black' : 'text-white']} style={`background-color:${color}`}>
           <span class="flex flex-col items-center gap-2">

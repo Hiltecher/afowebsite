@@ -21,7 +21,7 @@ export function worn(names: string[], extConfig: string): { model: string; file:
 }
 
 const bytes = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)).buffer;
-function geometry(m: Mesh) {
+export function geometry(m: Mesh) {
   const q = new Uint16Array(bytes(m.p)), n = new Int8Array(bytes(m.n)), pos = new Float32Array(q.length), nor = new Float32Array(n.length);
   for (let i = 0; i < q.length; i++) { pos[i] = m.o[i % 3] + (q[i] / 65535) * m.s; nor[i] = n[i] / 127; }
   const g = new T.BufferGeometry();
@@ -32,36 +32,44 @@ function geometry(m: Mesh) {
   return g;
 }
 
-/** Reads the paint file. Most are DDS; some are pictures with the wrong ending, which the game also accepts. */
-async function paint(data: Uint8Array): Promise<T.Texture> {
+/** Reads a paint file. Most are DDS; some are pictures with the wrong ending, which the game also accepts. `clear` keeps its see-through layer. */
+export async function paint(data: Uint8Array, clear = false): Promise<T.Texture> {
   const d = new DataView(data.buffer, data.byteOffset, data.byteLength);
   if (d.byteLength < 128 || d.getUint32(0, true) !== 0x20534444) {
-    const t = new T.Texture(await createImageBitmap(new Blob([data as BlobPart])));
+    const t = new T.Texture(await createImageBitmap(new Blob([data as BlobPart]), clear ? { premultiplyAlpha: 'none', colorSpaceConversion: 'none' } : {}));
     t.flipY = false; t.needsUpdate = true;
     return t;
   }
   const h = d.getUint32(12, true), w = d.getUint32(16, true), flags = d.getUint32(80, true);
   let code = String.fromCharCode(...data.subarray(84, 88)), at = 128;
   if (code === 'DX10') { const f = d.getUint32(128, true); at = 148; code = f >= 70 && f <= 72 ? 'DXT1' : f >= 73 && f <= 75 ? 'DXT3' : f >= 76 && f <= 78 ? 'DXT5' : f >= 97 && f <= 99 ? 'BC7' : f >= 27 && f <= 29 ? 'RGBA' : f >= 87 && f <= 91 ? 'BGRA' : `format ${f}`; }
-  const body = data.subarray(at), block = { DXT1: [T.RGB_S3TC_DXT1_Format, 8], DXT3: [T.RGBA_S3TC_DXT3_Format, 16], DXT5: [T.RGBA_S3TC_DXT5_Format, 16], BC7: [T.RGBA_BPTC_Format, 16] }[code];
+  const body = data.subarray(at), block = { DXT1: [clear ? T.RGBA_S3TC_DXT1_Format : T.RGB_S3TC_DXT1_Format, 8], DXT3: [T.RGBA_S3TC_DXT3_Format, 16], DXT5: [T.RGBA_S3TC_DXT5_Format, 16], BC7: [T.RGBA_BPTC_Format, 16] }[code];
   if (flags & 4 && block) {
     const size = Math.ceil(w / 4) * Math.ceil(h / 4) * block[1];
-    if (body.length < size) throw new Error('the helmet file is cut short');
+    if (body.length < size) throw new Error('one of its files is cut short');
     const t = new T.CompressedTexture([{ data: body.slice(0, size), width: w, height: h }], w, h, block[0] as T.CompressedPixelFormat);
     t.minFilter = T.LinearFilter; t.needsUpdate = true;
     return t;
   }
   const bits = flags & 4 ? 32 : d.getUint32(88, true), step = bits / 8;
-  if ((flags & 4 && code !== 'RGBA' && code !== 'BGRA') || (step !== 3 && step !== 4) || body.length < w * h * step) throw new Error(`the helmet file is a kind this page can't read (${code.replace(/[^\w ]/g, '') || bits})`);
-  const red = flags & 4 ? (code === 'RGBA' ? 0 : 2) : d.getUint32(92, true) === 0xff ? 0 : 2, out = new Uint8Array(w * h * 4);
-  for (let i = 0, j = 0; j < out.length; i += step, j += 4) { out[j] = body[i + red]; out[j + 1] = body[i + 1]; out[j + 2] = body[i + 2 - red]; out[j + 3] = 255; }
-  const t = new T.DataTexture(out, w, h, T.RGBAFormat);
+  if (!(flags & 4) && step === 2 && d.getUint32(92, true) === 0xff && body.length >= w * h * 2) { // grey with a see-through layer
+    const out = new Uint8Array(w * h * 4);
+    for (let i = 0, j = 0; j < out.length; i += 2, j += 4) { out[j] = out[j + 1] = out[j + 2] = body[i]; out[j + 3] = clear ? body[i + 1] : 255; }
+    return raw(out, w, h);
+  }
+  if ((flags & 4 && code !== 'RGBA' && code !== 'BGRA') || (step !== 3 && step !== 4) || body.length < w * h * step) throw new Error(`one of its files is a kind this page can't read (${code.replace(/[^\w ]/g, '') || bits})`);
+  const red = flags & 4 ? (code === 'RGBA' ? 0 : 2) : d.getUint32(92, true) === 0xff ? 0 : 2, out = new Uint8Array(w * h * 4), keep = clear && step === 4 && (flags & 5) !== 0;
+  for (let i = 0, j = 0; j < out.length; i += step, j += 4) { out[j] = body[i + red]; out[j + 1] = body[i + 1]; out[j + 2] = body[i + 2 - red]; out[j + 3] = keep ? body[i + 3] : 255; }
+  return raw(out, w, h);
+}
+function raw(px: Uint8Array, w: number, h: number) {
+  const t = new T.DataTexture(px, w, h, T.RGBAFormat);
   t.minFilter = t.magFilter = T.LinearFilter; t.needsUpdate = true;
   return t;
 }
 
-/** One size for every paint file, with smooth smaller copies, so lettering stays clean. */
-function smooth(r: T.WebGLRenderer, src: T.Texture) {
+/** One size for every helmet's paint file, with smooth smaller copies, so lettering stays clean. */
+export function smooth(r: T.WebGLRenderer, src: T.Texture) {
   const rt = new T.WebGLRenderTarget(4096, 2048, { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter, wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping, anisotropy: 8, depthBuffer: false });
   const quad = new T.Mesh(new T.PlaneGeometry(2, 2), new T.RawShaderMaterial({
     uniforms: { t: { value: src } }, depthTest: false,

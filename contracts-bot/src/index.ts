@@ -240,6 +240,8 @@ function deps(env: Env, ctx: ExecutionContext, roles: RoleSet): Deps {
       get: (k) => env.PENDING.get(k),
       put: (k, v, o) => env.PENDING.put(k, v, o),
       delete: (k) => env.PENDING.delete(k),
+      getBytes: (k) => env.PENDING.get(k, 'arrayBuffer'),
+      putBytes: (k, v) => env.PENDING.put(k, v),
       list: async (prefix) => (await env.PENDING.list({ prefix })).keys.map((k) => k.name),
     },
     github: github(env),

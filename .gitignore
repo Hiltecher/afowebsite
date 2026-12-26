@@ -6,3 +6,4 @@ dist/
 *.tgz
 public/news-media/
 .wrangler/
+afo-car-*.bin

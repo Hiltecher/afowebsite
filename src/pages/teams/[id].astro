@@ -5,6 +5,7 @@ import BigStats from '../../components/BigStats.astro';
 import Facts from '../../components/Facts.astro';
 import MarkKey from '../../components/MarkKey.astro';
 import SeasonTable from '../../components/directory/SeasonTable.astro';
+import CarStage from '../../components/directory/CarStage.astro';
 import DriverCard from '../../components/directory/DriverCard.astro';
 import { hasStarted } from '../../lib/profiles';
 import { helmetOf, pairOf, surname } from '../../lib/helmets';
@@ -20,6 +21,7 @@ import { teamSheet } from '../../lib/contracts';
 import FormChips from '../../components/FormChips.astro';
 import CarCard from '../../components/CarCard.astro';
 import { isOpen, teamCars } from '../../lib/garage';
+import { raceCars } from '../../lib/carshots';
 import { getRivalries, perspective } from '../../lib/rivalries';
 
 export async function getStaticPaths() {
@@ -32,12 +34,13 @@ const l1 = team.league === 'L1';
 const ink = team.textOn === 'ink';
 const photo = teamPhoto(team.name);
 const sheet = teamSheet(team.name);
+const raced = raceCars(team);
 const cars = isOpen ? teamCars(team.name) : [];
 const contractRows = [...sheet.mains, ...sheet.reserves, ...sheet.short, ...sheet.future.map((c) => ({ c, role: c.role, joins: true }))];
 const rivalries = ((await getRivalries()) ?? []).filter((r) => r.a.id === team.id || r.b.id === team.id);
 const run = await teamCareer(team);
 const T = run?.totals;
-// The two helmets in the hero: this season's race drivers, those with their own helmet first.
+// This season's race drivers. Their helmets are in the hero until the team's cars have been drawn.
 const shown = pairOf(team, hasStarted);
 const plain = helmetOf({ team: team.name, league: team.league, number: '' });
 const kit = shown.length ? shown : [{ d: null, h: plain }];
@@ -68,6 +71,7 @@ const totals = team.rounds.map((r) => r.pts);
 ---
 
 <Layout title={`${team.name} | Team`} description={`${team.name}: Season 5 line-up, constructors' standing and results in Assetto Formula Open.`}>
+  {raced.length > 0 ? <CarStage team={team} cars={raced} /> : (
   <section class:list={['stage', ink ? 'text-black' : 'text-white']} style={`background-color:${team.color};--long:${longest(team.name)};--share:0.46`}>
     {team.logo && <Image src={team.logo.src} alt="" aria-hidden="true" width={900} format="webp" quality={80} loading="eager" class="absolute left-1/2 -translate-x-1/2 md:translate-x-0 md:ml-10 top-6 md:top-[-40px] h-[330px] md:h-[660px] w-auto max-w-none object-contain pointer-events-none select-none" style={`filter:${team.logo.colour ? 'none' : marker};opacity:0.16`} />}
     <div class="stage-row">
@@ -86,8 +90,9 @@ const totals = team.rounds.map((r) => r.pts);
       </div>
     </div>
     <div class="stage-shelf" aria-hidden="true"></div>
-    <Facts items={facts} />
   </section>
+  )}
+  <Facts items={facts} />
 
   <section class="bg-white text-black">
     <div class="max-w-6xl mx-auto px-5 py-14 md:py-[72px] space-y-16 md:space-y-[84px]">

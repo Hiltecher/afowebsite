@@ -20,7 +20,17 @@
         "https://files.afoleague.uk/pics/0795d019-lSURzkgxk08M.webp",
         "https://files.afoleague.uk/pics/0795d019-JQKTblwGSpCq.webp"
       ],
-      "driver": "Nico Zeilinger"
+      "driver": "Nico Zeilinger",
+      "shots": [
+        "/cars/inforward-racing-71/right.webp",
+        "/cars/inforward-racing-71/left.webp",
+        "/cars/inforward-racing-71/side.webp",
+        "/cars/inforward-racing-71/front.webp",
+        "/cars/inforward-racing-71/rear.webp",
+        "/cars/inforward-racing-71/top.webp",
+        "/cars/inforward-racing-71/low.webp"
+      ],
+      "drawn": "old"
     },
     {
       "id": "inforward-racing-87",
@@ -40,7 +50,17 @@
         "https://files.afoleague.uk/pics/c59d9fd3-FZ2eL4vlWaov.webp",
         "https://files.afoleague.uk/pics/c59d9fd3-LixPazOap6s0.webp"
       ],
-      "driver": "Simon Wagenvoort"
+      "driver": "Simon Wagenvoort",
+      "shots": [
+        "/cars/inforward-racing-87/right.webp",
+        "/cars/inforward-racing-87/left.webp",
+        "/cars/inforward-racing-87/side.webp",
+        "/cars/inforward-racing-87/front.webp",
+        "/cars/inforward-racing-87/rear.webp",
+        "/cars/inforward-racing-87/top.webp",
+        "/cars/inforward-racing-87/low.webp"
+      ],
+      "drawn": "old"
     },
     {
       "id": "aeron-maserati-cf-2",
@@ -60,7 +80,17 @@
         "/helmets/aeron-maserati-cf-2-51de3664-r.webp",
         "/helmets/aeron-maserati-cf-2-51de3664-s.webp"
       ],
-      "driver": "Eliot Vega"
+      "driver": "Eliot Vega",
+      "shots": [
+        "/cars/aeron-maserati-cf-2/right.webp",
+        "/cars/aeron-maserati-cf-2/left.webp",
+        "/cars/aeron-maserati-cf-2/side.webp",
+        "/cars/aeron-maserati-cf-2/front.webp",
+        "/cars/aeron-maserati-cf-2/rear.webp",
+        "/cars/aeron-maserati-cf-2/top.webp",
+        "/cars/aeron-maserati-cf-2/low.webp"
+      ],
+      "drawn": "906aa1e1"
     },
     {
       "id": "aeron-maserati-cf-3",
@@ -80,7 +110,17 @@
         "/helmets/aeron-maserati-cf-3-e6987846-r.webp",
         "/helmets/aeron-maserati-cf-3-e6987846-s.webp"
       ],
-      "driver": "Pasquale Fabozzi"
+      "driver": "Pasquale Fabozzi",
+      "shots": [
+        "/cars/aeron-maserati-cf-3/right.webp",
+        "/cars/aeron-maserati-cf-3/left.webp",
+        "/cars/aeron-maserati-cf-3/side.webp",
+        "/cars/aeron-maserati-cf-3/front.webp",
+        "/cars/aeron-maserati-cf-3/rear.webp",
+        "/cars/aeron-maserati-cf-3/top.webp",
+        "/cars/aeron-maserati-cf-3/low.webp"
+      ],
+      "drawn": "05e03044"
     },
     {
       "id": "aeron-maserati-cf-80-miami-special",
@@ -101,7 +141,17 @@
         "/helmets/aeron-maserati-cf-80-miami-special-2b1458fc-r.webp",
         "/helmets/aeron-maserati-cf-80-miami-special-2b1458fc-s.webp"
       ],
-      "driver": "Leonidas Buyo"
+      "driver": "Leonidas Buyo",
+      "shots": [
+        "/cars/aeron-maserati-cf-80-miami-special/right.webp",
+        "/cars/aeron-maserati-cf-80-miami-special/left.webp",
+        "/cars/aeron-maserati-cf-80-miami-special/side.webp",
+        "/cars/aeron-maserati-cf-80-miami-special/front.webp",
+        "/cars/aeron-maserati-cf-80-miami-special/rear.webp",
+        "/cars/aeron-maserati-cf-80-miami-special/top.webp",
+        "/cars/aeron-maserati-cf-80-miami-special/low.webp"
+      ],
+      "drawn": "ab6067b4"
     },
     {
       "id": "aeron-maserati-cf-51-miami-special",
@@ -116,7 +166,17 @@
       "size": 7747286,
       "updated": "2026-12-22",
       "image": "/garage/aeron-maserati-cf-51-miami-special-36f5de80.webp",
-      "ready": true
+      "ready": true,
+      "shots": [
+        "/cars/aeron-maserati-cf-51-miami-special/right.webp",
+        "/cars/aeron-maserati-cf-51-miami-special/left.webp",
+        "/cars/aeron-maserati-cf-51-miami-special/side.webp",
+        "/cars/aeron-maserati-cf-51-miami-special/front.webp",
+        "/cars/aeron-maserati-cf-51-miami-special/rear.webp",
+        "/cars/aeron-maserati-cf-51-miami-special/top.webp",
+        "/cars/aeron-maserati-cf-51-miami-special/low.webp"
+      ],
+      "drawn": "26171d55"
     },
     {
       "id": "banked-gp-65",
@@ -136,7 +196,17 @@
         "/helmets/banked-gp-65-8aaf4cd8-r.webp",
         "/helmets/banked-gp-65-8aaf4cd8-s.webp"
       ],
-      "driver": "Cash Aiello"
+      "driver": "Cash Aiello",
+      "shots": [
+        "/cars/banked-gp-65/right.webp",
+        "/cars/banked-gp-65/left.webp",
+        "/cars/banked-gp-65/side.webp",
+        "/cars/banked-gp-65/front.webp",
+        "/cars/banked-gp-65/rear.webp",
+        "/cars/banked-gp-65/top.webp",
+        "/cars/banked-gp-65/low.webp"
+      ],
+      "drawn": "005aa131"
     },
     {
       "id": "banked-gp-76",
@@ -156,7 +226,17 @@
         "/helmets/banked-gp-76-d3c99c6b-r.webp",
         "/helmets/banked-gp-76-d3c99c6b-s.webp"
       ],
-      "driver": "Hax Fatasch"
+      "driver": "Hax Fatasch",
+      "shots": [
+        "/cars/banked-gp-76/right.webp",
+        "/cars/banked-gp-76/left.webp",
+        "/cars/banked-gp-76/side.webp",
+        "/cars/banked-gp-76/front.webp",
+        "/cars/banked-gp-76/rear.webp",
+        "/cars/banked-gp-76/top.webp",
+        "/cars/banked-gp-76/low.webp"
+      ],
+      "drawn": "a79af91f"
     },
     {
       "id": "banked-gp-65-srt-special",
@@ -171,7 +251,17 @@
       "size": 28771456,
       "updated": "2026-12-22",
       "image": "/garage/banked-gp-65-srt-special-56c157e7.webp",
-      "ready": true
+      "ready": true,
+      "shots": [
+        "/cars/banked-gp-65-srt-special/right.webp",
+        "/cars/banked-gp-65-srt-special/left.webp",
+        "/cars/banked-gp-65-srt-special/side.webp",
+        "/cars/banked-gp-65-srt-special/front.webp",
+        "/cars/banked-gp-65-srt-special/rear.webp",
+        "/cars/banked-gp-65-srt-special/top.webp",
+        "/cars/banked-gp-65-srt-special/low.webp"
+      ],
+      "drawn": "a8c511c6"
     },
     {
       "id": "banked-gp-76-srt-special",
@@ -186,7 +276,17 @@
       "size": 28770453,
       "updated": "2026-12-22",
       "image": "/garage/banked-gp-76-srt-special-f1733f59.webp",
-      "ready": true
+      "ready": true,
+      "shots": [
+        "/cars/banked-gp-76-srt-special/right.webp",
+        "/cars/banked-gp-76-srt-special/left.webp",
+        "/cars/banked-gp-76-srt-special/side.webp",
+        "/cars/banked-gp-76-srt-special/front.webp",
+        "/cars/banked-gp-76-srt-special/rear.webp",
+        "/cars/banked-gp-76-srt-special/top.webp",
+        "/cars/banked-gp-76-srt-special/low.webp"
+      ],
+      "drawn": "b99f9b80"
     },
     {
       "id": "camber-powerhouse-11",
@@ -205,7 +305,17 @@
         "/helmets/camber-powerhouse-11-9e48b42c-r.webp",
         "/helmets/camber-powerhouse-11-9e48b42c-s.webp"
       ],
-      "driver": "Walter Dunk"
+      "driver": "Walter Dunk",
+      "shots": [
+        "/cars/camber-powerhouse-11/right.webp",
+        "/cars/camber-powerhouse-11/left.webp",
+        "/cars/camber-powerhouse-11/side.webp",
+        "/cars/camber-powerhouse-11/front.webp",
+        "/cars/camber-powerhouse-11/rear.webp",
+        "/cars/camber-powerhouse-11/top.webp",
+        "/cars/camber-powerhouse-11/low.webp"
+      ],
+      "drawn": "059b32e1"
     },
     {
       "id": "camber-powerhouse-26",
@@ -224,7 +334,17 @@
         "/helmets/camber-powerhouse-26-f63e5308-r.webp",
         "/helmets/camber-powerhouse-26-f63e5308-s.webp"
       ],
-      "driver": "Gabriele Grossi"
+      "driver": "Gabriele Grossi",
+      "shots": [
+        "/cars/camber-powerhouse-26/right.webp",
+        "/cars/camber-powerhouse-26/left.webp",
+        "/cars/camber-powerhouse-26/side.webp",
+        "/cars/camber-powerhouse-26/front.webp",
+        "/cars/camber-powerhouse-26/rear.webp",
+        "/cars/camber-powerhouse-26/top.webp",
+        "/cars/camber-powerhouse-26/low.webp"
+      ],
+      "drawn": "c27ea98d"
     },
     {
       "id": "camber-powerhouse-11-halloween-special",
@@ -238,7 +358,17 @@
       "version": "2b1bac16",
       "size": 20698130,
       "updated": "2026-12-22",
-      "ready": true
+      "ready": true,
+      "shots": [
+        "/cars/camber-powerhouse-11-halloween-special/right.webp",
+        "/cars/camber-powerhouse-11-halloween-special/left.webp",
+        "/cars/camber-powerhouse-11-halloween-special/side.webp",
+        "/cars/camber-powerhouse-11-halloween-special/front.webp",
+        "/cars/camber-powerhouse-11-halloween-special/rear.webp",
+        "/cars/camber-powerhouse-11-halloween-special/top.webp",
+        "/cars/camber-powerhouse-11-halloween-special/low.webp"
+      ],
+      "drawn": "2b1bac16"
     },
     {
       "id": "camber-powerhouse-26-halloween-special",
@@ -252,7 +382,17 @@
       "version": "b09eb758",
       "size": 20864245,
       "updated": "2026-12-22",
-      "ready": true
+      "ready": true,
+      "shots": [
+        "/cars/camber-powerhouse-26-halloween-special/right.webp",
+        "/cars/camber-powerhouse-26-halloween-special/left.webp",
+        "/cars/camber-powerhouse-26-halloween-special/side.webp",
+        "/cars/camber-powerhouse-26-halloween-special/front.webp",
+        "/cars/camber-powerhouse-26-halloween-special/rear.webp",
+        "/cars/camber-powerhouse-26-halloween-special/top.webp",
+        "/cars/camber-powerhouse-26-halloween-special/low.webp"
+      ],
+      "drawn": "b09eb758"
     },
     {
       "id": "kuiper-darkstar-racing-69",
@@ -266,7 +406,17 @@
       "size": 77711664,
       "updated": "2026-12-22",
       "image": "/garage/kuiper-darkstar-racing-69-06cb574b.webp",
-      "ready": true
+      "ready": true,
+      "shots": [
+        "/cars/kuiper-darkstar-racing-69/right.webp",
+        "/cars/kuiper-darkstar-racing-69/left.webp",
+        "/cars/kuiper-darkstar-racing-69/side.webp",
+        "/cars/kuiper-darkstar-racing-69/front.webp",
+        "/cars/kuiper-darkstar-racing-69/rear.webp",
+        "/cars/kuiper-darkstar-racing-69/top.webp",
+        "/cars/kuiper-darkstar-racing-69/low.webp"
+      ],
+      "drawn": "51fb5b92"
     },
     {
       "id": "kuiper-darkstar-racing-20",
@@ -280,7 +430,17 @@
       "size": 77711839,
       "updated": "2026-12-22",
       "image": "/garage/kuiper-darkstar-racing-20-c92d7f6d.webp",
-      "ready": true
+      "ready": true,
+      "shots": [
+        "/cars/kuiper-darkstar-racing-20/right.webp",
+        "/cars/kuiper-darkstar-racing-20/left.webp",
+        "/cars/kuiper-darkstar-racing-20/side.webp",
+        "/cars/kuiper-darkstar-racing-20/front.webp",
+        "/cars/kuiper-darkstar-racing-20/rear.webp",
+        "/cars/kuiper-darkstar-racing-20/top.webp",
+        "/cars/kuiper-darkstar-racing-20/low.webp"
+      ],
+      "drawn": "e9c8f0f7"
     },
     {
       "id": "kuiper-darkstar-racing-69-miami-special",
@@ -295,7 +455,17 @@
       "size": 23346088,
       "updated": "2026-12-22",
       "image": "/garage/kuiper-darkstar-racing-69-miami-special-52761b9c.webp",
-      "ready": true
+      "ready": true,
+      "shots": [
+        "/cars/kuiper-darkstar-racing-69-miami-special/right.webp",
+        "/cars/kuiper-darkstar-racing-69-miami-special/left.webp",
+        "/cars/kuiper-darkstar-racing-69-miami-special/side.webp",
+        "/cars/kuiper-darkstar-racing-69-miami-special/front.webp",
+        "/cars/kuiper-darkstar-racing-69-miami-special/rear.webp",
+        "/cars/kuiper-darkstar-racing-69-miami-special/top.webp",
+        "/cars/kuiper-darkstar-racing-69-miami-special/low.webp"
+      ],
+      "drawn": "d636d336"
     },
     {
       "id": "kuiper-darkstar-racing-20-miami-special",
@@ -310,7 +480,17 @@
       "size": 23346368,
       "updated": "2026-12-22",
       "image": "/garage/kuiper-darkstar-racing-20-miami-special-e12eb239.webp",
-      "ready": true
+      "ready": true,
+      "shots": [
+        "/cars/kuiper-darkstar-racing-20-miami-special/right.webp",
+        "/cars/kuiper-darkstar-racing-20-miami-special/left.webp",
+        "/cars/kuiper-darkstar-racing-20-miami-special/side.webp",
+        "/cars/kuiper-darkstar-racing-20-miami-special/front.webp",
+        "/cars/kuiper-darkstar-racing-20-miami-special/rear.webp",
+        "/cars/kuiper-darkstar-racing-20-miami-special/top.webp",
+        "/cars/kuiper-darkstar-racing-20-miami-special/low.webp"
+      ],
+      "drawn": "6e727481"
     },
     {
       "id": "kv-group-7",
@@ -329,7 +509,17 @@
         "/helmets/kv-group-7-9de843eb-r.webp",
         "/helmets/kv-group-7-9de843eb-s.webp"
       ],
-      "driver": "Noah Sparks"
+      "driver": "Noah Sparks",
+      "shots": [
+        "/cars/kv-group-7/right.webp",
+        "/cars/kv-group-7/left.webp",
+        "/cars/kv-group-7/side.webp",
+        "/cars/kv-group-7/front.webp",
+        "/cars/kv-group-7/rear.webp",
+        "/cars/kv-group-7/top.webp",
+        "/cars/kv-group-7/low.webp"
+      ],
+      "drawn": "890aedfb"
     },
     {
       "id": "kv-group-90",
@@ -348,7 +538,17 @@
         "/helmets/kv-group-90-95834380-r.webp",
         "/helmets/kv-group-90-95834380-s.webp"
       ],
-      "driver": "Ryan Hawk"
+      "driver": "Ryan Hawk",
+      "shots": [
+        "/cars/kv-group-90/right.webp",
+        "/cars/kv-group-90/left.webp",
+        "/cars/kv-group-90/side.webp",
+        "/cars/kv-group-90/front.webp",
+        "/cars/kv-group-90/rear.webp",
+        "/cars/kv-group-90/top.webp",
+        "/cars/kv-group-90/low.webp"
+      ],
+      "drawn": "410aa20d"
     },
     {
       "id": "manthex-37",
@@ -368,7 +568,17 @@
         "/helmets/manthex-37-297e664e-r.webp",
         "/helmets/manthex-37-297e664e-s.webp"
       ],
-      "driver": "Federico Latini"
+      "driver": "Federico Latini",
+      "shots": [
+        "/cars/manthex-37/right.webp",
+        "/cars/manthex-37/left.webp",
+        "/cars/manthex-37/side.webp",
+        "/cars/manthex-37/front.webp",
+        "/cars/manthex-37/rear.webp",
+        "/cars/manthex-37/top.webp",
+        "/cars/manthex-37/low.webp"
+      ],
+      "drawn": "ce1f0f5f"
     },
     {
       "id": "manthex-99",
@@ -388,7 +598,17 @@
         "/helmets/manthex-99-2157d690-r.webp",
         "/helmets/manthex-99-2157d690-s.webp"
       ],
-      "driver": "Karol Wieczynski"
+      "driver": "Karol Wieczynski",
+      "shots": [
+        "/cars/manthex-99/right.webp",
+        "/cars/manthex-99/left.webp",
+        "/cars/manthex-99/side.webp",
+        "/cars/manthex-99/front.webp",
+        "/cars/manthex-99/rear.webp",
+        "/cars/manthex-99/top.webp",
+        "/cars/manthex-99/low.webp"
+      ],
+      "drawn": "3ce2e149"
     },
     {
       "id": "manthex-00-reserve",
@@ -408,7 +628,17 @@
         "/helmets/manthex-00-reserve-2121e9bc-r.webp",
         "/helmets/manthex-00-reserve-2121e9bc-s.webp"
       ],
-      "driver": "Riccardo Bozzon"
+      "driver": "Riccardo Bozzon",
+      "shots": [
+        "/cars/manthex-00-reserve/right.webp",
+        "/cars/manthex-00-reserve/left.webp",
+        "/cars/manthex-00-reserve/side.webp",
+        "/cars/manthex-00-reserve/front.webp",
+        "/cars/manthex-00-reserve/rear.webp",
+        "/cars/manthex-00-reserve/top.webp",
+        "/cars/manthex-00-reserve/low.webp"
+      ],
+      "drawn": "fff8d638"
     },
     {
       "id": "manthex-58-reserve",
@@ -428,7 +658,17 @@
         "/helmets/manthex-58-reserve-8a33a60c-r.webp",
         "/helmets/manthex-58-reserve-8a33a60c-s.webp"
       ],
-      "driver": "Beckham Littleton"
+      "driver": "Beckham Littleton",
+      "shots": [
+        "/cars/manthex-58-reserve/right.webp",
+        "/cars/manthex-58-reserve/left.webp",
+        "/cars/manthex-58-reserve/side.webp",
+        "/cars/manthex-58-reserve/front.webp",
+        "/cars/manthex-58-reserve/rear.webp",
+        "/cars/manthex-58-reserve/top.webp",
+        "/cars/manthex-58-reserve/low.webp"
+      ],
+      "drawn": "d50d1b39"
     },
     {
       "id": "maryland-simsport-14",
@@ -448,7 +688,17 @@
         "/helmets/maryland-simsport-14-6a187c04-r.webp",
         "/helmets/maryland-simsport-14-6a187c04-s.webp"
       ],
-      "driver": "Petar Prentic"
+      "driver": "Petar Prentic",
+      "shots": [
+        "/cars/maryland-simsport-14/right.webp",
+        "/cars/maryland-simsport-14/left.webp",
+        "/cars/maryland-simsport-14/side.webp",
+        "/cars/maryland-simsport-14/front.webp",
+        "/cars/maryland-simsport-14/rear.webp",
+        "/cars/maryland-simsport-14/top.webp",
+        "/cars/maryland-simsport-14/low.webp"
+      ],
+      "drawn": "f1cbe2c0"
     },
     {
       "id": "maryland-simsport-95",
@@ -468,7 +718,17 @@
         "/helmets/maryland-simsport-95-deac5450-r.webp",
         "/helmets/maryland-simsport-95-deac5450-s.webp"
       ],
-      "driver": "Murat Goodman"
+      "driver": "Murat Goodman",
+      "shots": [
+        "/cars/maryland-simsport-95/right.webp",
+        "/cars/maryland-simsport-95/left.webp",
+        "/cars/maryland-simsport-95/side.webp",
+        "/cars/maryland-simsport-95/front.webp",
+        "/cars/maryland-simsport-95/rear.webp",
+        "/cars/maryland-simsport-95/top.webp",
+        "/cars/maryland-simsport-95/low.webp"
+      ],
+      "drawn": "12b09570"
     },
     {
       "id": "maryland-simsport-14-miami-special",
@@ -483,7 +743,17 @@
       "size": 63760301,
       "updated": "2026-12-22",
       "image": "/garage/maryland-simsport-14-miami-special-07eadba3.webp",
-      "ready": true
+      "ready": true,
+      "shots": [
+        "/cars/maryland-simsport-14-miami-special/right.webp",
+        "/cars/maryland-simsport-14-miami-special/left.webp",
+        "/cars/maryland-simsport-14-miami-special/side.webp",
+        "/cars/maryland-simsport-14-miami-special/front.webp",
+        "/cars/maryland-simsport-14-miami-special/rear.webp",
+        "/cars/maryland-simsport-14-miami-special/top.webp",
+        "/cars/maryland-simsport-14-miami-special/low.webp"
+      ],
+      "drawn": "fbd3b2c8"
     },
     {
       "id": "maryland-simsport-95-miami-special",
@@ -498,7 +768,17 @@
       "size": 57829108,
       "updated": "2026-12-22",
       "image": "/garage/maryland-simsport-95-miami-special-53e23ab9.webp",
-      "ready": true
+      "ready": true,
+      "shots": [
+        "/cars/maryland-simsport-95-miami-special/right.webp",
+        "/cars/maryland-simsport-95-miami-special/left.webp",
+        "/cars/maryland-simsport-95-miami-special/side.webp",
+        "/cars/maryland-simsport-95-miami-special/front.webp",
+        "/cars/maryland-simsport-95-miami-special/rear.webp",
+        "/cars/maryland-simsport-95-miami-special/top.webp",
+        "/cars/maryland-simsport-95-miami-special/low.webp"
+      ],
+      "drawn": "7cfa922e"
     },
     {
       "id": "maryland-simsport-95-istanbul-special",
@@ -513,7 +793,17 @@
       "size": 46129863,
       "updated": "2026-12-22",
       "image": "/garage/maryland-simsport-95-istanbul-special-8b1795bd.webp",
-      "ready": true
+      "ready": true,
+      "shots": [
+        "/cars/maryland-simsport-95-istanbul-special/right.webp",
+        "/cars/maryland-simsport-95-istanbul-special/left.webp",
+        "/cars/maryland-simsport-95-istanbul-special/side.webp",
+        "/cars/maryland-simsport-95-istanbul-special/front.webp",
+        "/cars/maryland-simsport-95-istanbul-special/rear.webp",
+        "/cars/maryland-simsport-95-istanbul-special/top.webp",
+        "/cars/maryland-simsport-95-istanbul-special/low.webp"
+      ],
+      "drawn": "388f3a9b"
     },
     {
       "id": "fox-esports-44",
@@ -533,7 +823,17 @@
         "https://files.afoleague.uk/pics/85d7eeca-XonHlhpu0Zb7.webp",
         "https://files.afoleague.uk/pics/85d7eeca-xgi6w4tg8veU.webp"
       ],
-      "driver": "James Knox"
+      "driver": "James Knox",
+      "shots": [
+        "/cars/fox-esports-44/right.webp",
+        "/cars/fox-esports-44/left.webp",
+        "/cars/fox-esports-44/side.webp",
+        "/cars/fox-esports-44/front.webp",
+        "/cars/fox-esports-44/rear.webp",
+        "/cars/fox-esports-44/top.webp",
+        "/cars/fox-esports-44/low.webp"
+      ],
+      "drawn": "85d7eeca"
     },
     {
       "id": "fox-esports-31",
@@ -547,7 +847,17 @@
       "size": 7952688,
       "updated": "2026-12-22",
       "image": "/garage/fox-esports-31-159cbd9a.webp",
-      "ready": true
+      "ready": true,
+      "shots": [
+        "/cars/fox-esports-31/right.webp",
+        "/cars/fox-esports-31/left.webp",
+        "/cars/fox-esports-31/side.webp",
+        "/cars/fox-esports-31/front.webp",
+        "/cars/fox-esports-31/rear.webp",
+        "/cars/fox-esports-31/top.webp",
+        "/cars/fox-esports-31/low.webp"
+      ],
+      "drawn": "19addc95"
     },
     {
       "id": "fox-esports-44-reserve",
@@ -561,7 +871,17 @@
       "size": 7952125,
       "updated": "2026-12-22",
       "image": "/garage/fox-esports-44-reserve-25c27b81.webp",
-      "ready": true
+      "ready": true,
+      "shots": [
+        "/cars/fox-esports-44-reserve/right.webp",
+        "/cars/fox-esports-44-reserve/left.webp",
+        "/cars/fox-esports-44-reserve/side.webp",
+        "/cars/fox-esports-44-reserve/front.webp",
+        "/cars/fox-esports-44-reserve/rear.webp",
+        "/cars/fox-esports-44-reserve/top.webp",
+        "/cars/fox-esports-44-reserve/low.webp"
+      ],
+      "drawn": "e9a1bdb1"
     },
     {
       "id": "sky-clan-esports-15",
@@ -581,7 +901,17 @@
         "/helmets/sky-clan-esports-15-7c3c9e4f-r.webp",
         "/helmets/sky-clan-esports-15-7c3c9e4f-s.webp"
       ],
-      "driver": "Frederick Nicholls"
+      "driver": "Frederick Nicholls",
+      "shots": [
+        "/cars/sky-clan-esports-15/right.webp",
+        "/cars/sky-clan-esports-15/left.webp",
+        "/cars/sky-clan-esports-15/side.webp",
+        "/cars/sky-clan-esports-15/front.webp",
+        "/cars/sky-clan-esports-15/rear.webp",
+        "/cars/sky-clan-esports-15/top.webp",
+        "/cars/sky-clan-esports-15/low.webp"
+      ],
+      "drawn": "21fef21f"
     },
     {
       "id": "sky-clan-esports-19",
@@ -601,7 +931,17 @@
         "/helmets/sky-clan-esports-19-ad46a487-r.webp",
         "/helmets/sky-clan-esports-19-ad46a487-s.webp"
       ],
-      "driver": "Mason Clark"
+      "driver": "Mason Clark",
+      "shots": [
+        "/cars/sky-clan-esports-19/right.webp",
+        "/cars/sky-clan-esports-19/left.webp",
+        "/cars/sky-clan-esports-19/side.webp",
+        "/cars/sky-clan-esports-19/front.webp",
+        "/cars/sky-clan-esports-19/rear.webp",
+        "/cars/sky-clan-esports-19/top.webp",
+        "/cars/sky-clan-esports-19/low.webp"
+      ],
+      "drawn": "b9644ac9"
     },
     {
       "id": "sky-clan-esports-15-sepang-special",
@@ -616,13 +956,23 @@
       "size": 20760250,
       "updated": "2026-12-22",
       "image": "/garage/sky-clan-esports-15-sepang-special-02495182.webp",
-      "ready": true
+      "ready": true,
+      "shots": [
+        "/cars/sky-clan-esports-15-sepang-special/right.webp",
+        "/cars/sky-clan-esports-15-sepang-special/left.webp",
+        "/cars/sky-clan-esports-15-sepang-special/side.webp",
+        "/cars/sky-clan-esports-15-sepang-special/front.webp",
+        "/cars/sky-clan-esports-15-sepang-special/rear.webp",
+        "/cars/sky-clan-esports-15-sepang-special/top.webp",
+        "/cars/sky-clan-esports-15-sepang-special/low.webp"
+      ],
+      "drawn": "7988f42e"
     },
     {
       "id": "sky-clan-esports-19-sepang-special",
       "league": "L1",
       "team": "SKY CLAN eSPORTS",
-      "number": "19",
+      "number": "57",
       "kind": "special",
       "label": "Sepang special",
       "folder": "SKY CLAN BMW - GAZ - MAY",
@@ -631,7 +981,17 @@
       "size": 20200313,
       "updated": "2026-12-22",
       "image": "/garage/sky-clan-esports-19-sepang-special-53c54f10.webp",
-      "ready": true
+      "ready": true,
+      "shots": [
+        "/cars/sky-clan-esports-19-sepang-special/right.webp",
+        "/cars/sky-clan-esports-19-sepang-special/left.webp",
+        "/cars/sky-clan-esports-19-sepang-special/side.webp",
+        "/cars/sky-clan-esports-19-sepang-special/front.webp",
+        "/cars/sky-clan-esports-19-sepang-special/rear.webp",
+        "/cars/sky-clan-esports-19-sepang-special/top.webp",
+        "/cars/sky-clan-esports-19-sepang-special/low.webp"
+      ],
+      "drawn": "280763c9"
     },
     {
       "id": "sky-clan-esports-15-silverstone-special",
@@ -646,7 +1006,17 @@
       "size": 20045341,
       "updated": "2026-12-22",
       "image": "/garage/sky-clan-esports-15-silverstone-special-d01a94c1.webp",
-      "ready": true
+      "ready": true,
+      "shots": [
+        "/cars/sky-clan-esports-15-silverstone-special/right.webp",
+        "/cars/sky-clan-esports-15-silverstone-special/left.webp",
+        "/cars/sky-clan-esports-15-silverstone-special/side.webp",
+        "/cars/sky-clan-esports-15-silverstone-special/front.webp",
+        "/cars/sky-clan-esports-15-silverstone-special/rear.webp",
+        "/cars/sky-clan-esports-15-silverstone-special/top.webp",
+        "/cars/sky-clan-esports-15-silverstone-special/low.webp"
+      ],
+      "drawn": "dc62ce32"
     },
     {
       "id": "sky-clan-esports-63-silverstone-special",
@@ -661,7 +1031,17 @@
       "size": 21065692,
       "updated": "2026-12-22",
       "image": "/garage/sky-clan-esports-63-silverstone-special-b2dc3895.webp",
-      "ready": true
+      "ready": true,
+      "shots": [
+        "/cars/sky-clan-esports-63-silverstone-special/right.webp",
+        "/cars/sky-clan-esports-63-silverstone-special/left.webp",
+        "/cars/sky-clan-esports-63-silverstone-special/side.webp",
+        "/cars/sky-clan-esports-63-silverstone-special/front.webp",
+        "/cars/sky-clan-esports-63-silverstone-special/rear.webp",
+        "/cars/sky-clan-esports-63-silverstone-special/top.webp",
+        "/cars/sky-clan-esports-63-silverstone-special/low.webp"
+      ],
+      "drawn": "6ad8ad03"
     },
     {
       "id": "888-vauxhall-6",
@@ -675,7 +1055,17 @@
       "size": 93229974,
       "updated": "2026-12-22",
       "image": "/garage/888-vauxhall-6-8a6d5cd7.webp",
-      "ready": true
+      "ready": true,
+      "shots": [
+        "/cars/888-vauxhall-6/right.webp",
+        "/cars/888-vauxhall-6/left.webp",
+        "/cars/888-vauxhall-6/side.webp",
+        "/cars/888-vauxhall-6/front.webp",
+        "/cars/888-vauxhall-6/rear.webp",
+        "/cars/888-vauxhall-6/top.webp",
+        "/cars/888-vauxhall-6/low.webp"
+      ],
+      "drawn": "f76ac46d"
     },
     {
       "id": "888-vauxhall-8",
@@ -695,7 +1085,17 @@
         "/helmets/888-vauxhall-8-58461a10-r.webp",
         "/helmets/888-vauxhall-8-58461a10-s.webp"
       ],
-      "driver": "Angel Arevalo"
+      "driver": "Angel Arevalo",
+      "shots": [
+        "/cars/888-vauxhall-8/right.webp",
+        "/cars/888-vauxhall-8/left.webp",
+        "/cars/888-vauxhall-8/side.webp",
+        "/cars/888-vauxhall-8/front.webp",
+        "/cars/888-vauxhall-8/rear.webp",
+        "/cars/888-vauxhall-8/top.webp",
+        "/cars/888-vauxhall-8/low.webp"
+      ],
+      "drawn": "fce445a6"
     },
     {
       "id": "vega-sport-gp-38",
@@ -714,7 +1114,17 @@
         "/helmets/vega-sport-gp-38-1ac58196-r.webp",
         "/helmets/vega-sport-gp-38-1ac58196-s.webp"
       ],
-      "driver": "Dan Thyn"
+      "driver": "Dan Thyn",
+      "shots": [
+        "/cars/vega-sport-gp-38/right.webp",
+        "/cars/vega-sport-gp-38/left.webp",
+        "/cars/vega-sport-gp-38/side.webp",
+        "/cars/vega-sport-gp-38/front.webp",
+        "/cars/vega-sport-gp-38/rear.webp",
+        "/cars/vega-sport-gp-38/top.webp",
+        "/cars/vega-sport-gp-38/low.webp"
+      ],
+      "drawn": "8ec15e67"
     },
     {
       "id": "vega-sport-gp-46",
@@ -733,7 +1143,17 @@
         "/helmets/vega-sport-gp-46-5d8dec71-r.webp",
         "/helmets/vega-sport-gp-46-5d8dec71-s.webp"
       ],
-      "driver": "Alex Tudorie"
+      "driver": "Alex Tudorie",
+      "shots": [
+        "/cars/vega-sport-gp-46/right.webp",
+        "/cars/vega-sport-gp-46/left.webp",
+        "/cars/vega-sport-gp-46/side.webp",
+        "/cars/vega-sport-gp-46/front.webp",
+        "/cars/vega-sport-gp-46/rear.webp",
+        "/cars/vega-sport-gp-46/top.webp",
+        "/cars/vega-sport-gp-46/low.webp"
+      ],
+      "drawn": "23fc0b5a"
     },
     {
       "id": "vega-sport-gp-38-miami-special",
@@ -747,7 +1167,17 @@
       "version": "38a135ac",
       "size": 44315494,
       "updated": "2026-12-22",
-      "ready": true
+      "ready": true,
+      "shots": [
+        "/cars/vega-sport-gp-38-miami-special/right.webp",
+        "/cars/vega-sport-gp-38-miami-special/left.webp",
+        "/cars/vega-sport-gp-38-miami-special/side.webp",
+        "/cars/vega-sport-gp-38-miami-special/front.webp",
+        "/cars/vega-sport-gp-38-miami-special/rear.webp",
+        "/cars/vega-sport-gp-38-miami-special/top.webp",
+        "/cars/vega-sport-gp-38-miami-special/low.webp"
+      ],
+      "drawn": "38a135ac"
     },
     {
       "id": "vega-sport-gp-46-miami-special",
@@ -762,7 +1192,17 @@
       "size": 32549728,
       "updated": "2026-12-22",
       "image": "/garage/vega-sport-gp-46-miami-special-3bd9fb1a.webp",
-      "ready": true
+      "ready": true,
+      "shots": [
+        "/cars/vega-sport-gp-46-miami-special/right.webp",
+        "/cars/vega-sport-gp-46-miami-special/left.webp",
+        "/cars/vega-sport-gp-46-miami-special/side.webp",
+        "/cars/vega-sport-gp-46-miami-special/front.webp",
+        "/cars/vega-sport-gp-46-miami-special/rear.webp",
+        "/cars/vega-sport-gp-46-miami-special/top.webp",
+        "/cars/vega-sport-gp-46-miami-special/low.webp"
+      ],
+      "drawn": "dd972446"
     },
     {
       "id": "vega-sport-gp-29-doom-special",
@@ -776,7 +1216,17 @@
       "version": "3f7c5203",
       "size": 34935345,
       "updated": "2026-12-22",
-      "ready": true
+      "ready": true,
+      "shots": [
+        "/cars/vega-sport-gp-29-doom-special/right.webp",
+        "/cars/vega-sport-gp-29-doom-special/left.webp",
+        "/cars/vega-sport-gp-29-doom-special/side.webp",
+        "/cars/vega-sport-gp-29-doom-special/front.webp",
+        "/cars/vega-sport-gp-29-doom-special/rear.webp",
+        "/cars/vega-sport-gp-29-doom-special/top.webp",
+        "/cars/vega-sport-gp-29-doom-special/low.webp"
+      ],
+      "drawn": "3f7c5203"
     },
     {
       "id": "vega-sport-gp-84-doom-special",
@@ -796,7 +1246,17 @@
         "/helmets/vega-sport-gp-84-doom-special-95f46acb-r.webp",
         "/helmets/vega-sport-gp-84-doom-special-95f46acb-s.webp"
       ],
-      "driver": "Jaden Neal"
+      "driver": "Jaden Neal",
+      "shots": [
+        "/cars/vega-sport-gp-84-doom-special/right.webp",
+        "/cars/vega-sport-gp-84-doom-special/left.webp",
+        "/cars/vega-sport-gp-84-doom-special/side.webp",
+        "/cars/vega-sport-gp-84-doom-special/front.webp",
+        "/cars/vega-sport-gp-84-doom-special/rear.webp",
+        "/cars/vega-sport-gp-84-doom-special/top.webp",
+        "/cars/vega-sport-gp-84-doom-special/low.webp"
+      ],
+      "drawn": "36bfc260"
     },
     {
       "id": "insideways-racing-5",
@@ -816,7 +1276,17 @@
         "https://files.afoleague.uk/pics/49fc69b4-kd-oxHvrK1z5.webp",
         "https://files.afoleague.uk/pics/49fc69b4-qLhyPqgJhz3g.webp"
       ],
-      "driver": "Martijn van 't Land"
+      "driver": "Martijn van 't Land",
+      "shots": [
+        "/cars/insideways-racing-5/right.webp",
+        "/cars/insideways-racing-5/left.webp",
+        "/cars/insideways-racing-5/side.webp",
+        "/cars/insideways-racing-5/front.webp",
+        "/cars/insideways-racing-5/rear.webp",
+        "/cars/insideways-racing-5/top.webp",
+        "/cars/insideways-racing-5/low.webp"
+      ],
+      "drawn": "49fc69b4"
     },
     {
       "id": "insideways-racing-63",
@@ -830,7 +1300,17 @@
       "size": 16077935,
       "updated": "2026-12-22",
       "image": "/garage/insideways-racing-63-ee25b10b.webp",
-      "ready": true
+      "ready": true,
+      "shots": [
+        "/cars/insideways-racing-63/right.webp",
+        "/cars/insideways-racing-63/left.webp",
+        "/cars/insideways-racing-63/side.webp",
+        "/cars/insideways-racing-63/front.webp",
+        "/cars/insideways-racing-63/rear.webp",
+        "/cars/insideways-racing-63/top.webp",
+        "/cars/insideways-racing-63/low.webp"
+      ],
+      "drawn": "56cc60c7"
     },
     {
       "id": "insideways-racing-08-reserve",
@@ -844,35 +1324,67 @@
       "size": 23352625,
       "updated": "2026-12-22",
       "image": "/garage/insideways-racing-08-reserve-4b7571eb.webp",
-      "ready": true
+      "ready": true,
+      "shots": [
+        "/cars/insideways-racing-08-reserve/right.webp",
+        "/cars/insideways-racing-08-reserve/left.webp",
+        "/cars/insideways-racing-08-reserve/side.webp",
+        "/cars/insideways-racing-08-reserve/front.webp",
+        "/cars/insideways-racing-08-reserve/rear.webp",
+        "/cars/insideways-racing-08-reserve/top.webp",
+        "/cars/insideways-racing-08-reserve/low.webp"
+      ],
+      "drawn": "b0c383d5"
     },
     {
       "id": "redline-motorsports-19",
       "league": "L2",
       "team": "Redline Motorsports",
-      "number": "19",
+      "number": "44",
       "kind": "season",
+      "driver": "Jannes Störmer",
       "folder": "Nando - Redline",
       "car": "rss_formula_rss_4_2024",
       "version": "031469a5",
       "size": 7486361,
       "updated": "2026-12-22",
       "image": "/garage/redline-motorsports-19-94aa8b80.webp",
-      "ready": true
+      "ready": true,
+      "shots": [
+        "/cars/redline-motorsports-19/right.webp",
+        "/cars/redline-motorsports-19/left.webp",
+        "/cars/redline-motorsports-19/side.webp",
+        "/cars/redline-motorsports-19/front.webp",
+        "/cars/redline-motorsports-19/rear.webp",
+        "/cars/redline-motorsports-19/top.webp",
+        "/cars/redline-motorsports-19/low.webp"
+      ],
+      "drawn": "031469a5"
     },
     {
       "id": "redline-motorsports-65",
       "league": "L2",
       "team": "Redline Motorsports",
-      "number": "65",
+      "number": "19",
       "kind": "season",
+      "driver": "Milo Takahashi",
       "folder": "M.TakaHashi - Redline",
       "car": "rss_formula_rss_4_2024",
       "version": "987e40e1",
       "size": 7492488,
       "updated": "2026-12-22",
       "image": "/garage/redline-motorsports-65-4fef98bb.webp",
-      "ready": true
+      "ready": true,
+      "shots": [
+        "/cars/redline-motorsports-65/right.webp",
+        "/cars/redline-motorsports-65/left.webp",
+        "/cars/redline-motorsports-65/side.webp",
+        "/cars/redline-motorsports-65/front.webp",
+        "/cars/redline-motorsports-65/rear.webp",
+        "/cars/redline-motorsports-65/top.webp",
+        "/cars/redline-motorsports-65/low.webp"
+      ],
+      "drawn": "987e40e1"
     },
     {
       "id": "maier-gp-10",
@@ -886,7 +1398,17 @@
       "size": 16998710,
       "updated": "2026-12-22",
       "image": "/garage/maier-gp-10-d0d34598.webp",
-      "ready": true
+      "ready": true,
+      "shots": [
+        "/cars/maier-gp-10/right.webp",
+        "/cars/maier-gp-10/left.webp",
+        "/cars/maier-gp-10/side.webp",
+        "/cars/maier-gp-10/front.webp",
+        "/cars/maier-gp-10/rear.webp",
+        "/cars/maier-gp-10/top.webp",
+        "/cars/maier-gp-10/low.webp"
+      ],
+      "drawn": "62bcc9aa"
     },
     {
       "id": "maier-gp-11",
@@ -900,7 +1422,17 @@
       "size": 16998746,
       "updated": "2026-12-22",
       "image": "/garage/maier-gp-11-21aaa30e.webp",
-      "ready": true
+      "ready": true,
+      "shots": [
+        "/cars/maier-gp-11/right.webp",
+        "/cars/maier-gp-11/left.webp",
+        "/cars/maier-gp-11/side.webp",
+        "/cars/maier-gp-11/front.webp",
+        "/cars/maier-gp-11/rear.webp",
+        "/cars/maier-gp-11/top.webp",
+        "/cars/maier-gp-11/low.webp"
+      ],
+      "drawn": "2b2fd855"
     },
     {
       "id": "mandelbaum-motorsport-47",
@@ -919,7 +1451,17 @@
         "/helmets/mandelbaum-motorsport-47-aedf705d-r.webp",
         "/helmets/mandelbaum-motorsport-47-aedf705d-s.webp"
       ],
-      "driver": "Joshi Mandelbaum"
+      "driver": "Joshi Mandelbaum",
+      "shots": [
+        "/cars/mandelbaum-motorsport-47/right.webp",
+        "/cars/mandelbaum-motorsport-47/left.webp",
+        "/cars/mandelbaum-motorsport-47/side.webp",
+        "/cars/mandelbaum-motorsport-47/front.webp",
+        "/cars/mandelbaum-motorsport-47/rear.webp",
+        "/cars/mandelbaum-motorsport-47/top.webp",
+        "/cars/mandelbaum-motorsport-47/low.webp"
+      ],
+      "drawn": "9b824230"
     },
     {
       "id": "mandelbaum-motorsport-51",
@@ -937,7 +1479,17 @@
         "/helmets/mandelbaum-motorsport-51-c3cc543c-l.webp",
         "/helmets/mandelbaum-motorsport-51-c3cc543c-r.webp",
         "/helmets/mandelbaum-motorsport-51-c3cc543c-s.webp"
-      ]
+      ],
+      "shots": [
+        "/cars/mandelbaum-motorsport-51/right.webp",
+        "/cars/mandelbaum-motorsport-51/left.webp",
+        "/cars/mandelbaum-motorsport-51/side.webp",
+        "/cars/mandelbaum-motorsport-51/front.webp",
+        "/cars/mandelbaum-motorsport-51/rear.webp",
+        "/cars/mandelbaum-motorsport-51/top.webp",
+        "/cars/mandelbaum-motorsport-51/low.webp"
+      ],
+      "drawn": "4d59ec33"
     },
     {
       "id": "mantis-gp-21",
@@ -957,7 +1509,17 @@
         "/helmets/mantis-gp-21-770564a2-r.webp",
         "/helmets/mantis-gp-21-770564a2-s.webp"
       ],
-      "driver": "Piotr Syldatk"
+      "driver": "Piotr Syldatk",
+      "shots": [
+        "/cars/mantis-gp-21/right.webp",
+        "/cars/mantis-gp-21/left.webp",
+        "/cars/mantis-gp-21/side.webp",
+        "/cars/mantis-gp-21/front.webp",
+        "/cars/mantis-gp-21/rear.webp",
+        "/cars/mantis-gp-21/top.webp",
+        "/cars/mantis-gp-21/low.webp"
+      ],
+      "drawn": "a9c6d9a3"
     },
     {
       "id": "mantis-gp-58",
@@ -977,7 +1539,17 @@
         "/helmets/mantis-gp-58-8a33a60c-r.webp",
         "/helmets/mantis-gp-58-8a33a60c-s.webp"
       ],
-      "driver": "Beckham Littleton"
+      "driver": "Beckham Littleton",
+      "shots": [
+        "/cars/mantis-gp-58/right.webp",
+        "/cars/mantis-gp-58/left.webp",
+        "/cars/mantis-gp-58/side.webp",
+        "/cars/mantis-gp-58/front.webp",
+        "/cars/mantis-gp-58/rear.webp",
+        "/cars/mantis-gp-58/top.webp",
+        "/cars/mantis-gp-58/low.webp"
+      ],
+      "drawn": "2d3de2b0"
     },
     {
       "id": "northstar-racing-26",
@@ -997,7 +1569,17 @@
         "/helmets/northstar-racing-26-0fb60b9f-r.webp",
         "/helmets/northstar-racing-26-0fb60b9f-s.webp"
       ],
-      "driver": "Lennox Mangold"
+      "driver": "Lennox Mangold",
+      "shots": [
+        "/cars/northstar-racing-26/right.webp",
+        "/cars/northstar-racing-26/left.webp",
+        "/cars/northstar-racing-26/side.webp",
+        "/cars/northstar-racing-26/front.webp",
+        "/cars/northstar-racing-26/rear.webp",
+        "/cars/northstar-racing-26/top.webp",
+        "/cars/northstar-racing-26/low.webp"
+      ],
+      "drawn": "37ac2dcc"
     },
     {
       "id": "northstar-racing-81",
@@ -1017,7 +1599,17 @@
         "/helmets/northstar-racing-81-e7a8d8e5-r.webp",
         "/helmets/northstar-racing-81-e7a8d8e5-s.webp"
       ],
-      "driver": "Mano Manikandan"
+      "driver": "Mano Manikandan",
+      "shots": [
+        "/cars/northstar-racing-81/right.webp",
+        "/cars/northstar-racing-81/left.webp",
+        "/cars/northstar-racing-81/side.webp",
+        "/cars/northstar-racing-81/front.webp",
+        "/cars/northstar-racing-81/rear.webp",
+        "/cars/northstar-racing-81/top.webp",
+        "/cars/northstar-racing-81/low.webp"
+      ],
+      "drawn": "11d960ac"
     },
     {
       "id": "prenticality-27",
@@ -1031,7 +1623,17 @@
       "size": 20040455,
       "updated": "2026-12-22",
       "image": "/garage/prenticality-27-ba927d2c.webp",
-      "ready": true
+      "ready": true,
+      "shots": [
+        "/cars/prenticality-27/right.webp",
+        "/cars/prenticality-27/left.webp",
+        "/cars/prenticality-27/side.webp",
+        "/cars/prenticality-27/front.webp",
+        "/cars/prenticality-27/rear.webp",
+        "/cars/prenticality-27/top.webp",
+        "/cars/prenticality-27/low.webp"
+      ],
+      "drawn": "a3f3ccc4"
     },
     {
       "id": "prenticality-95",
@@ -1046,7 +1648,17 @@
       "updated": "2026-12-22",
       "image": "/garage/prenticality-95-c1d107c6.webp",
       "ready": true,
-      "driver": "Dimitrije Badjevic"
+      "driver": "Dimitrije Badjevic",
+      "shots": [
+        "/cars/prenticality-95/right.webp",
+        "/cars/prenticality-95/left.webp",
+        "/cars/prenticality-95/side.webp",
+        "/cars/prenticality-95/front.webp",
+        "/cars/prenticality-95/rear.webp",
+        "/cars/prenticality-95/top.webp",
+        "/cars/prenticality-95/low.webp"
+      ],
+      "drawn": "44853021"
     },
     {
       "id": "redwing-racing-car",
@@ -1059,7 +1671,17 @@
       "version": "b7fbbe9c",
       "size": 11404139,
       "updated": "2026-12-22",
-      "ready": true
+      "ready": true,
+      "shots": [
+        "/cars/redwing-racing-car/right.webp",
+        "/cars/redwing-racing-car/left.webp",
+        "/cars/redwing-racing-car/side.webp",
+        "/cars/redwing-racing-car/front.webp",
+        "/cars/redwing-racing-car/rear.webp",
+        "/cars/redwing-racing-car/top.webp",
+        "/cars/redwing-racing-car/low.webp"
+      ],
+      "drawn": "b7fbbe9c"
     },
     {
       "id": "clark-7-motorsport-22",
@@ -1079,7 +1701,17 @@
         "/helmets/clark-7-motorsport-22-abc05913-r.webp",
         "/helmets/clark-7-motorsport-22-abc05913-s.webp"
       ],
-      "driver": "Alex Quansah"
+      "driver": "Alex Quansah",
+      "shots": [
+        "/cars/clark-7-motorsport-22/right.webp",
+        "/cars/clark-7-motorsport-22/left.webp",
+        "/cars/clark-7-motorsport-22/side.webp",
+        "/cars/clark-7-motorsport-22/front.webp",
+        "/cars/clark-7-motorsport-22/rear.webp",
+        "/cars/clark-7-motorsport-22/top.webp",
+        "/cars/clark-7-motorsport-22/low.webp"
+      ],
+      "drawn": "a525523b"
     },
     {
       "id": "clark-7-motorsport-93",
@@ -1099,7 +1731,17 @@
         "/helmets/clark-7-motorsport-93-14ef82cf-r.webp",
         "/helmets/clark-7-motorsport-93-14ef82cf-s.webp"
       ],
-      "driver": "Simon Pavlik"
+      "driver": "Simon Pavlik",
+      "shots": [
+        "/cars/clark-7-motorsport-93/right.webp",
+        "/cars/clark-7-motorsport-93/left.webp",
+        "/cars/clark-7-motorsport-93/side.webp",
+        "/cars/clark-7-motorsport-93/front.webp",
+        "/cars/clark-7-motorsport-93/rear.webp",
+        "/cars/clark-7-motorsport-93/top.webp",
+        "/cars/clark-7-motorsport-93/low.webp"
+      ],
+      "drawn": "aa3da2d8"
     },
     {
       "id": "k2-vortex-89",
@@ -1112,7 +1754,17 @@
       "version": "b7db1f10",
       "size": 17148411,
       "updated": "2026-12-22",
-      "ready": true
+      "ready": true,
+      "shots": [
+        "/cars/k2-vortex-89/right.webp",
+        "/cars/k2-vortex-89/left.webp",
+        "/cars/k2-vortex-89/side.webp",
+        "/cars/k2-vortex-89/front.webp",
+        "/cars/k2-vortex-89/rear.webp",
+        "/cars/k2-vortex-89/top.webp",
+        "/cars/k2-vortex-89/low.webp"
+      ],
+      "drawn": "b7db1f10"
     },
     {
       "id": "vsdda-29",
@@ -1132,7 +1784,17 @@
         "/helmets/vsdda-29-2930aff3-r.webp",
         "/helmets/vsdda-29-2930aff3-s.webp"
       ],
-      "driver": "Mike van Doorn"
+      "driver": "Mike van Doorn",
+      "shots": [
+        "/cars/vsdda-29/right.webp",
+        "/cars/vsdda-29/left.webp",
+        "/cars/vsdda-29/side.webp",
+        "/cars/vsdda-29/front.webp",
+        "/cars/vsdda-29/rear.webp",
+        "/cars/vsdda-29/top.webp",
+        "/cars/vsdda-29/low.webp"
+      ],
+      "drawn": "79fdba35"
     },
     {
       "id": "vsdda-92",
@@ -1152,7 +1814,17 @@
         "/helmets/vsdda-92-78323f13-r.webp",
         "/helmets/vsdda-92-78323f13-s.webp"
       ],
-      "driver": "Yuichi Katagiri"
+      "driver": "Yuichi Katagiri",
+      "shots": [
+        "/cars/vsdda-92/right.webp",
+        "/cars/vsdda-92/left.webp",
+        "/cars/vsdda-92/side.webp",
+        "/cars/vsdda-92/front.webp",
+        "/cars/vsdda-92/rear.webp",
+        "/cars/vsdda-92/top.webp",
+        "/cars/vsdda-92/low.webp"
+      ],
+      "drawn": "0909e10b"
     },
     {
       "id": "vsdda-29-sepang-special",
@@ -1167,7 +1839,17 @@
       "size": 29734060,
       "updated": "2026-12-22",
       "image": "/garage/vsdda-29-sepang-special-3d851e0e.webp",
-      "ready": true
+      "ready": true,
+      "shots": [
+        "/cars/vsdda-29-sepang-special/right.webp",
+        "/cars/vsdda-29-sepang-special/left.webp",
+        "/cars/vsdda-29-sepang-special/side.webp",
+        "/cars/vsdda-29-sepang-special/front.webp",
+        "/cars/vsdda-29-sepang-special/rear.webp",
+        "/cars/vsdda-29-sepang-special/top.webp",
+        "/cars/vsdda-29-sepang-special/low.webp"
+      ],
+      "drawn": "7314d401"
     },
     {
       "id": "vsdda-92-sepang-special",
@@ -1182,7 +1864,17 @@
       "size": 29394700,
       "updated": "2026-12-22",
       "image": "/garage/vsdda-92-sepang-special-2449f6d3.webp",
-      "ready": true
+      "ready": true,
+      "shots": [
+        "/cars/vsdda-92-sepang-special/right.webp",
+        "/cars/vsdda-92-sepang-special/left.webp",
+        "/cars/vsdda-92-sepang-special/side.webp",
+        "/cars/vsdda-92-sepang-special/front.webp",
+        "/cars/vsdda-92-sepang-special/rear.webp",
+        "/cars/vsdda-92-sepang-special/top.webp",
+        "/cars/vsdda-92-sepang-special/low.webp"
+      ],
+      "drawn": "b447f2de"
     },
     {
       "league": "L1",

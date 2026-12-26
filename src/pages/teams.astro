@@ -1,38 +1,44 @@
 ---
+// The Teams: each league as its starting grid from above, a team's car in every slot, in championship order.
 import Layout from '../layouts/Layout.astro';
-import PageHeader from '../components/PageHeader.astro';
-import { photos } from '../lib/photos';
-import Controls from '../components/directory/Controls.astro';
-import TeamCard from '../components/directory/TeamCard.astro';
 import { getProfiles } from '../lib/profiles';
+import { raceCars, shot } from '../lib/carshots';
+import { longest } from '../lib/careers';
+import '../styles/cars.css';
 
-const data = await getProfiles();
-const all = data?.teams ?? [];
-const l = (k: string) => all.filter((t) => t.league === k);
-const ordered = [...l('L1'), ...l('L2')].sort((a, b) => (a.league === b.league ? (a.pos ?? 999) - (b.pos ?? 999) : a.league < b.league ? -1 : 1));
-const place = new Map(['L1', 'L2'].flatMap((k) => ordered.filter((t) => t.league === k).map((t, i) => [t, i] as const)));
-const tabs = [
-  { key: 'L1', label: 'League 1', count: l('L1').length },
-  { key: 'L2', label: 'League 2', count: l('L2').length },
-  { key: 'ALL', label: 'All', count: all.length },
-];
+const data = await getProfiles(), all = data?.teams ?? [];
+const grids = (['L1', 'L2'] as const).map((k) => ({ k, teams: all.filter((t) => t.league === k).sort((a, b) => (a.pos ?? 999) - (b.pos ?? 999)) }));
 ---
 
-<Layout title="The Teams" description="Every Season 5 team in both AFO leagues: line-ups, standings and titles.">
-  <PageHeader photo={photos.insideways} intro="Both leagues, in championship order." title="The Teams" tone="red" />
-  <div data-directory class="bg-black text-white">
-    <section class="on-black">
-      <div class="max-w-6xl mx-auto px-5 pt-10">
-        {data ? <Controls tabs={tabs} noun="teams" sorts={[{ key: 'pos', label: 'Championship' }, { key: 'name', label: 'Name' }]} /> : <p class="font-bold pb-10">The team list is not available right now. Check back soon.</p>}
-      </div>
-    </section>
-    {data && (
-      <section>
-        <div class="max-w-6xl mx-auto px-5 pt-4 pb-16 md:pb-24">
-          <div class="tc-grid" data-grid>{ordered.map((t) => <TeamCard t={t} i={place.get(t)!} listed />)}</div>
-          <p class="text-xl font-bold" data-empty hidden>No teams match that search.</p>
-        </div>
-      </section>
-    )}
+<Layout title="The Teams" description="Every Season 5 team in both AFO leagues, on the grid in championship order.">
+  <div class="cg" data-grids>
+    <div class="cars-in cg-head">
+      <h1 class="display">The Teams</h1>
+      {data && <div class="cg-pick" role="group" aria-label="League">{grids.map(({ k }, i) => <button type="button" data-pick={k} aria-pressed={String(i === 0)} class={k}>League {k[1]}</button>)}</div>}
+      <p>The grid in championship order.</p>
+    </div>
+    {!data && <p class="cars-in pb-16 font-bold">The team list is not available right now. Check back soon.</p>}
+    {grids.map(({ k, teams }, i) => (
+      <ol class={`cg-grid ${k}`} data-side={k} hidden={i > 0}>{teams.map((t, n) => { const [a, b] = raceCars(t); return (
+        <li><a href={`/teams/${t.id}`} style={`--long:${longest(t.name)}`}>
+          <span class="cg-box">
+            <b class="num" aria-label={t.pos ? `Position ${t.pos}` : undefined}>{t.pos ?? '–'}</b>
+            {a ? <img src={shot(a.car, 'top')} alt="" width="420" height="1024" loading={i === 0 && n < 4 ? 'eager' : 'lazy'} decoding="async" class="cg-car" /> : <span class="cg-none">Car to come</span>}
+          </span>
+          <span class="cg-txt" style={`--c:${t.color}`}><span class="display">{t.name}</span><span>{[a?.last, b?.last].filter(Boolean).join(', ') || 'Line-up to come'}</span><span><b class="num">{t.pts ?? 0}</b> points</span></span>
+        </a></li>
+      ); })}</ol>
+    ))}
   </div>
 </Layout>
+
+<script>
+  // One league at a time. /teams#L2 opens League 2, and Back returns to the one you were looking at.
+  const root = document.querySelector('[data-grids]')!, picks = [...root.querySelectorAll<HTMLButtonElement>('[data-pick]')];
+  const pick = (k: string) => {
+    picks.forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.pick === k)));
+    root.querySelectorAll<HTMLElement>('[data-side]').forEach((x) => { x.hidden = x.dataset.side !== k; });
+  };
+  picks.forEach((b) => b.addEventListener('click', () => { pick(b.dataset.pick!); history.replaceState(null, '', `#${b.dataset.pick}`); }));
+  if (location.hash === '#L2') pick('L2');
+</script>

@@ -8,11 +8,12 @@ import { handle, type Deps, type Interaction } from '../contracts-bot/src/bot';
 import type { Bucket } from '../contracts-bot/src/garage';
 import { aim, reminder, sign, sweep, uploads } from '../contracts-bot/src/liveries';
 import { findSkins, packSkin, readZip, type Item } from '../src/scripts/skin-files';
-import type { Car, GarageDoc } from '../src/lib/garage';
+import { isDrawn, shot, VIEWS, type Car, type GarageDoc } from '../src/lib/garage';
 import { problem } from '../src/lib/skin';
 import { entries } from '../src/lib/pack';
 
 const L1 = 'rss_formula_rss_3_v6_2026', F = 'https://files.test';
+const blobs = new Map<string, ArrayBuffer>();
 let doc: GarageDoc, files: Map<string, { b: Uint8Array; at: number; meta?: any }>, store: Map<string, string>, clock: string, work: Promise<unknown>[], edits: any[], posts: any[], dms: any[], saves: string[], race409: number, dmFails: boolean, ups: Map<string, { key: string; meta: any; parts: Map<number, Uint8Array> }>;
 const car = (id: string, team: string, number: string, more: Partial<Car> = {}): Car => ({ id, league: 'L1', team, number, kind: 'season', folder: `OLD ${id}`, car: L1, version: '00000000', size: 5, updated: '2026-12-01', ready: true, image: `/garage/${id}.webp`, ...more });
 const bytes = (x: string | Uint8Array) => (typeof x === 'string' ? new TextEncoder().encode(x) : x);
@@ -29,7 +30,7 @@ const bucket: Bucket = {
   }),
 };
 const d = (): Deps => ({
-  kv: { get: async (k) => store.get(k) ?? null, put: async (k, v) => void store.set(k, v), delete: async (k) => void store.delete(k) },
+  kv: { get: async (k) => store.get(k) ?? null, put: async (k, v) => void store.set(k, v), delete: async (k) => void store.delete(k), getBytes: async (k) => blobs.get(k) ?? null, putBytes: async (k, v) => void blobs.set(k, v) },
   github: { read: async () => { throw new Error('no'); }, write: async () => {} },
   garage: { read: async () => ({ doc: structuredClone(doc), sha: String(saves.length) }), write: async (x, sha, m) => { if (race409-- > 0 || sha !== String(saves.length)) throw new Error('GitHub write failed (409 conflict).'); doc = structuredClone(x); saves.push(m); } },
   bucket, secret: 'shh', editOriginal: async (_t, b) => void edits.push(b), defer: (p) => void work.push(p), now: () => new Date(clock),
@@ -104,6 +105,47 @@ describe('from /livery to the Garage', () => {
     const [body, sig] = t.split('.'), forged = Buffer.from(body, 'base64url').toString().replace('KV_7_PST', 'XX_7_PST');
     expect((await call('info', `${Buffer.from(forged).toString('base64url')}.${sig}`)).status).toBe(403); expect((await call('info', '')).status).toBe(403);
     clock = '2026-12-23T12:00:01Z'; expect((await call('info', t)).status).toBe(403);
+  });
+});
+
+describe('the car drawn from the skin', () => {
+  const art = async (token: string, version: string, n = VIEWS.length) => { const out: string[] = []; for (let k = 0; k < n; k++) out.push((await call(`picture?v=${version}`, token, { method: 'PUT', body: WEBP })).image); return out; };
+  const sendWith = async (token: string, shots: (v: string) => Promise<unknown>) => {
+    const info = await call('info', token), up = await send(token, info.car), pic = await call(`picture?v=${up.version}`, token, { method: 'PUT', body: WEBP });
+    expect((await post('submit', token, { version: up.version, image: pic.image, shots: await shots(up.version) })).ok).toBe(true);
+    return up.version as string;
+  };
+  const approve = () => press(posts.at(-1).body.components[0].components[0].custom_id, admin);
+  const dropLink = () => sign(d(), { mode: 'drop', id: 'x'.repeat(12), by: 'angel', name: 'angel', exp: Date.parse(clock) + 9e6 });
+
+  it('goes on the approval card and, once approved, on the car', async () => {
+    const t = tokenOf(await cmd('livery', mgr, kv)); let shots: string[] = []; const v = await sendWith(t, async (x) => (shots = await art(t, x)));
+    const e = posts[0].body.embeds; expect(e[0].image.url).toBe(shots[0]); expect([e[1].image.url, e[2].image.url]).toEqual([shots[4], shots[5]]); expect(e.slice(0, 3).every((x: any) => x.url === e[0].url)).toBe(true);
+    await approve(); const c = doc.cars.find((x) => x.id === 'kv-7')!; expect(c).toMatchObject({ shots, drawn: v, version: v }); expect(isDrawn(c)).toBe(true); expect(shot(c, 'top')).toBe(shots[5]);
+    clock = '2026-12-30T22:45:00Z'; await sweep(d()); for (const x of shots) expect(files.has(x.slice(F.length + 1))).toBe(true);
+  });
+  it('keeps the old pictures, marked as old, when a browser could not draw it or sent the wrong ones', async () => {
+    Object.assign(doc.cars[0], { shots: VIEWS.map((x) => `/cars/kv-7/${x}.webp`), drawn: '00000000' });
+    for (const bad of [async () => undefined, async (v: string) => art(tokenOf(await cmd('livery', mgr, kv)), v, 3), async () => VIEWS.map((x) => `https://elsewhere.test/${x}.webp`)]) {
+      clock = new Date(Date.parse(clock) + 60_000).toISOString(); const r = await cmd('livery', mgr, kv); expect(r.components[0].components[0].url.length).toBeLessThan(700);
+      const v = await sendWith(tokenOf(r), bad); expect(posts.at(-1).body.embeds[0].description).toMatch(/couldn't be drawn/); await approve();
+      const c = doc.cars.find((x) => x.id === 'kv-7')!; expect(c.version).toBe(v); expect(c.shots![0]).toBe('/cars/kv-7/right.webp'); expect(isDrawn(c)).toBe(false);
+    }
+  });
+  it('an administrator can draw a missing one later, but only for the livery it has now', async () => {
+    const t = tokenOf(await cmd('livery', mgr, kv)), v = await sendWith(t, async () => undefined); await approve();
+    const a = await dropLink(), shots = await art(a, v), n = saves.length;
+    const u = new URL(`https://bot.test/up/skin?v=${v}`), got = await uploads(new Request(u, { headers: { authorization: `Bearer ${a}` } }), u, d()); expect((await readZip(await got.blob())).length).toBeGreaterThan(2);
+    expect((await post('drawn', a, { cars: [{ id: 'kv-7', version: '00000000', shots }] })).saved).toEqual([]); expect(saves).toHaveLength(n);
+    expect((await post('drawn', a, { cars: [{ id: 'kv-7', version: v, shots }] })).saved).toEqual(['kv-7']); expect(doc.cars.find((x) => x.id === 'kv-7')).toMatchObject({ shots, drawn: v });
+    expect((await post('drawn', t, { cars: [] })).error).toBeTruthy(); expect((await call(`skin?v=${v}`, t)).error).toBeTruthy();
+  });
+  it('the car shapes go in by an admin link, come out for any upload link, and never without one', async () => {
+    const a = await dropLink(), t = tokenOf(await cmd('livery', mgr, kv)), at = 'car?l=L1&b=0a1b2c3d&n=', raw = async (path: string, token: string) => { const u = new URL(`https://bot.test/up/${path}`); return uploads(new Request(u, { headers: { authorization: `Bearer ${token}` } }), u, d()); };
+    expect((await call('car?l=L1', t)).status).toBe(404); expect((await call(`${at}1`, t, { method: 'PUT', body: WEBP })).error).toBeTruthy();
+    await call(`${at}1`, a, { method: 'PUT', body: WEBP }); expect((await post('carset', a, { l: 'L1', build: '0a1b2c3d', of: 2 })).error).toMatch(/Part 2 of 2 is missing/); expect((await call('car?l=L1', t)).status).toBe(404);
+    await call(`${at}2`, a, { method: 'PUT', body: PIC }); expect((await post('carset', a, { l: 'L1', build: '0a1b2c3d', of: 2 })).ok).toBe(true);
+    expect(await call('car?l=L1', t)).toMatchObject({ build: '0a1b2c3d', of: 2 }); expect(new Uint8Array(await (await raw(`${at}2`, t)).arrayBuffer())).toEqual(PIC); expect((await raw(`${at}2`, 'nope')).status).toBe(403); expect((await raw(`${at}3`, t)).status).toBe(404);
   });
 });
 

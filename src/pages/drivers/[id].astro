@@ -9,7 +9,7 @@ import SeasonTable from '../../components/directory/SeasonTable.astro';
 import { carOf, helmetOf } from '../../lib/helmets';
 import { canonTeam } from '../../lib/rivalries';
 import { country, driverCareer, ghost, longest } from '../../lib/careers';
-import { fileUrl, isOpen, isReady, mb } from '../../lib/garage';
+import { fileUrl, isDrawn, isOpen, isReady, mb, shot } from '../../lib/garage';
 import { getProfiles, ordinal, headToHead } from '../../lib/profiles';
 import Contracts from '../../components/Contracts.astro';
 import { driverContracts, extends_, extensionOf, isFuture, races, SEASON } from '../../lib/contracts';
@@ -34,6 +34,7 @@ const plate = (l: string) => { const c = l === 'L1' ? '#ff0000' : '#00ffb7', clo
 const accent = driver.team ? color : undefined;
 const helmet = helmetOf(driver);
 const car = isOpen ? carOf(driver) : undefined;
+const carArt = car && isDrawn(car) ? shot(car, 'right') : undefined; // the car as drawn from its skin
 const run = await driverCareer(driver);
 const T = run?.totals;
 const facts: [string, string | null | undefined][] = [
@@ -99,9 +100,10 @@ const h2h = mates.flatMap((m) => {
         </div>
       )}
 
-      {car && (car.image || isReady(car)) && (
+      {car && (carArt || car.image || isReady(car)) && (
         <div class="flex flex-wrap bg-black text-white">
-          {car.image && <img src={car.image} alt={`${driver.team}'s number ${car.number} car`} width="960" height="540" loading="lazy" decoding="async" class="basis-[420px] grow-[3] min-w-0 w-3/5 object-cover" />}
+          {carArt ? <img src={carArt} alt={`${driver.team}'s number ${car.number} car`} width="1200" height="570" loading="lazy" decoding="async" class="basis-[420px] grow-[3] min-w-0 w-3/5 object-contain p-4 bg-[#242424]" />
+            : car.image && <img src={car.image} alt={`${driver.team}'s number ${car.number} car`} width="960" height="540" loading="lazy" decoding="async" class="basis-[420px] grow-[3] min-w-0 w-3/5 object-cover" />}
           <div class="basis-[300px] grow-[2] p-7 md:p-9 flex flex-col justify-between gap-7">
             <div>
               <h2 class="display text-[52px]">The number {car.number} car</h2>
