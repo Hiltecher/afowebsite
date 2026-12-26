@@ -1,0 +1,33 @@
+---
+// Draft top of a team page: both cars, from any side, then the one-off liveries.
+import Layout from '../../layouts/Layout.astro';
+import Bar from '../../components/cars/Bar.astro';
+import TeamLogo from '../../components/TeamLogo.astro';
+import { getProfiles, ordinal } from '../../lib/profiles';
+import { raceCars, shot, specials, SIZE, type View } from '../../lib/carshots';
+import { carName } from '../../lib/garage';
+import '../../styles/cars.css';
+export async function getStaticPaths() { return ((await getProfiles())?.teams ?? []).map((team) => ({ params: { id: team.id }, props: { team } })); }
+const { team } = Astro.props, cars = raceCars(team), more = specials(team), long = Math.max(...team.name.split(/\s+/).map((w) => w.length));
+const views: [string, View, View][] = [['Front', 'right', 'left'], ['Side', 'side', 'side'], ['Nose', 'front', 'front'], ['Back', 'rear', 'rear'], ['Above', 'top', 'top']];
+---
+<Layout noindex title={`Draft: ${team.name}`}>
+  <section class="ct" style={`--c:${team.color};--ink:${team.textOn === 'ink' ? '#000' : '#fff'};--lg:${team.league === 'L1' ? '#ff0000' : '#00ffb7'};--long:${long}`}>
+    <div class="cd-in ct-head"><div><p class="ct-lg">League {team.league[1]}{team.pos ? `, ${ordinal(team.pos)}` : ''}</p><h1 class="display">{team.name}</h1></div><TeamLogo team={team.name} size="lg" alt="" /></div>
+    <div class="ct-stage" data-stage>
+      {views.map(([n, a, b], i) => <div class={`ct-view v-${a}`} data-view={n} hidden={i > 0}>{cars.map(({ car, last }, j) => { const v = j ? b : a; return <figure><img src={shot(car, v)} alt={`Car ${car.number}, ${n.toLowerCase()} view`} width={SIZE[v][0]} height={SIZE[v][1]} loading={i ? 'lazy' : 'eager'} /><figcaption><b class="num">{car.number}</b>{last ?? carName(car)}</figcaption></figure>; })}</div>)}
+      {!cars.length && <p class="cd-in ct-none">This team's cars are still to be drawn.</p>}
+    </div>
+    {cars.length > 0 && <div class="ct-pick" role="group" aria-label="View">{views.map(([n], i) => <button type="button" data-pick={n} aria-pressed={String(i === 0)}>{n}</button>)}</div>}
+  </section>
+  {more.length > 0 && <section class="cd-sec blk"><div class="cd-in"><h2 class="display cd-h">One-off liveries</h2></div>
+    <ul class="ct-more">{more.map((c) => <li><img src={shot(c, 'right')} alt="" width="1200" height="570" loading="lazy" /><b>{carName(c)}</b><span>Car {c.number}</span></li>)}</ul></section>}
+  <Bar now="team" team={team.id} />
+</Layout>
+<script>
+  const s = document.querySelector('[data-stage]')!;
+  document.querySelectorAll<HTMLButtonElement>('.ct-pick [data-pick]').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('.ct-pick [data-pick]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    s.querySelectorAll<HTMLElement>('[data-view]').forEach((x) => { x.hidden = x.dataset.view !== b.dataset.pick; });
+  }));
+</script>

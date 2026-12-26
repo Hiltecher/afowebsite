@@ -1,0 +1,24 @@
+---
+// The title fight as a road seen from above: two lanes, one per league. The gap between two cars is their gap in points.
+import { carFor, shot } from '../../lib/carshots';
+import type { Home } from '../../lib/home2';
+const { h, n = 3 } = Astro.props as { h: Home; n?: number };
+const lanes = (['L1', 'L2'] as const).map((k) => ({ k, rows: h.title[k].slice(0, n).map((r, i, a) => ({ ...r, gap: i ? a[i - 1].pts - r.pts : 0, img: shot(carFor(r.name, r.team, k, r.number), 'top') })) }));
+const most = Math.max(1, ...lanes.map((l) => l.rows.reduce((a, r) => a + r.gap, 0)));
+---
+<div class="cr" style={`--most:${most}`}>
+  {lanes.map(({ k, rows }) => (
+    <div class={`cr-lane ${k}`}>
+      <h3 class="display">{k === 'L1' ? 'League 1' : 'League 2'}</h3>
+      <ol>{rows.map((r, i) => (
+        <li style={`--gap:${r.gap};--long:${Math.max(5, ...r.last.split(/\s+/).map((w) => w.length))}`}>
+          {i > 0 && <span class="cr-gap"><b class="num">{r.gap}</b> {r.gap === 1 ? 'point' : 'points'}</span>}
+          <a href={r.href ?? '/standings'} class="cr-car">
+            {r.img ? <img src={r.img} alt={`${r.name}'s car from above`} width="420" height="1024" loading="lazy" /> : <span class="cr-blank" style={`background:${r.color}`} />}
+            <span class="cr-who"><b class="num">{r.pos}</b><span class="display">{r.last}</span><i><strong class="num">{r.pts}</strong> points</i></span>
+          </a>
+        </li>
+      ))}</ol>
+    </div>
+  ))}
+</div>

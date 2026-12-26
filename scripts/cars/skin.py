@@ -6,8 +6,8 @@ def put(f,k,out,cap=6144):
     i=Image.open(f).convert('RGBA'); s=min(1,cap/max(i.size))
     if s<1: i=i.resize((int(i.width*s),int(i.height*s)),Image.LANCZOS)
     r,g,b,a=i.split(); Image.merge('RGB',(r,g,b)).save(f'{out}/{k}.c.jpg',quality=95); a.save(f'{out}/{k}.a.png',compress_level=1)
-def make(car,skin,out,line='Soft'):
-    d=f'{C[car]}/skins/{skin}'; os.makedirs(out,exist_ok=True); low={f[:-6].lower():f[:-6] for f in os.listdir('web/'+car) if f.endswith('.c.jpg')}; have={}
+def make(car,skin,out,line='Soft',d=None):
+    d=d or f'{C[car]}/skins/{skin}'; os.makedirs(out,exist_ok=True); low={f[:-6].lower():f[:-6] for f in os.listdir('web/'+car) if f.endswith('.c.jpg')}; have={}
     files={os.path.basename(f).lower():f for f in glob.glob(glob.escape(d)+'/*')}
     for n,f in files.items():
         if n in low and n!='rss_t1.dds':

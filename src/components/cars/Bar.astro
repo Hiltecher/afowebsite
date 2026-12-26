@@ -1,0 +1,6 @@
+---
+// Only on the drafts: a bar to switch between them.
+const { now, team = 'inforward-racing' } = Astro.props;
+const all = [['home', 'Home page', '/cars-home/'], ['teams', 'Teams', '/cars-teams/'], ['team', 'Team page', `/cars-team/${team}/`]];
+---
+<nav class="cd-bar" aria-label="Drafts">{all.map(([k, n, to]) => <a href={to} aria-current={now === k ? 'page' : undefined}>{n}</a>)}</nav>

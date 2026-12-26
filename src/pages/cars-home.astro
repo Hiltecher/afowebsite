@@ -1,0 +1,59 @@
+---
+// Draft home page built around the cars.
+import Layout from '../layouts/Layout.astro';
+import LocalTimes from '../components/LocalTimes.astro';
+import Count from '../components/home2/Count.astro';
+import News from '../components/home2/News.astro';
+import Road from '../components/cars/Road.astro';
+import Bar from '../components/cars/Bar.astro';
+import { homeNow } from '../lib/home2';
+import { carFor, raceCars, shot } from '../lib/carshots';
+import { longDate, season } from '../lib/season';
+import '../styles/cars.css';
+const h = await homeNow(), long = Math.max(...h.next.track.split(' ').map((w: string) => w.length));
+const wins = (['L1', 'L2'] as const).map((k) => { const w = h.last[k][0]; return w && { k, w, img: shot(carFor(w.name, w.team, k, w.number), 'low') }; }).filter((x) => x?.img);
+const field = [...h.teams].sort((a, b) => (a.league === b.league ? (a.pos ?? 99) - (b.pos ?? 99) : a.league < b.league ? -1 : 1)).map((t) => ({ t, c: raceCars(t)[0]?.car })).filter((x) => x.c);
+const tail = h.title.L2.map((r) => carFor(r.name, r.team, 'L2', r.number)).find((c) => shot(c, 'rear'));
+---
+<Layout noindex title="Draft home page">
+  <section class="ch-hero" data-hero>
+    <div class="cd-in">
+      <p class="ch-round">Round {h.next.round}, {longDate(h.next.date)}</p>
+      <h1 class="display ch-name" style={`--k:${(long * .46).toFixed(2)}`}>{h.next.track}</h1>
+    </div>
+    <div class="ch-cars">{wins.map((x, i) => <a href={x!.w.href ?? '/results'} class:list={['ch-car', i === 0 && 'on']}><img src={x!.img} alt={`${x!.w.name}'s ${x!.w.team} car`} width="1500" height="844" fetchpriority={i ? undefined : 'high'} /><span class={x!.k}><b>{x!.w.name}</b> won League {x!.k[1]} at {h.last.track}</span></a>)}</div>
+    <div class="cd-in">
+      <Count quali={h.quali} end={h.end} class="ch-count" />
+      <div class="ch-sess">{h.sessions.map((s) => <div class={s.id}><b class="display">{s.name}</b><span>Qualifying <b class="num">{s.quali}</b></span><span>Race <b class="num">{s.race}</b></span></div>)}</div>
+      <LocalTimes class="mt-3 text-[16px] text-white/80" />
+      <p class="cd-btns"><a href={season.discord} target="_blank" rel="noopener noreferrer" class="btn btn-red">Join the league</a><a href="/race-centre" class="btn btn-line" style="--invert:#000"><span>Race Centre</span></a></p>
+    </div>
+  </section>
+  <section class="cd-sec tar"><div class="cd-in"><div class="cd-top"><h2 class="display cd-h">The title race</h2><a href="/standings">Full standings</a></div><p class="cd-sub">The space between the cars is the gap in points.</p><Road h={h} /></div></section>
+  {h.news.lead && <section class="cd-sec"><div class="cd-in"><div class="cd-top"><h2 class="display cd-h">The Pit Wall</h2><a href="/news">All stories</a></div><News h={h} /></div></section>}
+  <section class="cd-sec blk"><div class="cd-in"><div class="cd-top"><h2 class="display cd-h">The field</h2><a href="/cars-teams/">All teams</a></div></div>
+    <ul class="ch-field">{field.map(({ t, c }) => <li style={`--c:${t.color};--ink:${t.textOn === 'ink' ? '#000' : '#fff'}`}><a href={`/cars-team/${t.id}/`}><img src={shot(c, 'side')} alt="" width="1200" height="345" loading="lazy" /><span class="display">{t.name}</span></a></li>)}</ul>
+  </section>
+  <section class="ch-join">
+    <div class="cd-in">
+      <div><h2 class="display cd-h">Catch them up.</h2>
+        <p>{h.drivers} drivers and {h.teams.length} teams race in AFO. New drivers start in League 2, and joining takes a few minutes on Discord.</p>
+        <p class="cd-btns"><a href={season.discord} target="_blank" rel="noopener noreferrer" class="btn btn-black">Join the league</a><a href="/start" class="btn btn-line" style="--invert:#ff0000"><span>How it works</span></a></p></div>
+      {tail && <img src={shot(tail, 'rear')} alt="" width="1200" height="570" loading="lazy" />}
+    </div>
+  </section>
+  <Bar now="home" />
+</Layout>
+<script>
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const tick = () => document.querySelectorAll<HTMLElement>('[data-count2]').forEach((el) => {
+    const now = Date.now(), t = Math.max(0, Math.floor((Number(el.dataset.quali) - now) / 1000));
+    if (!t) { el.textContent = now < Number(el.dataset.end) ? 'Racing now' : ''; el.classList.add('is-live'); return; }
+    const v: Record<string, number> = { days: Math.floor(t / 86400), hours: Math.floor(t / 3600) % 24, mins: Math.floor(t / 60) % 60, secs: t % 60 };
+    el.querySelectorAll<HTMLElement>('[data-u]').forEach((u) => { u.textContent = pad(v[u.dataset.u!]); });
+  });
+  tick(); setInterval(tick, 1000);
+  // The two winners' cars take turns.
+  const cars = [...document.querySelectorAll('.ch-car')]; let i = 0;
+  if (cars.length > 1 && !matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(() => { cars[i].classList.remove('on'); i = (i + 1) % cars.length; cars[i].classList.add('on'); }, 6000);
+</script>

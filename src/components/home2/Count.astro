@@ -1,0 +1,7 @@
+---
+const { quali, end, class: cls = '' } = Astro.props;
+const units = ['days', 'hours', 'mins', 'secs'];
+---
+<div class:list={['h2-count', cls]} data-count2 data-quali={quali} data-end={end} role="timer" aria-label="Time until League 1 qualifying">
+  {units.map((u) => <span><b class="num" data-u={u}>00</b><i>{u}</i></span>)}
+</div>

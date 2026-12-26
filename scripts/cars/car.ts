@@ -40,16 +40,19 @@ const az = +(q.get('az') ?? 35), el = +(q.get('el') ?? 9), fov = +(q.get('fov') 
   const drv = new T.Group(); for (const h of sk.helmet) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(h.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(h.n, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(h.u, 2)); g.setIndex(h.i); drv.add(new T.Mesh(g, h.kind === 'visor' ? new T.MeshPhysicalMaterial({ color: 0x07080c, roughness: .06, clearcoat: 1, side: T.DoubleSide }) : new T.MeshPhysicalMaterial({ map: hm, color: hm ? 0xffffff : 0x17171a, roughness: .35, clearcoat: 1, clearcoatRoughness: .05, side: T.DoubleSide }))); }
   drv.position.set(seat[0] + +(q.get('hx') ?? 0), seat[1] + +(q.get('hy') ?? 0), seat[2] + +(q.get('hz') ?? 0)); g0.add(drv);
   if (sk.helmet.length) { const body = new T.Mesh(new T.SphereGeometry(1, 32, 24), new T.MeshStandardMaterial({ color: 0x101012, roughness: .9 })); body.scale.set(.2, .13, .2); body.position.set(0, seat[1] + 1.05, seat[2] + .1); g0.add(body); }
-  const box = new T.Box3().setFromObject(g0), c = box.getCenter(new T.Vector3()), cam = new T.PerspectiveCamera(fov, W / H, .1, 100), a = az * Math.PI / 180, e = el * Math.PI / 180;
+  const box = new T.Box3().setFromObject(g0), c = box.getCenter(new T.Vector3());
+  const aim = (az: number, el: number, fov: number, W: number, H: number, zoom: number) => {
+  const cam = new T.PerspectiveCamera(fov, W / H, .1, 100), a = az * Math.PI / 180, e = el * Math.PI / 180;
   const dir = new T.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)); cam.position.copy(c).addScaledVector(dir, 20); cam.lookAt(c); cam.updateMatrixWorld();
   // Fit the real outline of the car, not its box: move in until it just fills the frame.
   const up = new T.Vector3().setFromMatrixColumn(cam.matrixWorld, 1), rt = new T.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), v = new T.Vector3(), t = Math.tan(fov * Math.PI / 360), at = c.clone(); let dist = 14;
-  for (let n = 0; n < 6; n++) {
+  for (let n = 0; n < 12; n++) {
     cam.position.copy(at).addScaledVector(dir, dist); cam.lookAt(at); cam.updateMatrixWorld(); cam.updateProjectionMatrix(); let x0 = 9, x1 = -9, y0 = 9, y1 = -9;
     g0.children.forEach((o: any) => { const P = o.geometry?.attributes.position; if (!P) return; for (let i = 0; i < P.count; i += 7) { v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld).project(cam); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); } });
-    at.addScaledVector(rt, (x0 + x1) / 2 * dist * t * W / H).addScaledVector(up, ((y0 + y1) / 2 - .02) * dist * t); dist *= Math.max((x1 - x0) / 2, (y1 - y0) / 2) / (.94 * zoom);
+    at.addScaledVector(rt, (x0 + x1) / 2 * dist * t * W / H).addScaledVector(up, ((y0 + y1) / 2 - .02) * dist * t); dist = Math.max(4.2, dist * (1 + .8 * (Math.max((x1 - x0) / 2, (y1 - y0) / 2) / (.94 * zoom) - 1)));
   }
   cam.position.copy(at).addScaledVector(dir, dist); cam.lookAt(at);
+  return cam; };
   const ready = await fetch(`${car}/shadow.png`).then((x) => x.ok).catch(() => false);
   if (q.get('shadow') !== '0') {
     const R = 1024, cv = document.createElement('canvas'); cv.width = cv.height = R; const cx = cv.getContext('2d')!, L = 3.6;
@@ -58,5 +61,7 @@ const az = +(q.get('az') ?? 35), el = +(q.get('el') ?? 9), fov = +(q.get('fov') 
     if (!ready) { soft(34, .5, .5); soft(12, .55, .16); soft(5, .75, .045); (window as any).shadow = cv.toDataURL(); }
     const st = ready ? await ld.loadAsync(`${car}/shadow.png`) : new T.CanvasTexture(cv), fl = new T.Mesh(new T.PlaneGeometry(L * 2, L * 2), new T.MeshBasicMaterial({ map: st, transparent: true, depthWrite: false, toneMapped: false })); st.flipY = false; fl.rotation.x = Math.PI / 2; (fl.material as T.MeshBasicMaterial).side = T.DoubleSide; fl.position.set(0, box.min.y + .002, c.z); fl.renderOrder = -1; s.add(fl);
   }
-  r.render(s, cam); (window as any).done = `${tris} triangles, ${groups.length} parts, ${JSON.stringify(box.min.toArray().map((x) => +x.toFixed(2)))} ${JSON.stringify(box.max.toArray().map((x) => +x.toFixed(2)))}`;
+  const views: any[] = q.get('views') ? JSON.parse(q.get('views')!) : [[az, el, fov, W, H, zoom]], out: string[] = [];
+  for (const [a, e, f, w, h, z = 1, li = 1] of views) { s.environmentIntensity = li; r.setSize(w, h); r.render(s, aim(a, e, f, w, h, z)); out.push(r.domElement.toDataURL('image/png')); await new Promise((k) => setTimeout(k)); }
+  (window as any).shots = out;  (window as any).done = `${tris} triangles, ${groups.length} parts, ${JSON.stringify(box.min.toArray().map((x) => +x.toFixed(2)))} ${JSON.stringify(box.max.toArray().map((x) => +x.toFixed(2)))}`;
 })().catch((e) => { (window as any).done = 'ERR ' + e.stack; });
