@@ -2,7 +2,7 @@
 .ct { --view: calc(max(100vw, 60rem) * .485); position: relative; isolation: isolate; background: #000; color: #fff; padding-bottom: var(--view); overflow: hidden; }
 .ct-in { max-width: 72rem; margin-inline: auto; padding: 1.75rem 1.25rem 0; text-shadow: 0 2px 18px rgb(0 0 0 / .55); }
 .ct-back { font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; display: inline-block; margin-bottom: 1.25rem; }
-.ct-lg { width: fit-content; background: #000; border-left: 6px solid var(--lg); padding: .15rem .6rem; font-weight: 700; margin-bottom: .75rem; text-shadow: none; } .ct-boss { font-weight: 600; font-size: 1.125rem; margin-top: .75rem; }
+.ct-tags { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; margin-bottom: .75rem; font-weight: 600; } .ct-lg { background: #000; border-left: 6px solid var(--lg); padding: .15rem .6rem; font-weight: 700; text-shadow: none; }
 .ct h1 { font-size: min(9.5rem, calc((100vw - 2.5rem) / (var(--long) * .53))); }
 @media (min-width: 960px) { .ct h1 { font-size: min(9.5rem, calc((min(100vw, 72rem) - 2.5rem) / (var(--all) * .48))); white-space: nowrap; } }
 @media (max-width: 959px) { .ct { --view: 29rem; } } @media (max-width: 639px) { .ct { --view: calc(100vw * .83); } .ct h1 { font-size: min(6.5rem, calc((100vw - 2.5rem) / (var(--long) * .53))); } }
