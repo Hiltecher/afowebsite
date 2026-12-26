@@ -286,7 +286,8 @@ async function picsOf(b: Bucket, files: string, version: string, h: unknown, cou
   return h as string[];
 }
 const helmetOf = async (b: Bucket, files: string, version: string, h: unknown) => (h === null ? null : picsOf(b, files, version, h, 3));
-const shotsOf = (b: Bucket, files: string, version: string, x: unknown) => picsOf(b, files, version, x, VIEWS.length);
+// One short is an upload page from before the last view was added. The website makes do with the others until the car is drawn again.
+const shotsOf = (b: Bucket, files: string, version: string, x: unknown) => picsOf(b, files, version, x, Array.isArray(x) && x.length === VIEWS.length - 1 ? x.length : VIEWS.length);
 
 export async function uploads(req: Request, url: URL, d: Deps): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });

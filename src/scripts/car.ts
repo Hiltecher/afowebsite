@@ -15,6 +15,7 @@ const SHOTS: Record<(typeof VIEWS)[number], { az: number; el: number; fov: numbe
   right: { az: 35, el: 9, fov: 18, w: 1600, h: 760, to: 1200 }, left: { az: -35, el: 9, fov: 18, w: 1600, h: 760, to: 1200 },
   side: { az: 90, el: 3, fov: 12, w: 1600, h: 460, to: 1200 }, front: { az: 0, el: 5, fov: 18, w: 1200, h: 760, to: 1000 },
   rear: { az: 145, el: 11, fov: 18, w: 1600, h: 760, to: 1200 }, top: { az: 180, el: 89.5, fov: 12, w: 640, h: 1560, room: 0.5, to: 420 }, low: { az: 24, el: 3, fov: 34, w: 1600, h: 900, to: 1500 },
+  empty: { az: 35, el: 9, fov: 18, w: 1600, h: 760, to: 1200 },
 };
 /** Where the driver's head sits in each car. */
 const SEAT: Record<League, [number, number, number]> = { L1: [0, -0.6, -0.02], L2: [0, -0.66, -0.06] };
@@ -119,15 +120,16 @@ export async function carFor(file: Blob, league: League, skin: { files: { path: 
 
     // The driver: the helmet this skin wears, on dark shoulders. A skin with no helmet of its own gets a plain black one.
     const ini = mine.get('ext_config.ini'), w = worn([...mine.values()].map((f) => f.path), ini ? new TextDecoder().decode(await ini.bytes()) : ''), at = SEAT[league];
-    const parts = shapes && (shapes.models[w?.model ?? DEFAULT_MODEL] ?? shapes.models[DEFAULT_MODEL]);
+    const riders: T.Object3D[] = [], parts = shapes && (shapes.models[w?.model ?? DEFAULT_MODEL] ?? shapes.models[DEFAULT_MODEL]);
     if (shapes && parts) {
       r.toneMapping = T.NoToneMapping;
       const lid = w && shapes.models[w.model] ? smooth(r, await paint(await mine.get(w.file.toLowerCase())!.bytes())).texture : null, driver = new T.Group();
       r.toneMapping = T.NeutralToneMapping;
       for (const [id, role] of parts) driver.add(new T.Mesh(helmetShape(shapes.mesh[id]), role === 'visor' ? new T.MeshPhysicalMaterial({ color: 0x07080c, roughness: 0.06, clearcoat: 1, side: T.DoubleSide }) : new T.MeshPhysicalMaterial({ map: lid, color: lid ? 0xffffff : 0x17171a, roughness: 0.35, clearcoat: 1, clearcoatRoughness: 0.05, side: T.DoubleSide })));
-      driver.position.set(...at); car.add(driver);
+      driver.position.set(...at); car.add(driver); riders.push(driver);
     }
     const chest = new T.Mesh(new T.SphereGeometry(1, 32, 24), new T.MeshStandardMaterial({ color: 0x101012, roughness: 0.9 })); chest.scale.set(0.2, 0.13, 0.2); chest.position.set(0, at[1] + 1.05, at[2] + 0.1); car.add(chest);
+    const aboard: T.Object3D[] = [...riders, chest];
     car.updateMatrixWorld(true);
     const box = new T.Box3().setFromObject(car), mid = box.getCenter(new T.Vector3()), dots: number[] = [], v = new T.Vector3();
     car.traverse((o) => { const p = (o as T.Mesh).geometry?.attributes.position; if (p) for (let i = 0; i < p.count; i += 9) { v.fromBufferAttribute(p as T.BufferAttribute, i).applyMatrix4(o.matrixWorld); dots.push(v.x, v.y, v.z); } });
@@ -152,7 +154,7 @@ export async function carFor(file: Blob, league: League, skin: { files: { path: 
     };
     const out: Blob[] = [];
     for (const name of VIEWS) {
-      const s = SHOTS[name]; r.setSize(s.w, s.h, false); scene.environmentIntensity = s.room ?? 1;
+      const s = SHOTS[name]; r.setSize(s.w, s.h, false); scene.environmentIntensity = s.room ?? 1; aboard.forEach((o) => { o.visible = name !== 'empty'; });
       r.render(scene, aim(s));
       if (r.getContext().isContextLost()) throw new Error('the graphics card ran out of memory');
       out.push(await save(canvas, s.to));

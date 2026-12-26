@@ -68,7 +68,7 @@ const totals = team.rounds.map((r) => r.pts);
 ---
 
 <Layout title={`${team.name} | Team`} description={`${team.name}: Season 5 line-up, constructors' standing and results in Assetto Formula Open.`}>
-  {raced.length > 0 ? <CarStage team={team} cars={raced} /> : (
+  {raced.length > 0 ? <CarStage team={team} car={raced[0].car} /> : (
   <section class:list={['stage', ink ? 'text-black' : 'text-white']} style={`background-color:${team.color};--long:${longest(team.name)};--share:0.46`}>
     {team.logo && <Image src={team.logo.src} alt="" aria-hidden="true" width={900} format="webp" quality={80} loading="eager" class="absolute left-1/2 -translate-x-1/2 md:translate-x-0 md:ml-10 top-6 md:top-[-40px] h-[330px] md:h-[660px] w-auto max-w-none object-contain pointer-events-none select-none" style={`filter:${team.logo.colour ? 'none' : marker};opacity:0.16`} />}
     <div class="stage-row">

@@ -5,7 +5,7 @@ import { hasStarted, type TeamProfile } from './profiles';
 
 export { shot, type View };
 /** The size each view is saved at. */
-export const SIZE: Record<View, [number, number]> = { left: [1200, 570], right: [1200, 570], side: [1200, 345], front: [1000, 633], rear: [1200, 570], top: [420, 1024], low: [1500, 844] };
+export const SIZE: Record<View, [number, number]> = { left: [1200, 570], right: [1200, 570], side: [1200, 345], front: [1000, 633], rear: [1200, 570], top: [420, 1024], low: [1500, 844], empty: [1200, 570] };
 const inLeague = (team: { name: string; league: string }) => teamCars(team.name).filter((c) => c.league === team.league && c.shots);
 
 export type TeamCar = { car: Car; driver?: string; last?: string };

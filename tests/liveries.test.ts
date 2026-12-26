@@ -132,6 +132,10 @@ describe('the car drawn from the skin', () => {
       const c = doc.cars.find((x) => x.id === 'kv-7')!; expect(c.version).toBe(v); expect(c.shots![0]).toBe('/cars/kv-7/right.webp'); expect(isDrawn(c)).toBe(false);
     }
   });
+  it('takes a set from an upload page that was opened before the empty car was added', async () => {
+    const t = tokenOf(await cmd('livery', mgr, kv)), v = await sendWith(t, async (x) => art(t, x, VIEWS.length - 1)); await approve();
+    const c = doc.cars.find((x) => x.id === 'kv-7')!; expect(c.drawn).toBe(v); expect(shot(c, 'right')).toBeTruthy(); expect(shot(c, 'empty')).toBeUndefined();
+  });
   it('an administrator can draw a missing one later, but only for the livery it has now', async () => {
     const t = tokenOf(await cmd('livery', mgr, kv)), v = await sendWith(t, async () => undefined); await approve();
     const a = await dropLink(), shots = await art(a, v), n = saves.length;

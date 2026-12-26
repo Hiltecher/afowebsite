@@ -1,15 +1,14 @@
 ---
-// The top of a team page: the team's name, then its pit garage, with a bay and a car for each race driver.
+// The top of a team page: the team's name, then the team's car in the wind tunnel.
 import TeamLogo from '../TeamLogo.astro';
-import Garage from '../Garage.astro';
+import WindTunnel from '../WindTunnel.astro';
 import { shot, type TeamCar } from '../../lib/carshots';
-import { carName } from '../../lib/garage';
 import { longest } from '../../lib/careers';
 import { ordinal, type TeamProfile } from '../../lib/profiles';
 import '../../styles/cars.css';
-const { team, cars } = Astro.props as { team: TeamProfile; cars: TeamCar[] };
+const { team, car } = Astro.props as { team: TeamProfile; car: TeamCar['car'] };
 ---
-<section class="ct" style={`--c:${team.color};--ink:${team.textOn === 'ink' ? '#000' : '#fff'};--lg:${team.league === 'L1' ? '#ff0000' : '#00ffb7'};--long:${longest(team.name)}`}>
+<section class="ct" style={`--c:${team.color};--ink:${team.textOn === 'ink' ? '#000' : '#fff'};--lg:${team.league === 'L1' ? '#ff0000' : '#00ffb7'};--long:${longest(team.name)};--all:${team.name.length}`}>
   <div class="cars-in">
     <a href={`/teams#${team.league}`} class="ct-back">The Teams</a>
     <div class="ct-head">
@@ -17,7 +16,5 @@ const { team, cars } = Astro.props as { team: TeamProfile; cars: TeamCar[] };
       <TeamLogo team={team.name} size="lg" alt="" eager />
     </div>
   </div>
-  <div class="ct-bays">
-    {cars.map(({ car, last }, i) => <Garage as="h2" title={last ?? carName(car)} number={car.number} team={team.name} league={team.league} car={shot(car, 'front')} alt={`${team.name}'s ${car.number ? `number ${car.number} ` : ''}car, head on in the garage`} turned={i === 1} eager />)}
-  </div>
+  <div class="ct-garage"><WindTunnel team={team} car={(shot(car, 'empty') ?? shot(car, 'right'))!} alt={`${team.name}'s car in the wind tunnel`} /></div>
 </section>

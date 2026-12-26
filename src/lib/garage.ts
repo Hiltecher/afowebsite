@@ -17,8 +17,8 @@ export type Car = {
   /** Whose helmet it is, from the skin's own info file (ui_skin.json). Two drivers can share a car's number. */
   driver?: string;
 };
-/** Where the pictures are taken from. right and left: a front corner, one each way. low: the same from the ground. top: from above, nose up. */
-export const VIEWS = ['right', 'left', 'side', 'front', 'rear', 'top', 'low'] as const;
+/** Where the pictures are taken from. right and left: a front corner, one each way. low: the same from the ground. top: from above, nose up. empty: as right, with nobody in the car. New ones go at the end, since cars keep their pictures in this order. */
+export const VIEWS = ['right', 'left', 'side', 'front', 'rear', 'top', 'low', 'empty'] as const;
 export type View = (typeof VIEWS)[number];
 export type GarageDoc = { files: string; pack: string; cars: Car[]; rounds: Record<string, RoundKit> };
 export type RoundKit = { track?: { name: string; url: string; note?: string }; specials?: string[] };

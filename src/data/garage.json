@@ -88,7 +88,8 @@
         "/cars/aeron-maserati-cf-2/front.webp",
         "/cars/aeron-maserati-cf-2/rear.webp",
         "/cars/aeron-maserati-cf-2/top.webp",
-        "/cars/aeron-maserati-cf-2/low.webp"
+        "/cars/aeron-maserati-cf-2/low.webp",
+        "/cars/aeron-maserati-cf-2/empty.webp"
       ],
       "drawn": "906aa1e1"
     },
@@ -118,7 +119,8 @@
         "/cars/aeron-maserati-cf-3/front.webp",
         "/cars/aeron-maserati-cf-3/rear.webp",
         "/cars/aeron-maserati-cf-3/top.webp",
-        "/cars/aeron-maserati-cf-3/low.webp"
+        "/cars/aeron-maserati-cf-3/low.webp",
+        "/cars/aeron-maserati-cf-3/empty.webp"
       ],
       "drawn": "05e03044"
     },
@@ -204,7 +206,8 @@
         "/cars/banked-gp-65/front.webp",
         "/cars/banked-gp-65/rear.webp",
         "/cars/banked-gp-65/top.webp",
-        "/cars/banked-gp-65/low.webp"
+        "/cars/banked-gp-65/low.webp",
+        "/cars/banked-gp-65/empty.webp"
       ],
       "drawn": "005aa131"
     },
@@ -234,7 +237,8 @@
         "/cars/banked-gp-76/front.webp",
         "/cars/banked-gp-76/rear.webp",
         "/cars/banked-gp-76/top.webp",
-        "/cars/banked-gp-76/low.webp"
+        "/cars/banked-gp-76/low.webp",
+        "/cars/banked-gp-76/empty.webp"
       ],
       "drawn": "a79af91f"
     },
@@ -313,7 +317,8 @@
         "/cars/camber-powerhouse-11/front.webp",
         "/cars/camber-powerhouse-11/rear.webp",
         "/cars/camber-powerhouse-11/top.webp",
-        "/cars/camber-powerhouse-11/low.webp"
+        "/cars/camber-powerhouse-11/low.webp",
+        "/cars/camber-powerhouse-11/empty.webp"
       ],
       "drawn": "059b32e1"
     },
@@ -342,7 +347,8 @@
         "/cars/camber-powerhouse-26/front.webp",
         "/cars/camber-powerhouse-26/rear.webp",
         "/cars/camber-powerhouse-26/top.webp",
-        "/cars/camber-powerhouse-26/low.webp"
+        "/cars/camber-powerhouse-26/low.webp",
+        "/cars/camber-powerhouse-26/empty.webp"
       ],
       "drawn": "c27ea98d"
     },
@@ -414,7 +420,8 @@
         "/cars/kuiper-darkstar-racing-69/front.webp",
         "/cars/kuiper-darkstar-racing-69/rear.webp",
         "/cars/kuiper-darkstar-racing-69/top.webp",
-        "/cars/kuiper-darkstar-racing-69/low.webp"
+        "/cars/kuiper-darkstar-racing-69/low.webp",
+        "/cars/kuiper-darkstar-racing-69/empty.webp"
       ],
       "drawn": "51fb5b92"
     },
@@ -438,7 +445,8 @@
         "/cars/kuiper-darkstar-racing-20/front.webp",
         "/cars/kuiper-darkstar-racing-20/rear.webp",
         "/cars/kuiper-darkstar-racing-20/top.webp",
-        "/cars/kuiper-darkstar-racing-20/low.webp"
+        "/cars/kuiper-darkstar-racing-20/low.webp",
+        "/cars/kuiper-darkstar-racing-20/empty.webp"
       ],
       "drawn": "e9c8f0f7"
     },
@@ -517,7 +525,8 @@
         "/cars/kv-group-7/front.webp",
         "/cars/kv-group-7/rear.webp",
         "/cars/kv-group-7/top.webp",
-        "/cars/kv-group-7/low.webp"
+        "/cars/kv-group-7/low.webp",
+        "/cars/kv-group-7/empty.webp"
       ],
       "drawn": "890aedfb"
     },
@@ -546,7 +555,8 @@
         "/cars/kv-group-90/front.webp",
         "/cars/kv-group-90/rear.webp",
         "/cars/kv-group-90/top.webp",
-        "/cars/kv-group-90/low.webp"
+        "/cars/kv-group-90/low.webp",
+        "/cars/kv-group-90/empty.webp"
       ],
       "drawn": "410aa20d"
     },
@@ -576,7 +586,8 @@
         "/cars/manthex-37/front.webp",
         "/cars/manthex-37/rear.webp",
         "/cars/manthex-37/top.webp",
-        "/cars/manthex-37/low.webp"
+        "/cars/manthex-37/low.webp",
+        "/cars/manthex-37/empty.webp"
       ],
       "drawn": "ce1f0f5f"
     },
@@ -606,7 +617,8 @@
         "/cars/manthex-99/front.webp",
         "/cars/manthex-99/rear.webp",
         "/cars/manthex-99/top.webp",
-        "/cars/manthex-99/low.webp"
+        "/cars/manthex-99/low.webp",
+        "/cars/manthex-99/empty.webp"
       ],
       "drawn": "3ce2e149"
     },
@@ -636,7 +648,8 @@
         "/cars/manthex-00-reserve/front.webp",
         "/cars/manthex-00-reserve/rear.webp",
         "/cars/manthex-00-reserve/top.webp",
-        "/cars/manthex-00-reserve/low.webp"
+        "/cars/manthex-00-reserve/low.webp",
+        "/cars/manthex-00-reserve/empty.webp"
       ],
       "drawn": "fff8d638"
     },
@@ -666,7 +679,8 @@
         "/cars/manthex-58-reserve/front.webp",
         "/cars/manthex-58-reserve/rear.webp",
         "/cars/manthex-58-reserve/top.webp",
-        "/cars/manthex-58-reserve/low.webp"
+        "/cars/manthex-58-reserve/low.webp",
+        "/cars/manthex-58-reserve/empty.webp"
       ],
       "drawn": "d50d1b39"
     },
@@ -696,7 +710,8 @@
         "/cars/maryland-simsport-14/front.webp",
         "/cars/maryland-simsport-14/rear.webp",
         "/cars/maryland-simsport-14/top.webp",
-        "/cars/maryland-simsport-14/low.webp"
+        "/cars/maryland-simsport-14/low.webp",
+        "/cars/maryland-simsport-14/empty.webp"
       ],
       "drawn": "f1cbe2c0"
     },
@@ -726,7 +741,8 @@
         "/cars/maryland-simsport-95/front.webp",
         "/cars/maryland-simsport-95/rear.webp",
         "/cars/maryland-simsport-95/top.webp",
-        "/cars/maryland-simsport-95/low.webp"
+        "/cars/maryland-simsport-95/low.webp",
+        "/cars/maryland-simsport-95/empty.webp"
       ],
       "drawn": "12b09570"
     },
@@ -831,7 +847,8 @@
         "/cars/fox-esports-44/front.webp",
         "/cars/fox-esports-44/rear.webp",
         "/cars/fox-esports-44/top.webp",
-        "/cars/fox-esports-44/low.webp"
+        "/cars/fox-esports-44/low.webp",
+        "/cars/fox-esports-44/empty.webp"
       ],
       "drawn": "85d7eeca"
     },
@@ -855,7 +872,8 @@
         "/cars/fox-esports-31/front.webp",
         "/cars/fox-esports-31/rear.webp",
         "/cars/fox-esports-31/top.webp",
-        "/cars/fox-esports-31/low.webp"
+        "/cars/fox-esports-31/low.webp",
+        "/cars/fox-esports-31/empty.webp"
       ],
       "drawn": "19addc95"
     },
@@ -879,7 +897,8 @@
         "/cars/fox-esports-44-reserve/front.webp",
         "/cars/fox-esports-44-reserve/rear.webp",
         "/cars/fox-esports-44-reserve/top.webp",
-        "/cars/fox-esports-44-reserve/low.webp"
+        "/cars/fox-esports-44-reserve/low.webp",
+        "/cars/fox-esports-44-reserve/empty.webp"
       ],
       "drawn": "e9a1bdb1"
     },
@@ -909,7 +928,8 @@
         "/cars/sky-clan-esports-15/front.webp",
         "/cars/sky-clan-esports-15/rear.webp",
         "/cars/sky-clan-esports-15/top.webp",
-        "/cars/sky-clan-esports-15/low.webp"
+        "/cars/sky-clan-esports-15/low.webp",
+        "/cars/sky-clan-esports-15/empty.webp"
       ],
       "drawn": "21fef21f"
     },
@@ -939,7 +959,8 @@
         "/cars/sky-clan-esports-19/front.webp",
         "/cars/sky-clan-esports-19/rear.webp",
         "/cars/sky-clan-esports-19/top.webp",
-        "/cars/sky-clan-esports-19/low.webp"
+        "/cars/sky-clan-esports-19/low.webp",
+        "/cars/sky-clan-esports-19/empty.webp"
       ],
       "drawn": "b9644ac9"
     },
@@ -1063,7 +1084,8 @@
         "/cars/888-vauxhall-6/front.webp",
         "/cars/888-vauxhall-6/rear.webp",
         "/cars/888-vauxhall-6/top.webp",
-        "/cars/888-vauxhall-6/low.webp"
+        "/cars/888-vauxhall-6/low.webp",
+        "/cars/888-vauxhall-6/empty.webp"
       ],
       "drawn": "f76ac46d"
     },
@@ -1093,7 +1115,8 @@
         "/cars/888-vauxhall-8/front.webp",
         "/cars/888-vauxhall-8/rear.webp",
         "/cars/888-vauxhall-8/top.webp",
-        "/cars/888-vauxhall-8/low.webp"
+        "/cars/888-vauxhall-8/low.webp",
+        "/cars/888-vauxhall-8/empty.webp"
       ],
       "drawn": "fce445a6"
     },
@@ -1122,7 +1145,8 @@
         "/cars/vega-sport-gp-38/front.webp",
         "/cars/vega-sport-gp-38/rear.webp",
         "/cars/vega-sport-gp-38/top.webp",
-        "/cars/vega-sport-gp-38/low.webp"
+        "/cars/vega-sport-gp-38/low.webp",
+        "/cars/vega-sport-gp-38/empty.webp"
       ],
       "drawn": "8ec15e67"
     },
@@ -1151,7 +1175,8 @@
         "/cars/vega-sport-gp-46/front.webp",
         "/cars/vega-sport-gp-46/rear.webp",
         "/cars/vega-sport-gp-46/top.webp",
-        "/cars/vega-sport-gp-46/low.webp"
+        "/cars/vega-sport-gp-46/low.webp",
+        "/cars/vega-sport-gp-46/empty.webp"
       ],
       "drawn": "23fc0b5a"
     },
@@ -1284,7 +1309,8 @@
         "/cars/insideways-racing-5/front.webp",
         "/cars/insideways-racing-5/rear.webp",
         "/cars/insideways-racing-5/top.webp",
-        "/cars/insideways-racing-5/low.webp"
+        "/cars/insideways-racing-5/low.webp",
+        "/cars/insideways-racing-5/empty.webp"
       ],
       "drawn": "49fc69b4"
     },
@@ -1308,7 +1334,8 @@
         "/cars/insideways-racing-63/front.webp",
         "/cars/insideways-racing-63/rear.webp",
         "/cars/insideways-racing-63/top.webp",
-        "/cars/insideways-racing-63/low.webp"
+        "/cars/insideways-racing-63/low.webp",
+        "/cars/insideways-racing-63/empty.webp"
       ],
       "drawn": "56cc60c7"
     },
@@ -1332,7 +1359,8 @@
         "/cars/insideways-racing-08-reserve/front.webp",
         "/cars/insideways-racing-08-reserve/rear.webp",
         "/cars/insideways-racing-08-reserve/top.webp",
-        "/cars/insideways-racing-08-reserve/low.webp"
+        "/cars/insideways-racing-08-reserve/low.webp",
+        "/cars/insideways-racing-08-reserve/empty.webp"
       ],
       "drawn": "b0c383d5"
     },
@@ -1357,7 +1385,8 @@
         "/cars/redline-motorsports-19/front.webp",
         "/cars/redline-motorsports-19/rear.webp",
         "/cars/redline-motorsports-19/top.webp",
-        "/cars/redline-motorsports-19/low.webp"
+        "/cars/redline-motorsports-19/low.webp",
+        "/cars/redline-motorsports-19/empty.webp"
       ],
       "drawn": "031469a5"
     },
@@ -1382,7 +1411,8 @@
         "/cars/redline-motorsports-65/front.webp",
         "/cars/redline-motorsports-65/rear.webp",
         "/cars/redline-motorsports-65/top.webp",
-        "/cars/redline-motorsports-65/low.webp"
+        "/cars/redline-motorsports-65/low.webp",
+        "/cars/redline-motorsports-65/empty.webp"
       ],
       "drawn": "987e40e1"
     },
@@ -1406,7 +1436,8 @@
         "/cars/maier-gp-10/front.webp",
         "/cars/maier-gp-10/rear.webp",
         "/cars/maier-gp-10/top.webp",
-        "/cars/maier-gp-10/low.webp"
+        "/cars/maier-gp-10/low.webp",
+        "/cars/maier-gp-10/empty.webp"
       ],
       "drawn": "62bcc9aa"
     },
@@ -1430,7 +1461,8 @@
         "/cars/maier-gp-11/front.webp",
         "/cars/maier-gp-11/rear.webp",
         "/cars/maier-gp-11/top.webp",
-        "/cars/maier-gp-11/low.webp"
+        "/cars/maier-gp-11/low.webp",
+        "/cars/maier-gp-11/empty.webp"
       ],
       "drawn": "2b2fd855"
     },
@@ -1459,7 +1491,8 @@
         "/cars/mandelbaum-motorsport-47/front.webp",
         "/cars/mandelbaum-motorsport-47/rear.webp",
         "/cars/mandelbaum-motorsport-47/top.webp",
-        "/cars/mandelbaum-motorsport-47/low.webp"
+        "/cars/mandelbaum-motorsport-47/low.webp",
+        "/cars/mandelbaum-motorsport-47/empty.webp"
       ],
       "drawn": "9b824230"
     },
@@ -1487,7 +1520,8 @@
         "/cars/mandelbaum-motorsport-51/front.webp",
         "/cars/mandelbaum-motorsport-51/rear.webp",
         "/cars/mandelbaum-motorsport-51/top.webp",
-        "/cars/mandelbaum-motorsport-51/low.webp"
+        "/cars/mandelbaum-motorsport-51/low.webp",
+        "/cars/mandelbaum-motorsport-51/empty.webp"
       ],
       "drawn": "4d59ec33"
     },
@@ -1517,7 +1551,8 @@
         "/cars/mantis-gp-21/front.webp",
         "/cars/mantis-gp-21/rear.webp",
         "/cars/mantis-gp-21/top.webp",
-        "/cars/mantis-gp-21/low.webp"
+        "/cars/mantis-gp-21/low.webp",
+        "/cars/mantis-gp-21/empty.webp"
       ],
       "drawn": "a9c6d9a3"
     },
@@ -1547,7 +1582,8 @@
         "/cars/mantis-gp-58/front.webp",
         "/cars/mantis-gp-58/rear.webp",
         "/cars/mantis-gp-58/top.webp",
-        "/cars/mantis-gp-58/low.webp"
+        "/cars/mantis-gp-58/low.webp",
+        "/cars/mantis-gp-58/empty.webp"
       ],
       "drawn": "2d3de2b0"
     },
@@ -1577,7 +1613,8 @@
         "/cars/northstar-racing-26/front.webp",
         "/cars/northstar-racing-26/rear.webp",
         "/cars/northstar-racing-26/top.webp",
-        "/cars/northstar-racing-26/low.webp"
+        "/cars/northstar-racing-26/low.webp",
+        "/cars/northstar-racing-26/empty.webp"
       ],
       "drawn": "37ac2dcc"
     },
@@ -1607,7 +1644,8 @@
         "/cars/northstar-racing-81/front.webp",
         "/cars/northstar-racing-81/rear.webp",
         "/cars/northstar-racing-81/top.webp",
-        "/cars/northstar-racing-81/low.webp"
+        "/cars/northstar-racing-81/low.webp",
+        "/cars/northstar-racing-81/empty.webp"
       ],
       "drawn": "11d960ac"
     },
@@ -1631,7 +1669,8 @@
         "/cars/prenticality-27/front.webp",
         "/cars/prenticality-27/rear.webp",
         "/cars/prenticality-27/top.webp",
-        "/cars/prenticality-27/low.webp"
+        "/cars/prenticality-27/low.webp",
+        "/cars/prenticality-27/empty.webp"
       ],
       "drawn": "a3f3ccc4"
     },
@@ -1656,7 +1695,8 @@
         "/cars/prenticality-95/front.webp",
         "/cars/prenticality-95/rear.webp",
         "/cars/prenticality-95/top.webp",
-        "/cars/prenticality-95/low.webp"
+        "/cars/prenticality-95/low.webp",
+        "/cars/prenticality-95/empty.webp"
       ],
       "drawn": "44853021"
     },
@@ -1679,7 +1719,8 @@
         "/cars/redwing-racing-car/front.webp",
         "/cars/redwing-racing-car/rear.webp",
         "/cars/redwing-racing-car/top.webp",
-        "/cars/redwing-racing-car/low.webp"
+        "/cars/redwing-racing-car/low.webp",
+        "/cars/redwing-racing-car/empty.webp"
       ],
       "drawn": "b7fbbe9c"
     },
@@ -1709,7 +1750,8 @@
         "/cars/clark-7-motorsport-22/front.webp",
         "/cars/clark-7-motorsport-22/rear.webp",
         "/cars/clark-7-motorsport-22/top.webp",
-        "/cars/clark-7-motorsport-22/low.webp"
+        "/cars/clark-7-motorsport-22/low.webp",
+        "/cars/clark-7-motorsport-22/empty.webp"
       ],
       "drawn": "a525523b"
     },
@@ -1739,7 +1781,8 @@
         "/cars/clark-7-motorsport-93/front.webp",
         "/cars/clark-7-motorsport-93/rear.webp",
         "/cars/clark-7-motorsport-93/top.webp",
-        "/cars/clark-7-motorsport-93/low.webp"
+        "/cars/clark-7-motorsport-93/low.webp",
+        "/cars/clark-7-motorsport-93/empty.webp"
       ],
       "drawn": "aa3da2d8"
     },
@@ -1762,7 +1805,8 @@
         "/cars/k2-vortex-89/front.webp",
         "/cars/k2-vortex-89/rear.webp",
         "/cars/k2-vortex-89/top.webp",
-        "/cars/k2-vortex-89/low.webp"
+        "/cars/k2-vortex-89/low.webp",
+        "/cars/k2-vortex-89/empty.webp"
       ],
       "drawn": "b7db1f10"
     },
@@ -1792,7 +1836,8 @@
         "/cars/vsdda-29/front.webp",
         "/cars/vsdda-29/rear.webp",
         "/cars/vsdda-29/top.webp",
-        "/cars/vsdda-29/low.webp"
+        "/cars/vsdda-29/low.webp",
+        "/cars/vsdda-29/empty.webp"
       ],
       "drawn": "79fdba35"
     },
@@ -1822,7 +1867,8 @@
         "/cars/vsdda-92/front.webp",
         "/cars/vsdda-92/rear.webp",
         "/cars/vsdda-92/top.webp",
-        "/cars/vsdda-92/low.webp"
+        "/cars/vsdda-92/low.webp",
+        "/cars/vsdda-92/empty.webp"
       ],
       "drawn": "0909e10b"
     },

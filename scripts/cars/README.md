@@ -16,3 +16,7 @@ The upload page (`src/pages/garage/upload.astro`) draws a car in the manager's b
 ## The garage
 
 `garage/room.py` (Blender, `pip install bpy`) renders the pit garage from the spot the `front` pictures are taken from, with that league's car there only as a shadow and a reflection. `web/l1/idx.npz` holds that car's points `p` and triangles `i`. Run it for `l1` and `l2`, then `garage/plates.py` turns each pair of renders into `src/assets/garage/l?-room.webp` and `l?-paint.avif`. Only needed again if the league changes cars.
+
+## The wind tunnel
+
+`tunnel/tunnel.py` renders the team pages' wind tunnel, from the spot the `right` and `empty` pictures are taken from. Run it for `l1` and `l2`, then `tunnel/plates.py` writes the picture, the masks for the team's paint and lights, and where the logos go into `src/assets/tunnel`. `src/components/WindTunnel.astro` puts a team's car, colour and logo in, so nothing here is run again when a livery or a logo changes. The people are from Microsoft Rocketbox (MIT licence, github.com/microsoft/Microsoft-Rocketbox), cloned next to `web/`. None of their files are kept here, only the pictures.
