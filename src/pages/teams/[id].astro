@@ -13,9 +13,7 @@ import { longest, teamCareer } from '../../lib/careers';
 import { canon } from '../../lib/elo';
 import { SEASON } from '../../lib/contracts';
 import { getProfiles, ordinal } from '../../lib/profiles';
-import Photo from '../../components/Photo.astro';
 import TeamLogo from '../../components/TeamLogo.astro';
-import { teamPhoto } from '../../lib/photos';
 import Contracts from '../../components/Contracts.astro';
 import { teamSheet } from '../../lib/contracts';
 import FormChips from '../../components/FormChips.astro';
@@ -32,7 +30,6 @@ export async function getStaticPaths() {
 const { team, everyone } = Astro.props;
 const l1 = team.league === 'L1';
 const ink = team.textOn === 'ink';
-const photo = teamPhoto(team.name);
 const sheet = teamSheet(team.name);
 const raced = raceCars(team);
 const cars = isOpen ? teamCars(team.name) : [];
@@ -117,14 +114,8 @@ const totals = team.rounds.map((r) => r.pts);
     </div>
   </section>
 
-  {photo && (
-    <section class="bg-black">
-      <Photo photo={photo} eager widths={[768, 1280, 1920, 2560]} sizes="100vw" class="w-full aspect-[16/9] md:aspect-[21/9] max-h-[38rem] object-cover" />
-    </section>
-  )}
-
   <section class="bg-white text-black">
-    <div class:list={['max-w-6xl mx-auto px-5 space-y-20', photo ? 'py-16 md:py-24' : 'pb-16 md:pb-24']}>
+    <div class="max-w-6xl mx-auto px-5 space-y-20 pb-16 md:pb-24">
       {cars.length > 0 && (
         <div>
           <div class="flex flex-wrap items-end justify-between gap-4 mb-8">
