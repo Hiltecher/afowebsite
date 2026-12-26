@@ -1,61 +1,43 @@
 ---
-// One pit garage: a lit board across the top, the team's colour on the walls, and a car on a floor that shines. With no car, the shutter is down.
+// One pit garage: a lit board across the top, and the car head on in a room painted in the team's colour. With no car, the shutter is down.
+// The room is a picture taken from the same spot as the cars' "front" pictures, with this league's car casting its shadow (scripts/cars/garage).
+// It comes in two parts: the room itself, and a mask of everywhere the team's paint shows, on the walls and in the floor.
 import { Image } from 'astro:assets';
 import { teamLogo } from '../../lib/logos';
 import { teamColor } from '../../lib/sheet';
 import { textOn } from '../../lib/profiles';
+import room1 from '../../assets/garage/l1-room.webp';
+import paint1 from '../../assets/garage/l1-paint.webp';
+import room2 from '../../assets/garage/l2-room.webp';
+import paint2 from '../../assets/garage/l2-paint.webp';
 const { title, label, team, car, league } = Astro.props as { title: string; label: string; team?: string; car?: string; league: 'L1' | 'L2' };
 const logo = team ? teamLogo(team) : undefined, bg = logo?.bg ?? teamColor(team);
 const mono = logo?.colour ? 'none' : textOn(bg) === 'ink' ? 'brightness(0)' : 'brightness(0) invert(1)';
-const id = `gar-${league}-${(team ?? 'shut').replace(/\W/g, '')}-${label.length}`;
+const [room, paint] = league === 'L1' ? [room1, paint1] : [room2, paint2];
 ---
 <div class="garage" style={`--team:${bg};--lamp:${league === 'L1' ? '#ff0000' : '#00ffb7'}`}>
   <div class="board"><h3 class="display">{title}</h3><p>{label}</p></div>
-  <div class="room">
-    <svg viewBox="0 0 640 312" preserveAspectRatio="none" aria-hidden="true">
-      <defs>
-        <linearGradient id={`${id}w`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".34" /><stop offset=".35" stop-color="#fff" stop-opacity=".04" /><stop offset="1" stop-color="#000" stop-opacity=".5" /></linearGradient>
-        <linearGradient id={`${id}l`} x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".72" /><stop offset="1" stop-color="#000" stop-opacity=".25" /></linearGradient>
-        <linearGradient id={`${id}f`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5c6067" /><stop offset=".5" stop-color="#383b40" /><stop offset="1" stop-color="#1b1c1f" /></linearGradient>
-        <radialGradient id={`${id}s`} cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".5" /><stop offset="1" stop-color="#fff" stop-opacity="0" /></radialGradient>
-        <linearGradient id={`${id}t`} x1="0" x2="1"><stop offset="0" stop-color="#0c0c0d" /><stop offset=".35" stop-color="#4a4b4f" /><stop offset="1" stop-color="#0a0a0b" /></linearGradient>
-        <linearGradient id={`${id}c`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3c41" /><stop offset="1" stop-color="#17181a" /></linearGradient>
-      </defs>
-      <rect width="640" height="312" fill="#0c0d0f" />
-      <!-- walls -->
-      <rect x="78" y="34" width="484" height="166" fill={bg} /><rect x="78" y="34" width="484" height="166" fill={`url(#${id}w)`} />
-      <path d="M0 0L78 34V200L0 262z" fill={bg} /><path d="M0 0L78 34V200L0 262z" fill={`url(#${id}l)`} />
-      <path d="M640 0L562 34V200L640 262z" fill={bg} /><path d="M640 0L562 34V200L640 262z" fill={`url(#${id}l)`} />
-      <g stroke="#000" stroke-opacity=".28" stroke-width="1.5">{[158.7, 239.3, 320, 400.7, 481.3].map((x) => <path d={`M${x} 34V200`} />)}<path d="M39 17V231M601 17V231" /></g>
-      <g stroke="#fff" stroke-opacity=".16">{[160.2, 240.8, 321.5, 402.2, 482.8].map((x) => <path d={`M${x} 34V200`} />)}</g>
-      <!-- ceiling and strip lights -->
-      <path d="M0 0H640L562 34H78z" fill="#1a1b1e" />
-      <g fill="#fff"><path d="M120 6H262L268 24H158z" /><path d="M378 6H520L482 24H372z" /></g>
-      <g fill="#fff" opacity=".35" style="filter:blur(9px)"><path d="M100 0H280V40H130z" /><path d="M360 0H540L510 40H360z" /></g>
-      <ellipse cx="320" cy="34" rx="300" ry="120" fill={`url(#${id}s)`} />
-      <!-- tool chests and tyres along the back wall -->
-      <g><rect x="84" y="150" width="96" height="50" fill={`url(#${id}c)`} /><rect x="84" y="147" width="96" height="4" fill="#8b8e95" />{[158, 168, 178, 188].map((y) => <path d={`M88 ${y}H176`} stroke="#000" stroke-width="1.6" />)}{[163, 173, 183, 194].map((y) => <path d={`M120 ${y}h24`} stroke="#a9acb3" stroke-width="2" />)}</g>
-      <g>{[0, 1, 2, 3].map((k) => <g transform={`translate(490 ${186 - k * 17})`}><rect width="62" height="16" rx="6" fill={`url(#${id}t)`} /><rect x="1" y="6.4" width="60" height="2.4" fill="#fff" opacity=".78" /></g>)}</g>
-      <!-- floor -->
-      <path d="M0 262L78 200H562L640 262V312H0z" fill={`url(#${id}f)`} />
-      <path d="M78 200H562L566 203H74z" fill="#000" opacity=".5" />
-      <path d="M150 200H262L240 312H60z M378 200H490L580 312H400z" fill="#fff" opacity=".09" style="filter:blur(3px)" />
-      <path d="M104 206L112 206L26 300L10 300z M536 206L528 206L614 300L630 300z" fill={bg} /><path d="M104 206L112 206L26 300L10 300z M536 206L528 206L614 300L630 300z" fill="#fff" opacity=".18" />
-      {!car && <g><rect x="0" y="0" width="640" height="312" fill="#8d9097" />{Array.from({ length: 20 }, (_, k) => <g><rect y={k * 15.6} width="640" height="8" fill="#a9acb3" /><rect y={k * 15.6 + 12} width="640" height="3.6" fill="#5b5e64" /></g>)}<rect y="296" width="640" height="16" fill="#3a3c41" /><rect x="286" y="300" width="68" height="6" rx="3" fill="#0c0c0d" /></g>}
-    </svg>
-    {car && logo && <span class="mark"><Image src={logo.src} alt="" width={240} format="webp" quality={85} loading="lazy" style={`filter:${mono}`} /></span>}
-    {car && <><img class="mirror" src={car} alt="" width="1200" height="570" loading="lazy" decoding="async" /><span class="under"></span><img class="car" src={car} alt="" width="1200" height="570" loading="lazy" decoding="async" /></>}
+  <div class:list={['room', !car && 'shut']}>
+    {car && (
+      <>
+        <img class="wall" src={room.src} alt="" width={room.width} height={room.height} loading="lazy" decoding="async" />
+        <span class="paint" style={`--m:url(${paint.src})`}></span>
+        {logo && <span class="mark"><Image src={logo.src} alt="" width={320} format="webp" quality={85} loading="lazy" style={`filter:${mono}`} /></span>}
+        <img class="car" src={car} alt="" width="1000" height="633" loading="lazy" decoding="async" />
+      </>
+    )}
   </div>
 </div>
 <style>
   .garage { background: #000; color: #fff; box-shadow: 0 18px 26px -14px rgb(0 0 0 / .55); }
   .board { position: relative; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .75rem 1rem .8rem; background: linear-gradient(#2a2b2e, #0b0b0c 30%, #000); border-bottom: 5px solid var(--lamp); box-shadow: 0 0 26px 2px color-mix(in srgb, var(--lamp) 60%, transparent), 0 2px 8px 1px var(--lamp); }
   .board h3 { font-size: 2.75rem; white-space: nowrap; text-shadow: 0 0 18px rgb(255 255 255 / .5); } .board p { font-size: .9375rem; font-weight: 500; color: rgb(255 255 255 / .82); text-align: right; line-height: 1.25; }
-  .room { position: relative; aspect-ratio: 640 / 312; overflow: hidden; }
-  .room svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .mark { position: absolute; left: 32%; width: 36%; top: 12%; height: 25%; display: grid; place-items: center; } .mark :global(img) { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; min-height: 0; }
-  .car, .mirror { position: absolute; left: 14%; width: 72%; height: auto; top: 21.5%; }
-  .car { filter: drop-shadow(0 0 10px rgb(0 0 0 / .35)); }
-  .mirror { transform: translateY(91%) scaleY(-1); opacity: .5; filter: blur(1.5px); -webkit-mask: linear-gradient(transparent 55%, #000); mask: linear-gradient(transparent 55%, #000); }
-  .under { position: absolute; left: 14%; right: 14%; top: 81%; height: 11%; border-radius: 50%; background: rgb(0 0 0 / .72); filter: blur(9px); }
+  .room { position: relative; aspect-ratio: 1280 / 692; overflow: hidden; background: #0c0d0f; }
+  .wall, .paint { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .paint { background: var(--team); -webkit-mask: var(--m) 0 0 / 100% 100%; mask: var(--m) 0 0 / 100% 100%; }
+  /* On the back wall, between the lights and the car. */
+  .mark { position: absolute; left: 34%; width: 32%; top: 11.6%; height: 12.4%; display: grid; place-items: center; } .mark :global(img) { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; min-height: 0; }
+  /* Exactly where the room's camera has it. Its own soft shadow fades out before the picture's edge. */
+  .car { position: absolute; left: 17.97%; width: 64.06%; height: auto; top: 18.5%; --fade: linear-gradient(#000 90%, transparent), linear-gradient(90deg, transparent, #000 3% 97%, transparent); -webkit-mask: var(--fade); -webkit-mask-composite: source-in; mask: var(--fade); mask-composite: intersect; }
+  .shut { background: linear-gradient(transparent 94.5%, #3a3c41 0), repeating-linear-gradient(#a9acb3 0 2.6%, #8d9097 2.6% 4%, #5b5e64 4% 5%); }
 </style>

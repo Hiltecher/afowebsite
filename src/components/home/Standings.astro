@@ -13,10 +13,10 @@ const leagues = [
 ];
 // The leader's car is in the garage. Until a race has been scored nobody leads, so the shutter stays down.
 const cars = Object.fromEntries(await Promise.all(leagues.flatMap(({ key, data }) => {
-  const id = key === 'lg1' ? 'L1' : 'L2', view = id === 'L1' ? 'right' : 'left', d = data.drivers[0], t = data.teams[0];
+  const id = key === 'lg1' ? 'L1' : 'L2', d = data.drivers[0], t = data.teams[0];
   return [
-    (async () => [`${key}drivers`, afterRound > 0 && d ? { team: d.team, car: await driverShot(d.name, d.team, id, view) } : {}])(),
-    (async () => [`${key}teams`, afterRound > 0 && t ? { team: t.name, car: teamShot(t.name, id, view) } : {}])(),
+    (async () => [`${key}drivers`, afterRound > 0 && d ? { team: d.team, car: await driverShot(d.name, d.team, id, 'front') } : {}])(),
+    (async () => [`${key}teams`, afterRound > 0 && t ? { team: t.name, car: teamShot(t.name, id, 'front') } : {}])(),
   ];
 }))) as Record<string, { team?: string; car?: string }>;
 const gap = (rows: any[], r: any) => (!rows[0] || r.pts === rows[0].pts ? '' : `−${rows[0].pts - r.pts}`);
@@ -123,5 +123,7 @@ const gap = (rows: any[], r: any) => (!rows[0] || r.pts === rows[0].pts ? '' : `
         root.querySelectorAll<HTMLElement>('[data-panel]').forEach((p) => { p.hidden = p.dataset.panel !== view; });
       })
     );
+    // The other view's cars load as the section comes near, so switching to it never shows an empty garage.
+    new IntersectionObserver((seen, io) => { if (seen.some((x) => x.isIntersecting)) { io.disconnect(); root.querySelectorAll<HTMLImageElement>('[hidden] img').forEach((i) => { i.loading = 'eager'; }); } }, { rootMargin: '400px' }).observe(root);
   });
 </script>

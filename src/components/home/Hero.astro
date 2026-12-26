@@ -4,13 +4,20 @@ import { season, getNextRace, longDate, isProvisional } from '../../lib/season';
 import Provisional from '../Provisional.astro';
 import { litCount, londonToUtc } from '../../lib/racelights';
 import { getHomeData } from '../../lib/live';
+import { getImage } from 'astro:assets';
 import Photo from '../Photo.astro';
 import LocalTimes from '../LocalTimes.astro';
-import { photos } from '../../lib/photos';
+import { photos, type Photo as Photograph } from '../../lib/photos';
 import Podium from '../Podium.astro';
 import { getResults } from '../../lib/sheet';
 import { faces, feats, raceLog } from '../../lib/podium';
 
+// The photos behind the hero take turns. x is where the car is, for a phone, which only sees a slice of each.
+const turns: [Photograph, number][] = [
+  [photos.kvJeddah, 42], [photos.marylandMiami, 53], [photos.insideways, 50], [photos.mantis, 50], [photos.banked, 62], [photos.grandstand, 55], [photos.northstar, 50],
+  [photos.vega, 54], [photos.miami, 50], [photos.istanbul, 32], [photos.bankedSepang, 58], [photos.inforward, 50], [photos.valencia, 45], [photos.thrustmaster, 53],
+];
+const gallery = await Promise.all(turns.map(async ([p, x]) => { const i = await getImage({ src: p.src, widths: [768, 1280, 1920], format: 'webp', quality: 62 }); return { src: i.src, set: i.srcSet.attribute, x }; }));
 const { headlines = [] } = Astro.props;
 const { race, finished } = getNextRace();
 const s = season.sessions;
@@ -32,6 +39,7 @@ const lastFeats = lastSession ? feats((await raceLog()) ?? [], { season: season.
 
 <section class="relative isolate overflow-hidden bg-ink text-white">
   <Photo photo={photos.night} alt="" eager widths={[768, 1280, 1920]} sizes="100vw" class="night absolute inset-x-0 top-0 -z-20 w-full object-cover" />
+  <script type="application/json" id="hero-photos" set:html={JSON.stringify(gallery)} />
   <div class="shade absolute inset-0 -z-10" aria-hidden="true"></div>
   <div class="max-w-6xl mx-auto px-5 pb-16 md:pb-24">
     <div class="rig">
@@ -73,7 +81,7 @@ const lastFeats = lastSession ? feats((await raceLog()) ?? [], { season: season.
         {!finished && (
           <div id="countdown" class="cd mt-6 hidden" role="timer" data-quali={qualiAt} data-end={endAt}>
             <p class="text-[17px] font-medium text-white/85" data-cd-label>League 1 qualifying in</p>
-            <p class="cells" data-cd-cells>{['days', 'hours', 'minutes', 'seconds'].map((u) => <span><b class="num" data-cd={u}>00</b><span>{u}</span></span>)}</p>
+            <p class="cells" data-cd-cells>{['days', 'hours', 'minutes', 'seconds'].map((u) => <span><b class="num" data-cd={u}><i>00</i><i aria-hidden="true">00</i><i aria-hidden="true">00</i><i aria-hidden="true">00</i></b><span>{u}</span></span>)}</p>
           </div>
         )}
 
@@ -127,7 +135,7 @@ const lastFeats = lastSession ? feats((await raceLog()) ?? [], { season: season.
 
 <style>
   /* The photo stops part of the way down, so it isn't blown up to the height of the whole panel. */
-  section > :global(.night) { height: 40rem; object-position: 62% 50% !important; } .shade { background: linear-gradient(rgb(0 0 0 / .25), rgb(0 0 0 / .1) 16rem, rgb(0 0 0 / .5) 25rem, #000 39.8rem); }
+  section > :global(.night) { height: 40rem; object-position: var(--x, 62%) 50% !important; } section > :global(.next) { opacity: 0; transition: opacity 1.4s ease; } section > :global(.next.in) { opacity: 1; } .shade { background: linear-gradient(rgb(0 0 0 / .25), rgb(0 0 0 / .1) 16rem, rgb(0 0 0 / .5) 25rem, #000 39.8rem); }
   @media (min-width: 1024px) { section > :global(.night) { height: 58rem; object-position: 50% 40% !important; } .shade { background: linear-gradient(rgb(0 0 0 / .2), transparent 16rem, rgb(0 0 0 / .1) 38rem, #000 57.8rem), linear-gradient(90deg, rgb(0 0 0 / .66), rgb(0 0 0 / .4) 45%, transparent 75%); } }
 
   /* The gantry: a lattice beam with five light housings bolted under it. */
@@ -152,7 +160,14 @@ const lastFeats = lastSession ? feats((await raceLog()) ?? [], { season: season.
   .cd.live .cells { display: none; }
   .cells { margin-top: .5rem; display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; max-width: 36rem; }
   .cells > span { text-align: center; font-size: .9375rem; font-weight: 600; line-height: 1; color: rgb(255 255 255 / .85); }
-  .cells b { position: relative; display: block; margin-bottom: .45rem; padding: .1em 0 .13em; font-size: clamp(3.6rem, 17vw, 6rem); font-weight: 900; line-height: .9; color: #fff; border-radius: 7px; border: 1px solid #000; background: linear-gradient(#3a3c41, #1b1c1f 48%, #000 49.2% 50.6%, #232428 51%, #0d0d0f); box-shadow: inset 0 1px 0 rgb(255 255 255 / .4), 0 12px 16px -5px rgb(0 0 0 / .8); }
+  .cells b { position: relative; display: block; margin-bottom: .45rem; font-size: clamp(3.6rem, 17vw, 6rem); font-weight: 900; line-height: .9; color: #fff; border-radius: 7px; perspective: 3.5em; box-shadow: 0 12px 16px -5px rgb(0 0 0 / .8); }
+  /* Each card is four copies of itself, cut to a half: the new number's top, the old one's bottom, then the flap that falls, which has the old top on its front and the new bottom on its back. */
+  .cells i { display: block; font-style: normal; padding: .1em 0 .13em; border-radius: 7px; border: 1px solid #000; background: linear-gradient(#3a3c41, #1b1c1f 48%, #000 49.2% 50.6%, #232428 51%, #0d0d0f); box-shadow: inset 0 1px 0 rgb(255 255 255 / .4); clip-path: inset(0 0 50% 0); backface-visibility: hidden; }
+  .cells i:not(:first-child) { position: absolute; inset: 0; } .cells i:nth-child(2n) { clip-path: inset(50% 0 0 0); }
+  .cells i:nth-child(3) { visibility: hidden; }
+  .cells .flip i:nth-child(3) { visibility: visible; animation: fall .24s ease-in both; } .cells .flip i:nth-child(4) { animation: land .3s .24s cubic-bezier(.3, 1.5, .6, 1) both; }
+  @keyframes fall { to { transform: rotateX(-90deg); filter: brightness(.45); } } @keyframes land { from { transform: rotateX(90deg); filter: brightness(1.7); } }
+  @media (prefers-reduced-motion: reduce) { .cells .flip i:nth-child(3) { visibility: hidden; } .cells .flip i:nth-child(4) { animation: none; } }
   .cells b::after { content: ""; position: absolute; left: 0; right: 0; top: 49.4%; height: 2px; background: rgb(0 0 0 / .8); }
 
   /* Width of the headline column: full width on small screens, 7 of 12 grid columns (3rem gaps) from lg up. */
@@ -168,19 +183,44 @@ const lastFeats = lastSession ? feats((await raceLog()) ?? [], { season: season.
     const quali = Number(cd.dataset.quali), end = Number(cd.dataset.end);
     const label = cd.querySelector<HTMLElement>('[data-cd-label]')!, cell = (u: string) => cd.querySelector<HTMLElement>(`[data-cd=${u}]`)!;
     const cells = { days: cell('days'), hours: cell('hours'), minutes: cell('minutes'), seconds: cell('seconds') };
-    const show = (el: HTMLElement, n: number) => { const t = String(n).padStart(2, '0'); if (el.textContent !== t) el.textContent = t; };
+    const show = (el: HTMLElement, n: number) => {
+      const t = String(n).padStart(2, '0'), was = el.dataset.n, [top, bottom, front, back] = [...el.children];
+      if (was === t) return;
+      el.dataset.n = t; top.textContent = back.textContent = t; bottom.textContent = front.textContent = was ?? t;
+      if (was) { el.classList.remove('flip'); void el.offsetWidth; el.classList.add('flip'); }
+    };
     const tick = () => {
       const now = Date.now();
       cd.classList.toggle('hidden', now >= end);
-      if (now >= end) return clearInterval(timer);
+      if (now >= end) return;
+      setTimeout(tick, 1005 - (now % 1000));
       const live = now >= quali;
       cd.classList.toggle('live', live);
       if (live) { label.innerHTML = '<b class="num text-5xl text-white">Racing now</b>'; return; }
       const t = Math.floor((quali - now) / 1000);
       show(cells.days, Math.floor(t / 86400)); show(cells.hours, Math.floor((t % 86400) / 3600)); show(cells.minutes, Math.floor((t % 3600) / 60)); show(cells.seconds, t % 60);
     };
-    const timer = setInterval(tick, 1000);
     tick();
+  }
+  // Every ten seconds another photo fades in. The next one is only fetched when it's due, and not at all while the hero is out of sight, on data saver, or for people who asked for less movement.
+  const list = JSON.parse(document.getElementById('hero-photos')?.textContent ?? '[]') as { src: string; set: string; x: number }[];
+  let shown = document.querySelector<HTMLImageElement>('.night');
+  if (shown && list.length && !matchMedia('(prefers-reduced-motion: reduce)').matches && !(navigator as any).connection?.saveData) {
+    const from = Math.floor(Math.random() * list.length), first = shown;
+    let turn = 0, inView = true, busy = false;
+    new IntersectionObserver((seen) => { inView = seen.at(-1)!.isIntersecting; }).observe(first.parentElement!);
+    setInterval(async () => {
+      if (busy || !inView || document.hidden || !shown) return;
+      busy = true;
+      const old = shown, k = turn++ % (list.length + 1), p = list[(from + k) % list.length], img = first.cloneNode() as HTMLImageElement;
+      // After the last one it comes back round to the photo the page opened with.
+      if (k < list.length) { img.srcset = p.set; img.src = p.src; img.style.setProperty('--x', `${p.x}%`); }
+      img.fetchPriority = 'low'; img.classList.add('next');
+      try {
+        await img.decode(); old.after(img); void img.offsetWidth; img.classList.add('in'); shown = img;
+        setTimeout(() => { old.remove(); busy = false; }, 1600);
+      } catch { busy = false; }
+    }, 10000);
   }
   // The way into the Race Centre, from half an hour before qualifying until the last race is over.
   const badge = document.getElementById('live-badge');
