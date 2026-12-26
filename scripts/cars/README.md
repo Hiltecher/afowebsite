@@ -12,3 +12,7 @@ The cars, helmet shapes and skins belong to their makers. Never put them, or any
 The upload page (`src/pages/garage/upload.astro`) draws a car in the manager's browser with `src/scripts/car.ts`, which does the same as `car.ts` here. It gets the car's shape from the bot, which keeps it privately (KV `car:L1` and `car:L2`) and only hands it to upload links.
 
 `bundle.py` makes those files from `export.py`'s output. They only change when a league moves to a new car: run `export.py`, then `bundle.py`, use `/garage` with "Upload my skins folders" in Discord and drop the `afo-car-….bin` files on that page. Cars without pictures of their latest livery can be drawn from the same page with "Draw them now". Never commit the `.bin` files.
+
+## The garage
+
+`garage/room.py` (Blender, `pip install bpy`) renders the pit garage from the spot the `front` pictures are taken from, with that league's car there only as a shadow and a reflection. `web/l1/idx.npz` holds that car's points `p` and triangles `i`. Run it for `l1` and `l2`, then `garage/plates.py` turns each pair of renders into `src/assets/garage/l?-room.webp` and `l?-paint.webp`. Only needed again if the league changes cars.

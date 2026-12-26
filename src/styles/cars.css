@@ -1,12 +1,8 @@
 /* The cars at the top of the team pages. (The Teams page keeps its styles in TeamCard.astro.) */
 .cars-in { max-width: 72rem; margin-inline: auto; padding-inline: 1.25rem; }
 
-/* Team page: both cars, any side. */
+/* Team page: the name, then the garage. */
 .ct { background: var(--c); color: var(--ink); padding-top: 1.5rem; overflow: hidden; } .ct-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; } .ct-head > div { min-width: 0; } .ct-back { font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; display: inline-block; margin-bottom: 1.25rem; } .ct-boss { font-weight: 600; font-size: 1.125rem; margin-top: .75rem; } .ct-lg { width: fit-content; background: #000; color: #fff; border-left: 6px solid var(--lg); padding: .15rem .6rem; font-weight: 700; margin-bottom: .75rem; } .ct-head h1 { font-size: min(8.5rem, calc((min(100vw, 72rem) - 10.5rem) / (var(--long) * .47))); }
-.ct-view { display: grid; gap: .5rem; max-width: 90rem; margin-inline: auto; padding-inline: .5rem; } .ct-view[hidden] { display: none; } .ct-view img { width: 100%; height: auto; } .ct-view figure { position: relative; } .ct-view figcaption { display: flex; align-items: baseline; justify-content: center; gap: .6rem; font-weight: 700; font-size: 1.125rem; margin-top: .25rem; } .ct-view figcaption .num { font-size: 2.25rem; }
-.v-top { grid-template-columns: 1fr 1fr; } .v-top img { max-height: 34rem; width: auto; margin-inline: auto; } .v-front { grid-template-columns: 1fr 1fr; } 
-.ct-pick { display: flex; background: #000; margin-top: 1.5rem; } .ct-pick button { flex: 1; min-height: 3.25rem; color: #fff; font-weight: 700; font-size: 1.0625rem; } .ct-pick button[aria-pressed='true'] { background: #fff; color: #000; }
-
-@media (min-width: 860px) {
-  .ct-view { grid-template-columns: 1fr 1fr; gap: 0; } .ct-pick { justify-content: center; } .ct-pick button { flex: 0 0 9rem; }
-}
+/* Two bays side by side fill the width; a team's only car keeps to the middle. On a phone they stack. */
+.ct-bays { display: grid; gap: 6px; margin-top: 2rem; background: #000; } .ct-bays > * { min-width: 0; }
+@media (min-width: 760px) { .ct-bays { grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); } .ct-bays > :only-child { width: min(100%, 64rem); margin-inline: auto; } }

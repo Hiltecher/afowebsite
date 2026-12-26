@@ -3,27 +3,31 @@
 // The room is a picture taken from the same spot as the cars' "front" pictures, with this league's car casting its shadow (scripts/cars/garage).
 // It comes in two parts: the room itself, and a mask of everywhere the team's paint shows, on the walls and in the floor.
 import { Image } from 'astro:assets';
-import { teamLogo } from '../../lib/logos';
-import { teamColor } from '../../lib/sheet';
-import { textOn } from '../../lib/profiles';
-import room1 from '../../assets/garage/l1-room.webp';
-import paint1 from '../../assets/garage/l1-paint.webp';
-import room2 from '../../assets/garage/l2-room.webp';
-import paint2 from '../../assets/garage/l2-paint.webp';
-const { title, label, team, car, league } = Astro.props as { title: string; label: string; team?: string; car?: string; league: 'L1' | 'L2' };
+import { teamLogo } from '../lib/logos';
+import { teamColor } from '../lib/sheet';
+import { textOn } from '../lib/profiles';
+import room1 from '../assets/garage/l1-room.webp';
+import paint1 from '../assets/garage/l1-paint.webp';
+import room2 from '../assets/garage/l2-room.webp';
+import paint2 from '../assets/garage/l2-paint.webp';
+type Props = { title: string; label?: string; number?: string; team?: string; car?: string; alt?: string; league: 'L1' | 'L2'; as?: 'h2' | 'h3';
+  /** The room the other way round, so two next to each other aren't the same. */
+  turned?: boolean; eager?: boolean };
+const { title, label, number, team, car, alt = '', league, as: Tag = 'h3', turned = false, eager = false } = Astro.props as Props;
+const loading = eager ? 'eager' : 'lazy';
 const logo = team ? teamLogo(team) : undefined, bg = logo?.bg ?? teamColor(team);
 const mono = logo?.colour ? 'none' : textOn(bg) === 'ink' ? 'brightness(0)' : 'brightness(0) invert(1)';
 const [room, paint] = league === 'L1' ? [room1, paint1] : [room2, paint2];
 ---
 <div class="garage" style={`--team:${bg};--lamp:${league === 'L1' ? '#ff0000' : '#00ffb7'}`}>
-  <div class="board"><h3 class="display">{title}</h3><p>{label}</p></div>
-  <div class:list={['room', !car && 'shut']}>
+  <div class="board"><Tag class="display">{title}</Tag>{label && <p>{label}</p>}{number && <b class="num">{number}</b>}</div>
+  <div class:list={['room', !car && 'shut', turned && 'turned']}>
     {car && (
       <>
-        <img class="wall" src={room.src} alt="" width={room.width} height={room.height} loading="lazy" decoding="async" />
+        <img class="wall" src={room.src} alt="" width={room.width} height={room.height} loading={loading} decoding="async" />
         <span class="paint" style={`--m:url(${paint.src})`}></span>
-        {logo && <span class="mark"><Image src={logo.src} alt="" width={320} format="webp" quality={85} loading="lazy" style={`filter:${mono}`} /></span>}
-        <img class="car" src={car} alt="" width="1000" height="633" loading="lazy" decoding="async" />
+        {logo && <span class="mark"><Image src={logo.src} alt="" width={320} format="webp" quality={85} loading={loading} style={`filter:${mono}`} /></span>}
+        <img class="car" src={car} alt={alt} width="1000" height="633" loading={loading} fetchpriority={eager ? 'high' : undefined} decoding="async" />
       </>
     )}
   </div>
@@ -31,9 +35,11 @@ const [room, paint] = league === 'L1' ? [room1, paint1] : [room2, paint2];
 <style>
   .garage { background: #000; color: #fff; box-shadow: 0 18px 26px -14px rgb(0 0 0 / .55); }
   .board { position: relative; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .75rem 1rem .8rem; background: linear-gradient(#2a2b2e, #0b0b0c 30%, #000); border-bottom: 5px solid var(--lamp); box-shadow: 0 0 26px 2px color-mix(in srgb, var(--lamp) 60%, transparent), 0 2px 8px 1px var(--lamp); }
-  .board h3 { font-size: 2.75rem; white-space: nowrap; text-shadow: 0 0 18px rgb(255 255 255 / .5); } .board p { font-size: .9375rem; font-weight: 500; color: rgb(255 255 255 / .82); text-align: right; line-height: 1.25; }
+  .board b { font-size: 2.75rem; line-height: 1; }
+  .board .display { font-size: 2.75rem; white-space: nowrap; text-shadow: 0 0 18px rgb(255 255 255 / .5); } .board p { font-size: .9375rem; font-weight: 500; color: rgb(255 255 255 / .82); text-align: right; line-height: 1.25; }
   .room { position: relative; aspect-ratio: 1280 / 692; overflow: hidden; background: #0c0d0f; }
   .wall, .paint { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .turned .wall, .turned .paint { transform: scaleX(-1); }
   .paint { background: var(--team); -webkit-mask: var(--m) 0 0 / 100% 100%; mask: var(--m) 0 0 / 100% 100%; }
   /* On the back wall, between the lights and the car. */
   .mark { position: absolute; left: 34%; width: 32%; top: 11.6%; height: 12.4%; display: grid; place-items: center; } .mark :global(img) { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; min-height: 0; }
