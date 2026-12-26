@@ -1,12 +1,5 @@
-/* The cars on the Teams page and the team pages. */
+/* The cars at the top of the team pages. (The Teams page keeps its styles in TeamCard.astro.) */
 .cars-in { max-width: 72rem; margin-inline: auto; padding-inline: 1.25rem; }
-
-/* Teams: the grid from above. */
-.cg { background: #202020; color: #fff; padding-bottom: 6rem; } .cg-head { padding-top: 2.5rem; padding-bottom: 2rem; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1.25rem; } .cg-head p { flex-basis: 100%; font-size: 1.25rem; font-weight: 500; } .cg-head h1 { font-size: clamp(4.5rem, 13vw, 10rem); }
-.cg-pick { display: flex; gap: 4px; } .cg-pick button { min-height: 3rem; padding: .4rem 1.25rem; background: #000; font-weight: 700; font-size: 1.125rem; border-left: 6px solid #ff0000; } .cg-pick .L2 { border-color: #00ffb7; } .cg-pick button[aria-pressed='true'] { background: #fff; color: #000; }
-.cg-grid { --slot: #ff0000; display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem 1.25rem; max-width: 60rem; margin-inline: auto; padding: .75rem 1.25rem 6rem; } .cg-grid[hidden] { display: none; } .cg-grid.L2 { --slot: #00ffb7; } .cg-grid li:nth-child(even) { translate: 0 5.5rem; }
-.cg-grid a { display: block; } .cg-box { position: relative; display: block; border: 5px solid #fff; border-bottom: 0; padding: 1rem .5rem 0; height: calc((min(100vw, 60rem) / 2 - 3rem) * 1.75); max-height: 44rem; } .cg-box > .num { position: absolute; left: .5rem; top: .5rem; font-size: clamp(3rem, 9vw, 6.5rem); letter-spacing: -.03em; line-height: .8; color: var(--slot); } .cg-car { height: 100%; width: auto; max-width: none; margin-inline: auto; position: relative; transition: translate .35s; } .cg-grid a:hover .cg-car { translate: 0 -14px; } .cg-none { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 700; }
-.cg-txt { display: flex; flex-direction: column; gap: .2rem; margin-top: .9rem; padding-left: .65rem; border-left: 8px solid var(--c); font-weight: 600; line-height: 1.2; } .cg-txt .display { font-size: min(2.6rem, calc((min(100vw, 60rem) / 2 - 3rem) / (var(--long) * .48))); } .cg-txt .num { font-size: 1.5rem; }
 
 /* Team page: both cars, any side. */
 .ct { background: var(--c); color: var(--ink); padding-top: 1.5rem; overflow: hidden; } .ct-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; } .ct-head > div { min-width: 0; } .ct-back { font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; display: inline-block; margin-bottom: 1.25rem; } .ct-boss { font-weight: 600; font-size: 1.125rem; margin-top: .75rem; } .ct-lg { width: fit-content; background: #000; color: #fff; border-left: 6px solid var(--lg); padding: .15rem .6rem; font-weight: 700; margin-bottom: .75rem; } .ct-head h1 { font-size: min(8.5rem, calc((min(100vw, 72rem) - 10.5rem) / (var(--long) * .47))); }
@@ -15,7 +8,5 @@
 .ct-pick { display: flex; background: #000; margin-top: 1.5rem; } .ct-pick button { flex: 1; min-height: 3.25rem; color: #fff; font-weight: 700; font-size: 1.0625rem; } .ct-pick button[aria-pressed='true'] { background: #fff; color: #000; }
 
 @media (min-width: 860px) {
-  .cg-grid { grid-template-columns: repeat(4, 1fr); gap: 2.5rem 1.75rem; max-width: 80rem; } .cg-grid li:nth-child(even) { translate: 0 6rem; } .cg-box { padding-top: 1.5rem; height: 29rem; } .cg-box > .num { font-size: 4.75rem; } .cg-txt .display { font-size: min(2.5rem, calc(15.5rem / (var(--long) * .48))); }
   .ct-view { grid-template-columns: 1fr 1fr; gap: 0; } .ct-pick { justify-content: center; } .ct-pick button { flex: 0 0 9rem; }
 }
-@media (prefers-reduced-motion: reduce) { .cg-car { transition: none; } .cg-grid a:hover .cg-car { translate: none; } }
