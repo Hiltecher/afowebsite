@@ -15,4 +15,4 @@ The upload page (`src/pages/garage/upload.astro`) draws a car in the manager's b
 
 ## The garage
 
-`garage/room.py` (Blender, `pip install bpy`) renders the pit garage from the spot the `front` pictures are taken from, with that league's car there only as a shadow and a reflection. `web/l1/idx.npz` holds that car's points `p` and triangles `i`. Run it for `l1` and `l2`, then `garage/plates.py` turns each pair of renders into `src/assets/garage/l?-room.webp` and `l?-paint.webp`. Only needed again if the league changes cars.
+`garage/room.py` (Blender, `pip install bpy`) renders the pit garage from the spot the `front` pictures are taken from, with that league's car there only as a shadow and a reflection. `web/l1/idx.npz` holds that car's points `p` and triangles `i`. Run it for `l1` and `l2`, then `garage/plates.py` turns each pair of renders into `src/assets/garage/l?-room.webp` and `l?-paint.avif`. Only needed again if the league changes cars.
