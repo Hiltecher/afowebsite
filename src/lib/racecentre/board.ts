@@ -21,6 +21,18 @@ export function places(s: Session, c: Car, at: number): number | null {
   const started = s.cars.some((x) => x.laps > 0), here = s.live ? c.on || c.done : c.done;
   return s.kind === 'race' && c.grid && started && here ? c.grid - at : null;
 }
+/**
+ * The order shown. Off the track after their last lap: still in it for qualifying and practice, at the back in a race.
+ * The server only ranks the drivers who are connected, so outside a race everyone goes by best lap.
+ */
+export const order = (s: Session): Car[] => [...s.cars].sort((a, b) => (s.kind === 'race' ? (s.live ? Number(b.on || b.done) - Number(a.on || a.done) : 0) : (a.best ?? Infinity) - (b.best ?? Infinity) || 0) || (a.pos || 999) - (b.pos || 999));
+/** The 107% rule, in practice and qualifying once somebody has a time: the slowest lap that still counts as in, and how many of the order are. */
+export function cut107(s: Session): { ms: number; inside: number } | null {
+  const bests = s.cars.flatMap((c) => (c.best ? [c.best] : []));
+  if ((s.kind !== 'practice' && s.kind !== 'qualifying') || !bests.length) return null;
+  const ms = Math.floor((Math.min(...bests) * 107) / 100); // whole numbers until the end, so a lap right on it is never lost to rounding
+  return { ms, inside: bests.filter((b) => b <= ms).length };
+}
 /** A lap with a long stop in the garage isn't a lap time. */
 const sane = (ms: number | null) => (ms && ms < 600_000 ? ms : null);
 const TYRE: Record<string, string> = { S: '#ff2d2d', SS: '#ff2d2d', US: '#c04cff', M: '#ffd500', H: '#ffffff', I: '#2fd27c', W: '#3aa0ff' };
@@ -107,10 +119,12 @@ export function start(root: HTMLElement) {
     const who = el('span', 'rc-who'); const num = el('i', 'rc-num', k.no); num.style.color = readable(k.color); who.append(el('b', '', k.name), num, (cell.sub = el('small', '', k.team))); b.append(who);
     cell.sub.replaceChildren((cell.team = el('span', '', k.team)), (cell.stops = el('span', 'rc-stops')));
     add('tag', 'rc-tag'); add('tyre', 'rc-tyre'); add('a', 'rc-t rc-a'); add('b', 'rc-t rc-b'); add('last', 'rc-t rc-last'); add('best', 'rc-t rc-best'); add('laps', 'rc-t rc-laps'); add('secs', 'rc-sx').setAttribute('role', 'img');
-    add('up', 'rc-low rc-up').setAttribute('role', 'img'); add('age', 'rc-low rc-age').setAttribute('role', 'img'); add('by', 'rc-low rc-by').setAttribute('role', 'img');
+    add('up', 'rc-low rc-up').setAttribute('role', 'img'); add('age', 'rc-low rc-age').setAttribute('role', 'img'); add('by', 'rc-low rc-by').setAttribute('role', 'img'); add('cut', 'sr-only');
     b.onclick = () => { follow = follow === c.name ? null : c.name; paint(); };
     const r = { root: b, cell, y: 0 }; rows.set(c.name, r); return r;
   }
+  const line = { root: el('div', 'rc-head rc-cut'), time: el('b', 'rc-t rc-cutoff'), y: 0 };
+  line.root.append(el('b', 'rc-107', '107%'), el('i'), line.time, el('i'));
   /** One block a sector, in colour once it is set. The words are for screen readers. */
   function blocks(box: HTMLElement, now: Car['now'], n: number) {
     const k = Array.from({ length: n }, (_, i) => (now[i]?.ms ? now[i].best : '-')), sig = k.join('');
@@ -128,14 +142,12 @@ export function start(root: HTMLElement) {
   function drawTower(s: Session, dots: Map<number, Dot>, open: boolean) {
     // A finished race keeps its order and times. Sectors are about the lap in hand, so they go.
     const n = count(s), secs = open && (s.live || s.cars.some((c) => c.now.length)); $('[data-key]').hidden = !secs;
-    const race = s.kind === 'race', list = [...s.cars];
-    if (s.live) for (const c of list) { const d = c.on ? dots.get(c.id) : undefined; if (d) { c.pos = d[3]; c.pit = !!d[6]; } }
-    // Off the track after their last lap: still in the order for qualifying and practice, at the back in a race.
-    // The server only ranks the drivers who are connected, so outside a race everyone goes by best lap.
-    list.sort((a, b) => (race ? (s.live ? Number(b.on || b.done) - Number(a.on || a.done) : 0) : (a.best ?? Infinity) - (b.best ?? Infinity) || 0) || (a.pos || 999) - (b.pos || 999));
+    const race = s.kind === 'race';
+    if (s.live) for (const c of s.cars) { const d = c.on ? dots.get(c.id) : undefined; if (d) { c.pos = d[3]; c.pit = !!d[6]; } }
+    const list = order(s), cut = cut107(s);
     if (keyed !== s.key) { keyed = s.key; shows = {}; }
     const top = race ? null : Math.min(...list.map((c) => c.best ?? Infinity)), seen = new Set<string>();
-    if (!calm) rows.forEach((r) => { r.y = r.root.offsetTop; });
+    if (!calm) [line, ...rows.values()].forEach((r) => { r.y = r.root.offsetTop; });
     let before: Element | null = null;
     list.forEach((c, i) => {
       const r = row(c), d = c.on ? dots.get(c.id) : undefined, { cell } = r; seen.add(c.name);
@@ -156,12 +168,15 @@ export function start(root: HTMLElement) {
       cell.best.classList.toggle('rc-top', !!c.best && c.best === s.best); if (!race) cell.a.classList.toggle('rc-top', !!c.best && c.best === top); else cell.a.classList.remove('rc-top');
       const near = d?.[7] ?? (c.on ? c.gap?.[0] : null), fight = race && s.live && i > 0 && near != null && near >= 0 && near < 1000 && !c.pit;
       r.root.classList.toggle('rc-fight', fight); r.root.classList.toggle('rc-off', !c.on && s.live && !c.done); r.root.setAttribute('aria-pressed', String(follow === c.name));
-      const next: Element | null = before ? before.nextElementSibling : tower.firstElementChild;
+      const outside = !!cut && i >= cut.inside; r.root.classList.toggle('rc-outside', outside); put(cell.cut, outside ? 'Outside 107%' : '');
+      let next: Element | null = before ? before.nextElementSibling : tower.firstElementChild; if (next === line.root) next = next.nextElementSibling;
       if (next !== r.root) tower.insertBefore(r.root, next);
       before = r.root;
     });
     rows.forEach((r, n) => { if (!seen.has(n)) { r.root.remove(); rows.delete(n); } });
-    if (!calm) rows.forEach((r) => { const dy = r.y - r.root.offsetTop; if (r.y && dy && Math.abs(dy) < 600) r.root.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 450, easing: 'cubic-bezier(.2,.8,.2,1)' }); });
+    // Under the last driver who is in, or under everybody. It moves around the rows, so a row that has the focus keeps it.
+    if (cut) { put(line.time, lapTime(cut.ms)); const last = rows.get(list[cut.inside - 1].name)!.root; if (last.nextElementSibling !== line.root) last.after(line.root); } else line.root.remove();
+    if (!calm) [line, ...rows.values()].forEach((r) => { const dy = r.y - r.root.offsetTop; if (r.y && dy && Math.abs(dy) < 600) r.root.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 450, easing: 'cubic-bezier(.2,.8,.2,1)' }); });
     root.querySelectorAll<HTMLElement>('[data-k-of]').forEach((e) => { e.hidden = !shows[e.dataset.kOf!]; });
     tower.dataset.kind = race ? 'race' : 'time'; tower.classList.toggle('rc-timed', !!shows.by);
   }

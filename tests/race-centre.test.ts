@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { Feed, leanUntil, split, type Car } from '../src/lib/racecentre/feed';
-import { byText, gapText, lapTime, clock, places } from '../src/lib/racecentre/board';
+import { Feed, leanUntil, split, type Car, type Session } from '../src/lib/racecentre/feed';
+import { byText, cut107, gapText, lapTime, clock, order, places } from '../src/lib/racecentre/board';
 import { simulate } from '../src/lib/racecentre/sim';
 
 const GUID = '76561190000000001';
@@ -274,6 +274,34 @@ describe('Race Centre feed', () => {
     it('sends no names or Steam IDs beyond the running order, and little extra', () => {
       const f = begin(); pic(f, 200_000, at(2)); const { cars } = f.session!, bare = cars.map(({ grid, made, age, top, ...c }) => c);
       expect(JSON.stringify([f.session, f.memory.note])).not.toMatch(/7656|secret|Ping/i); expect((JSON.stringify(cars).length - JSON.stringify(bare).length) / cars.length).toBeLessThan(45);
+    });
+  });
+  describe('the 107% rule', () => {
+    // [name, best lap in ms, still on the server]. The order they are given in is the server's.
+    const timed = (kind: Session['kind'], ...cars: [string, number | null, boolean?][]) => ({ kind, live: cars.some((c) => c[2] !== false), cars: cars.map(([name, best, on = true], i) => ({ name, best, on, pos: on ? i + 1 : 0 })) }) as unknown as Session;
+    const sides = (s: Session) => { const cut = cut107(s), names = order(s).map((c) => c.name); return cut && [names.slice(0, cut.inside).join(' '), names.slice(cut.inside).join(' ')]; };
+    it('is the fastest lap times 1.07, and a lap right on it is in', () => {
+      expect(cut107(timed('qualifying', ['Ann', 80_000], ['Bob', 85_600], ['Cat', 85_601]))).toEqual({ ms: 85_600, inside: 2 });
+      expect(cut107(timed('practice', ['Ann', 75_001], ['Bob', 80_251], ['Cat', 80_252]))).toEqual({ ms: 80_251, inside: 2 }); // 80251.07
+      for (let ms = 60_000; ms < 160_000; ms += 100) expect(cut107(timed('practice', ['Ann', ms]))!.ms).toBe((ms / 100) * 107);
+    });
+    it('puts the slow and those with no time below the line, wherever the server has them', () => {
+      expect(sides(timed('qualifying', ['Eve', null], ['Dan', 88_000], ['Bob', 81_000], ['Ann', 80_000]))).toEqual(['Ann Bob', 'Dan Eve']);
+      expect(sides(timed('practice', ['Eve', null], ['Bob', 81_000], ['Ann', 80_000, false], ['Dan', 88_000, false]))).toEqual(['Ann Bob', 'Dan Eve']); // whoever left still counts
+      expect(sides(timed('practice', ['Ann', 80_000], ['Bob', 81_000]))).toEqual(['Ann Bob', '']);
+    });
+    it('moves with the fastest lap', () => {
+      expect(sides(timed('qualifying', ['Bob', 85_000], ['Ann', null]))).toEqual(['Bob', 'Ann']); expect(sides(timed('qualifying', ['Bob', 85_000], ['Ann', 79_000]))).toEqual(['Ann', 'Bob']);
+    });
+    it('stays on a finished qualifying, and is never there without a time or in a race', () => {
+      const f = new Feed(); f.take(full(2, [driver(1, 'Ann', 1, 4, 0.5), driver(2, 'Bob', 2, 4, 0.5, { Cars: { m: { BestLap: 90e9 } } })]), 0); f.take(full(3, [driver(1, 'Ann', 1, 4, 0.5)]), 1000);
+      expect(sides(f.last!)).toEqual(['Ann', 'Bob']); expect(cut107(f.session!)).toBeNull();
+      expect(cut107(timed('practice', ['Ann', null]))).toBeNull(); expect(cut107(timed('qualifying'))).toBeNull(); expect(cut107(timed('other', ['Ann', 80_000]))).toBeNull();
+      expect(cut107({ ...timed('race', ['Ann', 80_000], ['Bob', 90_000]), live: false })).toBeNull();
+    });
+    it('has drivers on both sides in the demo', () => {
+      const who = Array.from({ length: 9 }, (_, i) => ({ name: `D${i}`, team: 'T', number: String(i + 1) }));
+      for (const kind of ['practice', 'qualifying'] as const) { const f = new Feed(); simulate(f, who, kind); expect(cut107(f.session!)!.inside).toBe(6); expect(order(f.session!)[8].best).toBeNull(); }
     });
   });
   it('has every new figure in the demo', () => {

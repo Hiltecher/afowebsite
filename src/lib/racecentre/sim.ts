@@ -15,8 +15,9 @@ export function simulate(feed: Feed, who: Who[], what: boolean | Kind, seed = 7)
   const LAPS = 24, LAP = 75, PAST = race ? 640_000 : 300_000; // how much has happened before the page opens
   // A race begins on the grid, a little out of pace order, so that places change hands.
   const slots = who.map((_, i) => i + rnd() * 5).map((x, i) => [x, i]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
-  const cars = who.map((w, i) => { const pace = LAP + 0.2 + i * 0.06 + rnd() * 0.5; return {
-    w, i, pace, prog: race ? -0.002 * (slots.indexOf(i) + 1) : rnd() * 3, best: Infinity, last: 0, tyre: TYRES[Math.floor(rnd() * 3)], stops: 0, pitUntil: 0, stopLap: race ? 2 + Math.floor(rnd() * 11) : 2 + (i % 3), out: false, quits: race && i > who.length - 3, over: 0, top: 0, fast: 0, now: {} as Splits, own: {} as Splits }; });
+  // Outside a race two drivers are off the pace, for the 107% line, and one hasn't left the pits.
+  const cars = who.map((w, i) => { const back = race ? 0 : who.length - i, idle = back === 1, pace = (LAP + 0.2 + i * 0.06 + rnd() * 0.5) * (back === 2 || back === 3 ? 1.08 : 1); return {
+    w, i, pace, prog: race ? -0.002 * (slots.indexOf(i) + 1) : idle ? -0.02 : rnd() * 3, best: Infinity, last: 0, tyre: TYRES[Math.floor(rnd() * 3)], stops: 0, pitUntil: idle ? Infinity : 0, stopLap: race ? 2 + Math.floor(rnd() * 11) : 2 + (i % 3), out: false, quits: race && i > who.length - 3, over: 0, top: 0, fast: 0, now: {} as Splits, own: {} as Splits }; });
   // Sectors, marked the way the server marks them: when they are set, and never taken back. The last lap's stay until the next first one.
   const top: number[] = [];
   const sector = (c: (typeof cars)[number], k: number, lap: number) => {
