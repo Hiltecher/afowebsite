@@ -22,15 +22,15 @@
       ],
       "driver": "Nico Zeilinger",
       "shots": [
-        "/cars/inforward-racing-71/right.webp",
-        "/cars/inforward-racing-71/left.webp",
-        "/cars/inforward-racing-71/side.webp",
-        "/cars/inforward-racing-71/front.webp",
-        "/cars/inforward-racing-71/rear.webp",
-        "/cars/inforward-racing-71/top.webp",
-        "/cars/inforward-racing-71/low.webp"
+        "https://files.afoleague.uk/pics/0795d019-pqmXV6Eb8zu6.webp",
+        "https://files.afoleague.uk/pics/0795d019-4LmsCH8SPYyY.webp",
+        "https://files.afoleague.uk/pics/0795d019-SoBsNtLXaxDk.webp",
+        "https://files.afoleague.uk/pics/0795d019-yRBbKUoO66k2.webp",
+        "https://files.afoleague.uk/pics/0795d019-Sox-GxIDT7Er.webp",
+        "https://files.afoleague.uk/pics/0795d019-OrrqSfGn96VB.webp",
+        "https://files.afoleague.uk/pics/0795d019-J_okVTg3Luea.webp"
       ],
-      "drawn": "old"
+      "drawn": "0795d019"
     },
     {
       "id": "inforward-racing-87",
@@ -52,15 +52,15 @@
       ],
       "driver": "Simon Wagenvoort",
       "shots": [
-        "/cars/inforward-racing-87/right.webp",
-        "/cars/inforward-racing-87/left.webp",
-        "/cars/inforward-racing-87/side.webp",
-        "/cars/inforward-racing-87/front.webp",
-        "/cars/inforward-racing-87/rear.webp",
-        "/cars/inforward-racing-87/top.webp",
-        "/cars/inforward-racing-87/low.webp"
+        "https://files.afoleague.uk/pics/c59d9fd3-5zIXNF87wJME.webp",
+        "https://files.afoleague.uk/pics/c59d9fd3-BB-xy1hyGI0W.webp",
+        "https://files.afoleague.uk/pics/c59d9fd3-zyUDffi7HD2R.webp",
+        "https://files.afoleague.uk/pics/c59d9fd3-LH8GOie76Bs4.webp",
+        "https://files.afoleague.uk/pics/c59d9fd3-dOlfKBCsV0jz.webp",
+        "https://files.afoleague.uk/pics/c59d9fd3-y7KW5yPDuLxt.webp",
+        "https://files.afoleague.uk/pics/c59d9fd3-UqyJhvdvL1C6.webp"
       ],
-      "drawn": "old"
+      "drawn": "c59d9fd3"
     },
     {
       "id": "aeron-maserati-cf-2",
@@ -1894,7 +1894,17 @@
         "https://files.afoleague.uk/pics/fd29ebee-LNrRinsN097c.webp",
         "https://files.afoleague.uk/pics/fd29ebee-1eZGCYE8gO8s.webp"
       ],
-      "driver": "Jettz Logimi"
+      "driver": "Jettz Logimi",
+      "shots": [
+        "https://files.afoleague.uk/pics/fd29ebee-as-rbTJoeutX.webp",
+        "https://files.afoleague.uk/pics/fd29ebee-Am3IQaIgbBHq.webp",
+        "https://files.afoleague.uk/pics/fd29ebee-rPlS2v28zmFX.webp",
+        "https://files.afoleague.uk/pics/fd29ebee-eRUW2D2oITY_.webp",
+        "https://files.afoleague.uk/pics/fd29ebee-DAB3y_6Le_xi.webp",
+        "https://files.afoleague.uk/pics/fd29ebee-cIBbl1-RhadW.webp",
+        "https://files.afoleague.uk/pics/fd29ebee-awtaFm3ZPoqc.webp"
+      ],
+      "drawn": "fd29ebee"
     },
     {
       "league": "L1",
@@ -1914,7 +1924,17 @@
         "https://files.afoleague.uk/pics/d0f558d2-NTAUndIV2_s7.webp",
         "https://files.afoleague.uk/pics/d0f558d2-N1ZlAa_5amVo.webp"
       ],
-      "driver": "Frederick Nicholls"
+      "driver": "Frederick Nicholls",
+      "shots": [
+        "https://files.afoleague.uk/pics/d0f558d2-5ZyEHX8_tVoy.webp",
+        "https://files.afoleague.uk/pics/d0f558d2-xJa0oMhgwHX5.webp",
+        "https://files.afoleague.uk/pics/d0f558d2-w6xpWYod1D0Z.webp",
+        "https://files.afoleague.uk/pics/d0f558d2-dP16rdVr0POp.webp",
+        "https://files.afoleague.uk/pics/d0f558d2-zqrFWFx9bDqO.webp",
+        "https://files.afoleague.uk/pics/d0f558d2-n72hOVgv0I7k.webp",
+        "https://files.afoleague.uk/pics/d0f558d2-3TOHMB5yVjZ7.webp"
+      ],
+      "drawn": "d0f558d2"
     },
     {
       "league": "L2",
@@ -1934,7 +1954,17 @@
         "https://files.afoleague.uk/pics/82effc7d-yNUHvdO3wvNJ.webp",
         "https://files.afoleague.uk/pics/82effc7d-GFcW0XEYCi50.webp"
       ],
-      "driver": "Joshi Mandelbaum"
+      "driver": "Joshi Mandelbaum",
+      "shots": [
+        "https://files.afoleague.uk/pics/82effc7d-2FS0wkRx0T1n.webp",
+        "https://files.afoleague.uk/pics/82effc7d-x-Ccj5fDBxbM.webp",
+        "https://files.afoleague.uk/pics/82effc7d-RvVxnSIT03lU.webp",
+        "https://files.afoleague.uk/pics/82effc7d-gvSmdZqQfTW-.webp",
+        "https://files.afoleague.uk/pics/82effc7d-cVqCDAAXXP2W.webp",
+        "https://files.afoleague.uk/pics/82effc7d-OWwiRKOWSNaj.webp",
+        "https://files.afoleague.uk/pics/82effc7d-x77oRXgrobof.webp"
+      ],
+      "drawn": "82effc7d"
     },
     {
       "league": "L1",
@@ -1954,7 +1984,17 @@
         "https://files.afoleague.uk/pics/0fa5232e-Gj1ePej3FRMN.webp",
         "https://files.afoleague.uk/pics/0fa5232e-fsdyFc9WE0-Y.webp"
       ],
-      "driver": "Jaap Wagenvoort"
+      "driver": "Jaap Wagenvoort",
+      "shots": [
+        "https://files.afoleague.uk/pics/0fa5232e-4E4d2nRANKNH.webp",
+        "https://files.afoleague.uk/pics/0fa5232e-oTJocgRcvXsp.webp",
+        "https://files.afoleague.uk/pics/0fa5232e-tqRuxRlhbopQ.webp",
+        "https://files.afoleague.uk/pics/0fa5232e-4kqg5IOVAQz5.webp",
+        "https://files.afoleague.uk/pics/0fa5232e-89dIXQQeY7XF.webp",
+        "https://files.afoleague.uk/pics/0fa5232e-O-zvut4St9F1.webp",
+        "https://files.afoleague.uk/pics/0fa5232e-rI5sDPnznbOn.webp"
+      ],
+      "drawn": "0fa5232e"
     }
   ],
   "rounds": {
