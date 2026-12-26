@@ -2,6 +2,8 @@
 import { season } from '../../lib/season';
 import { getHomeData } from '../../lib/live';
 import TeamLogo from '../TeamLogo.astro';
+import Garage from './Garage.astro';
+import { driverShot, teamShot } from '../../lib/homecars';
 const home = await getHomeData();
 const { afterRound } = home;
 const s = season.sessions;
@@ -9,7 +11,15 @@ const leagues = [
   { key: 'lg1', title: 'League 1', data: home.league1, foot: `Qualifying ${s.league1.quali}, race ${s.league1.race}` },
   { key: 'lg2', title: 'League 2', data: home.league2, foot: `Qualifying ${s.league2.quali}, race ${s.league2.race}` },
 ];
-const gap = (rows: any[], r: any) => (r.pos === rows[0].pos || !rows[0] ? '' : `−${rows[0].pts - r.pts}`);
+// The leader's car is in the garage. Until a race has been scored nobody leads, so the shutter stays down.
+const cars = Object.fromEntries(await Promise.all(leagues.flatMap(({ key, data }) => {
+  const id = key === 'lg1' ? 'L1' : 'L2', view = id === 'L1' ? 'right' : 'left', d = data.drivers[0], t = data.teams[0];
+  return [
+    (async () => [`${key}drivers`, afterRound > 0 && d ? { team: d.team, car: await driverShot(d.name, d.team, id, view) } : {}])(),
+    (async () => [`${key}teams`, afterRound > 0 && t ? { team: t.name, car: teamShot(t.name, id, view) } : {}])(),
+  ];
+}))) as Record<string, { team?: string; car?: string }>;
+const gap = (rows: any[], r: any) => (!rows[0] || r.pts === rows[0].pts ? '' : `−${rows[0].pts - r.pts}`);
 ---
 
 <section class="bg-white text-ink" id="standings" data-standings>
@@ -23,14 +33,9 @@ const gap = (rows: any[], r: any) => (r.pos === rows[0].pos || !rows[0] ? '' : `
     </div>
     {!home.standingsLive && <p class="mt-4"><span class="sample-tag !bg-black !text-white">Sample data</span></p>}
 
-    <div class="mt-12 grid grid-cols-1 lg:grid-cols-2 gap-x-14 gap-y-16">
+    <div class="mt-10 md:mt-12 grid grid-cols-1 lg:grid-cols-2 gap-x-14 gap-y-11">
       {leagues.map((lg) => (
-        <div class={lg.key}>
-          <div class="flex items-baseline justify-between gap-3 pb-3 border-b-[6px]" style={`border-color:${lg.key === 'lg1' ? '#ff0000' : '#00ffb7'}`}>
-            <h3 class="display text-5xl">{lg.title}</h3>
-            <p class="text-[15px] font-medium text-black/65">{lg.data.label}</p>
-          </div>
-
+        <div class={lg.key} data-league>
           {(['drivers', 'teams'] as const).map((view) => {
             const rows: any[] = view === 'drivers' ? lg.data.drivers : lg.data.teams;
             const more = view === 'drivers' ? lg.data.more : lg.data.moreTeams;
@@ -40,15 +45,16 @@ const gap = (rows: any[], r: any) => (r.pos === rows[0].pos || !rows[0] ? '' : `
             const rest: any[] = promo.length ? rows.slice(2) : rows;
             return (
               <div data-panel={view} hidden={view === 'teams'}>
+                <Garage title={lg.title} label={lg.data.label} league={lg.key === 'lg1' ? 'L1' : 'L2'} {...cars[lg.key + view]} />
                 {promo.length > 0 && (
                   <>
                     <p class="bg-l2 text-ink font-bold px-3.5 py-2">Promotion zone: the top two teams move up to League 1</p>
                     <table class="tower tower-light">
                       <tbody>
                         {promo.map((r) => (
-                          <tr>
+                          <tr class:list={[r.pos === rows[0].pos && afterRound > 0 && 'first']}>
                             <td class="pos">{r.pos}</td>
-                            <td class="name"><span class="tab" style={`background:${r.color}`}></span><TeamLogo team={r.name} size="xs" alt="" class="mr-2" />{r.name}</td>
+                            <td class="name"><span class="flex items-center"><TeamLogo team={r.name} size="xs" alt="" class="mr-2.5" /><span class="min-w-0">{r.name}</span></span></td>
                             <td class="gap">{gap(rows, r)}</td>
                             <td class="pts">{r.pts}</td>
                           </tr>
@@ -61,45 +67,51 @@ const gap = (rows: any[], r: any) => (r.pos === rows[0].pos || !rows[0] ? '' : `
                   <thead class="sr-only"><tr><th>Position</th><th>{view === 'drivers' ? 'Driver' : 'Team'}</th><th>Gap to leader</th><th>Points</th></tr></thead>
                   <tbody>
                     {rest.map((r) => (
-                      <tr>
+                      <tr class:list={[r.pos === rows[0].pos && afterRound > 0 && 'first']}>
                         <td class="pos">{r.pos}</td>
-                        <td class="name"><span class="tab" style={`background:${r.color}`}></span>{view === 'teams' && <TeamLogo team={r.name} size="xs" alt="" class="mr-2" />}{r.name}{view === 'drivers' && <span class="sub ml-[0.9rem]">{r.team}</span>}</td>
+                        <td class="name"><span class="flex items-center"><TeamLogo team={view === 'teams' ? r.name : r.team ?? ''} size="xs" alt="" class="mr-2.5" /><span class="min-w-0">{r.name}{view === 'drivers' && <span class="sub">{r.team}</span>}</span></span></td>
                         <td class="gap">{gap(rows, r)}</td>
                         <td class="pts">{r.pts}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
-                <p class="py-3 text-[15px] font-medium text-black/65 border-t border-black/15">and {more} more {view === 'drivers' ? 'drivers' : 'teams'}</p>
+                <p class="pt-3 pb-1 text-[15px] font-medium text-black/65 border-t border-black/15">and {more} more {view === 'drivers' ? 'drivers' : 'teams'}</p>
                 {bottom && bottom.length > 0 && (
-                  <>
+                  <div class="pt-2 pb-3">
                     <p class="bg-flag-red text-ink font-bold px-3.5 py-2">Relegation zone: the bottom two teams drop to League 2</p>
                     <table class="tower tower-light">
                       <tbody>
                         {bottom.map((r) => (
                           <tr>
                             <td class="pos">{r.pos}</td>
-                            <td class="name"><span class="tab" style={`background:${r.color}`}></span><TeamLogo team={r.name} size="xs" alt="" class="mr-2" />{r.name}</td>
+                            <td class="name"><span class="flex items-center"><TeamLogo team={r.name} size="xs" alt="" class="mr-2.5" /><span class="min-w-0">{r.name}</span></span></td>
                             <td class="gap">{gap(rows, r)}</td>
                             <td class="pts">{r.pts}</td>
                           </tr>
                         ))}
                       </tbody>
                     </table>
-                  </>
+                  </div>
                 )}
               </div>
             );
           })}
-          <p class="mt-4 text-[15px] font-medium text-black/65">{lg.foot}</p>
+          <p class="text-[15px] font-medium text-black/65">{lg.foot}</p>
         </div>
       ))}
     </div>
-    <p class="mt-12 text-lg font-semibold"><a href="/standings" class="underline decoration-flag-red decoration-4 underline-offset-[6px] hover:decoration-black">Full championship tables</a></p>
+    <p class="mt-9 md:mt-12 text-lg font-semibold"><a href="/standings" class="underline decoration-flag-red decoration-4 underline-offset-[6px] hover:decoration-black">Full championship tables</a></p>
   </div>
 </section>
 
-
+<style>
+  .first { background: #000; color: #fff; } .first td { background: none !important; border-top-color: #000; }
+  .first + tr td { border-top: 0; }
+  .first .pos, .first .pts { font-size: 2.25rem; } .first .name { font-size: 1.25rem; } .first .sub { opacity: .85; font-size: .9375rem; }
+  @media (max-width: 345px) { [data-league] :global(.tower .gap) { display: none; } }
+  @media (max-width: 480px) { [data-league] :global(.tower td) { padding: .5rem .55rem; } [data-league] :global(.tower .pos) { width: 2.6rem; } [data-league] :global(.tower .gap) { padding-left: 0; } .first .name { font-size: 1.125rem; } }
+</style>
 
 <script>
   document.querySelectorAll<HTMLElement>('[data-standings]').forEach((root) => {

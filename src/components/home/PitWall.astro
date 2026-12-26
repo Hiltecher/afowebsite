@@ -1,46 +1,83 @@
 ---
+// The Pit Wall as a newspaper on a desk: the latest story is the front page, the ones before it are folded copies beside it.
 import Art from '../Art.astro';
-import { frontPage } from '../../lib/newsdesk';
+import { frontPage, isTall } from '../../lib/newsdesk';
 const { posts = [] } = Astro.props;
 const front = frontPage(posts, 3);
 const lead = front.lead?.post, art = front.lead?.art ?? {};
 const side = front.cards;
 ---
 
-<section class="bg-ink text-white" id="news">
+<section class="desk text-white" id="news">
   <div class="max-w-6xl mx-auto px-5 py-16 md:py-24">
-    <h2 class="display text-[clamp(3.5rem,9vw,7rem)]">The Pit Wall</h2>
-
-    {lead ? (
-      <div class="mt-12 grid grid-cols-1 lg:grid-cols-12 gap-x-14 gap-y-12">
-        <a href={lead.url} class="group lg:col-span-7 block">
-          {(art.image || art.photo) && <Art art={art} sizes="(min-width: 1024px) 630px, 100vw" class="w-full aspect-[16/9] object-cover mb-5" />}
-          <p class="text-[15px] font-medium text-white/70">Latest story, {lead.frontmatter.pubDate}</p>
-          <h3 class="display text-[clamp(2.75rem,6vw,5rem)] !leading-[.93] mt-3 group-hover:underline decoration-flag-red decoration-[6px] underline-offset-[8px]">{lead.frontmatter.title}</h3>
-          {lead.frontmatter.summary && <p class="mt-5 text-xl leading-snug max-w-[44ch]">{lead.frontmatter.summary}</p>}
-          <p class="mt-4 text-[15px] font-medium text-white/70">By {lead.frontmatter.author}</p>
-        </a>
-
-        <div class="lg:col-span-5">
-          <ul class="divide-y divide-white/15 border-y border-white/15">
-            {side.map(({ post: p, art: a }) => (
-              <li>
-                <a href={p.url} class="group flex gap-4 py-5">
-                  {(a.image || a.photo) && <Art art={a} sizes="140px" class="w-28 sm:w-36 aspect-[4/3] object-cover shrink-0" />}
-                  <div class="min-w-0">
-                  <p class="text-[15px] font-medium text-white/70">{p.frontmatter.pubDate}</p>
-                  <h3 class="text-2xl font-bold leading-tight mt-1 group-hover:underline underline-offset-4 decoration-2">{p.frontmatter.title}</h3>
-                  {p.frontmatter.summary && <p class="mt-2 text-[16px] text-white/80 leading-snug line-clamp-2">{p.frontmatter.summary}</p>}
-                  </div>
-                </a>
-              </li>
-            ))}
-          </ul>
-          <p class="mt-6"><a href="/news" class="btn btn-red">All stories</a></p>
-        </div>
+    <div class:list={['spread', !lead && 'bare']}>
+      <div class="paper">
+        <h2 class="display masthead">The Pit Wall</h2>
+        <p class="dateline"><span>{lead ? lead.frontmatter.pubDate : 'Assetto Formula Open'}</span>{lead && <span>By {lead.frontmatter.author}</span>}</p>
+        {lead ? (
+          <a href={lead.url} class:list={["group lead", isTall(art.image) && "tall"]}>
+            {(art.image || art.photo) && <Art art={art} sizes="(min-width: 1024px) 630px, 100vw" class="pic" />}
+            <span class="copy">
+              <h3 class="display group-hover:underline decoration-flag-red decoration-[5px] underline-offset-[6px]">{lead.frontmatter.title}</h3>
+              {lead.frontmatter.summary && <p>{lead.frontmatter.summary}</p>}
+            </span>
+          </a>
+        ) : <p class="none">No stories yet. The first race report lands after race day.</p>}
       </div>
-    ) : (
-      <p class="mt-8 text-xl">No stories yet. The first race report lands after race day.</p>
-    )}
+
+      {lead && <div class="pile">
+        <ul>
+          {side.map(({ post: p, art: a }) => (
+            <li>
+              <a href={p.url} class="group fold">
+                <span class="date">{p.frontmatter.pubDate}</span>
+                <span class="row">
+                  <span class="min-w-0"><h3 class="display group-hover:underline decoration-2 underline-offset-4">{p.frontmatter.title}</h3>
+                    {p.frontmatter.summary && <p class="line-clamp-2">{p.frontmatter.summary}</p>}</span>
+                  {(a.image || a.photo) && <Art art={a} sizes="140px" class="thumb" />}
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+        <p class="mt-8"><a href="/news" class="btn btn-red">All stories</a></p>
+      </div>}
+    </div>
   </div>
 </section>
+<style>
+  .desk { overflow: hidden; background:
+    radial-gradient(60% 40rem at 34% 22%, rgb(255 226 190 / .3), transparent 78%),
+    repeating-linear-gradient(1.2deg, rgb(255 210 170 / .035) 0 1px, transparent 1px 5px, rgb(0 0 0 / .13) 5px 6px, transparent 6px 13px),
+    repeating-linear-gradient(0deg, rgb(0 0 0 / .6) 0 2px, rgb(255 220 190 / .06) 2px 3px, transparent 3px 11rem),
+    linear-gradient(#241b16, #120d0a); }
+  .spread { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2.25rem; }
+  .paper, .fold { --sheet: #f3efe6; background: repeating-linear-gradient(0deg, rgb(120 100 70 / .035) 0 1px, transparent 1px 3px), linear-gradient(90deg, transparent 48.6%, rgb(90 70 40 / .14) 49.9%, rgb(255 255 255 / .6) 50.2%, transparent 51.6%), var(--sheet); color: #000; }
+  .paper { container-type: inline-size; position: relative; margin: 0 -.35rem; padding: 1.1rem 1.1rem 1.5rem; rotate: -.5deg; box-shadow: 3px 4px 0 -1px #d9d2c3, 3px 5px 1px rgb(0 0 0 / .5), 6px 8px 0 -2px #cbc3b2, 0 34px 40px -12px rgb(0 0 0 / .85); }
+  .paper::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(transparent 49.7%, rgb(80 60 30 / .2) 50%, rgb(255 255 255 / .5) 50.3%, transparent 51.5%), radial-gradient(90% 60% at 25% 0, rgb(255 255 255 / .55), transparent 70%); mix-blend-mode: soft-light; }
+  .masthead { font-size: 21.8cqw; font-weight: 900; text-align: center; white-space: nowrap; line-height: .82; }
+  .dateline { display: flex; justify-content: space-between; gap: 1rem; margin-top: .8rem; padding: .3rem 0; border-top: 4px solid #000; border-bottom: 1px solid #000; font-size: .9375rem; font-weight: 600; line-height: 1.3; }
+  .lead { display: block; margin-top: 1rem; }
+  .paper :global(.pic) { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; filter: contrast(1.06) saturate(.88); }
+  .copy { display: block; margin-top: 1rem; }
+  .copy h3 { font-size: clamp(2.35rem, 4.6vw, 3.6rem); line-height: .94; } .copy p { margin-top: .8rem; font-size: 1.125rem; line-height: 1.4; font-weight: 500; text-wrap: pretty; }
+  .none { padding: 2.5rem 0 1.5rem; font-size: 1.25rem; font-weight: 500; }
+  .pile ul { display: grid; gap: 1.5rem; }
+  .fold { display: block; position: relative; padding: .7rem 1rem 1.05rem; rotate: .7deg; transition: translate .2s;
+    box-shadow: 0 5px 0 -1px #cfc7b6, 0 6px 0 -1px #8f8775, 0 10px 0 -2px #dcd5c6, 0 11px 0 -2px #8f8775, 0 26px 26px -8px rgb(0 0 0 / .85); }
+  li:nth-child(2) .fold { rotate: -.9deg; } li:nth-child(3) .fold { rotate: .35deg; }
+  .fold::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1.4rem; background: linear-gradient(transparent, rgb(90 70 40 / .3)); pointer-events: none; }
+  .date { display: block; font-size: .875rem; font-weight: 600; padding-bottom: .3rem; margin-bottom: .55rem; border-bottom: 1px solid #000; box-shadow: 0 -.2rem 0 -.05rem transparent; }
+  .row { display: flex; gap: 1rem; justify-content: space-between; align-items: flex-start; }
+  .fold h3 { font-size: 1.6rem; line-height: 1; overflow-wrap: anywhere; } .fold p { margin-top: .4rem; font-size: .9375rem; line-height: 1.35; font-weight: 500; color: rgb(0 0 0 / .78); }
+  .fold :global(.thumb) { flex: none; width: 6.75rem; aspect-ratio: 4 / 3; object-fit: cover; filter: contrast(1.06) saturate(.88); }
+  .fold:focus-visible { outline: 3px solid #fff; outline-offset: 6px; }
+  @media (min-width: 1024px) {
+    .spread { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 4rem; align-items: start; } .spread.bare { grid-template-columns: minmax(0, 1fr); max-width: 42rem; }
+    .paper { padding: 1.6rem 1.9rem 2rem; margin: 0; }
+    /* a poster or a newspaper page keeps its shape, beside the words */
+    .tall { display: grid; grid-template-columns: minmax(0, 1fr) 44%; gap: 1.5rem; margin-top: 1.4rem; } .tall .copy { margin-top: 0; } .tall h3 { font-size: 3rem; } .paper .tall :global(.pic) { order: 2; aspect-ratio: auto; height: auto; box-shadow: 0 0 0 1px rgb(0 0 0 / .4); }
+    .pile ul { gap: 1.9rem; } .fold { padding: .85rem 1.25rem 1.35rem; } .fold h3 { font-size: 1.875rem; } .fold :global(.thumb) { width: 8.5rem; }
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) { .fold:hover { translate: 0 -5px; } }
+</style>

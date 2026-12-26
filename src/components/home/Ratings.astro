@@ -1,52 +1,88 @@
 ---
+// The ELO list as cars on a drag strip: everyone leaves the 1500 line, and the higher the rating the further they have got.
+// Beside it the all-time records on brass plaques, in the same light as the champions' shelf below.
 import { getHomeData } from '../../lib/live';
+import { getEloTable } from '../../lib/sheet';
+import { sideShot } from '../../lib/homecars';
 const { elo, eloLive, trophies, trophiesLive } = await getHomeData();
-const MIN = 1400, MAX = 1760;
-const pct = (v: number) => Math.min(100, Math.max(0, ((v - MIN) / (MAX - MIN)) * 100)).toFixed(1);
-const baseline = pct(1500);
+const LINE = 80, NOSE = 2; // where the 1500 line and the leader's nose are, in % from the left
+const full = eloLive ? ((await getEloTable()) ?? []) : [], top = Math.max(1510, ...elo.map((d: any) => d.rating));
+const run = await Promise.all(elo.map(async (d: any, i: number) => ({
+  ...d, car: await sideShot(full[i]?.rating === d.rating ? full[i].name : d.name),
+  at: (NOSE + Math.min(1, (top - d.rating) / (top - 1500)) * (LINE - NOSE)).toFixed(1),
+})));
 ---
 
-<section class="bg-ink text-white" id="elo">
+<section class="hall text-white" id="elo">
   <div class="max-w-6xl mx-auto px-5 py-16 md:py-24">
     <h2 class="display text-[clamp(3.5rem,9vw,7rem)]">Who is fastest, all time?</h2>
     {(!eloLive || !trophiesLive) && <p class="mt-4 flex gap-2">{!eloLive && <span class="sample-tag">Sample ELO</span>}{!trophiesLive && <span class="sample-tag">Sample trophies</span>}</p>}
 
-    <div class="mt-14 grid grid-cols-1 lg:grid-cols-2 gap-x-16 gap-y-16">
+    <div class="mt-12 md:mt-14 grid grid-cols-1 lg:grid-cols-2 gap-x-16 gap-y-12">
       <div>
         <h3 class="text-3xl font-bold">Driver ELO</h3>
         <p class="mt-2 text-[17px] text-white/75 max-w-[44ch]">One rating per driver, across both leagues and every season.</p>
-        <ol class="mt-8 relative space-y-3">
-          <span class="absolute top-0 bottom-0 z-10 border-l-2 border-dashed border-white/80 pointer-events-none" style={`left:calc(8rem + (100% - 8rem - 3.5rem) * ${Number(baseline) / 100})`} aria-hidden="true"></span>
-          {elo.map((d: any, i: number) => (
-            <li class="flex items-center gap-3">
-              <span class="w-[7.5rem] shrink-0 text-[16px] font-semibold truncate">{d.name}</span>
-              <div class="flex-1 h-5 relative">
-                <div class:list={['h-full', i === 0 ? 'bg-flag-red' : 'bg-white']} style={`width:${pct(d.rating)}%`}></div>
-              </div>
-              <span class="num w-12 shrink-0 text-right text-2xl">{d.rating}</span>
-            </li>
-          ))}
-        </ol>
-        <p class="mt-5 text-[15px] text-white/70">The dashed line is 1500, where every new driver starts.</p>
-        <p class="mt-6"><a href="/elo" class="underline decoration-flag-red decoration-4 underline-offset-[6px] font-semibold hover:decoration-white">Full ratings table</a></p>
+        <div class="strip" style={`--line:${LINE}%`}>
+          <ol>
+            {run.map((d) => (
+              <li>
+                <span class="name">{d.name}</span>
+                <span class="car" style={`left:${d.at}%`}><img src={d.car} alt="" width="1200" height="345" loading="lazy" decoding="async" /></span>
+                <span class="num">{d.rating}</span>
+              </li>
+            ))}
+          </ol>
+          <span class="start" aria-hidden="true"><b class="num">1500</b></span>
+        </div>
+        <p class="mt-4 text-[15px] text-white/75">Every new driver starts on the 1500 line.</p>
+        <p class="mt-5"><a href="/elo" class="underline decoration-flag-red decoration-4 underline-offset-[6px] font-semibold hover:decoration-white">Full ratings table</a></p>
       </div>
 
       <div id="trophy-room">
-        <h3 class="text-3xl font-bold text-gold">Trophy Room</h3>
+        <h3 class="text-3xl font-bold text-[#f0c25a]">Trophy Room</h3>
         <p class="mt-2 text-[17px] text-white/75 max-w-[44ch]">Wins, podiums and win rate for every driver.</p>
-        <ul class="mt-8 space-y-3">
+        <ul class="plaques">
           {trophies.map((t: any) => (
-            <li class="bg-gold text-ink p-5 flex items-end justify-between gap-4">
-              <div>
-                <p class="text-[17px] font-semibold">{t.label}</p>
-                <p class="text-[17px] font-medium">{t.who}</p>
+            <li><div class="plate"><i></i><i></i><i></i><i></i>
+              <div class="min-w-0">
+                <p class="who display">{t.who}</p>
+                <p class="what">{t.label}</p>
               </div>
-              <p class="num text-7xl">{t.value}</p>
-            </li>
+              <p class="num">{t.value}</p>
+            </div></li>
           ))}
         </ul>
-        <p class="mt-6"><a href="/trophy-room" class="underline decoration-gold decoration-4 underline-offset-[6px] font-semibold hover:decoration-white">Everyone with a win or podium</a></p>
+        <p class="mt-7"><a href="/trophy-room" class="underline decoration-[#f0c25a] decoration-4 underline-offset-[6px] font-semibold hover:decoration-white">Everyone with a win or podium</a></p>
       </div>
     </div>
   </div>
 </section>
+<style>
+  /* The bottom of this wall carries on into the champions' shelf (Seasons.astro): same base colour, same pool of light. */
+  .hall { overflow: hidden; background:
+    radial-gradient(90% 40rem at 50% calc(100% + 4.6rem), #4a3512 0%, #21170a 45%, transparent 85%),
+    linear-gradient(#000 20%, #0d0a06 75%); }
+
+  .strip { position: relative; margin: 1.5rem -.5rem 0; overflow: hidden; border-top: 12px solid; border-bottom: 12px solid; border-image: repeating-linear-gradient(90deg, #d8d9dc 0 3.4rem, #8f9196 3.4rem 3.5rem, #ff0000 3.5rem 6.9rem, #7a0000 6.9rem 7rem) 12;
+    background:
+      linear-gradient(90deg, transparent 30%, rgb(255 255 255 / .1) 60%, transparent 95%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 1.4 0 0 0 -.62'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)' opacity='.3'/%3E%3C/svg%3E") 0 0 / 110px,
+      linear-gradient(#36383c, #232428); }
+  .strip li { position: relative; height: 3.6rem; } .strip li + li { border-top: 2px dashed rgb(255 255 255 / .38); }
+  /* tyre marks from the line */
+  .strip li::before { content: ""; position: absolute; left: 0; right: calc(100% - var(--line)); bottom: .42rem; height: .5rem; background: linear-gradient(90deg, transparent, rgb(0 0 0 / .75)); filter: blur(1px); }
+  .name { position: absolute; z-index: 3; left: .75rem; top: .3rem; font-weight: 700; font-size: 1rem; line-height: 1.2; text-shadow: 0 1px 3px #000; }
+  .strip .num { position: absolute; z-index: 3; right: .6rem; top: .3rem; font-size: 1.5rem; }
+  .car { position: absolute; z-index: 2; width: 33%; bottom: .1rem; } .car img { width: 100%; height: auto; filter: drop-shadow(0 3px 3px rgb(0 0 0 / .7)); }
+  .start { position: absolute; z-index: 1; top: 0; bottom: 0; left: var(--line); width: 7px; background: #fff; opacity: .92; }
+  .strip .start b { right: calc(100% + .5rem); top: .85rem; font-size: 1.875rem; opacity: .9; }
+
+  .plaques { margin-top: 1.5rem; display: grid; gap: .9rem; }
+  .plaques li { padding: .5rem; border-radius: 3px; background: repeating-linear-gradient(91deg, rgb(0 0 0 / .16) 0 2px, transparent 2px 7px, rgb(255 190 120 / .06) 7px 9px, transparent 9px 16px), linear-gradient(175deg, #6b441f, #3b2410 60%, #2a190a); box-shadow: inset 0 1px 0 rgb(255 215 160 / .55), inset 0 -2px 0 rgb(0 0 0 / .5), 0 16px 20px -6px rgb(0 0 0 / .85); }
+  .plate { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 5.1rem; padding: .55rem 1.5rem; color: #1a1003; text-shadow: 0 1px 0 rgb(255 244 205 / .75);
+    background: repeating-linear-gradient(90deg, rgb(255 255 255 / .07) 0 1px, transparent 1px 3px), linear-gradient(112deg, #b98d3b, #f6dd97 26%, #cfa149 46%, #fbe9b4 60%, #d3a64e 78%, #b3873a); box-shadow: inset 0 0 0 1px rgb(90 60 10 / .6), inset 0 0 0 5px rgb(255 240 190 / .28), inset 0 0 0 6px rgb(90 60 10 / .5), 0 2px 5px rgb(0 0 0 / .7); }
+  .plate i { position: absolute; width: 8px; height: 8px; border-radius: 50%; background: linear-gradient(40deg, transparent 44%, #3c2a08 44% 56%, transparent 56%), radial-gradient(circle at 35% 30%, #fff3c8, #a5792a 75%); box-shadow: 0 1px 1px rgb(0 0 0 / .5); }
+  .plate i:nth-child(1) { left: 9px; top: 9px; } .plate i:nth-child(2) { right: 9px; top: 9px; } .plate i:nth-child(3) { left: 9px; bottom: 9px; } .plate i:nth-child(4) { right: 9px; bottom: 9px; }
+  .who { font-size: 1.75rem; line-height: 1; } .what { margin-top: .3rem; font-size: 1rem; line-height: 1.25; font-weight: 600; } .plate > .num { font-size: 4rem; font-weight: 900; }
+  @media (min-width: 1024px) { .strip { margin-inline: 0; } .strip li { height: 5rem; } .name { font-size: 1.125rem; top: .45rem; } .strip .num { font-size: 1.875rem; top: .45rem; } .strip .start b { top: 1.1rem; font-size: 2.5rem; } .plaques { gap: 1.5rem; } .plate { min-height: 7.9rem; padding: 1rem 2rem; } .who { font-size: 2.25rem; } .what { font-size: 1.0625rem; } .plate > .num { font-size: 5.5rem; } }
+</style>

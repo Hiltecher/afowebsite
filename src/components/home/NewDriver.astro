@@ -1,28 +1,30 @@
 ---
-import { isOpen } from '../../lib/garage';
+// Four steps as pit boards on the pit wall, and the back of the League 2 grid with one slot free.
+import { isOpen, shot, garage } from '../../lib/garage';
 import { season } from '../../lib/season';
-import Photo from '../Photo.astro';
-import { photos } from '../../lib/photos';
 const steps = [
   { t: 'Join the Discord', d: 'Announcements, race chat and sign-ups all happen there.' },
   { t: 'Read the rulebook', d: 'Feature and sprint events, the points scales and the full-course yellow procedure.' },
   { t: 'Get the car and the server', d: 'Install the mod your league races, then lap it before race night.', ...(isOpen ? { link: { href: '/garage', label: 'Get the skins from the Garage' } } : {}) },
   { t: 'Race in League 2', d: 'New drivers start here, on a rating of 1500.' },
 ];
+// One car each from four League 2 teams, seen from above.
+const seen = new Set<string>();
+const grid = garage.cars.filter((c) => c.league === 'L2' && c.kind === 'season' && c.shots && !seen.has(c.team) && seen.add(c.team)).slice(0, 4);
 ---
 
-<section class="bg-white text-ink" id="new-to-afo">
+<section class="pit text-ink" id="new-to-afo">
   <div class="max-w-6xl mx-auto px-5 py-16 md:py-24 grid grid-cols-1 lg:grid-cols-12 gap-x-14 gap-y-12">
     <div class="lg:col-span-7">
       <h2 class="display text-[clamp(3.5rem,9vw,7rem)]">New to AFO?</h2>
-      <ol class="mt-10 border-t-2 border-black">
+      <ol class="rail">
         {steps.map((s, i) => (
-          <li class="grid grid-cols-[4.5rem_1fr] gap-4 py-5 border-b border-black/20">
-            <span class="num text-6xl leading-[0.85]">{i + 1}</span>
-            <div>
-              <h3 class="text-2xl font-bold leading-tight">{s.t}</h3>
-              <p class="mt-1 text-[17px] text-black/75 max-w-[46ch]">{s.d}</p>
-              {s.link && <p class="mt-1 text-[17px]"><a href={s.link.href} class="font-bold underline decoration-2 underline-offset-4">{s.link.label}</a></p>}
+          <li>
+            <span class="num" aria-hidden="true">{i + 1}</span>
+            <div class="words">
+              <h3 class="display">{s.t}</h3>
+              <p>{s.d}</p>
+              {s.link && <p><a href={s.link.href}>{s.link.label}</a></p>}
             </div>
           </li>
         ))}
@@ -30,10 +32,11 @@ const steps = [
     </div>
 
     <div class="lg:col-span-5 lg:pt-4">
-      <div class="mb-8 aspect-[4/3] overflow-hidden bg-tarmac">
-        <Photo photo={photos.valencia} widths={[480, 800, 1200]} sizes="(min-width: 1024px) 40vw, 100vw" class="h-full w-full object-cover" />
+      <div class="track" role="img" aria-label="The back of a League 2 grid from above, with one empty slot">
+        {grid.map((c, i) => <span class="box" style={`--n:${i}`}><img src={shot(c, 'top')} alt="" width="420" height="1024" loading="lazy" decoding="async" /></span>)}
+        <span class="box free" style="--n:4"><b>You</b></span>
       </div>
-      <p class="text-3xl font-semibold leading-snug max-w-[22ch]">New drivers start in <span class="bg-l2 px-1.5 whitespace-nowrap">League 2</span> on a rating of 1500.</p>
+      <p class="mt-8 text-3xl font-semibold leading-snug max-w-[22ch]">New drivers start in <span class="bg-l2 px-1.5 whitespace-nowrap">League 2</span> on a rating of 1500.</p>
       <div class="mt-8 flex flex-wrap gap-3">
         <a href={season.discord} target="_blank" rel="noopener noreferrer" class="btn btn-black">Join the Discord</a>
         <a href="/start" class="btn btn-line text-black" style="--invert:#fff"><span>How it works</span></a>
@@ -42,3 +45,31 @@ const steps = [
     </div>
   </div>
 </section>
+<style>
+  .pit { overflow: hidden; background:
+    repeating-linear-gradient(90deg, rgb(0 0 0 / .13) 0 2px, #fff 2px 4px, transparent 4px 24rem),
+    radial-gradient(80% 36rem at 30% 0, #fff, transparent 80%), linear-gradient(#fafafa, #d9dadd); }
+  .rail { position: relative; margin-top: 2.25rem; display: grid; gap: 1.15rem; }
+  /* the pole the boards hang from */
+  .rail::before { content: ""; position: absolute; left: 1.7rem; top: -1.1rem; bottom: -1.1rem; width: 12px; border-radius: 6px; background: linear-gradient(90deg, #6e7278, #f2f3f5 35%, #a4a8ae 60%, #55585d); box-shadow: 5px 5px 8px rgb(0 0 0 / .3); }
+  li { position: relative; display: grid; grid-template-columns: 4.6rem 1fr; color: #fff; background: linear-gradient(170deg, #2b2c30, #0d0d0f 40%); border: 4px solid #b9bcc1; border-color: #dcdee1 #a9acb1 #85888d #c9ccd0; box-shadow: 0 1px 0 #55585d, 0 14px 18px -6px rgb(0 0 0 / .5); }
+  li > .num { position: relative; display: grid; place-items: center; font-size: 4.75rem; font-weight: 900; color: #00ffb7; border-right: 4px solid #000; background: linear-gradient(#050506 49%, #2b2c30 49.4%, #0b0b0c 51%, #0b0b0c); box-shadow: 1px 0 0 #4a4c51; }
+  .words { padding: .8rem 1rem .9rem; background: repeating-linear-gradient(0deg, transparent 0 1.9rem, rgb(0 0 0 / .6) 1.9rem calc(1.9rem + 1px), rgb(255 255 255 / .05) calc(1.9rem + 1px) calc(1.9rem + 2px)); }
+  h3 { font-size: 1.875rem; line-height: 1; } .words p { margin-top: .3rem; font-size: 1.0625rem; line-height: 1.35; font-weight: 500; color: rgb(255 255 255 / .88); max-width: 46ch; }
+  .words a { font-weight: 700; color: #fff; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+
+  /* From above, the front of the grid is to the right. Slots alternate between the two rows, each half a slot behind. */
+  .track { position: relative; aspect-ratio: 4 / 3; overflow: hidden; box-shadow: 0 16px 22px -10px rgb(0 0 0 / .5);
+    background:
+      linear-gradient(transparent 22%, rgb(0 0 0 / .3) 26% 34%, transparent 40% 62%, rgb(0 0 0 / .3) 66% 74%, transparent 80%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 1.5 0 0 0 -.62'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E") 0 0 / 110px,
+      linear-gradient(120deg, #7b7e84, #5b5e63 55%, #46484d); }
+  .track::before, .track::after { content: ""; position: absolute; left: 0; right: 0; height: 5.5%; background: repeating-linear-gradient(90deg, #f00 0 2.1rem, #fff 2.1rem 4.2rem); box-shadow: 0 0 0 2px rgb(255 255 255 / .8); }
+  .track::before { top: 0; } .track::after { bottom: 0; }
+  .box { position: absolute; width: 34%; height: 29%; right: calc(-9% + var(--n) * 18.6%); top: 15.5%; border: 3px solid; border-left: 0; border-image: linear-gradient(90deg, transparent 58%, #fff 58%) 3; }
+  .box:nth-child(even) { top: 55.5%; }
+  .box img { position: absolute; left: 40%; top: 50%; height: auto; width: 44%; max-width: none; transform: translate(-50%, -50%) rotate(90deg); filter: drop-shadow(5px -4px 5px rgb(0 0 0 / .7)); }
+  .free { border-image: linear-gradient(90deg, transparent 35%, #00ffb7 35%) 3; display: grid; place-items: center; background: linear-gradient(90deg, transparent, rgb(0 60 43 / .6)); }
+  .free b { font-family: var(--font-display); font-weight: 900; font-size: clamp(2.2rem, 11vw, 3.4rem); line-height: 1; color: #00ffb7; opacity: .95; }
+  @media (min-width: 1024px) { .rail { gap: 1.5rem; margin-top: 3rem; } li { grid-template-columns: 6rem 1fr; } li > .num { font-size: 6rem; } .words { padding: 1rem 1.25rem 1.1rem; } h3 { font-size: 2.25rem; } .rail::before { left: 2.4rem; } }
+</style>
