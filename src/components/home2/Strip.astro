@@ -1,0 +1,17 @@
+---
+// The season as one row to swipe: who won each round, what is next, what is to come.
+import { shortDate } from '../../lib/season';
+import type { Home } from '../../lib/home2';
+const { h, dark = true } = Astro.props as { h: Home; dark?: boolean };
+---
+<ol class:list={['h2-strip', !dark && 'light']} data-strip tabindex="0" aria-label="The season, round by round">
+  {h.strip.map((r) => (
+    <li class={`s-${r.state}`} data-now={r.state === 'next' ? '' : undefined}>
+      <a href={r.state === 'done' ? `/results/${r.round}` : '/calendar'}>
+        <span class="h2-strip-top"><b class="num">{r.round}</b><span>{r.state === 'next' ? 'Next' : ''}</span></span>
+        <span class="h2-strip-faces">{r.winners.map((w) => <img src={w.small} alt={`${w.name} won`} title={`${w.name} won`} width="70" height="78" loading="lazy" />)}</span>
+        <span class="display">{r.track}</span><span class="h2-strip-date">{r.winners.length ? [...new Set(r.winners.map((w) => w.last))].join(', ') : shortDate(r.date)}</span>
+      </a>
+    </li>
+  ))}
+</ol>

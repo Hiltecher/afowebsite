@@ -1,0 +1,17 @@
+---
+// The championship top five in each league: the leader big, the rest as a short list with helmets.
+import type { Home } from '../../lib/home2';
+const { h, n = 5 } = Astro.props as { h: Home; n?: number };
+---
+<div class="h2-title">
+  {(['L1', 'L2'] as const).map((k) => { const rows = h.title[k].slice(0, n), top = rows[0]; return top && (
+    <div style={`--lg:${k === 'L1' ? '#ff0000' : '#00ffb7'}`}>
+      <h3 class="h2-lg display">{k === 'L1' ? 'League 1' : 'League 2'}</h3>
+      <a href={top.href ?? '/standings'} class="h2-lead" style={`background:${top.color};color:${top.ink}`}>
+        <span><b class="num">1</b><span class="display">{top.last}</span><i>{top.team}</i></span>
+        <img src={top.left} alt="" width="385" height="430" loading="lazy" /><strong class="num">{top.pts}</strong>
+      </a>
+      <ol start="2">{rows.slice(1).map((r) => <li style={`--c:${r.color}`}><b class="num">{r.pos}</b><img src={r.small} alt="" width="44" height="49" loading="lazy" /><a href={r.href ?? '/standings'}>{r.name}</a><strong class="num">{r.pts}</strong></li>)}</ol>
+    </div>
+  ); })}
+</div>

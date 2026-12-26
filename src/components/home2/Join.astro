@@ -1,0 +1,14 @@
+---
+// For somebody who has never raced here: what it is, and the one button that matters.
+import { season } from '../../lib/season';
+import type { Home } from '../../lib/home2';
+const { h, wall = true } = Astro.props as { h: Home; wall?: boolean };
+---
+<section class="h2-join">
+  {wall && <div class="h2-wall" aria-hidden="true">{[0, 1].map((row) => <div>{[...h.wall.filter((_, i) => i % 2 === row), ...h.wall.filter((_, i) => i % 2 === row)].map((w) => <img src={w.small} alt="" width="120" height="134" loading="lazy" />)}</div>)}</div>}
+  <div class="h2-in">
+    <h2 class="display h2-h">Your helmet goes here.</h2>
+    <p>{h.drivers} drivers and {h.teams.length} teams race in AFO. New drivers start in League 2, and joining takes a few minutes on Discord.</p>
+    <p class="h2-btns"><a href={season.discord} target="_blank" rel="noopener noreferrer" class="btn btn-black">Join the league</a><a href="/start" class="btn btn-line" style="--invert:#ff0000"><span>How it works</span></a></p>
+  </div>
+</section>

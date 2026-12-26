@@ -1,0 +1,36 @@
+---
+// Draft B, "Front page": the stories, the winners and the next race as one wall of tiles.
+import Layout from '../layouts/Layout.astro';
+import Art from '../components/Art.astro';
+import TeamCard from '../components/directory/TeamCard.astro';
+import { homeNow } from '../lib/home2';
+import { shortDate } from '../lib/season';
+import Count from '../components/home2/Count.astro';
+import Title from '../components/home2/Title.astro';
+import Strip from '../components/home2/Strip.astro';
+import Join from '../components/home2/Join.astro';
+import Draft from '../components/home2/Draft.astro';
+import '../styles/home2.css';
+const h = await homeNow(), { lead, cards } = h.news, w1 = h.last.L1[0], w2 = h.last.L2[0], [a, b] = h.title.L1;
+const teams = h.teams.filter((t) => t.league === 'L1').sort((x, y) => (x.pos ?? 99) - (y.pos ?? 99));
+---
+<Layout noindex title="Draft B">
+  <h1 class="sr-only">Assetto Formula Open</h1>
+  <section class="hb-strip"><Strip h={h} /></section>
+  <section class="hb"><div class="h2-in">
+    <div class="hb-wall">
+      {lead && <a href={lead.post.url} class="hb-t hb-lead"><Art art={lead.art} eager sizes="(min-width: 900px) 60vw, 100vw" class="h2-art" /><span class="hb-text"><span class="h2-tag red">The Pit Wall</span><span class="display">{lead.post.title}</span></span></a>}
+      <a href="/calendar" class="hb-t hb-next">
+        {h.track && <svg viewBox={h.track.box} aria-hidden="true"><path d={h.track.d} /></svg>}
+        <span class="hb-small">Round {h.next.round}, {shortDate(h.next.date)}</span><span class="display hb-big">{h.next.track}</span><Count quali={h.quali} end={h.end} />
+      </a>
+      {[[w1, 'League 1'], [w2, 'League 2']].map(([w, l]: any) => w && <a href={`/results/${h.last.round}`} class="hb-t hb-win" style={`background:${w.color};color:${w.ink}`}><span class="hb-small">{l}, {h.last.track}</span><span class="display hb-big">{w.last} wins</span><img src={w.left} alt="" width="770" height="860" loading="lazy" /></a>)}
+      {a && b && <a href="/title-race" class="hb-t hb-title"><span class="hb-small">League 1 title race</span><span class="display hb-big">{a.pts - b.pts > 0 ? `${a.pts - b.pts} points in it` : 'Level on points'}</span><span class="hb-pair"><img src={a.right} alt={a.name} width="385" height="430" loading="lazy" /><img src={b.left} alt={b.name} width="385" height="430" loading="lazy" /></span></a>}
+      {cards.slice(0, 3).map(({ post, art }) => <a href={post.url} class="hb-t hb-story"><Art art={art} sizes="(min-width: 900px) 33vw, 100vw" class="h2-art" /><span class="hb-text"><span class="display">{post.title}</span></span></a>)}
+    </div>
+  </div></section>
+  <section class="h2-sec"><div class="h2-in"><div class="h2-top"><h2 class="display h2-h">Standings</h2><a href="/standings">Full standings</a></div><Title h={h} /></div></section>
+  <section class="h2-sec dark flush"><div class="h2-in"><div class="h2-top"><h2 class="display h2-h">The teams</h2><a href="/teams">All {h.teams.length} teams</a></div></div><div class="hb-teams" tabindex="0" aria-label="League 1 teams">{teams.map((t) => <TeamCard t={t} />)}</div></section>
+  <Join h={h} />
+  <Draft now="b" />
+</Layout>

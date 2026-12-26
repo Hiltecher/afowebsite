@@ -1,0 +1,23 @@
+---
+// Only on the drafts: a bar to switch between them.
+const { now } = Astro.props;
+const all = [['a', 'Race week'], ['b', 'Front page'], ['c', 'Title fight']];
+---
+<nav class="h2-draft" aria-label="Drafts"><span>Draft</span>{all.map(([k, n]) => <a href={`/home-${k}/`} aria-current={now === k ? 'page' : undefined}><b>{k.toUpperCase()}</b> {n}</a>)}<a href="/">Today</a></nav>
+<script>
+  // Countdowns: one tick a second. Once qualifying starts, the digits give way to a word.
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const tick = () => document.querySelectorAll<HTMLElement>('[data-count2]').forEach((el) => {
+    const now = Date.now(), t = Math.max(0, Math.floor((Number(el.dataset.quali) - now) / 1000));
+    if (!t) { el.textContent = now < Number(el.dataset.end) ? 'Racing now' : ''; el.classList.add('is-live'); return; }
+    const v: Record<string, number> = { days: Math.floor(t / 86400), hours: Math.floor(t / 3600) % 24, mins: Math.floor(t / 60) % 60, secs: t % 60 };
+    el.querySelectorAll<HTMLElement>('[data-u]').forEach((u) => { u.textContent = pad(v[u.dataset.u!]); });
+  });
+  tick(); setInterval(tick, 1000);
+  // The season strip opens on the round before the next one.
+  document.querySelectorAll<HTMLElement>('[data-strip]').forEach((s) => { const n = s.querySelector<HTMLElement>('[data-now]'); if (n) s.scrollLeft = n.offsetLeft - s.offsetLeft - Math.min(n.offsetWidth * 1.4, s.clientWidth * .4); });
+  document.querySelectorAll<HTMLElement>('[data-duel]').forEach((d) => d.querySelectorAll<HTMLButtonElement>('[data-pick]').forEach((b) => b.addEventListener('click', () => {
+    d.querySelectorAll<HTMLButtonElement>('[data-pick]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    d.querySelectorAll<HTMLElement>('[data-side]').forEach((x) => { x.hidden = x.dataset.side !== b.dataset.pick; });
+  })));
+</script>

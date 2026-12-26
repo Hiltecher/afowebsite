@@ -1,0 +1,16 @@
+---
+import Art from '../Art.astro';
+import type { Home } from '../../lib/home2';
+const { h } = Astro.props as { h: Home };
+const { lead, cards } = h.news;
+---
+{lead && (
+  <div class="h2-news">
+    {[lead, ...cards.slice(0, 3)].map(({ post, art }, i) => (
+      <a href={post.url} class:list={['h2-story', i === 0 && 'big']}>
+        <Art art={art} sizes={i ? '(min-width: 900px) 33vw, 40vw' : '(min-width: 900px) 60vw, 100vw'} class="h2-art" />
+        <span class="h2-story-text"><span class="display">{post.title}</span></span>
+      </a>
+    ))}
+  </div>
+)}

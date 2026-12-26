@@ -1,0 +1,48 @@
+---
+// Draft C, "Title fight": the two drivers at the top, nose to nose.
+import Layout from '../layouts/Layout.astro';
+import { homeNow } from '../lib/home2';
+import { shortDate, season } from '../lib/season';
+import Count from '../components/home2/Count.astro';
+import Winners from '../components/home2/Winners.astro';
+import Strip from '../components/home2/Strip.astro';
+import News from '../components/home2/News.astro';
+import Join from '../components/home2/Join.astro';
+import Draft from '../components/home2/Draft.astro';
+import '../styles/home2.css';
+const h = await homeNow(), sides = (['L1', 'L2'] as const).filter((k) => h.title[k].length > 1);
+---
+<Layout noindex title="Draft C">
+  <section class="hc" data-duel>
+    {sides.map((k, i) => { const [a, b, ...rest] = h.title[k], gap = Math.round((a.pts - b.pts) * 10) / 10; return (
+      <div data-side={k} hidden={i > 0} style={`--lg:${k === 'L1' ? '#ff0000' : '#00ffb7'}`}>
+        <div class="hc-duel">
+          {[a, b].map((d, n) => (
+            <a href={d.href ?? '/standings'} class={n ? 'hc-b' : 'hc-a'} style={`background:${d.color};color:${d.ink}`}>
+              <img src={n ? d.left : d.right} alt="" width="770" height="860" fetchpriority={i ? undefined : 'high'} />
+              <span class="hc-id"><b class="num">{d.pts}</b><span class="display">{d.last}</span><i>{d.team}</i></span>
+            </a>
+          ))}
+        </div>
+        <div class="hc-line"><div class="h2-in">
+          <h1 class="display">{gap > 0 ? `${gap} ${gap === 1 ? 'point' : 'points'}.` : 'Level on points.'} {h.left} {h.left === 1 ? 'round' : 'rounds'} left.</h1>
+          <ol start="3">{rest.slice(0, 3).map((r) => <li><img src={r.small} alt="" width="44" height="49" loading="lazy" /><span>{r.last}</span><b class="num">{r.pts}</b></li>)}</ol>
+        </div></div>
+      </div>
+    ); })}
+    <div class="hc-foot"><div class="h2-in">
+      <div class="hc-pick" role="group" aria-label="League">{sides.map((k, i) => <button type="button" data-pick={k} aria-pressed={i === 0 ? 'true' : 'false'}>{k === 'L1' ? 'League 1' : 'League 2'}</button>)}</div>
+      <a href="/standings">Full standings</a>
+    </div></div>
+  </section>
+  <section class="hc-next"><div class="h2-in">
+    <div><p>Next, {shortDate(h.next.date)}</p><h2 class="display">{h.next.track}</h2></div>
+    <Count quali={h.quali} end={h.end} />
+    <p class="h2-btns"><a href={season.discord} target="_blank" rel="noopener noreferrer" class="btn btn-black">Join the league</a></p>
+  </div></section>
+  <section class="h2-sec dark flush"><div class="h2-in"><div class="h2-top"><h2 class="display h2-h">How we got here</h2><a href="/calendar">Calendar</a></div></div><Strip h={h} /></section>
+  <section class="h2-sec dark" style="padding-top:0"><div class="h2-in"><div class="h2-top"><h2 class="display h2-h">{h.last.track}</h2><a href={`/results/${h.last.round}`}>Full results</a></div><Winners h={h} /></div></section>
+  <section class="h2-sec"><div class="h2-in"><div class="h2-top"><h2 class="display h2-h">The Pit Wall</h2><a href="/news">All stories</a></div><News h={h} /></div></section>
+  <Join h={h} />
+  <Draft now="c" />
+</Layout>

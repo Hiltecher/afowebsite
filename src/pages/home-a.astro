@@ -1,0 +1,38 @@
+---
+// Draft A, "Race week": the next race fills the screen.
+import Layout from '../layouts/Layout.astro';
+import Photo from '../components/Photo.astro';
+import LocalTimes from '../components/LocalTimes.astro';
+import { photos } from '../lib/photos';
+import { homeNow } from '../lib/home2';
+import { longDate, season } from '../lib/season';
+import Count from '../components/home2/Count.astro';
+import Winners from '../components/home2/Winners.astro';
+import Title from '../components/home2/Title.astro';
+import Strip from '../components/home2/Strip.astro';
+import News from '../components/home2/News.astro';
+import Join from '../components/home2/Join.astro';
+import Draft from '../components/home2/Draft.astro';
+import '../styles/home2.css';
+const h = await homeNow(), long = Math.max(...h.next.track.split(' ').map((w: string) => w.length));
+---
+<Layout noindex title="Draft A">
+  <section class="ha-hero">
+    <Photo photo={photos.night} alt="" eager widths={[768, 1280, 1920]} sizes="100vw" class="ha-photo" />
+    {h.track && <svg class="ha-track" viewBox={h.track.box} aria-hidden="true"><path d={h.track.d} /><circle cx={h.track.start[0]} cy={h.track.start[1]} r="17" /></svg>}
+    <div class="h2-in">
+      <p class="ha-round">Round {h.next.round}, {longDate(h.next.date)}</p>
+      <h1 class="display ha-name" style={`--k:${(long * .46).toFixed(2)}`}>{h.next.track}</h1>
+      <Count quali={h.quali} end={h.end} class="ha-count" />
+      <div class="ha-sess">{h.sessions.map((s) => <div class={s.id}><b class="display">{s.name}</b><span>Qualifying <b class="num">{s.quali}</b></span><span>Race <b class="num">{s.race}</b></span></div>)}</div>
+      <LocalTimes class="mt-3 text-[16px] text-white/80" />
+      <p class="h2-btns"><a href={season.discord} target="_blank" rel="noopener noreferrer" class="btn btn-red">Join the league</a><a href="/race-centre" class="btn btn-line" style="--invert:#000"><span>Race Centre</span></a></p>
+    </div>
+  </section>
+  <section class="h2-sec dark"><div class="h2-in"><div class="h2-top"><h2 class="display h2-h">Last time out: {h.last.track}</h2><a href={`/results/${h.last.round}`}>Full results</a></div><Winners h={h} /></div></section>
+  <section class="h2-sec"><div class="h2-in"><div class="h2-top"><h2 class="display h2-h">The title race</h2><a href="/standings">Full standings</a></div><Title h={h} /></div></section>
+  <section class="h2-sec dark"><div class="h2-in"><div class="h2-top"><h2 class="display h2-h">The Pit Wall</h2><a href="/news">All stories</a></div><News h={h} /></div></section>
+  <section class="h2-sec dark flush"><div class="h2-in"><div class="h2-top"><h2 class="display h2-h">The season</h2><a href="/calendar">Calendar</a></div></div><Strip h={h} /></section>
+  <Join h={h} />
+  <Draft now="a" />
+</Layout>

@@ -1,0 +1,17 @@
+---
+// The last round: both winners as big panels in their team's colour, with second and third underneath.
+import type { Home } from '../../lib/home2';
+const { h } = Astro.props as { h: Home };
+const both = (['L1', 'L2'] as const).filter((k) => h.last[k].length);
+---
+<div class="h2-wins">
+  {both.map((k) => { const [w, ...rest] = h.last[k]; return (
+    <article class="h2-win" style={`--lg:${k === 'L1' ? '#ff0000' : '#00ffb7'}`}>
+      <a href={w.href ?? '/results'} class="h2-win-top" style={`background:${w.color};color:${w.ink}`}>
+        <span class="h2-win-id"><span class="h2-tag">{k === 'L1' ? 'League 1' : 'League 2'} winner</span><span class="display h2-win-name"><small>{w.first}</small>{w.last}</span><span class="h2-win-team">{w.team}</span></span>
+        <img src={w.left} alt="" width="770" height="860" loading="lazy" decoding="async" />
+      </a>
+      <ol class="h2-rest" start="2">{rest.map((r) => <li><b class="num">{r.pos}</b><img src={r.small} alt="" width="44" height="49" loading="lazy" /><span>{r.name}</span></li>)}</ol>
+    </article>
+  ); })}
+</div>
