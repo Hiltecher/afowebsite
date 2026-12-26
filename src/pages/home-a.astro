@@ -29,7 +29,7 @@ const h = await homeNow(), long = Math.max(...h.next.track.split(' ').map((w: st
       <p class="h2-btns"><a href={season.discord} target="_blank" rel="noopener noreferrer" class="btn btn-red">Join the league</a><a href="/race-centre" class="btn btn-line" style="--invert:#000"><span>Race Centre</span></a></p>
     </div>
   </section>
-  <section class="h2-sec dark"><div class="h2-in"><div class="h2-top"><h2 class="display h2-h">Last time out: {h.last.track}</h2><a href={`/results/${h.last.round}`}>Full results</a></div><Winners h={h} /></div></section>
+  <section class="h2-sec dark"><div class="h2-in"><div class="h2-top"><h2 class="display h2-h">{h.last.track} winners</h2><a href={`/results/${h.last.round}`}>Full results</a></div><Winners h={h} /></div></section>
   <section class="h2-sec"><div class="h2-in"><div class="h2-top"><h2 class="display h2-h">The title race</h2><a href="/standings">Full standings</a></div><Title h={h} /></div></section>
   <section class="h2-sec dark"><div class="h2-in"><div class="h2-top"><h2 class="display h2-h">The Pit Wall</h2><a href="/news">All stories</a></div><News h={h} /></div></section>
   <section class="h2-sec dark flush"><div class="h2-in"><div class="h2-top"><h2 class="display h2-h">The season</h2><a href="/calendar">Calendar</a></div></div><Strip h={h} /></section>

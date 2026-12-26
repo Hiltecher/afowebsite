@@ -41,7 +41,7 @@ const h = await homeNow(), sides = (['L1', 'L2'] as const).filter((k) => h.title
     <p class="h2-btns"><a href={season.discord} target="_blank" rel="noopener noreferrer" class="btn btn-black">Join the league</a></p>
   </div></section>
   <section class="h2-sec dark flush"><div class="h2-in"><div class="h2-top"><h2 class="display h2-h">How we got here</h2><a href="/calendar">Calendar</a></div></div><Strip h={h} /></section>
-  <section class="h2-sec dark" style="padding-top:0"><div class="h2-in"><div class="h2-top"><h2 class="display h2-h">{h.last.track}</h2><a href={`/results/${h.last.round}`}>Full results</a></div><Winners h={h} /></div></section>
+  <section class="h2-sec dark" style="padding-top:0"><div class="h2-in"><div class="h2-top"><h2 class="display h2-h">{h.last.track} winners</h2><a href={`/results/${h.last.round}`}>Full results</a></div><Winners h={h} /></div></section>
   <section class="h2-sec"><div class="h2-in"><div class="h2-top"><h2 class="display h2-h">The Pit Wall</h2><a href="/news">All stories</a></div><News h={h} /></div></section>
   <Join h={h} />
   <Draft now="c" />
