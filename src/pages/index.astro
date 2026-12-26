@@ -8,10 +8,13 @@ import PitWall from '../components/home/PitWall.astro';
 import NewDriver from '../components/home/NewDriver.astro';
 import Ratings from '../components/home/Ratings.astro';
 import Seasons from '../components/home/Seasons.astro';
+import previewNews from '../data/preview-news.json'; // PREVIEW ONLY: drop this commit before merging
 import Wrapped from '../components/home/Wrapped.astro';
 
 // Newest stories first, from the Discord news channel (see src/lib/news.ts)
-const posts = await getNews();
+const fetched = await getNews();
+// PREVIEW ONLY: branch builds have no Discord access, so this branch shows the stories that were live on 26 December. Never used on main.
+const posts = fetched.length === 0 && (process.env.CF_PAGES_BRANCH === 'home-panels-v2' || process.env.PREVIEW_NEWS) ? (previewNews as unknown as typeof fetched) : fetched;
 const headlines = posts.slice(0, 3).map((p) => p.frontmatter.title);
 ---
 
