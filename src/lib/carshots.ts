@@ -9,10 +9,10 @@ export const SIZE: Record<View, [number, number]> = { left: [1200, 570], right: 
 const inLeague = (team: { name: string; league: string }) => teamCars(team.name).filter((c) => c.league === team.league && c.shots);
 
 export type TeamCar = { car: Car; driver?: string; last?: string };
-/** A team's two race cars, each with the driver who races it. A driver whose number has no car takes the team's next free one. */
+/** A team's two race cars, each with the driver who races it. The season livery comes before a reserve one with the same number. A driver whose number has no car takes the team's next free one. */
 export function raceCars(team: TeamProfile): TeamCar[] {
   const all = inLeague(team), season = all.filter((c) => c.kind === 'season'), who = pairOf(team, hasStarted).map((x) => x.d), used = new Set<string>();
-  const first = who.map((d) => { const c = carOf({ ...d, team: team.name, league: team.league }); if (!c || c.kind === 'special' || !c.shots || used.has(c.id)) return undefined; used.add(c.id); return c; });
+  const first = who.map((d) => { const own = carOf({ ...d, team: team.name, league: team.league }), c = own?.kind === 'reserve' ? season.find((x) => x.number === own.number) ?? own : own; if (!c || c.kind === 'special' || !c.shots || used.has(c.id)) return undefined; used.add(c.id); return c; });
   const out = who.map((d, i) => { const c = first[i] ?? season.find((x) => !used.has(x.id)); if (c) used.add(c.id); return c && { car: c, driver: d.name, last: surname(d.name) }; }).filter((x): x is NonNullable<typeof x> => !!x);
   for (const c of season) if (out.length < 2 && !used.has(c.id)) { used.add(c.id); out.push({ car: c }); }
   return out;

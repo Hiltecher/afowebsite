@@ -1,7 +1,9 @@
 ---
-// A team as a grid slot: its colour, its logo behind, both drivers' helmets, and a black plate with its points.
+// A team as a grid slot: its colour, its logo behind, its whole car side on along the bottom, and a black plate with
+// its points. A team whose car hasn't been drawn shows its two drivers' helmets instead.
 import { Image } from 'astro:assets';
 import { helmetOf, pairOf, surname } from '../../lib/helmets';
+import { raceCars, shot } from '../../lib/carshots';
 import { hasStarted, type TeamProfile } from '../../lib/profiles';
 import { longest } from '../../lib/careers';
 const { t, i = 0, listed = false } = Astro.props as { t: TeamProfile; i?: number; listed?: boolean };
@@ -11,17 +13,19 @@ const data = listed ? {
   'data-pos': String(t.pos ? (t.league === 'L1' ? 0 : 1000) + t.pos : 9999), 'data-elo': '0', 'data-side': i % 2 ? 'b' : 'a',
 } : {};
 const ink = t.textOn === 'ink', pair = pairOf(t, hasStarted), kit = pair.length ? pair.map((x) => x.h) : [helmetOf({ team: t.name, league: t.league, number: '' })];
+const car = raceCars(t)[0]?.car, side = shot(car, 'side');
 const won = t.seasons.filter((s) => s.pos === 1).map((s) => s.season).sort();
 const names = pair.map(({ d }) => surname(d.name)).join(', ') || 'Line-up to come';
 ---
-<a href={`/teams/${t.id}`} {...data} class="tc" style={`--c:${t.color};--ink:${ink ? '#000' : '#fff'};--lg:${t.league === 'L1' ? '#ff0000' : '#00ffb7'};--long:${longest(t.name)}`}>
+<a href={`/teams/${t.id}`} {...data} class:list={['tc', side && 'has-car', ink ? 'on-light' : 'on-dark', t.league]} style={`--c:${t.color};--ink:${ink ? '#000' : '#fff'};--lg:${t.league === 'L1' ? '#ff0000' : '#00ffb7'};--long:${longest(t.name)}`}>
   <span class="tc-top">
     {t.logo && <Image src={t.logo.src} alt="" aria-hidden="true" width={560} format="webp" quality={75} loading={i < 4 ? 'eager' : 'lazy'} class="tc-ghost" style={`filter:${t.logo.colour ? 'none' : ink ? 'brightness(0)' : 'brightness(0) invert(1)'}`} />}
     <span class="tc-id">
       <span class="tc-pos"><span class="num" aria-label={t.pos ? `Position ${t.pos}` : undefined}>{t.pos ?? '–'}</span>{t.titles > 0 && <span class="tc-title">{won.length ? `Season ${won.join(', ')} champions` : 'Former champions'}</span>}</span>
       <h3 class="display tc-name">{t.name}</h3>
     </span>
-    <span class:list={['tc-kit', kit.length > 1 && 'two']}>{kit.map((h, n) => <img src={n ? h.right : h.left} alt="" width="770" height="860" loading={i < 4 ? 'eager' : 'lazy'} decoding="async" />)}</span>
+    {side ? <img src={side} alt="" width="1200" height="345" loading={i < 4 ? 'eager' : 'lazy'} decoding="async" class="tc-car" />
+      : <span class:list={['tc-kit', kit.length > 1 && 'two']}>{kit.map((h, n) => <img src={n ? h.right : h.left} alt="" width="770" height="860" loading={i < 4 ? 'eager' : 'lazy'} decoding="async" />)}</span>}
   </span>
   <span class="tc-plate"><span class="tc-who">{names}</span><span class="tc-pts"><b class="num">{t.pts ?? 0}</b> points</span></span>
 </a>
@@ -40,13 +44,23 @@ const names = pair.map(({ d }) => surname(d.name)).join(', ') || 'Line-up to com
   .tc-name { font-size: min(2.6rem, calc(((100vw - 2.5rem) * .47 - 1rem) / (var(--long) * .48))); line-height: .88; }
   .tc-kit { position: absolute; right: .25rem; bottom: -1.1rem; width: 50%; display: flex; align-items: flex-end; justify-content: flex-end; }
   .tc-kit img { width: 74%; height: auto; transition: translate .25s; } .tc-kit.two img { position: relative; z-index: 1; width: 62%; } .tc-kit.two img + img { z-index: 0; width: 54%; margin-left: -16%; margin-bottom: 1.4rem; }
+  /* The car: the whole width of the slot, with its wheels standing on the slot's line.
+     --floor is how much of the picture lies below the tyres (the two leagues' cars are drawn at slightly different heights). */
+  .tc.has-car { --floor: 11%; } .tc.has-car.L2 { --floor: 14.8%; }
+  .has-car .tc-top { padding-bottom: 27%; min-height: 0; } .has-car .tc-id { width: 100%; padding-right: 1rem; padding-bottom: 0; justify-content: flex-start; gap: 1rem; } .has-car .tc-ghost { top: 44%; height: 118%; }
+  .has-car .tc-top::before { content: ''; position: absolute; inset: 0; background: radial-gradient(80% 95% at 50% 88%, var(--glow), transparent); }
+  .on-dark { --glow: color-mix(in srgb, var(--c) 62%, #fff); } .on-light { --glow: color-mix(in srgb, var(--c) 78%, #000); }
+  .tc-car { position: absolute; left: 2.5%; bottom: 0; width: 95%; max-width: none; height: auto; translate: 0 var(--floor); transition: translate .35s cubic-bezier(.2, .8, .3, 1); }
+  .has-car .tc-plate { border-top: 4px solid var(--lg); }
+  .has-car .tc-name { font-size: min(2.6rem, calc(((100vw - 2.5rem) * .8 - 1rem) / (var(--long) * .48))); }
+  .tc:hover .tc-car { translate: -1.5% var(--floor); }
   .tc-plate { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .7rem 1rem; background: #1c1c1c; color: #fff; } .tc-who { font-weight: 600; font-size: 1.0625rem; line-height: 1.25; } .tc-pts { flex: none; font-weight: 600; } .tc-pts b { font-size: 1.875rem; line-height: 1; margin-right: .15rem; vertical-align: -.1rem; }
   .tc:hover .tc-name { text-decoration: underline; text-decoration-thickness: 4px; text-underline-offset: 4px; } .tc:hover .tc-kit img { translate: 0 -6px; }
   .tc:focus-visible { outline: 3px solid #fff; outline-offset: 14px; }
   @media (min-width: 860px) {
     /* Two by two, the right side half a slot back, as on a starting grid. */
     .tc-grid { grid-template-columns: 1fr 1fr; gap: 3rem 3.5rem; padding-bottom: 5rem; } .tc[data-side='b'] { translate: 0 5rem; }
-    .tc-top { min-height: 18.5rem; } .tc-kit { width: 53%; bottom: -1.4rem; } .tc-id { padding: 1.4rem 0 1.5rem 1.5rem; } .tc-pos .num { font-size: 6rem; } .tc-name { font-size: min(3.4rem, calc(13.7rem / (var(--long) * .48))); } .tc-plate { padding: .9rem 1.5rem; }
+    .tc-top { min-height: 18.5rem; } .tc-kit { width: 53%; bottom: -1.4rem; } .tc-id { padding: 1.4rem 0 1.5rem 1.5rem; } .tc-pos .num { font-size: 6rem; } .tc-name { font-size: min(3.4rem, calc(13.7rem / (var(--long) * .48))); } .has-car .tc-name { font-size: min(3.6rem, calc(((50vw - 3rem) * .8 - 1.5rem) / (var(--long) * .48)), calc(24rem / (var(--long) * .48))); } .tc-plate { padding: .9rem 1.5rem; }
   }
-  @media (prefers-reduced-motion: reduce) { .tc-kit img { transition: none; } .tc:hover .tc-kit img { translate: none; } }
+  @media (prefers-reduced-motion: reduce) { .tc-kit img { transition: none; } .tc:hover .tc-kit img { translate: none; } .tc-car { transition: none; } .tc:hover .tc-car { translate: 0 var(--floor); } }
 </style>

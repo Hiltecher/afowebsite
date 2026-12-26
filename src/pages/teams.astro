@@ -36,3 +36,10 @@ const tabs = [
     )}
   </div>
 </Layout>
+
+<script>
+  // /teams#L2 opens League 2: the team pages link back to their own league.
+  const open = () => { if (/^#L[12]$/.test(location.hash)) document.querySelector<HTMLButtonElement>(`[data-tab="${location.hash.slice(1)}"]`)?.click(); };
+  if (document.readyState === 'complete') open(); else addEventListener('load', open);
+  addEventListener('hashchange', open);
+</script>
