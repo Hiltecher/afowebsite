@@ -1,7 +1,7 @@
 # plates.py <render base> <out dir> <l1|l2> : the three renders become the room, a mask of everywhere the team's paint shows, one of the light from its strips, and where the logos go.
 import sys,json,numpy as np; from PIL import Image; from scipy.ndimage import gaussian_filter as G
 base,out,L=sys.argv[1:4]; EX=1.1; J=json.load(open(base+'.json')); W,H=J['W'],J['H']; rnd=np.random.default_rng(1)
-def bloom(x): s=x.shape[0]/820; h=np.clip(x-1.2,0,6); return x+sum(k*G(h,r*s) for r,k in((5,.10),(20,.09),(70,.08)))
+def bloom(x): s=x.shape[1]/1760; h=np.clip(x-1.2,0,6); return x+sum(k*G(h,r*s) for r,k in((5,.10),(20,.09),(70,.08)))
 def tone(x): x=np.clip(x*EX,0,None); x=np.where(x<.7,x,.7+.3*(1-np.exp(-(x-.7)/.3))); return np.where(x<=.0031308,12.92*x,1.055*np.power(np.maximum(x,1e-9),1/2.4)-.055)
 def plate():
     # What is already nearly white stays white: there the sums are all noise, and would leave dark edges.

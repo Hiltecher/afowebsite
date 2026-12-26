@@ -1,8 +1,9 @@
-/* The cars at the top of the team pages. (The Teams page keeps its styles in TeamCard.astro.) */
-.cars-in { max-width: 72rem; margin-inline: auto; padding-inline: 1.25rem; }
-
-/* Team page: the name, then the garage. */
-.ct { background: var(--c); color: var(--ink); padding-top: 1.5rem; overflow: hidden; } .ct-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; } .ct-head > div { min-width: 0; } .ct-back { font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; display: inline-block; margin-bottom: 1.25rem; } .ct-boss { font-weight: 600; font-size: 1.125rem; margin-top: .75rem; } .ct-lg { width: fit-content; background: #000; color: #fff; border-left: 6px solid var(--lg); padding: .15rem .6rem; font-weight: 700; margin-bottom: .75rem; } .ct-head h1 { font-size: min(8.5rem, calc((min(100vw, 72rem) - 10.5rem) / (var(--long) * .47))); }
-.ct-garage { margin-top: 2rem; }
-/* On a big screen the name keeps to one line, so the whole car fits under it. */
-@media (min-width: 960px) { .ct-head h1 { font-size: min(8.5rem, calc((min(100vw, 72rem) - 10.5rem) / (var(--all) * .47))); white-space: nowrap; } }
+/* The top of a team page. (The Teams page keeps its styles in TeamCard.astro.) The room below the name is as tall as the part of the wind tunnel with something in it. */
+.ct { --view: calc(max(100vw, 60rem) * .485); position: relative; isolation: isolate; background: #000; color: #fff; padding-bottom: var(--view); overflow: hidden; }
+.ct-in { max-width: 72rem; margin-inline: auto; padding: 1.75rem 1.25rem 0; text-shadow: 0 2px 18px rgb(0 0 0 / .55); }
+.ct-back { font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; display: inline-block; margin-bottom: 1.25rem; }
+.ct-lg { width: fit-content; background: #000; border-left: 6px solid var(--lg); padding: .15rem .6rem; font-weight: 700; margin-bottom: .75rem; text-shadow: none; } .ct-boss { font-weight: 600; font-size: 1.125rem; margin-top: .75rem; }
+.ct h1 { font-size: min(9.5rem, calc((100vw - 2.5rem) / (var(--long) * .53))); }
+@media (min-width: 960px) { .ct h1 { font-size: min(9.5rem, calc((min(100vw, 72rem) - 2.5rem) / (var(--all) * .48))); white-space: nowrap; } }
+@media (max-width: 959px) { .ct { --view: 29rem; } } @media (max-width: 639px) { .ct { --view: calc(100vw * .83); } .ct h1 { font-size: min(6.5rem, calc((100vw - 2.5rem) / (var(--long) * .53))); } }
+@media (min-width: 1921px) { .ct { --view: calc(120rem * .485); } }

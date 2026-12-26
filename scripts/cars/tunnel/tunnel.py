@@ -4,7 +4,7 @@ from mathutils import Matrix
 bpy.ops.wm.read_factory_settings(use_empty=True)
 import people; from cam import cam
 L,SPP,SC,OUT=sys.argv[1],int(sys.argv[2]),float(sys.argv[3]),sys.argv[4]; K=cam(L); az,el=35,9
-W,H=1760,820; CW=900; CH=CW*760/1600; CX=665; CY=322; MX=CX+CW/2; f=(CH/2)/math.tan(math.radians(9)); fl=K['floor']
+W,H=1760,1360; CW=900; CH=CW*760/1600; CX=665; CY=722; MX=CX+CW/2; f=(CH/2)/math.tan(math.radians(9)); fl=K['floor']
 S=bpy.context.scene; S.render.engine='CYCLES'; S.cycles.samples=SPP; S.cycles.use_denoising=True; S.cycles.max_bounces=7; S.cycles.sample_clamp_indirect=6; S.cycles.caustics_reflective=False
 S.render.resolution_x=int(W*SC); S.render.resolution_y=int(H*SC); S.view_settings.view_transform='Raw'
 b3=lambda p:np.array([p[0],-p[2],p[1]-fl]); C=b3(K['cam']); LK=b3(K['look'])
@@ -110,9 +110,8 @@ box(-6.55,-5.65,Y1-.1,Y1-.08,.03,2.1,trim); box(-6.48,-5.72,Y1-.13,Y1-.1,.03,2.0
 for y in(Y0,-1.38,.92,Y1-.06): box(XW-.14,XW+.02,y,y+.09,0,2.62,trim)
 box(XW-.14,XW+.03,Y0,Y1,0,.13,trim); box(XW-.14,XW+.03,Y0,Y1,2.5,2.62,trim); mesh([Q(XW-.06,Y0,.13),Q(XW-.06,Y1,.13),Q(XW-.06,Y1,2.5),Q(XW-.06,Y0,2.5)],[(0,1,2,3)],glass)
 for y in(-2.6,.1,2.5): box(-6.1,-5.5,y-.35,y+.35,2.645,2.66,led3)
-# signs: over the glass, and on the control room wall
-box(XW,XW+.02,1.55,3.45,2.80,3.32,trim); box(XW+.02,XW+.026,1.57,3.43,2.82,3.30,paint); box(XC,XC+.03,1.45,2.55,1.02,1.82,trim); box(XC+.03,XC+.036,1.47,2.53,1.04,1.80,paint)
-quads.append(dict(k='wall',size=(1.7,.42),q=[px(Q(XW+.03,y,z)) for y,z in((1.65,3.27),(3.35,3.27),(3.35,2.85),(1.65,2.85))]))
+# the sign on the control room wall
+box(XC,XC+.03,1.45,2.55,1.02,1.82,trim); box(XC+.03,XC+.036,1.47,2.53,1.04,1.80,paint)
 quads.append(dict(k='wall',size=(.96,.6),q=[px(Q(XC+.04,y,z)) for y,z in((1.52,1.72),(2.48,1.72),(2.48,1.12),(1.52,1.12))]))
 # desks and screens
 box(XC+.05,-6.45,-3.1,1.0,.72,.75,dark,.005); [box(a,a+.05,b_,b_+.05,.03,.72,dark) for a in(XC+.1,-6.52) for b_ in(-3.05,-1.1,.92)]
@@ -136,7 +135,7 @@ def tablet(w,side='R'):
     return [box(-.13,.13,-.09,.09,-.006,.006,dark,.004,fn=fn),box(-.12,.12,-.08,.08,.006,.007,glow,fn=fn)]
 a=who('Male_Adult_16','m_sit_table_idle_neutral_01',40,-6.05,-2.0,(-1,0)); chair(a[3]['hip'])
 a=who('Female_Adult_17','f_sit_table_idle_neutral_01',40,-6.05,.3,(-1,-.1),waist=.93); chair(a[3]['hip'])
-who('Male_Adult_11','m_work_table',50,-6.0,-.95,(-1,.35),['back'])
+who('Male_Adult_11','m_work_table',50,-6.0,-.95,(-1,.35))
 tablet(who('Male_Adult_09','m_cell_phone_textmessage',60,-5.0,2.2,(.35,1)))
 who('Female_Adult_01','f_gestic_talk_neutral_01',60,-5.0,2.98,(.6,-1),['front'],waist=.93)
 json.dump(dict(W=W,H=H,CW=CW,CX=CX,CY=CY,quads=quads),open(OUT+'.json','w'))
@@ -157,8 +156,9 @@ def decal(path,x,y,w,ang,k=.55):
     im=img_=bpy.data.images.load(path); h=w*im.size[1]/im.size[0]; m=mat('decal',k,.3); nt=m.node_tree; b=nt.nodes['Principled BSDF']; t=nt.nodes.new('ShaderNodeTexImage'); t.image=im; nt.links.new(t.outputs['Alpha'],b.inputs['Alpha']); a=math.radians(ang); ex=np.array([math.cos(a),math.sin(a)]); ey=np.array([-ex[1],ex[0]]); c_=np.array([x,y]); v=[Q(*(c_+ex*i_*w/2+ey*j_*h/2),.0035) for i_,j_ in((-1,-1),(1,-1),(1,1),(-1,1))]; o=mesh(v,[(0,1,2,3)],m); uv=o.data.uv_layers.new(name='uv')
     for q_,p_ in zip(uv.data,((0,0),(1,0),(1,1),(0,1))): q_.uv=p_
 decal('afo.png',-1.2,-3.72,1.35,18)
-# lights
-for x,y in((-1.6,-.6),(-1.6,3.4),(1.6,-.6),(1.6,3.4),(3.4,3.4)): box(x-.45,x+.45,y-.3,y+.3,ZT-.012,ZT-.002,led)
+# lights. The panels over the car are seen dimmer than they shine, since the team's name sits in front of them
+soft_=mat('soft_',.2,.6,e=.2)
+for x,y in((-1.6,-.6),(-1.6,3.4),(1.6,-.6),(1.6,3.4),(3.4,3.4)): box(x-.45,x+.45,y-.3,y+.3,ZT-.012,ZT-.002,led); sf=box(x-.47,x+.47,y-.32,y+.32,ZT-.05,ZT,soft_); sf.visible_diffuse=sf.visible_glossy=sf.visible_shadow=False
 def area(loc,rot,e,sx,sy,spread=180):
     l=bpy.data.lights.new('f','AREA'); l.energy=e; l.shape='RECTANGLE'; l.size=sx; l.size_y=sy; l.spread=math.radians(spread); o=bpy.data.objects.new('f',l); o.location=loc; o.rotation_euler=rot; S.collection.objects.link(o); o.visible_glossy=False; o.visible_camera=False
 def spot(loc,to,e,size=75,soft=.08,blend=.8):
@@ -169,12 +169,12 @@ for y in(-2.9,-1.6,-.3,1.9): spot(Q(XC+.75,y,2.6),Q(XC,y,1.4),42,80,.05)   # was
 area(Q(-5.9,-.4,2.6),(0,0,0),26,1.4,6)
 area(Q(0,YB+2.4,zc),(math.radians(-90),0,0),260,2.4,2.4)           # behind the blades
 for y in(-2.6,-.5,5.05):
-    bpy.ops.mesh.primitive_cylinder_add(vertices=32,radius=.09,depth=.04,location=Q(XW+.42,y,3.70),rotation=(0,math.radians(141),0)); bpy.context.object.data.materials.append(down); spot(Q(XW+.5,y,3.6),Q(XW,y,2.9),200)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=32,radius=.09,depth=.04,location=Q(XW+.42,y,3.70),rotation=(0,math.radians(141),0)); bpy.context.object.data.materials.append(down); bpy.context.object.visible_camera=y>4; spot(Q(XW+.5,y,3.6),Q(XW,y,2.9),200)
 for x in(-2.9,): spot(Q(x,YB-.9,3.85),Q(x,YB,2.0),240,70)
 w=bpy.data.worlds.new('w'); S.world=w; w.use_nodes=True; w.node_tree.nodes['Background'].inputs[0].default_value=(.012,.012,.015,1)
 S.render.image_settings.file_format='OPEN_EXR'; S.render.image_settings.color_depth='32'; S.render.image_settings.color_mode='RGBA'; S.cycles.transparent_max_bounces=12
 # G is the light of the team's strips alone, so it can have a colour of its own
-passes=(('A',0.,0),('W',.8,7),('G',.8,7)) if len(sys.argv)<6 else [q for q in(('A',0.,0),('W',.8,7),('G',.8,7)) if q[0] in sys.argv[5]]
+passes=(('A',0.,0),('W',.8,7),('G',.8,7))
 for k,v,glow_ in passes:
     for s in PM: s.default_value=(v,v,v,1)
     NE.inputs['Emission Strength'].default_value=glow_

@@ -1,6 +1,5 @@
 ---
-// The top of a team page: the team's name, then the team's car in the wind tunnel.
-import TeamLogo from '../TeamLogo.astro';
+// The top of a team page: the wind tunnel with the team's car in it, and the team's name up on its ceiling.
 import WindTunnel from '../WindTunnel.astro';
 import { shot, type TeamCar } from '../../lib/carshots';
 import { longest } from '../../lib/careers';
@@ -8,13 +7,12 @@ import { ordinal, type TeamProfile } from '../../lib/profiles';
 import '../../styles/cars.css';
 const { team, car } = Astro.props as { team: TeamProfile; car: TeamCar['car'] };
 ---
-<section class="ct" style={`--c:${team.color};--ink:${team.textOn === 'ink' ? '#000' : '#fff'};--lg:${team.league === 'L1' ? '#ff0000' : '#00ffb7'};--long:${longest(team.name)};--all:${team.name.length}`}>
-  <div class="cars-in">
+<section class="ct" style={`--lg:${team.league === 'L1' ? '#ff0000' : '#00ffb7'};--long:${longest(team.name)};--all:${team.name.length}`}>
+  <WindTunnel team={team} car={(shot(car, 'empty') ?? shot(car, 'right'))!} alt={`${team.name}'s car in the wind tunnel`} />
+  <div class="ct-in">
     <a href={`/teams#${team.league}`} class="ct-back">The Teams</a>
-    <div class="ct-head">
-      <div><p class="ct-lg">League {team.league[1]}{team.pos && team.pts ? `, ${ordinal(team.pos)}` : ''}</p><h1 class="display">{team.name}</h1>{team.principal && <p class="ct-boss">Principal: {team.principal}</p>}</div>
-      <TeamLogo team={team.name} size="lg" alt="" eager />
-    </div>
+    <p class="ct-lg">League {team.league[1]}{team.pos && team.pts ? `, ${ordinal(team.pos)}` : ''}</p>
+    <h1 class="display">{team.name}</h1>
+    {team.principal && <p class="ct-boss">Principal: {team.principal}</p>}
   </div>
-  <div class="ct-garage"><WindTunnel team={team} car={(shot(car, 'empty') ?? shot(car, 'right'))!} alt={`${team.name}'s car in the wind tunnel`} /></div>
 </section>

@@ -41,23 +41,26 @@ const box = (on: string) => (on === 'sign' ? { width: 270, height: 100 } : { wid
 ---
 <div class="tunnel" style={`--team:${color};--lit:${glowing}`}>
   <div class="stage">
-    <img src={room.src} alt="" width="1760" height="820" decoding="async" />
+    <img src={room.src} alt="" width="1760" height="1360" decoding="async" />
     <span class="paint" style={`--m:url(${paint.src})`}></span>
     <span class="paint glow" style={`--m:url(${glow.src})`}></span>
-    {logo && <svg viewBox="0 0 1760 820" aria-hidden="true">{at.map((l) => <image href={logo} {...box(l.on)} transform={`matrix(${l.m.join(' ')})`} opacity={l.on === 'sign' ? 0.96 : 0.86} />)}</svg>}
+    {logo && <svg viewBox="0 0 1760 1360" aria-hidden="true">{at.map((l) => <image href={logo} {...box(l.on)} transform={`matrix(${l.m.join(' ')})`} opacity={l.on === 'sign' ? 0.96 : 0.86} />)}</svg>}
     <img class="car" src={car} alt={alt} width="1200" height="570" fetchpriority="high" decoding="async" />
   </div>
 </div>
 <style>
-  /* The stage is always the whole scene at the window's height. Narrow screens see the part around the car. */
-  .tunnel { position: relative; overflow: hidden; aspect-ratio: 1010 / 820; max-width: 120rem; margin-inline: auto; background: #1b1c1f; }
-  .tunnel::after { content: ""; position: absolute; inset: 0; background: radial-gradient(120% 95% at 58% 50%, transparent 55%, rgb(0 0 0 / .5)); pointer-events: none; }
-  .stage { position: absolute; top: 0; left: 50%; height: 100%; aspect-ratio: 1760 / 820; translate: -63.3%; }
-  @media (min-width: 640px) { .tunnel { aspect-ratio: 1300 / 820; } .stage { translate: -63.06%; } }
-  @media (min-width: 960px) { .tunnel { aspect-ratio: 1760 / 820; } .stage { translate: -50%; } }
+  /* It fills the section it's in from the bottom up, and fades into black above and below, so the page carries on out of the room.
+     --w is the width of the whole picture. Narrow screens see the part around the car. */
+  .tunnel { --w: max(100vw, 60rem); position: absolute; inset: 0; z-index: -1; overflow: hidden; background: #000; }
+  .stage { position: absolute; bottom: 0; left: 50%; width: var(--w); aspect-ratio: 1760 / 1360; translate: -50%; -webkit-mask: linear-gradient(transparent, #000 26%, #000 89%, transparent 99.5%); mask: linear-gradient(transparent, #000 26%, #000 89%, transparent 99.5%); }
   .stage > * { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
   .paint { background: var(--team); -webkit-mask: var(--m) 0 0 / 100% 100%; mask: var(--m) 0 0 / 100% 100%; }
   .glow { background: var(--lit); }
   /* Exactly where the room's camera has it. Its own soft shadow fades out before the picture's edge. */
-  .stage > .car { inset: auto; left: 37.78%; top: 39.27%; width: 51.14%; height: auto; --fade: linear-gradient(#000 88%, transparent), linear-gradient(90deg, transparent, #000 3% 97%, transparent); -webkit-mask: var(--fade); -webkit-mask-composite: source-in; mask: var(--fade); mask-composite: intersect; }
+  .stage > .car { inset: auto; left: 37.78%; top: 53.09%; width: 51.14%; height: auto; --fade: linear-gradient(#000 88%, transparent), linear-gradient(90deg, transparent, #000 3% 97%, transparent); -webkit-mask: var(--fade); -webkit-mask-composite: source-in; mask: var(--fade); mask-composite: intersect; }
+  /* The light falls away under the site's menu and behind the name. */
+  .tunnel::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#000, transparent) top / 100% 7rem no-repeat, radial-gradient(100% 100% at 0 0, rgb(0 0 0 / .7), rgb(0 0 0 / .45) 45%, transparent) 0 0 / 78% calc(var(--w) * .36) no-repeat; pointer-events: none; }
+  @media (max-width: 959px) { .tunnel { --w: 60rem; } .stage { left: auto; right: 0; translate: none; } .tunnel::after { background: linear-gradient(rgb(0 0 0 / .6), transparent) top / 100% 60% no-repeat; } }
+  @media (max-width: 639px) { .tunnel { --w: calc(100vw * 1760 / 1010); } .stage { right: auto; left: 50%; translate: -63.35%; } }
+  @media (min-width: 1921px) { .tunnel { --w: 120rem; } .stage { -webkit-mask: linear-gradient(transparent, #000 26%, #000 89%, transparent 99.5%), linear-gradient(90deg, transparent, #000 12% 88%, transparent); -webkit-mask-composite: source-in; mask: linear-gradient(transparent, #000 26%, #000 89%, transparent 99.5%), linear-gradient(90deg, transparent, #000 12% 88%, transparent); mask-composite: intersect; } }
 </style>
