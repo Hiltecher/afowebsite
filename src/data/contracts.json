@@ -1728,6 +1728,20 @@
       "clause": "Mutual agreement, inactivity",
       "status": "active",
       "approvedBy": "frtfk"
+    },
+    {
+      "id": "s5-143",
+      "driver": "Aiden Closiraid",
+      "discordId": "1223653736480510104",
+      "team": "Redline Motorsports",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-12-26",
+      "until": 5,
+      "clause": "mutual agreement",
+      "status": "rumoured",
+      "proposal": "mnl3reot",
+      "note": "Proposed, but not confirmed yet."
     }
   ]
 }
