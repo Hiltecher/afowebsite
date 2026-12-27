@@ -59,8 +59,8 @@ const line_ = (t: TeamFacts, not?: string): Line => { const l = (t.drivers ?? []
 // ---------- Putting it together ----------
 /** How many of the facts an outlet uses. */
 const LONG: Record<OutletId, number> = { ccb: 3, sports: 2, proving: 2, silly: 2, purple: 0, wheelnut: 0 };
-const some = (l: Line[], n: number) => l.filter((x): x is string => !!x).slice(0, n).join(' ');
-const post = (by: OutletId, head: string, body: string) => `${LEAD[by]}${head}${body ? `\n\n${body}` : ''}`;
+const some = (l: Line[], n: number) => l.filter((x): x is string => !!x).slice(0, n).map(up).join(' ');
+const post = (by: OutletId, head: string, body: string) => `${LEAD[by]}${up(head)}${body ? `\n\n${body}` : ''}`;
 /** A stat board: Purple Sector's own way of telling it. */
 function board(d?: DriverFacts, t?: TeamFacts, track?: string): string | undefined {
   const at = track ? ` after ${track}` : '', x = d ?? t; if (!x?.pos || !x.pts) return undefined;

@@ -12,7 +12,9 @@ import type { DriverFacts, PairFacts, TeamFacts } from './facts';
 import { many, num, pts, surname, th, up } from './words';
 
 type Take = string | false | undefined | 0 | null;
-const one = (l: Take[], turn: number): string | undefined => { const all = l.filter((x): x is string => !!x); return all.length ? all[turn % all.length] : undefined; };
+/** "van 't Land" at the start of a sentence is "Van 't Land". */
+const caps = (t: string) => t.replace(/(^|\||[.?!] )(\p{Ll})/gu, (_m, a: string, b: string) => a + b.toUpperCase());
+const one = (l: Take[], turn: number): string | undefined => { const all = l.filter((x): x is string => !!x); return all.length ? caps(all[turn % all.length]) : undefined; };
 /** Nobody in here should be told off for being thirteenth. */
 const TOP = 8;
 
@@ -34,7 +36,7 @@ export function driverTake(kind: string, d: DriverFacts | undefined, o: { name: 
   const voice: Take[] = o.tone === undefined ? [] : o.tone >= 2 ? [
     `Finally, somebody with a bit of bite.|${s} has said it in public, so now there's nowhere to hide.${next ? ` Win at ${next} and you're a genius. Don't, and I'm bringing this quote back.` : ''}`,
     `Is that arrogant? Probably. Good.|I'm sick of drivers apologising for wanting to win. More of this from ${s}, please.`,
-  ] : o.tone <= -2 ? [
+  ] : o.tone <= -2 && top ? [
     `That's a press release, not an answer.|You're a racing driver, ${s}. Somebody in that paddock must annoy you. Say who.`,
     `Too nice. Far too nice.|Nobody ever won a championship by being the most reasonable person in the room. I want to hear what ${s} says when the microphone is off.`,
   ] : [];
@@ -69,7 +71,7 @@ export function driverTake(kind: string, d: DriverFacts | undefined, o: { name: 
     beaten: [top && `There's only one right answer to losing a call-out, and it's a rematch.|Not next season. Now. ${s} is ${th(pos!)} in the championship, so act like it.`],
     belt: [`If you've got the belt, you don't get quiet weeks.|${s} should be taking on anybody who asks. A belt that sits in a cupboard is a coaster.`, `I'd line up three challengers for ${s} tomorrow.|A champion who picks the moment isn't much of a champion.`],
     about: [
-      !!A && (o.tone ?? 0) < 0 && `${s} is being far too polite about ${A}.|You're after the same piece of tarmac. Save the manners for dinner.`,
+      !!A && top && (o.tone ?? 0) < 0 && `${s} is being far too polite about ${A}.|You're after the same piece of tarmac. Save the manners for dinner.`,
       !!A && (o.tone ?? 0) > 0 && `${s} and ${A}. There it is. That's a rivalry.|Don't calm it down and don't make them shake hands.${next ? ` Put them next to each other on the grid at ${next} and leave them to it.` : ''}`,
       chase && !!next && `Talk is cheap, and ${s} is ${pts(gap)} behind ${boss}.|I don't want another interview. I want to see it at ${next}.`, sleeper,
     ],
@@ -115,11 +117,11 @@ export function callTake(kind: string, x: PairFacts | undefined, o: { a: string;
   const a = surname(o.a), b = surname(o.b), at = o.track ? ` at ${o.track}` : '', known = x?.a.pts !== undefined && x.b.pts !== undefined && x.a.pos && x.b.pos, flip = !!known && x!.b.pos! < x!.a.pos!, hi = flip ? b : a, lo = flip ? a : b, gap = known ? Math.abs(x!.a.pts! - x!.b.pts!) : 0;
   const n = x?.duel, all = n ? n[0] + n[1] : 0, most = n ? Math.max(...n) : 0, ahead = n && n[0] > n[1] ? a : b, behind = ahead === a ? b : a, belt = o.held ? ` And the ${o.league} belt is on the line, so nobody gets to say it didn't matter.` : '';
   if (kind === 'call-on') { const t = one([
-    gap >= 20 && `On paper that's a mismatch, and I'm backing ${lo}.|${pts(gap)} between them. ${hi} has everything to lose here, and drivers with everything to lose do strange things.`,
-    all >= 3 && most / all >= .7 && `${ahead} has finished ahead in ${num(most)} of ${many(all, 'round')}. So what is ${behind} doing?|Either there's something up their sleeve or this is a very public mistake. I can't wait to find out which.`,
     `Everyone's going to say ${hi}. I'm saying ${lo}.|Write it down. And when it happens${at}, I want the apologies in full sentences.`,
     `${a} called and ${b} answered. Now I want a winner, not a handshake.|If they come back${o.track ? ` from ${o.track}` : ''} telling me how much they respect each other, I'm switching it off.`,
     `This is what the league needs. Two drivers who said yes.|Half this grid would have found a reason to be busy, and I've got a list.`,
+    gap >= 20 && `On paper that's a mismatch, and I'm backing ${lo}.|${pts(gap)} between them. ${hi} has everything to lose here, and drivers with everything to lose do strange things.`,
+    all >= 3 && most / all >= .7 && `${ahead} has finished ahead in ${num(most)} of ${many(all, 'round')}. So what is ${behind} doing?|Either there's something up their sleeve or this is a very public mistake. I can't wait to find out which.`,
   ], turn); return t && t + belt; }
   if (kind === 'call-won') return one([`${a} beat ${b}, and I don't want to hear a single excuse.|No strategy, no luck, no "I was managing it". One was ahead and one wasn't.`, `${a} takes that one. Fair enough.|But a call-out is one night. Beat ${b} over a whole season and then I'll get excited.`], turn);
   if (kind === 'belt-took') return one([`New name on the belt.|Winning it was the easy part, ${a}. Now everybody wants a go, and I hope they all get one.`], turn);
