@@ -193,10 +193,10 @@ const line = (c: Contract) => [roleLabel(c.role), termLabel(c), c.clause ? `Rele
 </style>
 
 <script>
-  // The switch between the moves and next season's line-ups. #lineups in the address opens the second one, so it can be shared.
+  // The switch between the moves and next season's line-ups. #line-ups in the address opens the second one, so it can be shared.
   const views = document.querySelectorAll<HTMLButtonElement>('[data-view]'), open = (v: string) => views.forEach((b) => { const on = b.dataset.view === v; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; document.getElementById(b.dataset.view!)!.hidden = !on; });
-  views.forEach((b, i) => { b.addEventListener('click', () => { open(b.dataset.view!); history.replaceState(null, '', b.dataset.view === 'lineups' ? '#lineups' : location.pathname + location.search); }); b.addEventListener('keydown', (e) => { if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; const o = views[(i + 1) % views.length]; o.click(); o.focus(); }); });
-  const fromAddress = () => open(location.hash === '#lineups' ? 'lineups' : 'moves'); addEventListener('hashchange', fromAddress); if (location.hash === '#lineups') { fromAddress(); scrollTo({ top: 0, behavior: 'instant' }); }
+  views.forEach((b, i) => { b.addEventListener('click', () => { open(b.dataset.view!); history.replaceState(null, '', b.dataset.view === 'lineups' ? '#line-ups' : location.pathname + location.search); }); b.addEventListener('keydown', (e) => { if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; const o = views[(i + 1) % views.length]; o.click(); o.focus(); }); });
+  const fromAddress = () => open(location.hash === '#line-ups' ? 'lineups' : 'moves'); addEventListener('hashchange', fromAddress); if (location.hash === '#line-ups') { fromAddress(); scrollTo({ top: 0, behavior: 'instant' }); }
 
   const root = document.querySelector('[data-transfers]');
   let all = false;
