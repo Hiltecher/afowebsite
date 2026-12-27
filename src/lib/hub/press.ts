@@ -2,7 +2,11 @@
 // Rules and written lines only. A question is picked because something in the results makes it a fair one to ask, and it never claims more than the
 // results show: they don't say why somebody retired or whose fault it was, so neither do we.
 //
+// The questions themselves are in questions.ts.
+//
 // Every answer has a tone from -2 (a true sportsman) to 2 (a full showman). A driver may put an answer in his own words, but it keeps the tone he picked.
+import { SITUATIONS, type Situation, type Topic } from './questions';
+
 export type Tone = -2 | -1 | 0 | 1 | 2;
 export type Answer = { text: string; tone: Tone };
 export type Question = { id: string; text: string; /** The driver the question is about, by key. He gets a chance to reply. */ rival?: string; answers: Answer[] };
@@ -14,49 +18,44 @@ export type Story = {
   wins: number; podiums: number; /** Rounds in a row with a top ten, this one included. */ run: number; points: number; rounds: number; left: number;
   mate?: { key: string; name: string; ahead: boolean }; call?: { key: string; name: string; won: boolean | null; belt?: 'took' | 'kept' | 'lost' };
   /** The driver one place ahead of him in the championship. */ above?: { key: string; name: string; gap: number }; leads?: boolean;
+  /** The driver one place behind him. */ below?: { key: string; name: string; gap: number };
+  /** Which round of the season this was. */ round?: number; /** Places in the two sprints. */ sprint?: [number | 'DNF', number | 'DNF'];
+  /** His best of three rounds or more. */ best?: boolean; /** His first top ten of the season, and not in his first race. */ firstPoints?: boolean; /** Rounds in a row won, or on the podium, this one included. */ winRun?: number; podiumRun?: number;
+  team?: string; /** His first race of the season for this team, after racing for another. */ newTeam?: string; /** Where he and his team mate finished. */ teamBest?: [number, number]; /** Rounds he and his team mate finished ahead of each other in this team. */ duel?: { me: number; them: number };
+  /** Next to him at the flag, and not for the first time this season. ahead: he was in front. */ near?: { key: string; name: string; ahead: boolean };
+  /** Holds the belt. */ belt?: boolean; /** Rounds he sat out just before this one. */ missed?: number; /** Raced as a reserve or a one-off. */ reserve?: boolean; /** Raced in the other league that night too. */ both?: boolean;
+  /** The team he is linked with in public. */ rumour?: string; /** His team for next season. */ future?: string; /** Nothing signed for next season. */ free?: boolean; /** Days until the next round. */ wait?: number;
+  /** Where he started. Nothing fills this in yet: the workbook has no grid. */ start?: number;
 };
-const ORD = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
-export const ordinal = (n: number) => ORD[n] ?? `${n}${n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
+const ORD = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth', 'thirteenth', 'fourteenth', 'fifteenth', 'sixteenth', 'seventeenth', 'eighteenth', 'nineteenth', 'twentieth'];
+export const ordinal = (n: number) => ORD[n] ?? (n > 20 && n < 30 ? `twenty-${ORD[n - 20]}` : undefined) ?? `${n}${n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
 
-/**
- * Every question his round makes fair, the biggest story first. `topic` keeps the two he gets from being about the same thing.
- * The answers are what a driver with some media training would say into a microphone. A showman is sure of himself and lets people know it; he doesn't tell jokes.
- */
-function pool(s: Story): (Question & { topic: string })[] {
-  const out: (Question & { topic: string })[] = [], ask = (topic: string, id: string, text: string, answers: Answer[], rival?: string) => out.push({ topic, id, text, answers, ...(rival ? { rival } : {}) });
-  const { place, before, track, call, mate, above } = s, p = place === 'DNF' ? 99 : place, big = (n: number) => `${ordinal(n)[0].toUpperCase()}${ordinal(n).slice(1)}`;
-  if (call && call.won !== null) {
-    const { name, key, belt } = call;
-    if (belt === 'took') ask('call', 'belt-took', `You beat ${name} and took the belt. How does that feel?`, four(`Credit to ${name}, who drove really well. I'm just happy it came our way.`, "It's a nice one to have. The hard part is keeping it.", "I felt I had the pace all weekend, so I'm not surprised.", "I said I'd win it, and I did. Now everyone knows who they have to beat."), key);
-    else if (belt === 'kept') ask('call', 'belt-kept', `${name} came for your belt and you kept it. How close was it?`, four(`${name} pushed me hard and made me work for it. A lot of respect.`, "Happy to keep it. It doesn't get any easier.", 'I was confident going in, and I think that showed.', "A lot of people want it. I haven't seen anyone who can take it yet."), key);
-    else if (belt === 'lost') ask('call', 'belt-lost', `The belt has gone to ${name}. How do you feel about that?`, four(`${name} was the better driver today and deserves it. Congratulations.`, "It hurts, but we'll look at what went wrong and come back.", "I'd like a rematch soon. I know I'm quicker than that.", `It's only on loan. ${name} knows I'll be back for it.`), key);
-    else if (call.won) ask('call', 'call-won', `You finished ahead of ${name} in your call-out. What did you make of it?`, four(`It was a good fight. ${name} is very tough to beat.`, "I'm pleased with that one. We did our homework.", "I was sure of my pace before the race, and that's how it went.", `I told everyone what would happen. ${name} might think twice next time.`), key);
-    else ask('call', 'call-lost', `${name} finished ahead of you in your call-out. What did you make of it?`, four(`${name} did a better job today. Fair play.`, "We weren't quick enough. We'll go away and work on it.", "I don't think that showed our real pace. I'd like to go again.", "They can enjoy it, because I won't let it happen twice."), key);
-  }
-  if (p === 1) s.wins === 1 ? ask('result', 'first-win', `Your first win of the season, at ${track}. What does it mean to you?`, four('This is for the whole team. They never stopped believing in me.', "It's been a long time coming. I'm really proud of today.", 'I knew we could do this. Today we showed it.', 'I came here to win races, and now people can see why.'))
-    : ask('result', 'win', `Another win, this time at ${track}. Can anyone stop you at the moment?`, four("It's much closer than it looks. Everyone behind me is pushing hard.", 'We had a good day, but we take it one race at a time.', "When we get everything right, we're very hard to beat.", "Right now, I don't think so. Anyone who wants to win has to get past me."));
-  else if (p <= 3) s.podiums === 1 ? ask('result', 'first-podium', `Your first podium of the season, at ${track}. How does it feel?`, four("It's a great feeling, and it's down to everyone in the team.", "Very happy, but there's still more to find.", 'We belong up here. I hope people start to see that.', "It's where I should be every week. This is only the start."))
-    : ask('result', 'podium', `${big(p)} at ${track}. Are you happy with that?`, four('Really happy. The ones ahead were just better today.', "Good points for the championship, so I'll take it.", "I'm a bit disappointed, to be honest. I think we had the pace to win.", "I'm not here for podiums. I'm here to win."));
-  else if (place === 'DNF') ask('result', 'dnf', `Your race at ${track} ended early. How are you feeling?`, four("I'm sorry for the team. They deserved a better result.", "That's racing. We reset and we go again.", "It's frustrating, because I think we had a lot more to show.", 'I think a few people were relieved to see me out of it.'));
-  else if (typeof before === 'number' && before - p >= 6) ask('result', 'climb', `From ${ordinal(before)} last time to ${ordinal(p)} at ${track}. What changed?`, four('The team did a brilliant job. I just had to drive it.', 'We put in a lot of work after the last one, and it paid off.', 'Not much. This is where we should have been all along.', 'People were quick to write me off. I hope they were watching today.'));
-  else if (typeof before === 'number' && p - before >= 7) ask('result', 'drop', `${big(before)} last time, ${ordinal(p)} at ${track}. What do you take from today?`, four("That one's on me. I owe the team a better race.", "A difficult day. We'll look at it and move on.", "One bad race doesn't change what we can do.", "People can write me off if they like. I'll answer them on track."));
-  else if (p <= 10) ask('result', 'points', `${big(p)} at ${track}, and in the points. Are you satisfied?`, four('Yes. Good points, and clean racing with everyone around me.', "We'll take it. There's still a step to find.", "It's a decent result, but I know I can do better than that.", `Points are nice, but I'm not here to finish ${ordinal(p)}. I should be at the front.`));
-  else ask('result', 'outside', `${big(p)} at ${track}. What do you need to get into the points?`, four("The others are doing a better job, so it's up to me to improve.", "A cleaner weekend. The pace isn't far away.", "We're quicker than the result shows. It will come.", "Not much. Give me one clean race and I'll be in there."));
-  if (mate) ask('mate', mate.ahead ? 'mate-ahead' : 'mate-behind', mate.ahead ? `You finished ahead of ${mate.name} this time. Who leads this team?` : `${mate.name} finished ahead of you this time. Who leads this team?`,
-    mate.ahead ? four(`We don't look at it like that. ${mate.name} helps me as much as I help them.`, `${mate.name} is very quick. Today it just went my way.`, "I'll let the results speak for themselves.", 'I think everyone can see who is leading this team.') : four(`${mate.name} did a great job today, and that's good for all of us.`, "We both want the team to score. I'll be closer next time.", 'It was one race. Over a season, I back myself.', "Today doesn't change anything. I know who the quicker driver is."), mate.key);
-  if (s.leads && s.left > 0) ask('title', 'leads', 'You lead the championship. How confident are you?', four("There's a long way to go, and there are a lot of good drivers behind me.", 'I try not to look at the table. We focus on the next race.', "We're in front for a reason. I like our chances.", "It's mine to lose, and I don't plan on losing it."));
-  else if (above && above.gap > 0 && above.gap <= 25 && s.left > 0) ask('title', 'above', `${above.name} is right ahead of you in the championship. Can you catch them?`, four(`${above.name} is having a great season. It will take my best to get there.`, "It's possible, if we stay consistent.", 'Yes, I think we have the pace to do it.', `I will. ${above.name} should be checking the mirrors.`), above.key);
-  if (s.run >= 4) ask('form', 'run', `That is ${s.run} top tens in a row. What is behind it?`, four('A great team behind me, and fair racing around me.', "Keeping it clean. You can't score if you don't finish.", "I'm driving really well at the moment, and I know it.", "There's no secret. I'm one of the best drivers out there."));
-  if (s.rounds >= 3 && s.points === 0) ask('form', 'no-points', "You're still waiting for your first points. What keeps you going?", four("I enjoy racing with this group, and I'm learning from all of them.", 'We keep working. The result will come.', "I know what I can do. It's only a matter of time.", "When it comes, it won't be a single point. People will remember it."));
-  if (s.next) ask('next', 'next', `${s.next} is next. What can we expect from you there?`, four('A clean race, and hopefully a good fight with everyone.', "We'll prepare well and see where that puts us.", "We're going there to fight at the front.", "I'd keep an eye on me if I were you. I'm going there to win."));
-  ask('season', 'season', 'How would you sum up your season so far?', four("I'm grateful. The team has given me everything I need.", "Ups and downs, but we're moving in the right direction.", "I think I've shown what I can do.", "I've surprised a lot of people. I haven't surprised myself."));
-  return out;
+const fill = (t: string, s: Story, who?: { name: string }, team?: string) => t.replace(/\{(\w+)\}/g, (_m, k: string) => {
+  const at = (x?: number | 'DNF') => (typeof x === 'number' ? ordinal(x) : ''), up = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
+  return ({ track: s.track, next: s.next, name: who?.name, team, run: String(s.run), place: at(s.place), Place: up(at(s.place)), before: at(s.before), Before: up(at(s.before)), start: at(s.start) } as Record<string, string | undefined>)[k] ?? '';
+});
+type Fair = { of: Situation; topic: Topic; big: boolean; /** Every way to ask about it, in the order they were written. */ asks: Question[] };
+/** Everything his round makes fair to ask about, the biggest story first. The first wording of a situation has its name as its id, the others a number after it. */
+export function fair(s: Story): Fair[] {
+  return SITUATIONS.filter((x) => x.when(s)).map((x) => { const who = x.who?.(s), team = x.team?.(s); return { of: x, topic: x.topic, big: !!x.big, asks: x.lines.map(([ask, ...a], i) => ({ id: i ? `${x.id}-${i + 1}` : x.id, text: fill(ask, s, who, team), answers: four(...(a.map((t) => fill(t, s, who, team)) as [string, string, string, string])), ...(who ? { rival: who.key } : {}) })) }; });
 }
-/** His two questions. A driver isn't asked the same thing two rounds running if there is anything else to ask. */
-export function questions(s: Story, lately: string[] = [], n = 2): Question[] {
-  const all = pool(s), fresh = [...all.filter((q) => !lately.includes(q.id)), ...all.filter((q) => lately.includes(q.id))], out: typeof all = [];
-  for (const q of fresh) if (out.length < n && !out.some((o) => o.topic === q.topic)) out.push(q);
-  return out.map(({ topic, ...q }) => q);
+const hash = (t: string) => { let h = 2166136261; for (const c of t) h = Math.imul(h ^ c.codePointAt(0)!, 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822507); return (h ^ (h >>> 13)) >>> 0; };
+/**
+ * His questions. Big news comes first, or else how his race went; after that something different, so that it isn't the same talk every week.
+ * `used`: what he has been asked before, the newest first. Nothing comes back until he has had everything his round allows, and then the oldest does.
+ * `seed`: who and which round, so that two drivers with the same story don't get the same question, and the answer never changes from one look to the next.
+ */
+export function questions(s: Story, used: string[] = [], n = 2, seed = ''): Question[] {
+  const all = fair(s).map((f) => ({ ...f, asks: f.asks.filter((q) => !used.includes(q.id)) })), out: Question[] = [], had = new Set<Topic>();
+  const pick = (f?: { topic: Topic; asks: Question[] }) => { if (!f) return false; out.push(f.asks[hash(`${seed}:${f.asks[0].id}`) % f.asks.length]); had.add(f.topic); return true; };
+  const left = () => all.filter((f) => f.asks.length && !had.has(f.topic));
+  while (out.length < n) {
+    const rest = left(), other = rest.filter((f) => !f.big);
+    if (!pick(rest.find((f) => f.big) ?? (out.length ? undefined : rest.find((f) => f.topic === 'result')) ?? other[other.length ? hash(`${seed}:${out.length}`) % other.length : 0])) break;
+  }
+  // He has had everything: the one he was asked longest ago comes back.
+  for (const id of [...used].reverse()) { if (out.length >= n) break; const f = fair(s).find((x) => !had.has(x.topic) && x.asks.some((q) => q.id === id)); if (f) pick({ topic: f.topic, asks: f.asks.filter((q) => q.id === id) }); }
+  return out;
 }
 /** What a driver who was named may say back. */
 export const REPLIES: Answer[] = four("I have a lot of respect for them. Let's keep it on the track.", "Everyone is entitled to an opinion. I'm focused on my own race.", "I'll give my answer on track.", "If they're talking about me, I must be doing something right.");

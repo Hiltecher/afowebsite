@@ -5,7 +5,7 @@
 //   Press pen  two questions after a round; the answers are quoted on the site and move him along the bar from sportsman to showman
 // Pure: it holds its papers in a small store and is told the time, who is asking and what the league looks like. The bot runs it inside a
 // Durable Object (contracts-bot/src/hub.ts) and the demo runs the same code in the browser. Rules only, no AI.
-import { ahead, finish, LEAGUES, type Grid, type League, type Racer, type RoundFacts } from './grid';
+import { ahead, finish, LEAGUES, type Grid, type League, type Finish, type Racer, type RoundFacts } from './grid';
 import { ACCEPT, CHALLENGE, label, moodOf, questions, REPLIES, tidy, type Answer, type Question, type Story, type Tone } from './press';
 
 export type Settings = { mode: 'off' | 'hidden' | 'open'; /** Off until each practice server has a spare car for them. */ trials: boolean; rumourDays: number; waitDays: number; trialLaps: number; trialDays: number; pressDays: number; duckLimit: number; answersToShow: number; quoteLength: number };
@@ -333,8 +333,19 @@ export class Hub {
     const every = all.flatMap((x) => x.races.map((y) => y.place[key])).filter((p): p is number => typeof p === 'number'); let run = 0; for (const p of [...best].reverse()) { if (typeof p === 'number' && p <= 10) run++; else break; }
     const team = r.races.map((x) => x.team[key]).find(Boolean), mate = team ? [...new Set(r.races.flatMap((x) => Object.keys(x.team).filter((k) => k !== key && x.team[k] === team)))][0] : undefined, front = mate ? ahead(r, key, mate) : null;
     const t = this.grid.table[r.league], i = t.findIndex((x) => x.key === key), c = this.list('call', (c) => c.league === r.league && c.round === r.round && c.state === 'done' && !c.void && (c.from === key || c.to === key))[0], other = c && (c.from === key ? c.to : c.from);
-    const later = this.grid.races.filter((x) => x.round > r.round);
+    const later = this.grid.races.filter((x) => x.round > r.round), races = all.filter((x) => finish(x, key) !== undefined), place = finish(r, key)!, prior = races.filter((x) => x.round < r.round), old = prior.map((x) => finish(x, key)!), teamIn = (x: RoundFacts, k = key) => x.races.map((y) => y.team[k]).find(Boolean);
+    const inRow = (most: number) => { let n = 0; for (const p of [...best].reverse()) { if (typeof p === 'number' && p <= most) n++; else break; } return n; }, racer = this.racer(key), roles = racer?.seats.filter((x) => x.league === r.league && x.team === team).map((x) => x.role) ?? [], reserve = roles.length > 0 && roles.every((x) => x === 'reserve' || x === 'one-off');
+    const alone = (x: RoundFacts) => x.races.length === 1, step = (x: RoundFacts, k: string) => { const [me, them] = [x.races[0].place[key], x.races[0].place[k]]; return typeof me === 'number' && typeof them === 'number' && Math.abs(me - them) === 1 ? me - them : 0; };
+    const near = alone(r) ? Object.keys(r.races[0].place).find((k) => k !== mate && step(r, k) && prior.some((x) => alone(x) && step(x, k) === step(r, k))) : undefined, theirs = mate ? finish(r, mate) : undefined;
+    const duel = { me: 0, them: 0 }; if (mate) for (const x of races) if (teamIn(x) === team && teamIn(x, mate) === team) { const w = ahead(x, key, mate); if (w === key) duel.me++; else if (w === mate) duel.them++; }
+    const missed = prior.length ? all.filter((x) => x.round > prior.at(-1)!.round && x.round < r.round).length : 0, date = this.grid.races.find((x) => x.round === r.round)?.date, two = r.races.map((x) => x.place[key]);
+    const talk = this.list('rumour', (x) => x.key === key && (x.state === 'waiting' || x.state === 'talks'))[0]?.team;
     return {
+      round: r.round, team, reserve, missed, wait: later[0] && date ? Math.round((Date.parse(later[0].date) - Date.parse(date)) / DAY) : undefined, winRun: inRow(1), podiumRun: inRow(3), belt: this.belt(r.league).holder === key, both: this.rounds().some((x) => x.league !== r.league && x.round === r.round && finish(x, key) !== undefined),
+      best: typeof place === 'number' && old.length >= 2 && old.every((p) => p === 'DNF' || p > place), firstPoints: typeof place === 'number' && place <= 10 && old.length > 0 && old.every((p) => p === 'DNF' || p > 10),
+      ...(two.length === 2 && two.every((x) => x !== undefined) ? { sprint: two as [Finish, Finish] } : {}), ...(team && !reserve && prior.length && prior.every((x) => teamIn(x) !== team) ? { newTeam: team } : {}),
+      ...(typeof place === 'number' && typeof theirs === 'number' ? { teamBest: [place, theirs] as [number, number] } : {}), ...(mate ? { duel } : {}), ...(near ? { near: { key: near, name: this.nameOf(near), ahead: step(r, near) < 0 } } : {}),
+      ...(talk ? { rumour: talk } : {}), ...(racer?.next ? { future: racer.next } : { free: true }), ...(i >= 0 && t[i + 1] ? { below: { key: t[i + 1].key, name: this.nameOf(t[i + 1].key), gap: t[i].pts - t[i + 1].pts } } : {}),
       track: r.track, next: later[0]?.track, place: finish(r, key)!, before: last && finish(last, key), wins: every.filter((p) => p === 1).length, podiums: every.filter((p) => p <= 3).length, run, points: t[i]?.pts ?? (nums.some((p) => p <= 10) ? 1 : 0), rounds: best.filter((p) => p !== undefined).length, left: later.length,
       ...(mate && front ? { mate: { key: mate, name: this.nameOf(mate), ahead: front === key } } : {}), ...(i === 0 ? { leads: true } : i > 0 ? { above: { key: t[i - 1].key, name: this.nameOf(t[i - 1].key), gap: t[i - 1].pts - t[i].pts } } : {}),
       ...(c && other ? { call: { key: other, name: this.nameOf(other), won: c.winner == null ? null : c.winner === key, ...(c.belt ? { belt: c.belt === 'took' ? (c.winner === key ? 'took' as const : c.beltFrom === key ? 'lost' as const : undefined) : c.winner === key ? 'kept' as const : undefined } : {}) } } : {}),
@@ -364,7 +375,7 @@ export class Hub {
     if (!date || now - Date.parse(`${date}T20:00:00Z`) > (this.s.pressDays + 2) * DAY) return; // switched on long after that round: the press have gone home
     for (const key of new Set(r.races.flatMap((x) => Object.keys(x.place)))) {
       if (!this.racer(key)?.id) continue;
-      const lately = newest(this.list('mark', (m) => m.id.startsWith(`asked:${key}:`))).slice(0, 3).map((m) => m.id.split(':')[2]), list = questions(this.story(r, key), lately);
+      const used = newest(this.list('mark', (m) => m.id.startsWith(`asked:${key}:`))).map((m) => m.id.split(':')[2]), list = questions(this.story(r, key), used, 2, `${key}:${id}`);
       for (const q of list) this.save('mark', { id: `asked:${key}:${q.id}`, at: now });
       this.save('ask', { id: this.out.id(), key, league: r.league, round: r.round, track: r.track, until: now + this.s.pressDays * DAY, list, done: 0 });
       this.tell({ key }, `The press want a word about ${r.track}. Two questions, and your answers go on your driver page.`);
