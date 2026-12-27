@@ -4,6 +4,7 @@
 // sends it here in pieces, straight into the afo-liveries bucket as skins/<version>.zip. An administrator then approves it in
 // #logs, which updates src/data/garage.json, and the website rebuilds itself. No AI and no paid service is involved.
 import { isAdmin, leagueOf, opts, races, reply, teamName, today, type Deps, type Interaction } from './bot';
+import { commitTo, Half, later as thinking, plainly, Say, trouble } from './answer';
 import { listing, type Bucket } from './garage';
 import { managesAny, notTheirs } from './managers';
 import { entries } from '../../src/lib/pack';
@@ -12,17 +13,14 @@ import { norm, raceOnOrAfter } from '../../src/lib/contract-rules';
 import { POSE_NAMES } from '../../src/lib/poses';
 import { CARS, MAX_PICTURE, MAX_STORED, MAX_ZIP, problem, slug, versionOf } from '../../src/lib/skin';
 
-const EPHEMERAL = 64, RED = 0xe2001a, GREEN = 0x1a9b4b, DAY = 86_400_000;
+const RED = 0xe2001a, GREEN = 0x1a9b4b, DAY = 86_400_000;
 const LINK_HOURS = 24, DROP_HOURS = 12, KEEP_DAYS = 2, PART = 16 * 1024 * 1024;
 /** Discord refuses the whole message if a button's link is longer than this. */
 const MAX_LINK = 512;
-/** Cloudflare stops work 30 seconds after the first reply, so an answer has to go out before that. */
-const PATIENCE = 15_000;
 export const LIVERY_COMMANDS = ['livery', 'track', 'garage'];
 export const LIVERY_BUTTONS = ['lva', 'lvr'];
 const CONTENT_CHANNEL = 'content', POST_KEY = 'garage:post', SHAPES_KEY = 'helmet:shapes', MAX_SHAPES = 8e6, MAX_CAR_PART = 4e6, SUITS_KEY = 'driver:suits', MAX_SUITS = 12e6;
 const partKey = (car: string, build: string, n: number) => `car:${car}:${build}:${n}`;
-const message = (e: any) => String(e?.message ?? e).slice(0, 300);
 const button = (custom_id: string, label: string, style: number) => ({ type: 2, style, label, custom_id });
 const linkButton = (label: string, url: string) => [{ type: 1, components: [{ type: 2, style: 5, label, url }] }];
 
@@ -53,53 +51,15 @@ async function open<T extends { exp: number }>(d: Deps, s: string | null): Promi
 }
 const randomId = () => b64(crypto.getRandomValues(new Uint8Array(9)));
 
-/** Read garage.json, change it, write it back. Retries if someone else saved at the same moment. */
-async function commit(d: Deps, change: (doc: GarageDoc) => string): Promise<GarageDoc> {
-  for (let attempt = 0; ; attempt++) {
-    const { doc, sha } = await d.garage!.read(), msg = change(doc);
-    try { await d.garage!.write(doc, sha, msg); return doc; } catch (e: any) {
-      if (attempt < 4 && /409|conflict|does not match/i.test(String(e?.message))) continue;
-      throw e;
-    }
-  }
-}
-/** Something a person was waiting for didn't work: a line in #logs, so the owner sees it too. Links and mentions are taken out of the reason. */
-async function trouble(d: Deps, i: Interaction, why: string) {
-  const what = `\`/${i.data?.name ?? 'livery'}\`${['team', 'number', 'type'].map((k) => opts(i)[k]).map((x) => nameIn(String(x ?? ''))).filter(Boolean).map((x) => ` ${x}`).join(',')}`;
-  await d.discord!.post('logs', { content: `⚠️ ${what} went wrong for <@${i.member?.user.id}>: ${why.replace(/https?:\S+/g, '(link)').slice(0, 300)}`, allowed_mentions: { parse: [] } }).catch((e) => console.error('could not log it', e));
-}
-/** Fill in the message someone is waiting on. If Discord turns it down, they get this plain sentence instead, so it never sits on "thinking". */
-async function answer(d: Deps, i: Interaction, body: unknown, instead: string) {
-  const no = await d.editOriginal(i.token, body);
-  if (!no) return;
-  await d.editOriginal(i.token, { content: instead, components: [], allowed_mentions: { parse: [] } });
-  await trouble(d, i, no);
-}
-function later(i: Interaction, d: Deps, work: Promise<unknown>) {
-  const mine = i.data?.name === 'livery'; // it only makes a link, so it can't be left half done
-  let timer: ReturnType<typeof setTimeout>, slow = false;
-  const limit = new Promise<never>((_, stop) => { timer = setTimeout(() => { slow = true; stop(new Error('it took too long.')); }, PATIENCE); });
-  d.defer(Promise.race([work, limit]).finally(() => clearTimeout(timer)).then(
-    (x) => answer(d, i, typeof x === 'string' ? { content: x.slice(0, 1990), allowed_mentions: { parse: [] } } : x, mine
-      ? "Discord wouldn't let me show your upload link, so nothing was changed. Try `/livery` again, and if it happens twice, tell an admin."
-      : "That's done, but Discord wouldn't let me show the answer. Check the Garage before you try again."),
-    async (e) => {
-      console.error(e);
-      const why = message(e);
-      await d.editOriginal(i.token, { content: slow && !mine ? 'This is taking longer than it should, and it may still go through. Check the Garage in a few minutes before you try again.'
-        : `Something went wrong, so nothing was changed: ${why}${mine ? ' Try `/livery` again in a minute, and if it happens twice, tell an admin.' : ''}`, allowed_mentions: { parse: [] } });
-      await trouble(d, i, why);
-    }));
-  return { type: 5, data: { flags: EPHEMERAL } };
-}
+const commit = async (d: Deps, change: (doc: GarageDoc) => string): Promise<GarageDoc> => (await commitTo(d.garage!, change, 'the Garage')).doc;
 
 // ---------- Commands ----------
 export async function liveryCommand(i: Interaction, d: Deps) {
   if (!d.garage || !d.bucket || !d.discord || !d.secret) return reply('The Garage is not set up on this Worker.');
   const name = i.data!.name, o = opts(i);
-  if (name === 'livery') return (await managesAny(i, d)) ? later(i, d, livery(i, d, o)) : reply('Only team managers can send in a livery.');
+  if (name === 'livery') return (await managesAny(i, d)) ? thinking(i, d, () => livery(i, d, o), { harmless: true, again: 'Try `/livery` again in a minute, and if it happens twice, tell an admin.' }) : reply('Only team managers can send in a livery.');
   if (!isAdmin(i.member, d)) return reply('Only administrators can use this command.');
-  return later(i, d, name === 'track' ? track(d, o) : garage(i, d, o));
+  return thinking(i, d, () => (name === 'track' ? track(d, o) : garage(i, d, o)), { check: 'the Garage', harmless: o.action === 'drop' });
 }
 
 export async function garageAutocomplete(i: Interaction, d: Deps) {
@@ -199,14 +159,14 @@ async function garage(i: Interaction, d: Deps, o: Record<string, any>) {
       components: linkButton('Open the Garage', `${d.config.siteUrl}/garage`), allowed_mentions: { parse: [] },
     };
     const at = await d.discord!.open(CONTENT_CHANNEL, 'AFO skins and track mods: the Garage', body);
-    await d.kv.put(POST_KEY, at.channel);
+    await d.kv.put(POST_KEY, at.channel).catch((e) => { throw new Half(`It's posted in <#${at.channel}>, but the bot couldn't make a note of where, so it won't remind drivers there. ${plainly(e)} Delete that post and try again later.`); });
     return `Posted: <#${at.channel}>. Pin it, and the bot will remind drivers there once a round, when lineups lock.`;
   }
   if (!o.car) return 'Pick the car to remove.';
   let gone: Car | undefined;
   await commit(d, (doc) => {
     gone = doc.cars.find((c) => c.id === o.car);
-    if (!gone) throw new Error('that car is not in the Garage.');
+    if (!gone) throw new Say('That car is not in the Garage, so nothing was changed.');
     drop(doc, gone.id);
     return `Garage: removed ${title(gone)}`;
   });
@@ -248,7 +208,7 @@ function card(p: Pending, state?: { text: string; ok: boolean }) {
 const tell = (d: Deps, p: Pending, text: string) => d.discord!.dm(p.target.by, { content: text, allowed_mentions: { parse: [] } }).then(() => '', () => " I couldn't message them, so let them know.");
 
 /** Put an approved livery in the Garage. The website rebuilds itself. */
-async function publish(d: Deps, id: string, p: Pending, who: string): Promise<string> {
+async function publish(d: Deps, id: string, p: Pending, who: string, i?: Interaction): Promise<string> {
   const { car, round, replaces } = p.target;
   await commit(d, (doc) => {
     const old = doc.cars.find((c) => c.id === (replaces ?? car.id));
@@ -258,7 +218,8 @@ async function publish(d: Deps, id: string, p: Pending, who: string): Promise<st
     if (round) { const r = (doc.rounds[round] ??= {}); r.specials = [...new Set([...(r.specials ?? []), car.id])]; }
     return `Garage: ${title(car)}${round ? ` for Round ${round}` : ''}, approved by ${who}`;
   });
-  await d.bucket!.delete(pendingKey(id));
+  // It is in the Garage now, whatever happens to the request it came from.
+  await d.bucket!.delete(pendingKey(id)).catch((e) => { console.error('could not clear the livery request', e); return i && trouble(d, i, `the livery is in the Garage, but its request is still open. Don't approve it again. ${plainly(e)}`); });
   return tell(d, p, `✅ Your livery for **${title(car)}** is ${p.ok ? 'in' : 'approved. It\'s in'} the Garage in a couple of minutes: ${d.config.siteUrl}/garage`);
 }
 
@@ -267,34 +228,32 @@ export async function liveryButton(i: Interaction, d: Deps, action: string, id: 
   if (!isAdmin(i.member, d)) return reply('Only administrators can approve or reject a livery.');
   if (action === 'lvr') return { type: 9, data: { custom_id: `lvr:${id}`, title: 'Reject this livery', components: [{ type: 1, components: [{ type: 4, style: 2, custom_id: 'why', label: 'What needs changing? The manager sees this', required: true, max_length: 500 }] }] } };
   const who = i.member!.user.username;
-  d.defer((async () => {
+  return thinking(i, d, async () => {
     const p = await load(d, id);
-    if (!p) { await d.editOriginal(i.token, { content: 'This livery has already been settled.', components: [] }); return; }
+    if (!p) return SETTLED;
     const race = p.after ? races.find((r) => r.round === p.after) : undefined;
     if (race && race.date >= today(d)) { // late: keep it, and let the nightly job put it in once the round has been run
       if (!p.ok) await d.bucket!.put(pendingKey(id), JSON.stringify({ ...p, ok: who }));
       const note = p.ok ? '' : await tell(d, p, `✅ Your livery for **${title(p.target.car)}** is approved. It came in after the deadline for Round ${p.after} (3.8), so it goes in the Garage after that round.`);
-      await answer(d, i, card(p, { ok: true, text: `Approved by ${p.ok ?? who}. It goes in after Round ${p.after}.${note}` }), `Approved by ${p.ok ?? who}. It goes in after Round ${p.after}.${note}`);
-      return;
+      return card(p, { ok: true, text: `Approved by ${p.ok ?? who}. It goes in after Round ${p.after}.${note}` });
     }
-    const note = await publish(d, id, p, who);
-    await answer(d, i, card(p, { ok: true, text: `Approved by ${who}.${note}` }), `Approved by ${who}.${note}`);
-  })().catch((e) => { console.error(e); return d.editOriginal(i.token, { content: `Couldn't approve this yet: ${message(e)} Try again.` }); }));
-  return { type: 6 };
+    const note = await publish(d, id, p, who, i);
+    return card(p, { ok: true, text: `Approved by ${who}.${note}` });
+  }, { update: true, check: 'the Garage', failed: (why, half) => ({ content: `${half ? '⚠️' : "Couldn't approve this yet:"} ${why}${half ? '' : ' Try again.'}` }) });
 }
+const SETTLED = { content: 'This livery has already been settled.', components: [] };
 
 export async function liveryModal(i: Interaction, d: Deps, id: string) {
   if (!d.bucket || !d.discord) return reply('The Garage is not set up on this Worker.');
   if (!isAdmin(i.member, d)) return reply('Only administrators can approve or reject a livery.');
   const why = String((i.data as any).components?.[0]?.components?.[0]?.value ?? '').trim().slice(0, 500), who = i.member!.user.username;
-  d.defer((async () => {
+  return thinking(i, d, async () => {
     const p = await load(d, id);
-    if (!p) { await d.editOriginal(i.token, { content: 'This livery has already been settled.', components: [] }); return; }
+    if (!p) return SETTLED;
     await d.bucket!.delete(pendingKey(id));
     const note = await tell(d, p, `Your livery for **${title(p.target.car)}** needs a change before it can go in the Garage:\n> ${why.replace(/\n/g, '\n> ')}\nFix it and use \`/livery\` again.`);
-    await answer(d, i, card(p, { ok: false, text: `Rejected by ${who}: ${why}${note}` }), `Rejected by ${who}: ${why}${note}`);
-  })().catch((e) => { console.error(e); return d.editOriginal(i.token, { content: `Couldn't reject this yet: ${message(e)} Try again.` }); }));
-  return { type: 6 };
+    return card(p, { ok: false, text: `Rejected by ${who}: ${why}${note}` });
+  }, { update: true, check: 'whether the manager heard about it', failed: (e) => ({ content: `Couldn't reject this yet: ${e} Try again.` }) });
 }
 
 // ---------- Uploads (called by the page at /garage/upload) ----------

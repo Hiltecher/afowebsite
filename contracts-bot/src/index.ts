@@ -6,6 +6,7 @@
 // Vars (wrangler.toml): DISCORD_APP_ID, GUILD_ID, MANAGER_ROLE_NAME, BOARD_ROLE_IDS, GITHUB_REPO, GITHUB_BRANCH, SITE_URL.
 // Visit /setup once (and after changing commands.json) to register the slash commands on the server.
 import { handle, weeklyRoundup, syncRumours, londonToday, type ContractsDoc, type Deps, type Interaction } from './bot';
+import { guard, reach } from './answer';
 import { norm } from '../../src/lib/contract-rules';
 import { loadStarts } from '../../src/lib/starts';
 import { loadEntries, loadRoster } from '../../src/lib/roster';
@@ -78,28 +79,31 @@ const b64 = {
   encode: (s: string) => { const bytes = new TextEncoder().encode(s); let bin = ''; for (let k = 0; k < bytes.length; k += 8192) bin += String.fromCharCode(...bytes.subarray(k, k + 8192)); return btoa(bin); },
 };
 
+/** Nobody waits for ever for another service: a command has about 25 seconds in all. */
+const WAIT = 8000, SAVE = 12_000;
+
 function github<T = ContractsDoc>(env: Env, path = PATH) {
   const url = `https://api.github.com/repos/${env.GITHUB_REPO}/contents/${path}`;
   const headers = { authorization: `Bearer ${env.GITHUB_TOKEN}`, accept: 'application/vnd.github+json', 'user-agent': 'joao-contracts', 'x-github-api-version': '2022-11-28' };
   return {
     async read() {
-      const res = await fetch(`${url}?ref=${env.GITHUB_BRANCH}`, { headers });
+      const res = await reach('GitHub', () => fetch(`${url}?ref=${env.GITHUB_BRANCH}`, { headers, signal: AbortSignal.timeout(WAIT) }));
       if (!res.ok) throw new Error(`GitHub read failed (${res.status}).`);
       const j = (await res.json()) as { content: string; sha: string };
       return { doc: JSON.parse(b64.decode(j.content)) as T, sha: j.sha };
     },
     async write(doc: T, sha: string, message: string) {
-      const res = await fetch(url, {
-        method: 'PUT', headers: { ...headers, 'content-type': 'application/json' },
+      const res = await reach('GitHub', () => fetch(url, {
+        signal: AbortSignal.timeout(SAVE), method: 'PUT', headers: { ...headers, 'content-type': 'application/json' },
         body: JSON.stringify({ message, sha, branch: env.GITHUB_BRANCH, content: b64.encode(JSON.stringify(doc, null, 2) + '\n') }),
-      });
+      }));
       if (!res.ok) throw new Error(`GitHub write failed (${res.status}${res.status === 409 ? ' conflict' : ''}).`);
     },
   };
 }
 
 const discordApi = (env: Env, path: string, init: RequestInit = {}) =>
-  fetch(`https://discord.com/api/v10${path}`, { ...init, headers: { authorization: `Bot ${env.DISCORD_BOT_TOKEN}`, 'content-type': 'application/json', ...(init.headers ?? {}) } });
+  reach('Discord', () => fetch(`https://discord.com/api/v10${path}`, { signal: AbortSignal.timeout(WAIT), ...init, headers: { authorization: `Bot ${env.DISCORD_BOT_TOKEN}`, 'content-type': 'application/json', ...(init.headers ?? {}) } }));
 
 /** Waits and tries again when Discord says it is being asked too often. */
 async function patiently(go: () => Promise<Response>) {
@@ -215,9 +219,10 @@ function discordDeps(env: Env): NonNullable<Deps['discord']> {
       if (!res.ok) throw new Error(`Discord refused the new title (${res.status}).`);
     },
     async followup(token, body) {
-      await fetch(`https://discord.com/api/v10/webhooks/${env.DISCORD_APP_ID}/${token}`, {
-        method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
-      });
+      const res = await patiently(() => reach('Discord', () => fetch(`https://discord.com/api/v10/webhooks/${env.DISCORD_APP_ID}/${token}`, {
+        method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(WAIT),
+      })));
+      if (!res.ok) throw new Error(`Discord refused the message (${res.status}).`);
     },
   };
 }
@@ -227,17 +232,19 @@ type RoleSet = { manager: string[]; admin: string[] };
 let roleCache: { at: number; ids: RoleSet } | null = null;
 async function namedRoles(env: Env): Promise<RoleSet> {
   if (roleCache && Date.now() - roleCache.at < 10 * 60_000) return roleCache.ids;
-  const res = await discordApi(env, `/guilds/${env.GUILD_ID}/roles`);
-  if (!res.ok) return roleCache?.ids ?? { manager: [], admin: [] };
-  const all = (await res.json()) as { id: string; name: string }[];
+  // A command is waiting for this, so not for long. If Discord doesn't say, the last list it gave still holds.
+  const saved = async () => { const x = await env.PENDING.get('roles:named').catch(() => null); return x ? (JSON.parse(x) as RoleSet) : null; };
+  const all = await discordApi(env, `/guilds/${env.GUILD_ID}/roles`, { signal: AbortSignal.timeout(800) }).then((r) => (r.ok ? (r.json() as Promise<{ id: string; name: string }[]>) : null)).catch(() => null);
+  if (!all) return roleCache?.ids ?? (await saved()) ?? { manager: [], admin: [] };
   const find = (name: string) => all.filter((r) => r.name.trim().toLowerCase() === name.trim().toLowerCase()).map((r) => r.id);
   const ids = { manager: find(env.MANAGER_ROLE_NAME), admin: find(env.ADMIN_ROLE_NAME || 'Administrator') };
+  if (JSON.stringify(ids) !== JSON.stringify(await saved())) await env.PENDING.put('roles:named', JSON.stringify(ids)).catch(() => {});
   roleCache = { at: Date.now(), ids };
   return ids;
 }
 
 function deps(env: Env, ctx: ExecutionContext, roles: RoleSet): Deps {
-  return {
+  return guard({
     kv: {
       get: (k) => env.PENDING.get(k),
       put: (k, v, o) => env.PENDING.put(k, v, o),
@@ -248,7 +255,7 @@ function deps(env: Env, ctx: ExecutionContext, roles: RoleSet): Deps {
     },
     github: github(env),
     lineups: github<LineupsDoc>(env, LINEUPS_PATH),
-    server: emperor((u, o) => fetch(u, o), sync.servers, env.SERVER_USERNAME, env.SERVER_PASSWORD),
+    server: emperor((u, o) => reach('The race server', () => fetch(u, o)), sync.servers, env.SERVER_USERNAME, env.SERVER_PASSWORD),
     stream: async (round, league) => (env.YOUTUBE_CHANNEL_ID ? findStream(fetch, env.YOUTUBE_CHANNEL_ID, round, league) : null),
     drivers: github<DriversDoc>(env, DRIVERS_PATH),
     garage: github<GarageDoc>(env, GARAGE_PATH),
@@ -264,7 +271,9 @@ function deps(env: Env, ctx: ExecutionContext, roles: RoleSet): Deps {
       const send = () => patiently(() => fetch(`https://discord.com/api/v10/webhooks/${env.DISCORD_APP_ID}/${token}/messages/@original`, {
         method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload), signal: AbortSignal.timeout(5000),
       }));
-      const res = await send().catch(send).catch((e) => String(e?.message ?? e)); // a dropped connection gets a second go
+      let res = await send().catch(send).catch((e) => String(e?.message ?? e)); // a dropped connection gets a second go
+      // Very quick work can be done before Discord has put "thinking" up, and then there is nothing to fill in yet.
+      for (let k = 0; k < 3 && typeof res !== 'string' && res.status === 404; k++) { await new Promise((r) => setTimeout(r, 600)); res = await send().catch((e) => String(e?.message ?? e)); }
       if (typeof res !== 'string' && res.ok) return;
       const why = typeof res === 'string' ? `Discord didn't take the answer: ${res}` : `Discord refused the answer (${res.status}): ${(await res.text()).slice(0, 250)}`;
       console.error(why);
@@ -282,7 +291,7 @@ function deps(env: Env, ctx: ExecutionContext, roles: RoleSet): Deps {
     },
     discord: discordDeps(env),
     starts: (timeoutMs) => loadStarts(fetch, timeoutMs ?? 1500),
-  };
+  });
 }
 
 const ROUNDUP_CRON = '45 22 * * *', LEAGUE2_CRON = '2-57/5 * * * *';
@@ -357,7 +366,7 @@ export default {
       return Response.json(out);
     } catch (e: any) {
       console.error(e);
-      return Response.json({ type: 4, data: { content: `Something went wrong: ${String(e?.message ?? e).slice(0, 300)}`, flags: 64 } });
+      return Response.json({ type: 4, data: { content: 'Something went wrong, so nothing was changed. Try again in a few minutes, and if it keeps happening, tell an administrator.', flags: 64 } });
     }
   },
 };

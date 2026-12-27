@@ -10,6 +10,7 @@
 // Cars are fixed for the season, so only the driver's name and Steam ID change (src/lib/server-list.ts). Each send keeps a backup,
 // reads the list back and compares it. No AI is involved.
 import { isAdmin, loadStarts, newId, opts, races, reply, rules, teamName, today, type Deps, type Interaction } from './bot';
+import { later, plainly, trouble } from './answer';
 import { steamIdOf } from './lineups';
 import { loadManagers } from './managers';
 import { startOf } from './raceweek';
@@ -22,7 +23,6 @@ const EPHEMERAL = 64, RED = 0xe2001a, GREEN = 0x1a9b4b, GREY = 0x6b7280, HOUR = 
 export const SERVER_COMMANDS = ['server'];
 export const SERVER_BUTTONS = ['srvgo', 'srvno', 'srvun', 'srvbk', 'srvrs', 'srvry'];
 const leagueName = (l: League) => (l === 'L1' ? 'League 1' : 'League 2');
-const message = (e: any) => String(e?.message ?? e).slice(0, 300);
 const bullets = (xs: string[]) => xs.map((x) => `• ${x}`).join('\n');
 const button = (custom_id: string, label: string, style: number) => ({ type: 2, style, label, custom_id });
 const row = (...b: unknown[]) => [{ type: 1, components: b }];
@@ -113,9 +113,7 @@ export async function serverCommand(i: Interaction, d: Deps) {
   const o = opts(i), league = o.league as League;
   const race = o.round ? races.find((r) => r.round === Number(o.round)) : raceOnOrAfter(today(d), races);
   if (!race || race.date < today(d)) return reply(o.round ? `Round ${o.round} isn't an upcoming round.` : 'There are no rounds left this season.');
-  d.defer(offerList(d, race, league, `/server by ${i.member!.user.username}`).catch((e) => { console.error(e); return `Nothing was changed: ${message(e)}`; })
-    .then((content) => d.editOriginal(i.token, { content: content.slice(0, 1990), allowed_mentions: { parse: [] } })));
-  return { type: 5, data: { flags: EPHEMERAL } };
+  return later(i, d, () => offerList(d, race, league, `/server by ${i.member!.user.username}`), { check: '#logs' });
 }
 
 /** The card for a send that didn't check out. Automatic updates stop for that league until an administrator has looked. */
@@ -139,7 +137,7 @@ async function send(d: Deps, league: League, id: string, text: string, changes: 
   const next = apply(text, changes);
   await d.kv.put(`srvb:${id}`, text, { expirationTtl: 30 * DAY });
   await d.server!.write(league, next);
-  const saved = await d.server!.read(league).catch((e) => { throw new Error(`The list was sent, but I couldn't read it back to check it (${message(e)}). Please look at the server.`); });
+  const saved = await d.server!.read(league).catch((e) => { throw new Error(`The list was sent, but I couldn't read it back to check it (${plainly(e)}). Please look at the server.`); });
   // Remember which car everyone has been in, so a regular gets theirs back after a reserve has used it.
   const last = JSON.parse((await d.kv.get(`srvh:${league}`)) ?? '{}');
   for (const c of changes) if (c.from.guid) last[c.from.guid] = c.seat;
@@ -156,29 +154,31 @@ export async function serverButton(i: Interaction, d: Deps, action: string, id: 
   if (!s || !d.server) return { type: 7, data: { components: [] } };
   const o = JSON.parse(s) as Sent, race = races.find((r) => r.round === o.round)!;
   const title = `Round ${o.round} drivers for the ${where(d, o.league)}`;
-  const put = (body: unknown) => d.editOriginal(i.token, body);
+  type Card = ReturnType<typeof plain>;
   if (action === 'srvno') { await d.kv.delete(key); return { type: 7, data: plain(`${title}: cancelled`, `Cancelled by ${by}. The server wasn't changed.`) }; }
 
   await d.kv.delete(key); // a second press finds nothing to do
   const again = () => d.kv.put(key, s, { expirationTtl: DAY });
-  const result = async (n: string, bad: string[], changes: Change[], done: string) => {
-    if (bad.length) return put(await badCard(d, { ...o, changes }, n, bad, by));
+  let there = false; // the server has the new list, so an error after this isn't a reason to send it again
+  const result = async (n: string, bad: string[], changes: Change[], done: string): Promise<Card> => {
+    there = true;
+    if (bad.length) return badCard(d, { ...o, changes }, n, bad, by);
     await d.kv.delete(`srvp:${o.league}`); // checked by hand and fine: automatic updates can carry on
     await d.kv.put(`srvs:${n}`, JSON.stringify({ ...o, changes, by, at: d.now().toISOString() } satisfies Sent), { expirationTtl: 7 * DAY });
     const practice = await queueRestart(d, o.league);
     const tools = [...(practice.queued ? [button(`srvrs:${o.league}`, 'Restart practice now', 2)] : []), ...(action === 'srvgo' ? [button(`srvun:${n}`, 'Undo', 2)] : [])];
-    return put(plain(`✅ ${title}: ${done}`, `${lines(changes)}\n\nRead back and checked. Results and settings are unchanged.\n\n${practice.text}`, GREEN, tools.length ? row(...tools) : []));
+    return plain(`✅ ${title}: ${done}`, `${lines(changes)}\n\nRead back and checked. Results and settings are unchanged.\n\n${practice.text}`, GREEN, tools.length ? row(...tools) : []);
   };
 
-  d.defer((async () => {
+  return later(i, d, async (): Promise<Card> => {
     try {
       if (action === 'srvgo') {
-        if (race.date < today(d)) return put(plain(`${title}: too late`, `Round ${o.round} has already been run. Nothing was sent.`));
+        if (race.date < today(d)) return plain(`${title}: too late`, `Round ${o.round} has already been run. Nothing was sent.`);
         const w = await work(d, race, o.league);
         if (JSON.stringify(w.changes) !== JSON.stringify(o.changes)) {
-          if (!w.changes.length) return put(plain(`${title}: nothing to send`, 'The server already matches the lineups.'));
+          if (!w.changes.length) return plain(`${title}: nothing to send`, 'The server already matches the lineups.');
           await d.kv.put(key, JSON.stringify({ ...o, changes: w.changes }), { expirationTtl: 3 * DAY });
-          return put(cardOf(d, race, { ...o, changes: w.changes }, id, w, true));
+          return cardOf(d, race, { ...o, changes: w.changes }, id, w, true) as unknown as Card;
         }
         return await result(id, await send(d, o.league, id, w.text, o.changes), o.changes, `sent by ${by}`);
       }
@@ -193,17 +193,19 @@ export async function serverButton(i: Interaction, d: Deps, action: string, id: 
       if ((await d.server!.state(o.league)).racing) throw new Error('A qualifying or race session is running on that server. Try again when it has finished.');
       const text = apply(backup, []);
       await d.server!.write(o.league, text);
-      const bad = verify(text, await d.server!.read(o.league));
+      const bad = verify(text, await d.server!.read(o.league).catch((e) => { throw new Error(`The backup was sent, but I couldn't read the championship back to check it (${plainly(e)}). Please look at the server.`); }));
       if (!bad.length) await hold(d, o);
-      return put(plain(bad.length ? `⚠️ ${title}: backup sent, still different` : `${title}: backup restored`, bad.length ? `After restoring, ${bad.join(', and ')}. Please check the championship by hand.` : `Restored by ${by}. The championship is as it was before the list was sent.`, bad.length ? RED : GREY));
+      return plain(bad.length ? `⚠️ ${title}: backup sent, still different` : `${title}: backup restored`, bad.length ? `After restoring, ${bad.join(', and ')}. Please check the championship by hand.` : `Restored by ${by}. The championship is as it was before the list was sent.`, bad.length ? RED : GREY);
     } catch (e) {
       console.error('server list failed', e);
-      await again();
+      const why = plainly(e);
+      await trouble(d, i, why);
+      if (there) return plain(`⚠️ ${title}: sent, but not finished`, `The server has the new list, but the bot couldn't tidy up after it: ${why}\n\nCheck the championship on the server. Run \`/server\` in a few minutes to compare it with the lineups.`, RED);
+      await again().catch((x) => console.error('could not keep the request', x));
       const label = action === 'srvgo' ? 'Try again' : action === 'srvun' ? 'Try undo again' : 'Try restore again';
-      return put(plain(`⚠️ ${title}`, message(e), RED, row(button(`${action}:${id}`, label, 1), ...(action === 'srvgo' ? [button(`srvno:${id}`, 'Cancel', 2)] : []))));
+      return plain(`⚠️ ${title}`, why, RED, row(button(`${action}:${id}`, label, 1), ...(action === 'srvgo' ? [button(`srvno:${id}`, 'Cancel', 2)] : [])));
     }
-  })());
-  return { type: 6 };
+  }, { update: true, check: 'the championship on the server' });
 }
 
 // ---------- Practice ----------
@@ -270,10 +272,10 @@ async function practiceTick(d: Deps, leagues: League[]): Promise<string[]> {
       await d.discord!.post(why ? 'admins' : LOGS, { content: why ? `**${leagueName(l)} practice wasn't restarted.** ${why}` : `**${leagueName(l)} practice restarted** with the new drivers. Nobody was on.`, allowed_mentions: { parse: [] } });
       log.push(`${l} practice: ${why ?? 'restarted'}`);
     } catch (e) {
-      log.push(`${l} practice: ${message(e)}`);
+      log.push(`${l} practice: ${plainly(e)}`);
       if (w.failed + 1 < 3) { await saveWait(d, l, { ...w, failed: w.failed + 1 }); continue; }
       await d.kv.delete(waitKey(l));
-      await d.discord!.post('admins', { content: `**I couldn't restart ${leagueName(l)} practice**, so new drivers can't join it yet. ${message(e)} Please restart it on the server with **Start Practice Event**.`, allowed_mentions: { parse: [] } });
+      await d.discord!.post('admins', { content: `**I couldn't restart ${leagueName(l)} practice**, so new drivers can't join it yet. ${plainly(e)} Please restart it on the server with **Start Practice Event**.`, allowed_mentions: { parse: [] } });
     }
   }
   return log;
@@ -281,16 +283,12 @@ async function practiceTick(d: Deps, leagues: League[]): Promise<string[]> {
 
 /** "Restart practice now": straight away if the server is empty, otherwise it asks first, because everyone on it is disconnected. */
 function restartButton(i: Interaction, d: Deps, league: League, sure: boolean) {
-  const put = (content: string, components: unknown[] = []) => d.editOriginal(i.token, { content, components, allowed_mentions: { parse: [] } });
-  d.defer((async () => {
-    try {
-      const s = await d.server!.state(league);
-      if (s.drivers && s.practice && !sure) return put(`**${count(s.drivers)} on the ${leagueName(league)} server.** Restarting disconnects them, and they can rejoin straight away.`, row(button(`srvry:${league}`, 'Restart anyway', 4)));
-      const why = await restartPractice(d, league, sure);
-      return put(why ?? `${leagueName(league)} practice has restarted with the new drivers.`);
-    } catch (e) { console.error('practice restart failed', e); return put(message(e)); }
-  })());
-  return sure ? { type: 6 } : { type: 5, data: { flags: EPHEMERAL } };
+  const put = (content: string, components: unknown[] = []) => ({ content, components, allowed_mentions: { parse: [] } });
+  return later(i, d, async () => {
+    const s = await d.server!.state(league);
+    if (s.drivers && s.practice && !sure) return put(`**${count(s.drivers)} on the ${leagueName(league)} server.** Restarting disconnects them, and they can rejoin straight away.`, row(button(`srvry:${league}`, 'Restart anyway', 4)));
+    return put((await restartPractice(d, league, sure)) ?? `${leagueName(league)} practice has restarted with the new drivers.`);
+  }, { update: sure, check: 'the server', failed: (why) => put(why) });
 }
 
 // ---------- Automatic updates ----------
@@ -358,7 +356,7 @@ export async function serverTick(d: Deps, leagues: League[] = ['L1', 'L2']): Pro
   for (const key of await d.kv.list('srvq:')) { const s = await d.kv.get(key); if (s) waiting.push({ key, job: JSON.parse(s) }); }
   for (const l of leagues) {
     const mine = waiting.filter((w) => w.job.league === l), clear = () => Promise.all(mine.map((w) => d.kv.delete(w.key)));
-    if (!mine.length) { const out = await hourly(d, race, l).catch((e) => { console.error('hourly check failed', e); return message(e); }); if (out) log.push(`${l} hourly check: ${out}`); continue; }
+    if (!mine.length) { const out = await hourly(d, race, l).catch((e) => { console.error('hourly check failed', e); return plainly(e); }); if (out) log.push(`${l} hourly check: ${out}`); continue; }
     if (!d.server.target(l)) { await clear(); continue; }
     try {
       if (await d.kv.get(`srvp:${l}`)) { log.push(`${l} server: paused`); await clear(); await Promise.all(mine.filter((w) => w.job.team).map((w) => tellManager(d, w.job, `Your Round ${w.job.round} lineup is saved, but server updates are paused while an administrator checks something.`))); continue; }
@@ -368,10 +366,10 @@ export async function serverTick(d: Deps, leagues: League[] = ['L1', 'L2']): Pro
     } catch (e) {
       console.error('automatic update failed', e);
       const tries = Math.max(...mine.map((w) => w.job.tries ?? 0)) + 1;
-      log.push(`${l} server: ${message(e)} (try ${tries})`);
+      log.push(`${l} server: ${plainly(e)} (try ${tries})`);
       if (tries < 3) { await Promise.all(mine.map((w) => d.kv.put(w.key, JSON.stringify({ ...w.job, tries }), { expirationTtl: 3 * DAY }))); continue; }
       await clear();
-      await d.discord.post('admins', { content: `**I couldn't update the ${where(d, l)}** after three tries. ${message(e)} When it's sorted, run \`/server\` to send the lineups.`, allowed_mentions: { parse: [] } });
+      await d.discord.post('admins', { content: `**I couldn't update the ${where(d, l)}** after three tries. ${plainly(e)} When it's sorted, run \`/server\` to send the lineups.`, allowed_mentions: { parse: [] } });
       await Promise.all(mine.filter((w) => w.job.team).map((w) => tellManager(d, w.job, `Your Round ${w.job.round} lineup is saved, but I couldn't reach the race server. The administrators know.`)));
     }
   }
@@ -428,7 +426,7 @@ async function autoSend(d: Deps, race: Race, league: League, jobs: Job[], hourly
       // A lineup is tried again in five minutes, and this in an hour, so say so once a day at most.
       if (hourly && !(await d.kv.get(`srvx:${league}`))) {
         await d.kv.put(`srvx:${league}`, '1', { expirationTtl: DAY });
-        await d.discord!.post('admins', { content: `**The hourly check couldn't update the ${where(d, league)}**, which doesn't match the lineups. ${message(e)} It tries again every hour.`, allowed_mentions: { parse: [] } });
+        await d.discord!.post('admins', { content: `**The hourly check couldn't update the ${where(d, league)}**, which doesn't match the lineups. ${plainly(e)} It tries again every hour.`, allowed_mentions: { parse: [] } });
       }
       throw e;
     });
@@ -493,6 +491,6 @@ export async function serverStatus(d: Deps): Promise<string> {
   return (await loadManagers(d) ? '' : 'Team managers: no list yet, so lineups are not sent to the servers. Load it with /manager.\n') + (await Promise.all((['L1', 'L2'] as League[]).map(async (l) => {
     if (!d.server?.target(l)) return `${leagueName(l)} server: not switched on (needs SERVER_USERNAME and SERVER_PASSWORD).`;
     try { return `${where(d, l)}: logged in, ${seatsOf(split(await d.server.read(l)).classes).length} cars${await d.server.state(l).then((s) => (s.racing ? ', a race is running' : `, ${s.practice ? 'practice is on' : 'no practice running'}, ${count(s.drivers)} on`))}.`; }
-    catch (e) { return `${where(d, l)}: ${message(e)}`; }
+    catch (e) { return `${where(d, l)}: ${plainly(e)}`; }
   }))).join('\n');
 }

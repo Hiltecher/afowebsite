@@ -16,7 +16,7 @@ let found: { until: number; text: string | null } | null = null;
 export async function coinEmoji(d: Deps): Promise<string | null> {
   const now = d.now().getTime();
   if (found && now < found.until) return found.text;
-  const list = await d.discord?.emojis?.().catch(() => null) ?? null, e = list?.find((x) => x.name?.toLowerCase() === settings.emoji.toLowerCase() && x.available !== false && /^\d+$/.test(x.id));
+  const got = await d.discord?.emojis?.().catch(() => null) ?? null, list = Array.isArray(got) ? got : null, e = list?.find((x) => x.name?.toLowerCase() === settings.emoji.toLowerCase() && x.available !== false && /^\d+$/.test(x.id));
   found = { until: now + (e ? 60 : 10) * 60_000, text: e ? `<${e.animated ? 'a' : ''}:${e.name}:${e.id}>` : null };
   return found.text;
 }

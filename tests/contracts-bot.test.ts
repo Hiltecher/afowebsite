@@ -155,8 +155,8 @@ describe('Joao Contracts: rumour mill', () => {
   });
   it('takes it down when rejected, and /ruling leaves open proposals alone', async () => {
     const d = deps(), pid = await propose(d);
-    const w = handle(slash('ruling', board, { contract_id: kids()[0].id, decision: 'confirm' }), d); await w;
-    await expect(settle()).rejects.toThrow(/open proposal/); work = [];
+    await handle(slash('ruling', board, { contract_id: kids()[0].id, decision: 'confirm' }), d); await settle();
+    expect(edits.at(-1).content).toMatch(/open proposal, so nothing was changed/); expect(kids()).toMatchObject([{ status: 'rumoured' }]);
     await handle(press(`acc:${pid}`, kid), d); await handle(press(`rej:${pid}`, board), d); await settle();
     expect(kids()).toEqual([]);
   });

@@ -4,6 +4,7 @@
 // and only administrators can change it (/manager). Administrators can act for any team. A team with nobody listed is theirs alone.
 // Until the first list is saved, anyone with the Manager role can act, as before, and lineups aren't sent to the race servers.
 import { isAdmin, isManager, newId, opts, reply, rules, teamName, type Deps, type Interaction } from './bot';
+import { later } from './answer';
 import { norm } from '../../src/lib/contract-rules';
 
 const KEY = 'managers', EPHEMERAL = 64;
@@ -44,8 +45,7 @@ export async function managerCommand(i: Interaction, d: Deps) {
   const o = opts(i), by = `<@${i.member!.user.id}>`;
   if (o.action === 'load') {
     if (!o.text) return reply('Paste the list in the text option, like: `KV Group=@name; Camber Powerhouse=@name, @name`.');
-    d.defer(preview(d, String(o.text)).catch((e) => ({ content: `That didn't work, so nothing was changed: ${String(e?.message ?? e).slice(0, 300)}` })).then((b) => d.editOriginal(i.token, { ...b, ...quiet })));
-    return { type: 5, data: { flags: EPHEMERAL } };
+    return later(i, d, async () => ({ ...(await preview(d, String(o.text))), ...quiet }), { harmless: true });
   }
   const list = await loadManagers(d);
   if (o.action === 'list') return { type: 4, data: { flags: EPHEMERAL, embeds: [{ title: 'Team managers', color: 0xe2001a, description: list ? lines(list) : 'No list saved yet, so anyone with the Manager role can act for any team. Load one with the load action.' }], ...quiet } };
@@ -101,10 +101,10 @@ export async function managerButton(i: Interaction, d: Deps, action: string, id:
   if (!isAdmin(i.member, d)) return reply('Only administrators can change who manages a team.');
   const s = await d.kv.get(`mgr:${id}`), done = (content: string) => ({ type: 7, data: { content, embeds: [], components: [] } });
   if (!s) return done('This has expired. Run /manager again.');
-  await d.kv.delete(`mgr:${id}`);
-  if (action === 'mgrno') return done('Cancelled. Nothing was changed.');
+  if (action === 'mgrno') { await d.kv.delete(`mgr:${id}`); return done('Cancelled. Nothing was changed.'); }
   const { teams } = JSON.parse(s) as Draft, first = !(await loadManagers(d));
   await d.kv.put(KEY, JSON.stringify({ ...(await loadManagers(d)), ...teams }));
+  await d.kv.delete(`mgr:${id}`).catch(() => {}); // it runs out by itself
   d.defer(Promise.resolve(log(d, `<@${i.member!.user.id}> ${first ? 'set up the team managers list' : 'updated the team managers list'} (${Object.keys(teams).length} teams). See it with \`/manager\`.`)));
   return done(`Saved ${Object.keys(teams).length} teams. From now on, only the people listed (and administrators) can change a team.`);
 }
