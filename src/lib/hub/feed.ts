@@ -24,7 +24,8 @@ const up = (t?: string) => t && t.charAt(0).toUpperCase() + t.slice(1);
 export const leagueName = (l: string) => (l === 'L2' ? 'League 2' : 'League 1');
 const dayName = (d: string) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(Date.parse(`${d}T12:00:00Z`));
 const fits = (t: string, s: Slots) => [...t.matchAll(/\{(\w+)\}/g)].every(([, k]) => s[k] !== undefined);
-const fill = (t: string, s: Slots) => t.replace(/\{(\w+)\}/g, (_m, k: string) => s[k] ?? '');
+/** A boss we only know by his team is "the team boss" next to the team's name, and "the boss of Red" anywhere else. */
+const fill = (t: string, s: Slots) => (s.of && !t.includes('{team}') ? t.replace('{name}', s.of).replace('{Name}', up(s.of)!) : t).replace(/\{(\w+)\}/g, (_m, k: string) => s[k] ?? '');
 /** The lines that may be used: only League 2 for its own outlet, only what can be filled in, and only those that were there on the day. */
 function pool(lines: Line[], s: Slots, leagues: League[], at: number, serious = false) {
   const l2 = leagues.length > 0 && leagues.every((l) => l === 'L2'), day = new Date(at).toISOString().slice(0, 10);
@@ -34,16 +35,18 @@ const unnamed = (q: Quote) => !!q.boss && q.name === `The ${q.team} boss`;
 
 function story(q: Quote): { outlet: OutletId; text: string } {
   const name = unnamed(q) ? 'the team boss' : q.name, about = q.about?.name;
-  const s: Slots = { name, Name: up(name), ...(q.boss && !unnamed(q) ? { boss: name, Boss: name } : {}), about, About: up(about), team: q.team || undefined, track: q.track || undefined, league: leagueName(q.league), ...(q.broken ? { day: dayName(q.broken) } : {}), ...(q.target ? { place: ordinal(q.target), Place: up(ordinal(q.target)) } : {}) };
+  const s: Slots = { name, Name: up(name), ...(unnamed(q) ? { of: `the boss of ${q.team}` } : {}), ...(q.boss && !unnamed(q) ? { boss: name, Boss: name } : {}), about, About: up(about), team: q.team || undefined, track: q.track || undefined, league: leagueName(q.league), ...(q.broken ? { day: dayName(q.broken) } : {}), ...(q.target ? { place: ordinal(q.target), Place: up(ordinal(q.target)) } : {}) };
   const kind = q.kind as Kind, serious = SERIOUS.includes(kind), leagues = [q.league], rest: Kind[] = q.boss ? ['boss'] : [q.track ? 'after' : 'word', 'word'];
   if (q.plain) { const l = (kind === 'broken' ? ['broken' as const] : q.boss ? ['boss' as const] : ['quiet' as const, 'word' as const]).flatMap((k) => pool(LINES[k], s, leagues, q.at)).find((l) => l.by === 'ccb')!; return { outlet: 'ccb', text: fill(l.say, s) }; }
-  for (const k of [kind, ...rest]) { const l = pool(LINES[k] ?? [], s, leagues, q.at, serious); if (l.length) { const x = l[q.turn % l.length]; return { outlet: x.by, text: fill(x.say, s) }; } }
+  for (const k of [kind, ...rest]) { const l = pool(LINES[k] ?? [], s, leagues, q.at, serious); if (l.length) { const x = l[((q.turn ?? hash(q.id)) + (q.league === 'L2' ? 2 : 0)) % l.length]; /* two winners on one night: two different lines */ return { outlet: x.by, text: fill(x.say, s) }; } }
   return { outlet: 'ccb', text: 'A question from the press, and an answer.' };
 }
-function report(id: string, kind: News, s: Slots, leagues: League[], at: number) { const l = pool(LINES[kind], s, leagues, at), x = l[hash(id) % l.length]; return { outlet: x.by, text: fill(x.say, s) }; }
-function second(id: string, kind: keyof typeof ECHO, not: OutletId, at: number, serious = false): Post['echo'] { const l = pool(ECHO[kind], {}, [], at, serious).filter((x) => x.by !== not); if (!l.length) return undefined; const x = l[hash(`${id}+`) % l.length]; return { outlet: x.by, text: x.say }; }
+/** These have no turn of their own, so it comes from their name, or from the day they happened. */
+function report(id: string, kind: News, s: Slots, leagues: League[], at: number, turn = hash(id)) { const l = pool(LINES[kind], s, leagues, at), x = l[turn % l.length]; return { outlet: x.by, text: fill(x.say, s) }; }
+function second(id: string, kind: keyof typeof ECHO, not: OutletId, at: number, serious = false, turn = hash(`${id}+`)): Post['echo'] { const l = pool(ECHO[kind], {}, [], at, serious).filter((x) => x.by !== not); if (!l.length) return undefined; const x = l[turn % l.length]; return { outlet: x.by, text: x.say }; }
 const some_ = <T,>(l: (T | null | undefined)[]) => [...new Set(l.filter((x): x is T => !!x))];
 
+/** Works with what an older bot sends as well: the site and the bot are never put live in the same second. */
 export function feed(p: Source): Post[] {
   const out: Post[] = [], here = new Set(p.quotes.map((q) => q.id));
   // ---------- What was said ----------
@@ -55,7 +58,7 @@ export function feed(p: Source): Post[] {
   }
   // ---------- Call-outs ----------
   for (const c of new Map([...p.settled, ...p.calls].map((c) => [c.id, c])).values()) {
-    if (c.void || (c.state !== 'on' && c.state !== 'done')) continue;
+    if (c.void || !c.at || (c.state !== 'on' && c.state !== 'done')) continue;
     const id = `c-${c.id}`, on = c.state === 'on', won = c.winner === c.b.key ? [c.b, c.a] : [c.a, c.b], [a, b] = on ? [c.a, c.b] : won, kind: News = on ? 'call-on' : !c.winner ? 'call-level' : c.belt === 'took' ? 'belt-took' : c.belt === 'kept' ? 'belt-kept' : 'call-won';
     const s = { a: a.name, b: b.name, track: c.track || 'the next round', league: leagueName(c.league) }, x = report(id, kind, s, [c.league], c.at), held = on && [c.a.key, c.b.key].includes(c.holds ?? '');
     const echo = kind.startsWith('belt') ? second(id, 'belt', x.outlet, c.at, SERIOUS.includes(kind)) : on && hash(id) % 2 ? second(id, 'call-on', x.outlet, c.at) : undefined;
@@ -71,8 +74,8 @@ export function feed(p: Source): Post[] {
   for (const o of p.open) { const id = `o-${o.key}`, leagues = some_([o.league]); out.push({ id, at: o.at, last: o.at, ...report(id, 'open', { name: o.name, next: next(o.when) }, leagues, o.at), leagues, show: 'moves', key: o.key, teams: some_([o.team]), body: { is: 'open', o }, replies: [] }); }
   for (const m of p.moves) {
     if (m.kind === 'in' && p.rumours.some((r) => r.state === 'done' && r.key === m.key && r.team === m.team)) continue; // the rumour tells it already
-    const id = `m-${m.id}`, kind: News = m.kind === 'out' ? 'parted' : m.kind === 'stays' ? 'deal-stays' : m.next ? 'ahead' : m.old ? 'moved' : 'signed', x = report(id, kind, { name: m.name, team: m.team, old: m.old }, [m.league], m.at);
-    const echo = (kind === 'signed' || kind === 'moved') && hash(id) % 2 ? second(id, 'signed', x.outlet, m.at) : undefined;
+    const id = `m-${m.id}`, turn = Math.floor(m.at / 86_400_000) * 2 + m.turn, kind: News = m.kind === 'out' ? 'parted' : m.kind === 'stays' ? 'deal-stays' : m.next ? 'ahead' : m.old ? 'moved' : 'signed', x = report(id, kind, { name: m.name, team: m.team, old: m.old }, [m.league], m.at, turn);
+    const echo = (kind === 'signed' || kind === 'moved') && turn % 3 === 0 ? second(id, 'signed', x.outlet, m.at, false, turn / 3) : undefined;
     out.push({ id, at: m.at, last: m.at, ...x, leagues: [m.league], show: 'moves', key: m.key, teams: some_([m.team, m.old]), body: { is: 'move', m }, replies: [], ...(echo ? { echo } : {}) });
   }
   for (const c of p.chiefs) { const id = `b-${c.team.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${c.date}`; out.push({ id, at: c.at, last: c.at, ...report(id, c.back ? 'chief-back' : c.old ? 'chief-after' : 'chief', { name: c.name, team: c.team, old: c.old }, [c.league], c.at), leagues: [c.league], show: 'bosses', ...(c.key ? { key: c.key } : {}), teams: [c.team], body: { is: 'chief', c }, replies: [] }); }

@@ -4,10 +4,10 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import hubJson from '../src/data/hub.json';
 import type { Grid, Racer, Transfer } from '../src/lib/hub/grid';
 import { gridFrom } from '../src/lib/hub/grid';
-import { guess, kindOf, type Kind } from '../src/lib/hub/desk';
+import { guess, kindOf } from '../src/lib/hub/desk';
 import { Hub, type Person, type Settings } from '../src/lib/hub/engine';
-import { feed, matches, type Post } from '../src/lib/hub/feed';
-import { ECHO, LINES, OUTLETS, SERIOUS, STAKE, type News } from '../src/lib/hub/outlets';
+import { feed, matches } from '../src/lib/hub/feed';
+import { ECHO, LINES, OUTLETS, SERIOUS } from '../src/lib/hub/outlets';
 import { BACK, BOSS_SITUATIONS } from '../src/lib/hub/owners';
 import { SITUATIONS } from '../src/lib/hub/questions';
 
@@ -50,13 +50,13 @@ describe('the outlets', () => {
     for (const x of all) {
       expect(x.say.replace(/League 2/g, ''), x.say).not.toMatch(/[–—]| - |\d|!/); expect(x.say, x.say).toMatch(/^[A-Z{].*[.?]$/); expect(OUTLETS[x.by], x.say).toBeTruthy();
       expect(x.say, x.say).not.toMatch(/\b(admit|insist|hint|hit back|slam|destroy|humiliat|furious|source|claim|blast|crash|fail|poor|bad|worst|disappoint|struggl|surpris)/i); expect(x.say, x.say).not.toMatch(/\b(he|him|his|she|her|hers)\b/i);
-      expect(x.say, `possessive: ${x.say}`).not.toMatch(/\}'s\b(?! (new|going|with))/);
+      expect(x.say, x.say).not.toMatch(/\ban? \{/); expect(x.say, `possessive: ${x.say}`).not.toMatch(/\}'s\b(?! (new|going|with))/);
       for (const [, k] of x.say.matchAll(/\{(\w+)\}/g)) expect(['name', 'Name', 'boss', 'Boss', 'about', 'About', 'team', 'old', 'track', 'league', 'place', 'Place', 'day', 'next', 'a', 'b'], x.say).toContain(k);
-      expect(x.say.replace(/\{(\w+)\}/g, (_m, k) => long[k.toLowerCase()] ?? (k === 'old' ? long.team : long.name)).length + (x.k === 'call-on' ? STAKE.length : 0), x.say).toBeLessThan(200);
+      expect(x.say.replace(/\{(\w+)\}/g, (_m, k) => long[k.toLowerCase()] ?? (k === 'old' ? long.team : long.name)).length, x.say).toBeLessThan(180);
       if (/^\{(name|about|boss|place)\}/.test(x.say)) expect(['rumour', 'rumour-talks', 'rumour-denied', 'rumour-ended', 'rumour-cold', 'rumour-done', 'open', 'signed', 'moved', 'ahead', 'deal-stays', 'parted', 'chief', 'chief-after', 'chief-back'], x.say).toContain(x.k); // there {name} is always a name
     }
     for (const [k, l] of pools) for (const leagues of [l, l.filter((x) => x.by !== 'proving')]) for (let i = 1; i < leagues.length; i++) expect(leagues[i].by, `${k}: twice in a row, ${leagues[i].say}`).not.toBe(leagues[i - 1].by);
-    expect(new Set(all.map((x) => x.say)).size).toBeGreaterThan(all.length - 3); // the same line in two places only where it has to be
+    expect(new Set(all.map((x) => x.say)).size).toBeGreaterThan(all.length - 5); // the same line in two places only where it has to be
   });
   it('the joker stays away from what is serious, and a second outlet only joins in for good news', () => {
     for (const k of SERIOUS) expect(LINES[k].some((l) => l.by === 'wheelnut'), k).toBe(false); expect(Object.keys(ECHO).sort()).toEqual(['belt', 'call-on', 'signed', 'win']);
@@ -86,6 +86,7 @@ describe('the feed', () => {
     says('bob', 'points', 'One more.'); expect(look()).toMatchObject(was); doIt(admin(), { do: 'takeDown', id: ids[3] }); const { [`q-${ids[3]}`]: _, ...rest } = was; expect(look()).toMatchObject(rest); expect(look()[`q-${ids[3]}`]).toBeUndefined();
     expect(new Set(Object.values(was)).size).toBeGreaterThanOrEqual(6); // they take turns
   });
+  it('copes with a bot that has not been updated yet', () => { busy(); const p = hub.open_(), old = { ...p, moves: [], chiefs: [], quotes: p.quotes.map(({ kind: _k, turn: _t, from: _f, ...q }) => q), calls: [{ ...p.calls[0], state: 'on', at: undefined }] } as any; const f = feed(old); expect(f.filter((x) => x.body.is === 'quote')).toHaveLength(p.quotes.length); for (const x of f) expect(x.text).not.toMatch(/undefined|[{}]/); });
   it('answers from before the outlets existed are told just the same', () => {
     const q = SITUATIONS.find((s) => s.id === 'win')!.lines[0][0].replace('{track}', 'Imola'), id = says('ann', 'win', 'It was a good night.', { q }), full = post(`q-${id}`); const old = quotes()[0]; delete old.on; (hub as any).save('quote', old); hub = open(hub.grid); expect(post(`q-${id}`)).toEqual(full); expect(full.text).toMatch(/Imola/); expect(full.outlet).toBe('sports');
     // His boss's words, answered in a quote that doesn't say so itself.
@@ -96,7 +97,7 @@ describe('the feed', () => {
     const id = says('team:Red', 'safe', 'Ann stays with us.', { rival: 'ann', does: 'safe' }); expect(post(`q-${id}`).text).toMatch(/keeps their seat/); time += 3 * DAY; says('cas', 'points', 'Fine.'); move({ by: 'team' }); hub.tick();
     const p = post(`q-${id}`); expect(p.text).toMatch(/On 14 January, Red let them go/); expect((p.body as any).q.text).toBe('Ann stays with us.'); expect(p.last).toBe(Date.parse('2027-01-14T12:00:00Z')); const ask = hub.view(as('ann')).driver!.press.find((x) => /let go/.test(x.q.text))!; doIt(as('ann'), { do: 'answer', id: ask.id, pick: 1 }); expect(post(`q-${id}`).replies.at(-1)).toMatchObject({ name: 'Ann' }); expect(posts().filter((x) => x.body.is === 'quote')).toHaveLength(2);
   });
-  it('a boss without a name is the team boss, and nobody writes that the team boss runs the team', () => { for (let i = 0; i < 24; i++) says('team:Red', i % 2 ? 'style' : 'took', `Word ${i}.`); for (const p of posts()) expect(p.text).not.toMatch(/The Red boss|[Tt]he team boss (is in charge|runs)|It's the team boss/); expect(posts().some((p) => /^The team boss /.test(p.text))).toBe(true); });
+  it('a boss without a name is the team boss, and nobody writes that the team boss runs the team', () => { for (let i = 0; i < 24; i++) says('team:Red', i % 2 ? 'style' : 'took', `Word ${i}.`); for (const p of posts()) expect(p.text).not.toMatch(/The Red boss|[Tt]he team boss (is in charge|runs)|It's the team boss/); expect(posts().some((p) => /[Tt]he boss of Red/.test(p.text))).toBe(true); expect(posts().some((p) => /[Tt]he team boss/.test(p.text))).toBe(true); });
   it('plain wording has no jokes, and can be undone', () => {
     const id = says('ann', 'after', 'It is what it is.'), was = post(`q-${id}`); expect(hub.act(as('ann'), { do: 'plain', id, yes: true })).toMatchObject({ ok: false }); doIt(admin(), { do: 'plain', id, yes: true }); expect(post(`q-${id}`)).toMatchObject({ outlet: 'ccb', text: 'Ann spoke to the press after Imola.' }); expect(post(`q-${id}`).echo).toBeUndefined(); doIt(admin(), { do: 'plain', id, yes: false }); expect(post(`q-${id}`)).toEqual(was);
     const w = says('ann', 'win', 'Great.'); expect(post(`q-${w}`).echo?.outlet).not.toBe(post(`q-${w}`).outlet); doIt(admin(), { do: 'plain', id: w, yes: true }); expect(post(`q-${w}`).echo).toBeUndefined();

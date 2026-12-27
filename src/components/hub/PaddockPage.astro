@@ -1,0 +1,7 @@
+---
+// /paddock. Not under src/pages, because it comes and goes with the Motorhome (src/data/hub.json, astro.config.mjs).
+import Layout from '../../layouts/Layout.astro';
+import Paddock from './Paddock.astro';
+import { hubMode } from '../../lib/hub/art';
+---
+<Layout title="Paddock Talk" description="What AFO's drivers and team bosses are saying, and what the paddock press make of it." noindex={hubMode !== 'open'}><Paddock /></Layout>

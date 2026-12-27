@@ -40,6 +40,7 @@ const motorhome = () => ({
     'astro:config:setup': ({ injectRoute }) => {
       if (hub.mode === 'off') return;
       injectRoute({ pattern: '/motorhome', entrypoint: './src/components/hub/Page.astro', prerender: true });
+      injectRoute({ pattern: '/paddock', entrypoint: './src/components/hub/PaddockPage.astro', prerender: true }); // Paddock Talk
       injectRoute({ pattern: '/motorhome/art.json', entrypoint: './src/components/hub/art.json.ts', prerender: true });
       if (hub.mode === 'hidden' || (process.env.CF_PAGES_BRANCH && process.env.CF_PAGES_BRANCH !== 'main')) injectRoute({ pattern: '/motorhome/demo.json', entrypoint: './src/components/hub/demo.json.ts', prerender: true });
     },
@@ -49,7 +50,7 @@ const motorhome = () => ({
 // https://astro.build/config
 export default defineConfig({
   site: 'https://afoleague.uk',
-  integrations: [sitemap({ filter: (page) => !page.includes('/garage/upload') && (market.mode === 'open' || !page.includes('/market')) && (hub.mode === 'open' || !page.includes('/motorhome')) }), copyNewsMedia(), paddockMarket(), motorhome()],
+  integrations: [sitemap({ filter: (page) => !page.includes('/garage/upload') && (market.mode === 'open' || !page.includes('/market')) && (hub.mode === 'open' || !/\/(motorhome|paddock)\//.test(page)) }), copyNewsMedia(), paddockMarket(), motorhome()],
   vite: {
     plugins: [tailwindcss()]
   }

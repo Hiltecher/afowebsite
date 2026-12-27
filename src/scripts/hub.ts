@@ -45,11 +45,12 @@ export async function comeBack(base: string): Promise<string | null> {
 /** What everyone may see. Before it opens there is nothing, except what somebody has just done in the demo. */
 let asked: Promise<Public | null> | null = null;
 /** Several parts of a page may ask; the bot is asked once. */
-export const everyone = (base: string, mode: string) => (asked ??= fetchAll(base, mode));
+export const everyone = (base: string, mode: string, /** Not what we had: somebody has just said something. */ fresh = false) => (asked = (!fresh && asked) || fetchAll(base, mode, fresh));
 export const NOTHING: Public = { moves: [], chiefs: [], bosses: [], looking: [], targets: [], calls: [], settled: [], quotes: [], open: [], rumours: [], moods: {}, belts: (['L1', 'L2'] as const).map((league) => ({ league, holder: null, defences: 0, since: null, past: [] })) };
-async function fetchAll(base: string, mode: string): Promise<Public | null> {
-  if (mode === 'open') { try { const r = await fetch(`${base}/api/public`, { credentials: 'omit' }), x = await r.json(); return x.ok ? { ...NOTHING, ...x } : null; } catch { return null; } }
-  if (onSite()) return null; try { return { ...NOTHING, ...JSON.parse(session()?.getItem(DEMO) ?? '{}') }; } catch { return NOTHING; }
+async function fetchAll(base: string, mode: string, fresh: boolean): Promise<Public | null> {
+  if (mode === 'open') { try { const r = await fetch(`${base}/api/public`, { credentials: 'omit', ...(fresh ? { cache: 'reload' as const } : {}) }), x = await r.json(); return x.ok ? { ...NOTHING, ...x } : null; } catch { return null; } }
+  // A preview shows what the demo holds, and starts one if nobody has yet.
+  if (onSite()) return null; try { const had = session()?.getItem(DEMO); return { ...NOTHING, ...(had ? JSON.parse(had) : (await (await import('./hub-demo')).startDemo()).open_()) }; } catch { return NOTHING; }
 }
 export const keepDemo = (p: Public) => { try { session()?.setItem(DEMO, JSON.stringify(p)); } catch { /* full or blocked */ } };
 let drawn: Promise<Art> | null = null;
@@ -116,7 +117,7 @@ export function wall(a: Art, team?: string | null) {
   for (let r = 0; r < 24; r++) { const row = el('div', 'mw-row'); for (let c = 0; c < 12; c++) { const own = (r + c) % 2 && t?.logo; row.append(el('span', own ? 'mw-team' : '', img(own ? t!.logo! : '/afologo.png'))); } w.append(row); }
   return w;
 }
-const strap = (l: string, cls = '') => el('div', `mt-belt ${l === 'L2' ? 'lg2' : 'lg1'} ${cls}`, el('span', 'mt-plate', img('/afologo.png')));
+export const strap = (l: string, cls = '') => el('div', `mt-belt ${l === 'L2' ? 'lg2' : 'lg1'} ${cls}`, el('span', 'mt-plate', img('/afologo.png')));
 const times = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
 /** The belt at full size: whoever holds it, wearing it, and everybody who had it before. */
 export function beltCard(a: Art, b: Public['belts'][number]) {
@@ -141,4 +142,6 @@ export function quote(a: Art, q: Public['quotes'][number], who = true) {
   return x;
 }
 export const RUMOUR: Record<string, [string, string]> = { waiting: ['No answer yet', ''], talks: ['In talks', 'hot'], denied: ["Team says there's nothing in it", 'off'], cold: ['Went cold', 'off'], done: ['Done deal', 'done'] };
-export function rumour(a: Art, r: Public['rumours'][number]) { const [says, cls] = RUMOUR[r.state] ?? ['', ''], x = el('article', `mr ${cls}`, badge(a, r.team), el('div', '', el('p', '', link(a, r.key, r.name), r.state === 'done' ? ' has joined ' : ' linked with ', el('b', '', r.team), r.when === 'next' ? ' for next season' : ''), el('span', 'mr-tag', says))); return x; }
+/** Where a rumour stands. Talks that ended are not a team saying no, whoever ended them. */
+export const stands = (r: { state: string; talked?: boolean }): [string, string] => (r.state === 'denied' && r.talked ? ['Talks are over', 'off'] : RUMOUR[r.state] ?? ['', '']);
+export function rumour(a: Art, r: Public['rumours'][number]) { const [says, cls] = stands(r), x = el('article', `mr ${cls}`, badge(a, r.team), el('div', '', el('p', '', link(a, r.key, r.name), r.state === 'done' ? ' has joined ' : ' linked with ', el('b', '', r.team), r.when === 'next' ? ' for next season' : ''), el('span', 'mr-tag', says))); return x; }

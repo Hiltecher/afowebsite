@@ -15,12 +15,12 @@ export type OutletId = 'ccb' | 'sports' | 'proving' | 'silly' | 'purple' | 'whee
 export type Outlet = { name: string; handle: string; is: string; about: string; /** 48 by 48, on a slanted plate. */ mark: string };
 const plate = (c: string) => `<path d="M6 0h42l-6 48H0z" fill="${c}"/>`;
 export const OUTLETS: Record<OutletId, Outlet> = {
-  ccb: { name: 'CCB News', handle: '@ccbnews', is: 'The serious ones. Somebody has to be.', about: 'Everything that matters, in as few words as possible.', mark: `${plate('#fff')}<path d="M4.500 12h39l-3 24h-39z"/><text x="22.800" y="32.500" fill="#fff" textLength="31" lengthAdjust="spacingAndGlyphs">CCB</text><path d="M5.600 3.500h39l-.6 5h-39z" fill="#f00"/>` },
-  sports: { name: 'AFO Sports', handle: '@afosports', is: 'Every race, every Saturday, one microphone.', about: 'Race nights, call-outs and belts.', mark: `${plate('#f00')}<path d="M30 5h9l-6.500 14H40L20 44l5.500-17H17z" fill="#fff"/><path d="M8 9h14M7 16h9M5.500 33h8M5 40h7" stroke="#000" stroke-width="3.500"/>` },
+  ccb: { name: 'CCB News', handle: '@ccbnews', is: 'The serious ones. Somebody has to be.', about: 'Everything that matters, in as few words as possible.', mark: `${plate('#fff')}<path d="M4.900 9H47l-3.900 31H1z"/><text x="24" y="35" fill="#fff" textLength="34" lengthAdjust="spacingAndGlyphs" style="font-size:29px">CCB</text><path d="M1 40h42l-1 8H0z" fill="#f00"/>` },
+  sports: { name: 'AFO Sports', handle: '@afosports', is: 'Every race, every Saturday, one microphone.', about: 'Race nights, call-outs and belts.', mark: `${plate('#f00')}<text x="25" y="28" fill="#fff" textLength="35" lengthAdjust="spacingAndGlyphs" transform="skewX(-7) translate(3.500)" style="font-size:28px">AFO</text><path d="M4 33h27l-.7 4.500H3.500zM35 33h7l-.6 4.500h-7zM3 41h13l-.6 4H2.500zM20 41h20.500l-.5 4H19.500z"/>` },
   proving: { name: 'Proving Grounds', handle: '@provinggrounds', is: 'All League 2, all the time.', about: 'Everything from League 2, and nothing else.', mark: `${plate('#00ffb7')}<path d="M10.500 24 24 11.500 37.500 24M9 38.500 22.500 26 36 38.500" fill="none" stroke="#000" stroke-width="7"/>` },
   silly: { name: 'The Silly Season', handle: '@sillyseason', is: 'Seats, signatures and rumours.', about: 'Who goes where, who stays, and who might.', mark: `${plate('#ff8a00')}<path d="M9 16h20V8l12 11.500L29 31v-8H9z"/><path d="M39 33H21v-6L8 36l13 9v-6h18z" fill="#fff"/>` },
   purple: { name: 'Purple Sector', handle: '@purplesector', is: "We did the maths so you don't have to.", about: 'Points, tables, targets and a very big spreadsheet.', mark: `${plate('#a64dff')}<path d="M8 30h8l-1 11H7zM19.500 21h8.500l-2 20h-8.500zM32 9h9l-4 32h-8.500z"/><path d="m8 22 11-9 8 2L36 5" fill="none" stroke="#fff" stroke-width="3.500"/>` },
-  wheelnut: { name: 'Loose Wheelnut', handle: '@loosewheelnut', is: "If it rattles, we've heard it.", about: 'The lighter side. The joke is on them.', mark: `${plate('#ff6ab0')}<g transform="rotate(14 23 24)"><path d="m23 7 14.700 8.500v17L23 41 8.300 32.500v-17z"/><circle cx="23" cy="24" r="8" fill="#ff6ab0"/></g><path d="M40 7l4-3M41.500 13.500l4.500-.5" stroke="#000" stroke-width="3"/>` },
+  wheelnut: { name: 'Loose Wheelnut', handle: '@loosewheelnut', is: "If it rattles, we've heard it.", about: 'The lighter side. The joke is on them.', mark: `${plate('#ff6ab0')}<g transform="rotate(12 24 24)"><path d="m24 4.500 17 9.700v19.600L24 43.500 7 33.800V14.200z"/><circle cx="24" cy="31" r="5.500" fill="#ff6ab0"/><circle cx="17" cy="19" r="4.700" fill="#fff"/><circle cx="31" cy="19" r="4.700" fill="#fff"/></g><circle cx="19.500" cy="17.800" r="2"/><circle cx="33" cy="21.200" r="2"/>` },
 };
 export const MADE_UP = 'The outlets are made up by the league. The quotes are real.';
 
@@ -290,7 +290,7 @@ export const LINES: Record<Kind | News, Line[]> = {
     wheelnut: There's a new name on a parking space at {team}: {name}.
     silly: Signed: {name}, with {team}. Next, please.
     purple: {name} goes into our {team} column. We had to make it wider.
-    sports: {name} is a {team} driver. We'll be at the first race with a microphone.
+    sports: {name} drives for {team} now. We'll be at the first race with a microphone.
     ccb: {name} joins {team}.`,
   moved: l`
     silly: {name} goes from {old} to {team}. We've redrawn the map.
@@ -332,7 +332,9 @@ export const ECHO: Record<'win' | 'call-on' | 'belt' | 'signed', Line[]> = {
     sports: If you want it, you know who to call out.`,
   signed: l`
     wheelnut: Now somebody has to change the name on the parking space.
-    sports: We'll need a new photo.`,
+    sports: We'll need a new photo.
+    purple: One more row for our sheet. We like rows.
+    silly: We had this one on our list. To be fair, we have everyone on our list.`,
 };
 /** Added to a call-out the belt goes with. */
 export const STAKE = ' The {league} belt goes with it.';

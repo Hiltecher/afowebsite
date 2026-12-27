@@ -332,7 +332,7 @@ export class Hub {
       if (q.rival && this.racer(q.rival)?.id) { this.save('ask', { id: this.out.id(), key: q.rival, league: a.league, round: a.round, track: a.track, until: Math.max(a.until, now + 2 * DAY), done: 0, reply: quote.id, list: [{ id: 'reply', text: `${this.nameOf(a.key)} was asked about you after ${a.track}, and said: "${text}" Your answer?`, answers: REPLIES }] }); this.tell({ key: q.rival }, `${this.nameOf(a.key)} was asked about you after ${a.track}, and said: "${text}" You can answer in the press pen.`); }
     }
     this.save('ask', { ...a, done: a.done + 1 });
-    return yes(a.done + 1 < a.list.length ? undefined : was ? 'Your answer is out.' : "That's all from the press. Your answers are on your driver page.");
+    return yes(a.done + 1 < a.list.length ? undefined : was ? 'Your answer is out.' : "That's all from the press. You can read it back in Paddock Talk.");
   }
   private skip(me: Person, id: string): Reply { const a = this.p.ask.get(id); if (!a || !this.mine(me, a)) return no('The press have gone home.'); this.save('ask', { ...a, done: a.done + 1 }); return yes(); }
   /** Who said it, as in "what Hax said". */
@@ -400,7 +400,7 @@ export class Hub {
       this.tell({ key: r.key }, `Your team boss at ${team} told the press: "${text}" They would like to know what you make of it.`);
     }
     const shows = d === 'safe' ? 'That is a promise now. If you let them go, everyone will see it next to the move.' : d === 'look' ? `The Transfers page now says ${team} are looking for a driver.` : d === 'target' ? `${team}'s page now says you are aiming for that. It gets checked at the end of the season.` : undefined;
-    return yes(shows ?? (a.done + 1 < a.list.length ? undefined : `That's all from the press. Your answers are on ${team}'s page.`));
+    return yes(shows ?? (a.done + 1 < a.list.length ? undefined : "That's all from the press. You can read it back in Paddock Talk."));
   }
   /** Two teams with the same boss are one family: moving between them is not leaving. */
   private family = (a: string, b?: string) => a === b || (!!b && this.bossesOf(a).some((x) => this.bossesOf(b).includes(x)));
@@ -433,7 +433,7 @@ export class Hub {
     const put = (key: string | undefined, kind: Parameters<typeof backQuestion>[0], team: string, x: { name?: string; old?: string }, about: string, seed?: number) => {
       const r = this.racer(key), l = this.grid.teams.find((t) => t.name === team)?.league; if (!r?.id || !l) return;
       const q = backQuestion(kind, team, '', seed ?? [...r.key].reduce((n, c) => n + c.charCodeAt(0), 0), x), last = this.rounds(l).filter((y) => y.final).at(-1);
-      this.save('ask', { id: this.out.id(), key: r.key, league: l, round: last?.round ?? 0, track: '', until: now + this.s.pressDays * DAY, list: [q], done: 0, of: kind === 'ahead' ? this.homeTeam(r.key) : team }); this.tell({ key: r.key }, `The press want a word about ${about}. One question, and your answer goes on your driver page.`);
+      this.save('ask', { id: this.out.id(), key: r.key, league: l, round: last?.round ?? 0, track: '', until: now + this.s.pressDays * DAY, list: [q], done: 0, of: kind === 'ahead' ? this.homeTeam(r.key) : team }); this.tell({ key: r.key }, `The press want a word about ${about}. One question, and your answer goes into Paddock Talk on the website.`);
     };
     for (const m of (this.grid.moves ?? []).filter((m) => !m.hush && now - at(m.date) < 3 * DAY && !this.isBoss(m.team, m.key))) {
       const r = this.racer(m.key), old = r?.was?.find((t) => t !== m.team), moved = (this.grid.moves ?? []).some((o) => o.key === m.key && o.kind === 'in' && !o.next && o.team !== m.team && Math.abs(at(o.date) - at(m.date)) < 7 * DAY); if (!r || done(`${m.key}:${m.kind}:${m.team}:${m.date}`)) continue;
@@ -502,7 +502,7 @@ export class Hub {
       const last = this.rounds(t.league).filter((r) => r.final).at(-1), his = this.reign(t.name)?.user ?? (t.bosses.length === 1 ? t.bosses[0] : undefined), list = bossQuestions(s, asked.map(id), 2, `${t.name}:${last?.round ?? 0}:${asked.length}`, rested);
       this.save('mark', { id: `boss:${t.name}`, at: now }); for (const q of list) this.save('mark', { id: `bossed:${t.name}:${q.id}`, at: now });
       this.save('ask', { id: this.out.id(), key, boss: t.name, league: t.league, round: last?.round ?? 0, track: last?.track ?? '', until: now + this.s.pressDays * DAY, list, done: 0, ...(list.some((q) => q.own) && his ? { only: his } : {}) });
-      const says = `The press want a word with the boss of ${t.name}. ${list.length === 1 ? 'One question' : 'Two questions'}, and your answers go on the team's page.`, alone = list.some((q) => q.own) && his;
+      const says = `The press want a word with the boss of ${t.name}. ${list.length === 1 ? 'One question' : 'Two questions'}, and what you say goes into Paddock Talk on the website.`, alone = list.some((q) => q.own) && his;
       this.tell({ team: t.name }, says, !alone); if (alone) this.save('note', { id: this.out.id(), user: alone, text: says, at: now });
     }
   }
@@ -575,7 +575,7 @@ export class Hub {
       const used = newest(this.list('mark', (m) => m.id.startsWith(`asked:${key}:`))).map((m) => m.id.split(':')[2]), list = questions(this.story(r, key), used, 2, `${key}:${id}`);
       for (const q of list) this.save('mark', { id: `asked:${key}:${q.id}`, at: now });
       this.save('ask', { id: this.out.id(), key, league: r.league, round: r.round, track: r.track, until: now + this.s.pressDays * DAY, list, done: 0, ...(this.teamAt(key, r.league, r.round) ? { of: this.teamAt(key, r.league, r.round) } : {}) });
-      this.tell({ key }, `The press want a word about ${r.track}. Two questions, and your answers go on your driver page.`);
+      this.tell({ key }, `The press want a word about ${r.track}. Two questions, and your answers go into Paddock Talk on the website.`);
     }
   }
   private settle(c: Call, w: string | null | undefined, track: string) {
@@ -617,7 +617,7 @@ export class Hub {
       const t = team(m.team); if (!t || !this.racer(m.key) || on(m) - now > DAY) return [];
       if (m.kind === 'out' && (!m.main || came(m.key, m) || this.racer(m.key)!.seats.some((s) => s.team === m.team))) return [];
       const left = m.kind === 'in' && !m.next && !m.again ? (this.grid.moves ?? []).find((o) => o.kind === 'out' && !o.hush && o.key === m.key && o.team !== m.team && Math.abs(on(o) - on(m)) < 7 * DAY)?.team : undefined;
-      return [{ id: `${m.key}-${teamKey(m.team)}-${m.kind}-${m.date}`, kind: m.again ? 'stays' as const : m.kind, key: m.key, name: this.nameOf(m.key), team: m.team, league: t.league, ...(m.next ? { next: true as const } : {}), ...(left ? { old: left } : {}), at: this.noon(m.date) }];
+      return [{ id: `${m.key}-${teamKey(m.team)}-${m.kind}-${m.date}`, kind: m.again ? 'stays' as const : m.kind, key: m.key, name: this.nameOf(m.key), team: m.team, league: t.league, ...(m.next ? { next: true as const } : {}), ...(left ? { old: left } : {}), at: this.noon(m.date), /** Which one of its kind that day, in the order they were recorded. */ turn: (this.grid.moves ?? []).filter((o) => o.kind === m.kind && o.date === m.date).indexOf(m) }];
     });
   }
   /** Teams with somebody new in charge, from the day after. Only names: a boss is known by his account in here. */

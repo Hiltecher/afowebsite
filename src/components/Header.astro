@@ -31,7 +31,11 @@ const groups: Group[] = [
     { href: '/trophy-room', label: 'Trophy Room', note: 'Champions and honours' },
     { href: '/elo', label: 'ELO', note: 'All-time driver rating' },
   ] },
-  { label: 'News', href: '/news' },
+  // Paddock Talk opens with the Motorhome. Until then News is just the news.
+  (hub.mode as string) === 'open' ? { label: 'News', items: [
+    { href: '/news', label: 'The Pit Wall', note: 'Race reports and stories' },
+    { href: '/paddock', label: 'Paddock Talk', note: 'What everybody is saying' },
+  ] } : { label: 'News', href: '/news' },
   ...(market.mode === 'open' ? [{ label: 'Play', href: '/market' }] : []), // Paddock Market
 ];
 

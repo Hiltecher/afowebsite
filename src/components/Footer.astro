@@ -3,11 +3,12 @@
 import { season } from '../lib/season';
 import Photo from './Photo.astro';
 import { photos } from '../lib/photos';
+import hub from '../data/hub.json';
 const year = new Date().getFullYear();
 const cols = [
   { title: 'Compete', links: [['Standings', '/standings'], ['Calendar', '/calendar'], ['Results', '/results'], ['Drivers', '/drivers'], ['Teams', '/teams']] },
   { title: 'Learn', links: [['Start here', '/start'], ['Rulebook', season.rulebook], ['ELO', '/elo'], ['Trophy Room', '/trophy-room']] },
-  { title: 'Community', links: [['Discord', season.discord], ['YouTube', season.youtube], ['The Pit Wall', '/news'], ['History', '/history']] },
+  { title: 'Community', links: [['Discord', season.discord], ['YouTube', season.youtube], ['The Pit Wall', '/news'], ...((hub.mode as string) === 'open' ? [['Paddock Talk', '/paddock']] : []), ['History', '/history']] },
 ];
 ---
 
