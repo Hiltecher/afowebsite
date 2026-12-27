@@ -8,7 +8,7 @@ import { garage, type Car } from './garage';
 import { norm, slug } from './sheet';
 import { isDriver } from './profiles';
 
-export type Helmet = { left: string; right: string; small: string; own: boolean };
+export type Helmet = { left: string; right: string; small: string; /** Looking at the camera. Not every helmet has been drawn from there. */ front?: string; own: boolean };
 // Browsers keep helmets for a week (public/_headers). Raise this when the team-colour ones are redrawn under the same names.
 const DRAWN = 2;
 const plain = (team: string) => {
@@ -36,7 +36,9 @@ export function helmetOf(d: Who, cars: Car[] = garage.cars): Helmet {
   const mine = named(d, cars).filter((c) => c.helmet), numbered = byNumber(d, cars);
   // A number only decides when the skin names nobody we know: team-mates can share a car.
   const h = (mine.find((c) => theirs(c, d)) ?? (numbered?.helmet && !(numbered.driver && isDriver(numbered.driver)) ? numbered : undefined) ?? mine[0])?.helmet ?? byHand(d.name);
-  return h ? { left: h[0], right: h[1], small: h[2] ?? h[0], own: true } : plain(d.team);
+  if (!h) return plain(d.team);
+  const head = h[0].replace(/-l\.webp$/, '-f.webp'), front = h[3] ?? (head !== h[0] && existsSync(join(process.cwd(), 'public', head)) ? head : undefined);
+  return { left: h[0], right: h[1], small: h[2] ?? h[0], ...(front ? { front } : {}), own: true };
 }
 
 type Kit<D> = { d: D; h: Helmet };

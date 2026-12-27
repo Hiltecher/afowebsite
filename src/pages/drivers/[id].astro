@@ -4,11 +4,11 @@ import BigStats from '../../components/BigStats.astro';
 import Facts from '../../components/Facts.astro';
 import MarkKey from '../../components/MarkKey.astro';
 import DriverCard from '../../components/directory/DriverCard.astro';
-import TeamLogo from '../../components/TeamLogo.astro';
+import DriverStage from '../../components/directory/DriverStage.astro';
 import SeasonTable from '../../components/directory/SeasonTable.astro';
-import { carOf, helmetOf } from '../../lib/helmets';
+import { carOf } from '../../lib/helmets';
 import { canonTeam } from '../../lib/rivalries';
-import { country, driverCareer, ghost, longest } from '../../lib/careers';
+import { country, driverCareer } from '../../lib/careers';
 import { fileUrl, isDrawn, isOpen, isReady, mb, shot } from '../../lib/garage';
 import { getProfiles, ordinal, headToHead } from '../../lib/profiles';
 import Contracts from '../../components/Contracts.astro';
@@ -27,12 +27,7 @@ export async function getStaticPaths() {
 const { driver, mates, teamIds } = Astro.props;
 const l1 = driver.league === 'L1';
 const color = driver.team ? driver.color : l1 ? '#ff0000' : '#00ffb7';
-const on = driver.team ? driver.textOn : 'ink';
-// League plate: black with coloured lettering where the team colour is too close to the league's.
-const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-const plate = (l: string) => { const c = l === 'L1' ? '#ff0000' : '#00ffb7', close = Math.hypot(...rgb(color).map((v, i) => v - rgb(c)[i])) < 110; return close ? `background-color:#000;color:${c}` : `background-color:${c};color:#000`; };
 const accent = driver.team ? color : undefined;
-const helmet = helmetOf(driver);
 const car = isOpen ? carOf(driver) : undefined;
 const carArt = car && isDrawn(car) ? shot(car, 'right') : undefined; // the car as drawn from its skin
 const run = await driverCareer(driver);
@@ -63,26 +58,8 @@ const h2h = mates.flatMap((m) => {
 ---
 
 <Layout title={`${driver.name} | Driver`} description={`${driver.name}${driver.team ? `, ${driver.team}` : ''}: Season 5 standing, ELO rating and results in Assetto Formula Open.`}>
-  <section class:list={['stage', on === 'white' ? 'text-white' : 'text-black']} style={`background-color:${color};--long:${longest(driver.name)}`}>
-    {driver.number && <div class="stage-ghost" aria-hidden="true" style={`color:${ghost(color, on)}`}>{driver.number}</div>}
-    <div class="stage-row">
-      <div class="stage-text">
-        <a href="/drivers" class="stage-back font-semibold underline underline-offset-4 decoration-2 self-start">The Grid</a>
-        <div class="stage-id">
-          <h1 class="display stage-name">{driver.name}</h1>
-          <div class="mt-5 md:mt-7 flex flex-wrap items-center gap-x-4 gap-y-3 text-lg md:text-[21px] font-semibold">
-            {driver.team && <a href={`/teams/${driver.teamId}`} class="underline underline-offset-4 decoration-2 inline-flex items-center gap-2.5"><TeamLogo team={driver.team} size="xs" alt="" />{driver.team}</a>}
-            {driver.entries.filter((e) => driver.status !== 'Reserve' || e.pts > 0).map((e) => (
-              <span class="px-3 py-1 font-bold ring-2 ring-black" style={plate(e.league)}>{leagueName(e.league)}{e.pts > 0 ? `, ${ordinal(e.pos)}` : ''}</span>
-            ))}
-            {(driver.status === 'Reserve' || driver.entries.length === 0) && <span>{driver.entries.some((e) => e.pts > 0) ? 'Reserve' : `${leagueName(driver.league)}${driver.status === 'Reserve' ? ' reserve' : ''}`}</span>}
-            {driver.rookie && <span>Rookie</span>}
-          </div>
-        </div>
-      </div>
-      <div class="stage-kit"><img src={helmet.left} alt={helmet.own ? `${driver.name}'s helmet` : ''} width="770" height="860" fetchpriority="high" /></div>
-    </div>
-    <div class="stage-shelf" aria-hidden="true"></div>
+  <section>
+    <DriverStage driver={driver} />
     <Facts items={facts} />
   </section>
 

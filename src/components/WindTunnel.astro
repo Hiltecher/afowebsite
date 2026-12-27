@@ -10,33 +10,14 @@ import room2 from '../assets/tunnel/l2-room.webp';
 import paint2 from '../assets/tunnel/l2-paint.avif';
 import glow2 from '../assets/tunnel/l2-glow.avif';
 import at2 from '../assets/tunnel/l2.json';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import sharp from 'sharp';
-import logos from '../data/logos.json';
 import type { TeamProfile } from '../lib/profiles';
 import { teamLogo } from '../lib/logos';
+import { lights } from '../lib/teamlight';
 const { team, car, alt } = Astro.props as { team: TeamProfile; car: string; alt: string };
 const [room, paint, glow, at] = team.league === 'L1' ? [room1, paint1, glow1, at1] : [room2, paint2, glow2, at2];
 const mark = teamLogo(team.name), logo = mark && `/garage/logo/${team.id}.webp`;
 const color = mark?.bg ?? team.color;
-/** A colour for the lights: the team's own, or a brighter shade of it when it's too dark to glow. */
-const lit = (hex: string) => {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255), hi = Math.max(r, g, b), lo = Math.min(r, g, b), l = (hi + lo) / 2, c = hi - lo;
-  if (l >= 0.42 || c === 0) return hex;
-  const h = (hi === r ? (g - b) / c + 6 : hi === g ? (b - r) / c + 2 : (r - g) / c + 4) % 6, s = c / (1 - Math.abs(2 * l - 1));
-  return `hsl(${Math.round(h * 60)} ${Math.round(Math.max(s, 0.7) * 100)}% 45%)`;
-};
-// A nearly black team lights up in its logo's colour, if the logo has one.
-const ink = async () => {
-  const file = (logos as Record<string, { file: string; colour?: boolean }>)[team.name];
-  if (!file?.colour || Math.max(...[1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16))) > 40) return;
-  const { data } = await sharp(readFileSync(join(process.cwd(), 'src/assets/logos', file.file))).resize(48, 48, { fit: 'inside' }).ensureAlpha().raw().toBuffer({ resolveWithObject: true }), sum = [0, 0, 0];
-  let n = 0;
-  for (let i = 0; i < data.length; i += 4) { const px = [data[i], data[i + 1], data[i + 2]]; if (data[i + 3] > 128 && Math.max(...px) - Math.min(...px) > 90) { n++; px.forEach((v, k) => { sum[k] += v; }); } }
-  return n > 20 ? `#${sum.map((v) => Math.round(v / n).toString(16).padStart(2, '0')).join('')}` : undefined;
-};
-const glowing = lit((await ink()) ?? color);
+const glowing = await lights(team.name, color);
 const box = (on: string) => (on === 'sign' ? { width: 270, height: 100 } : { width: 160, height: 90 });
 ---
 <div class="tunnel" style={`--team:${color};--lit:${glowing}`}>

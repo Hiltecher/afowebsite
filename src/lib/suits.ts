@@ -1,0 +1,32 @@
+// Which picture of the driver in his race suit goes with whom (public/drivers, drawn by scripts/cars/driver).
+// The suit is the one from the team's own skins, or one painted in the team's colours where they made none.
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { canon } from './elo';
+import { norm, slug } from './sheet';
+
+type Pose = { /** Which picture of the helmet goes on it. */ head: 'left' | 'right' | 'front'; /** How far the head tilts, in degrees. */ tilt: number; /** The middle of the helmet, as shares of the picture's width and height. */ x: number; y: number };
+export const POSES: Record<string, Pose> = {
+  crossed: { head: 'front', tilt: 4, x: 0.5, y: 0.24 },
+  one: { head: 'front', tilt: -7, x: 0.5, y: 0.24 },
+  relaxed: { head: 'right', tilt: 2, x: 0.5, y: 0.24 },
+  fist: { head: 'front', tilt: 6, x: 0.5, y: 0.24 },
+};
+/** How tall the helmet is on the picture, as a share of its height. */
+export const HELMET_SIZE = 0.3721;
+/** Suits with the driver's own name on them, and the team they are for. */
+const OWN: Record<string, string> = { 'frederick-nicholls': 'SKY CLAN eSPORTS', 'mason-clark': 'SKY CLAN eSPORTS' };
+/** A driver keeps one pose, picked by his name, so his page doesn't change with every build. A helmet nobody has drawn from the front gets a pose that looks away. */
+export function poseOf(name: string, front = true): string {
+  let h = 2166136261;
+  for (const c of canon(name)) h = Math.imul(h ^ c.codePointAt(0)!, 16777619);
+  h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13;
+  // Most drivers wear a helmet that hasn't been drawn from the front, so those who can look at the camera do so more often.
+  const can = Object.keys(POSES).flatMap((p) => (POSES[p].head !== 'front' ? [p] : front ? [p, p, p] : []));
+  return can[(h >>> 0) % can.length];
+}
+export function suitOf(d: { name: string; team: string; league: string }, pose: string, has = (f: string) => existsSync(join(process.cwd(), 'public', f))): string {
+  const mine = slug(d.name), at = (f: string) => `/drivers/${f}-${pose}.webp`;
+  const tries = [...(OWN[mine] && norm(OWN[mine]) === norm(d.team) ? [mine] : []), ...(d.team ? [`team-${slug(d.team)}`] : [])];
+  return tries.map(at).find(has) ?? at(d.league === 'L2' ? 'afo-l2' : 'afo-l1');
+}

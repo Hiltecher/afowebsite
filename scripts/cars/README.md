@@ -20,3 +20,14 @@ The upload page (`src/pages/garage/upload.astro`) draws a car in the manager's b
 ## The wind tunnel
 
 `tunnel/tunnel.py` renders the team pages' wind tunnel, from the spot the `right` and `empty` pictures are taken from. Run it for `l1` and `l2`, then `tunnel/plates.py` writes the picture, the masks for the team's paint and lights, and where the logos go into `src/assets/tunnel`. `src/components/WindTunnel.astro` puts a team's car, colour and logo in, so nothing here is run again when a livery or a logo changes. The people are from Microsoft Rocketbox (MIT licence, github.com/microsoft/Microsoft-Rocketbox), cloned next to `web/`. None of their files are kept here, only the pictures.
+
+## The drivers
+
+`driver/` makes the pictures at the top of the driver pages: the driver in his team's race suit, without his helmet, in seven poses (`public/drivers`). The page puts his own helmet on top (`src/components/directory/DriverStage.astro`), and `src/lib/suits.ts` picks the pose from his name.
+
+1. `plates.py 1120 64` (Blender, `POSE=hips` and so on) reads the game's driver model, poses him (`scene.py`), gives him a HANS device (`hans.py`) and renders layers: light, shine, rim light, and which dot of the suit's paint file shows where.
+2. `atlas.py` finds where the paint file sits on the body, and `suitpaint.py` paints a suit in a team's colours for teams whose skins have none.
+3. `teams.py public/drivers hips` dresses him for every team. A new team, colour or logo only needs this step.
+4. `fronts.py` draws helmets facing the camera (`-f.webp` in `public/helmets`).
+
+The driver model and the suits' paint files stay out of this repository, like the cars. Only the pictures go on the site.
