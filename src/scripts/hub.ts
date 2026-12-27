@@ -58,7 +58,7 @@ function him(a: Art, key: string, side: 'l' | 'r') { const d = a.drivers[key], h
 /** Two drivers face to face. */
 export function poster(a: Art, c: Pick<Shown, 'a' | 'b'> & Partial<Shown>, big = false) {
   const f = el('article', `mf${big ? ' big' : ''}${c.league === 'L2' ? ' lg2' : ' lg1'}`), side = (p: Shown['a'], i: 'a' | 'b') => {
-    const won = c.winner ? c.winner === p.key : null, s = el('div', `mf-side ${i}${won === false ? ' lost' : ''}`, el('div', 'mf-pic', him(a, p.key, i === 'a' ? 'r' : 'l')), el('div', 'mf-who', link(a, p.key, p.name), p.team && el('span', '', p.team))); s.style.setProperty('--team', colour(a, p.team)); s.style.setProperty('--long', String(Math.max(6, ...p.name.split(/\s+/).map((w) => w.length))));
+    const won = c.winner ? c.winner === p.key : null, s = el('div', `mf-side ${i}${won === false ? ' lost' : ''}`, el('div', 'mf-pic', him(a, p.key, i === 'a' ? 'r' : 'l')), el('div', 'mf-who', link(a, p.key, p.name), p.team && el('span', '', p.team))); s.style.setProperty('--team', colour(a, p.team)); s.style.setProperty('--long', String(Math.max(6, ...p.name.split(/[\s-]+/).map((w) => w.length))));
     if (won) s.querySelector('.mf-pic')!.append(el('span', 'mf-won', 'Winner')); if (p.line) s.append(el('q', '', p.line)); return s;
   };
   const top = [c.track && `${c.track}`, c.stake && 'for the belt', c.belt === 'took' && 'the belt changed hands', c.belt === 'kept' && 'the belt stayed put'].filter(Boolean).join(', ');

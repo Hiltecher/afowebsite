@@ -78,3 +78,16 @@ describe('the five-minute job', () => {
     const t = await desk.tick(); expect(JSON.parse(kv.get('hub:pairs:open')!)).toMatchObject({ round: 7, pairs: { L1: [[a.key, b.key]] } }); expect(t.notes.map((n) => n.user)).toEqual([b.id, a.id]); expect((await desk.tick()).notes).toEqual([]);
   });
 });
+
+describe('the room itself', () => {
+  it('keeps everything through a restart, on real SQLite, with sessions apart', async () => {
+    const { DatabaseSync } = process.getBuiltinModule('node:sqlite') as typeof import('node:sqlite'), raw = new DatabaseSync(':memory:');
+    const state = { storage: { sql: { exec: (q: string, ...v: any[]) => ({ toArray: () => { const s = raw.prepare(q); return /^\s*SELECT/i.test(q) ? s.all(...v) : (s.run(...v), []); } }) } } } as any;
+    const { HubRoom } = await import('../contracts-bot/src/hub'), secrets = { DISCORD_BOT_TOKEN: 't', GUILD_ID: 'g', GITHUB_TOKEN: 'x', GITHUB_REPO: 'a/b', GITHUB_BRANCH: 'main', PENDING: { get: async (k: string) => kv.get(k) ?? null, put: async (k: string, v: string) => { kv.set(k, v); }, delete: async () => {} } } as any;
+    vi.stubGlobal('fetch', async (u: string | URL) => { const url = String(u); if (url.endsWith('/roles')) return Response.json([{ id: 'r-admin', name: 'Administrator', permissions: '8' }]); if (url.includes('/members/boss')) return Response.json({ nick: 'The Boss', roles: ['r-admin'], user: { id: 'boss', username: 'b' } }); if (url.includes('contracts.json')) return Response.json(contracts); if (url.includes('drivers.json')) return Response.json(drivers); return pages.has(url) ? new Response(pages.get(url)) : new Response('', { status: 404 }); });
+    const send = async (r: any, b: object) => (await r.fetch(new Request('https://hub/', { method: 'POST', body: JSON.stringify(b) }))).json(), room = new HubRoom(state, secrets);
+    expect(await send(room, { op: 'code', id: 'c', challenge: 'h', person: { id: 'boss', name: 'The Boss', roles: ['r-admin'] } })).toEqual({ ok: true }); expect((await send(room, { op: 'session', id: 'c', challenge: 'h', session: 's', exp: Date.now() + 1e6 })).ok).toBe(true);
+    const v = await send(room, { op: 'me', session: 's' }); expect(v.ok).toBe(true); expect(v.teams.length).toBeGreaterThan(20); const k = v.test.drivers[0].key; expect((await send(room, { op: 'do', session: 's', as: k, action: { do: 'open', level: 'everyone' } })).say).toMatch(/Transfers page/); expect((await send(room, { op: 'tick' })).log).toEqual([]);
+    const again = new HubRoom(state, secrets); expect((await send(again, { op: 'public', session: 's' })).open[0].key).toBe(k); expect((await send(again, { op: 'nonsense', session: 's' })).status).toBe(404); expect((raw.prepare('SELECT DISTINCT book FROM docs').all() as any[]).map((r) => r.book)).toEqual(['test']);
+  });
+});
