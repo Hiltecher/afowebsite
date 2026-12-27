@@ -9,13 +9,14 @@ import signups from '../../data/drivers.json';
 import season from '../../data/season5.json';
 import type { Contract } from '../contract-rules';
 import { aliases, races, teamName, today } from '../contracts';
-import { helmetOf } from '../helmets';
+import { helmetOf, type Helmet } from '../helmets';
 import { londonTime } from '../lineup-rules';
 import { marketApi, teamDress } from '../market/dress';
+import { teamKey } from '../market/names';
 import { keyOf, NOW_TABS, readSheet } from '../market/data';
 import { getProfiles } from '../profiles';
 import { tabUrl, withdrawn, type Tab } from '../sheet';
-import { rivalOf, suitOf } from '../suits';
+import { POSES, rivalOf, suitOf } from '../suits';
 import { gridFrom } from './grid';
 import type { Settings } from './engine';
 
@@ -25,12 +26,18 @@ export const hubMode: Settings['mode'] = process.env.CF_PAGES_BRANCH && process.
 /** Signing in goes through the market's address; everything else has its own. */
 export const hubApi = marketApi.replace(/\/market$/, '/hub'), hubDoor = marketApi;
 
+/** Somebody in his team's suit, for a photo: the suit in every pose (one address with * in it where they only differ by the pose), and his helmet from each side. */
+const kit = (d: { name: string; team: string; league: string }, h: Helmet) => {
+  const all = [...Object.keys(POSES), 'shadow', 'aside'].map((p) => [p, suitOf(d, p)] as const), one = all[0][1].replace(`-${all[0][0]}.webp`, '-*.webp');
+  return { suit: all.every(([p, s]) => s === one.replace('*', p)) ? one : Object.fromEntries(all), lid: { left: h.left, right: h.right, ...(h.front ?? h.lead ? { front: h.front ?? h.lead } : {}), ...(h.back ? { back: h.back } : {}) }, ...(h.own ? { own: true as const } : {}) };
+};
 export async function art() {
-  const drivers = (await getProfiles())?.drivers ?? [];
+  const drivers = (await getProfiles())?.drivers ?? [], dress = await teamDress(), leagueOf = new Map((managed.teams as { name: string; league: string }[]).map((t) => [teamKey(teamName(t.name)), t] as const));
   return {
-    teams: await teamDress(),
+    // A driver who has moved on still wears the old suit under what he said back then.
+    teams: Object.fromEntries(Object.entries(dress).map(([k, t]) => { const m = leagueOf.get(k); return [k, m ? { ...t, kit: kit({ name: '', team: teamName(m.name), league: m.league }, helmetOf({ name: '', number: '', team: teamName(m.name), league: m.league })) } : t]; })),
     // Two pictures of each: one looking right, for the left of a poster, and one looking left.
-    drivers: Object.fromEntries(drivers.map((d) => { const h = helmetOf(d), p = rivalOf(d, h); return [keyOf(d.name), { page: `/drivers/${d.id}/`, no: d.number, r: [suitOf(d, 'relaxed'), h.right], l: [suitOf(d, 'hips'), h.left], face: h.left, front: p.front, back: p.back, ...(p.aside ? { aside: true } : {}) }]; })),
+    drivers: Object.fromEntries(drivers.map((d) => { const h = helmetOf(d), p = rivalOf(d, h); return [keyOf(d.name), { page: `/drivers/${d.id}/`, no: d.number, r: [suitOf(d, 'relaxed'), h.right], l: [suitOf(d, 'hips'), h.left], face: h.left, front: p.front, back: p.back, team: teamKey(d.team ?? ''), kit: kit(d, h), ...(p.aside ? { aside: true } : {}) }]; })),
   };
 }
 /** The league as it is, with invented accounts, for trying the Motorhome in the browser on a preview. */

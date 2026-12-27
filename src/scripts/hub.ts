@@ -10,7 +10,9 @@ export type Public = ReturnType<Hub['open_']>;
 export type View = ReturnType<Hub['view']> & { say?: string; test?: { as: string; drivers: { key: string; name: string }[]; teams: string[] } };
 export type Shown = Public['calls'][number];
 type Bad = { ok: false; error: string; status: number };
-export type Art = { teams: Record<string, { bg: string; filter: string; logo?: string }>; drivers: Record<string, { page: string; no: string; r: [string, string]; l: [string, string]; face: string; front: [string, string]; back: [string, string]; aside?: boolean }> };
+/** Somebody's suit in every pose, and his helmet from each side (src/lib/hub/art.ts). */
+export type Kit = { suit: string | Record<string, string>; lid: { left: string; right: string; front?: string; back?: string }; own?: true };
+export type Art = { teams: Record<string, { bg: string; filter: string; logo?: string; kit?: Kit }>; drivers: Record<string, { team: string; kit: Kit; page: string; no: string; r: [string, string]; l: [string, string]; face: string; front: [string, string]; back: [string, string]; aside?: boolean }> };
 
 const TOKEN = 'afo-hub', SECRET = 'afo-hub-secret', DEMO = 'afo-hub-demo';
 const session = () => { try { return sessionStorage; } catch { return null; } };
