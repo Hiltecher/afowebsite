@@ -1,0 +1,32 @@
+---
+// Two rivals face to face, with this season's score between them. The same poster as a call-out, but drawn when the site is built.
+import { helmetOf } from '../../lib/helmets';
+import { teamLogo } from '../../lib/logos';
+import { HELMET_SIZE, POSES, suitOf } from '../../lib/suits';
+import type { DriverRivalry } from '../../lib/driver-rivals';
+import type { DriverProfile } from '../../lib/profiles';
+const { r, people } = Astro.props as { r: DriverRivalry; people: Map<string, DriverProfile> };
+const side = (w: DriverRivalry['a'], pose: 'relaxed' | 'hips') => { const d = people.get(w.key)!, h = helmetOf(d), p = POSES[pose]; return { w, d, body: suitOf(d, pose), lid: h[p.head], tilt: p.tilt, bg: teamLogo(d.team)?.bg ?? d.color, long: Math.max(6, ...w.name.split(/[\s-]+/).map((x) => x.length)) }; };
+const sides = [side(r.a, 'relaxed'), side(r.b, 'hips')], older = r.met.length > r.now.a + r.now.b && (r.all.a !== r.now.a || r.all.b !== r.now.b);
+const show = (p: number | 'DNF') => (p === 'DNF' ? 'DNF' : `P${p}`);
+---
+<div class="dr">
+  <article class:list={['mf', r.a.league === 'L2' ? 'lg2' : 'lg1']}>
+    {r.mates && <p class="mf-top">Team-mates</p>}
+    {sides.map((s, i) => (
+      <Fragment>
+        {i === 1 && <span class="mf-vs score" aria-label={`${r.now.a} to ${r.now.b} this season`}>{r.now.a}–{r.now.b}</span>}
+        <div class:list={['mf-side', i ? 'b' : 'a']} style={`--team:${s.bg};--long:${s.long}`}>
+          <div class="mf-pic"><div class="mf-him"><img src={s.body} alt="" loading="lazy" decoding="async" /><img src={s.lid} alt="" class="mf-lid" style={`height:${HELMET_SIZE * 100}%;rotate:${s.tilt}deg`} loading="lazy" decoding="async" /></div></div>
+          <div class="mf-who"><a href={`/drivers/${s.d.id}/`} class="mh-name">{s.w.name}</a><span>{s.w.team}</span></div>
+        </div>
+      </Fragment>
+    ))}
+  </article>
+  <p class="dr-says">{r.says}{older && ` All time it's ${r.all.a}–${r.all.b}${r.all.a === r.all.b ? '' : ` to ${r.all.a > r.all.b ? r.a.name : r.b.name}`}.`}</p>
+  <details class="dr-more"><summary>Every race between them</summary><ol>{[...r.met].reverse().map((m) => <li><span>{m.season < 5 ? `Season ${m.season}, ` : ''}{m.label.replace(/^Round \d+ /, '')}</span><b class:list={[m.won !== 'a' && 'dim']}>{show(m.a)}</b><b class:list={[m.won !== 'b' && 'dim']}>{show(m.b)}</b></li>)}</ol></details>
+</div>
+<style is:global>
+  .dr .mf { max-width: none; } .dr .mf-vs.score { font-size: 2.5rem; top: 24%; } .dr-says { margin-top: .9rem; font-size: 1.125rem; font-weight: 600; line-height: 1.4; } .dr-more summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; list-style: none; } .dr-more summary::-webkit-details-marker { display: none; }
+  .dr-more li, .pk-list li { display: grid; grid-template-columns: 1fr 3.2rem 3.2rem; align-items: center; gap: .5rem; padding: .5rem 0; border-bottom: 1px solid rgb(128 128 128 / .35); font-weight: 500; line-height: 1.3; } .dr-more b, .pk-list b { font-family: var(--font-display); font-weight: 900; font-size: 1.5rem; line-height: 1; text-align: right; } .dr-more .dim, .pk-list .dim { opacity: .45; }
+</style>

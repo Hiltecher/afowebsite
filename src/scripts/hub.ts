@@ -39,9 +39,13 @@ export async function comeBack(base: string): Promise<string | null> {
   sessionStorage.setItem(TOKEN, JSON.stringify({ token: r.token, exp: r.exp })); return null;
 }
 /** What everyone may see. Before it opens there is nothing, except what somebody has just done in the demo. */
-export async function everyone(base: string, mode: string): Promise<Public | null> {
+let asked: Promise<Public | null> | null = null;
+/** Several parts of a page may ask; the bot is asked once. */
+export const everyone = (base: string, mode: string) => (asked ??= fetchAll(base, mode));
+const NOTHING: Public = { calls: [], settled: [], quotes: [], open: [], rumours: [], moods: {}, belts: (['L1', 'L2'] as const).map((league) => ({ league, holder: null, defences: 0, since: null, past: [] })) };
+async function fetchAll(base: string, mode: string): Promise<Public | null> {
   if (mode === 'open') { try { const r = await fetch(`${base}/api/public`, { credentials: 'omit' }), x = await r.json(); return x.ok ? x : null; } catch { return null; } }
-  if (onSite()) return null; try { return JSON.parse(session()?.getItem(DEMO) ?? 'null'); } catch { return null; }
+  if (onSite()) return null; try { return { ...NOTHING, ...JSON.parse(session()?.getItem(DEMO) ?? '{}') }; } catch { return NOTHING; }
 }
 export const keepDemo = (p: Public) => { try { session()?.setItem(DEMO, JSON.stringify(p)); } catch { /* full or blocked */ } };
 let drawn: Promise<Art> | null = null;
@@ -58,7 +62,7 @@ function him(a: Art, key: string, side: 'l' | 'r') { const d = a.drivers[key], h
 /** Two drivers face to face. */
 export function poster(a: Art, c: Pick<Shown, 'a' | 'b'> & Partial<Shown>, big = false) {
   const f = el('article', `mf${big ? ' big' : ''}${c.league === 'L2' ? ' lg2' : ' lg1'}`), side = (p: Shown['a'], i: 'a' | 'b') => {
-    const won = c.winner ? c.winner === p.key : null, s = el('div', `mf-side ${i}${won === false ? ' lost' : ''}`, el('div', 'mf-pic', him(a, p.key, i === 'a' ? 'r' : 'l')), el('div', 'mf-who', link(a, p.key, p.name), p.team && el('span', '', p.team))); s.style.setProperty('--team', colour(a, p.team)); s.style.setProperty('--long', String(Math.max(6, ...p.name.split(/[\s-]+/).map((w) => w.length))));
+    const won = c.winner ? c.winner === p.key : null, s = el('div', `mf-side ${i}${won === false ? ' lost' : ''}`, el('div', 'mf-pic', him(a, p.key, i === 'a' ? 'r' : 'l')), el('div', 'mf-who', link(a, p.key, p.name), p.team && el('span', '', p.team), p.mood && mood(p.mood.v, p.mood.says))); s.style.setProperty('--team', colour(a, p.team)); s.style.setProperty('--long', String(Math.max(6, ...p.name.split(/[\s-]+/).map((w) => w.length))));
     if (won) s.querySelector('.mf-pic')!.append(el('span', 'mf-won', 'Winner')); if (p.line) s.append(el('q', '', p.line)); return s;
   };
   const top = [c.track && `${c.track}`, c.stake && 'for the belt', c.belt === 'took' && 'the belt changed hands', c.belt === 'kept' && 'the belt stayed put'].filter(Boolean).join(', ');
@@ -68,6 +72,8 @@ export function poster(a: Art, c: Pick<Shown, 'a' | 'b'> & Partial<Shown>, big =
 /** Which side of the bar a tone or a value is on. */
 export const lean = (n: number) => (n < 0 ? 'sport' : n > 0 ? 'show' : '');
 const END = { sport: '<path d="M4 21h5V10H4zM11 21h8.2c1 0 1.8-.7 2-1.6l1.4-6.6c.2-1.2-.7-2.3-1.9-2.3h-5l.8-4.6c.2-1.3-.7-2.4-2-2.4-.6 0-1.1.3-1.4.8L11 10z"/>', show: '<path d="m13 2.5 3.2 6.9 7.5.9-5.5 5.2 1.4 7.4-6.6-3.7-6.6 3.7 1.4-7.4-5.5-5.2 7.5-.9z"/>' };
+/** What a driver is known for, once he has shown it. */
+export function mood(v: number, says: string) { const k = Math.abs(v) < 15 ? '' : lean(v), t = el('span', `mb-tag ${k}`); if (k) { const i = el('i', ''); i.innerHTML = `<svg viewBox="0 0 26 26" aria-hidden="true">${END[k as 'sport']}</svg>`; t.append(i); } t.append(says); return t; }
 /** What saying this makes him look like. */
 export function tag(tone: number) { const k = lean(tone) || 'sport', name = k === 'sport' ? 'sportsman' : 'showman', t = el('span', `mb-tag ${k}`), i = el('i', ''); i.innerHTML = `<svg viewBox="0 0 26 26" aria-hidden="true">${END[k]}</svg>`; t.append(i, Math.abs(tone) < 2 ? `Leans ${name}` : name[0].toUpperCase() + name.slice(1)); return t; }
 /**
@@ -87,9 +93,23 @@ export function wall(a: Art, team?: string | null) {
   for (let r = 0; r < 24; r++) { const row = el('div', 'mw-row'); for (let c = 0; c < 12; c++) { const own = (r + c) % 2 && t?.logo; row.append(el('span', own ? 'mw-team' : '', img(own ? t!.logo! : '/afologo.png'))); } w.append(row); }
   return w;
 }
+const strap = (l: string, cls = '') => el('div', `mt-belt ${l === 'L2' ? 'lg2' : 'lg1'} ${cls}`, el('span', 'mt-plate', img('/afologo.png')));
+const times = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
+/** The belt at full size: whoever holds it, wearing it, and everybody who had it before. */
+export function beltCard(a: Art, b: Public['belts'][number]) {
+  const h = b.holder, m = el('article', `mx ${b.league === 'L2' ? 'lg2' : 'lg1'}${h ? '' : ' empty'}`), pic = el('div', 'mx-pic', h ? him(a, h.key, b.league === 'L2' ? 'l' : 'r') : null, strap(b.league, 'big')); if (h) m.style.setProperty('--team', colour(a, h.team));
+  m.append(pic, el('div', 'mx-who', el('span', 'mt-what', `The ${b.league === 'L2' ? 'League 2' : 'League 1'} belt`), h ? link(a, h.key, h.name) : el('b', '', 'Up for grabs'), h?.team ? el('span', '', h.team) : null, el('p', '', h ? (b.defences ? `Won it at ${b.since} and has kept it ${times(b.defences)}.` : `Won it at ${b.since}.`) : 'It goes to the next driver who wins a call-out.')));
+  if (b.past.length) m.append(el('div', 'mx-past', el('b', '', 'Held before by'), el('ol', '', ...b.past.map((p) => el('li', '', link(a, p.key, p.name), el('span', '', `won at ${p.since}${p.defences ? `, kept it ${times(p.defences)}` : ''}`))))));
+  return m;
+}
+/** One settled call-out on a line. */
+export function result(a: Art, c: Shown) {
+  const w = c.winner === c.a.key ? c.a : c.b, l = w === c.a ? c.b : c.a; if (!c.winner) return el('li', 'ml', badge(a, c.a.team), el('div', '', el('p', '', link(a, c.a.key, c.a.name), ' and ', link(a, c.b.key, c.b.name), ' finished level'), el('small', '', c.track)));
+  return el('li', 'ml', badge(a, w.team), el('div', '', el('p', '', link(a, w.key, w.name), ' beat ', link(a, l.key, l.name)), el('small', '', `${c.track}${c.belt === 'took' ? ', and took the belt' : c.belt === 'kept' ? ', and kept the belt' : ''}`)));
+}
 export function belt(a: Art, b: Public['belts'][number]) {
-  const strap = el('div', `mt-belt ${b.league === 'L2' ? 'lg2' : 'lg1'}`, el('span', 'mt-plate', img('/afologo.png'))), n = b.defences;
-  return el('div', 'mt', strap, el('div', '', el('span', 'mt-what', `The ${b.league === 'L2' ? 'League 2' : 'League 1'} belt`), b.holder ? link(a, b.holder.key, b.holder.name) : el('b', '', 'Nobody holds it'), el('small', '', b.holder ? (n ? `Kept it ${n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`} since ${b.since}` : `Won it at ${b.since}`) : 'It goes to the next driver who wins a call-out.')));
+  const n = b.defences;
+  return el('div', 'mt', strap(b.league), el('div', '', el('span', 'mt-what', `The ${b.league === 'L2' ? 'League 2' : 'League 1'} belt`), b.holder ? link(a, b.holder.key, b.holder.name) : el('b', '', 'Nobody holds it'), el('small', '', b.holder ? (n ? `Kept it ${times(n)} since ${b.since}` : `Won it at ${b.since}`) : 'It goes to the next driver who wins a call-out.')));
 }
 export function quote(a: Art, q: Public['quotes'][number], who = true) {
   const x = el('figure', 'mq'); x.style.setProperty('--team', colour(a, q.team)); const face = a.drivers[q.key]?.face;

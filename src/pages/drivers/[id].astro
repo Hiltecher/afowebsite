@@ -2,6 +2,7 @@
 import Layout from '../../layouts/Layout.astro';
 import BigStats from '../../components/BigStats.astro';
 import Facts from '../../components/Facts.astro';
+import Mood from '../../components/hub/Mood.astro';
 import Seen from '../../components/hub/Seen.astro';
 import MarkKey from '../../components/MarkKey.astro';
 import DriverCard from '../../components/directory/DriverCard.astro';
@@ -61,6 +62,7 @@ const h2h = mates.flatMap((m) => {
 <Layout title={`${driver.name} | Driver`} description={`${driver.name}${driver.team ? `, ${driver.team}` : ''}: Season 5 standing, ELO rating and results in Assetto Formula Open.`}>
   <section>
     <DriverStage driver={driver} />
+    <Mood driver={driver} />
     <Facts items={facts} />
   </section>
   <Seen kind="driver" driver={driver.name} />

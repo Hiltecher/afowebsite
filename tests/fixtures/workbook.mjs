@@ -7,7 +7,7 @@ const ROUNDS = calendar.filter((c) => c.type === 'race').map((c) => [c.round, c.
 const random = (seed) => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
 /** rounds: how many have been run. sprints: which rounds are two sprints. half: also run the first sprint of the round after. */
-export function workbook({ rounds = 6, sprints = [2, 4, 8], half = false, seed = 7 } = {}) {
+export function workbook({ rounds = 6, sprints = [2, 4, 8], half = false, seed = 7, past = false } = {}) {
   const out = { points: ['POS,FEATURE PTS,SPRINT PTS', ...FEATURE.map((p, i) => `${i + 1},${p},${SPRINT[i]}`)].join('\n') }, roster = [];
   const shown = (t) => displayNames[t] ?? t;
   out.teamRoster = ['TEAM,LEAGUE,ENTRANT / PRINCIPAL', ...teams.map((t) => `${shown(t.name)},${t.league},`)].join('\n');
@@ -30,6 +30,8 @@ export function workbook({ rounds = 6, sprints = [2, 4, 8], half = false, seed =
     const squads = [...new Set(grid.map((d) => d.team))].map((t) => { const his = grid.filter((d) => d.team === t), by = cols.map((_, i) => his.reduce((n, d) => n + pts(d.name, i), 0)); return { t, by, sum: by.reduce((a, b) => a + b, 0) }; }).sort((a, b) => b.sum - a.sum);
     out[`${L}Constructors`] = [`POS,TEAM,${head},TOTAL`, `,,${sub},`, ...squads.map((x, i) => `${i + 1},${x.t},${cols.map((c, k) => (c.run ? x.by[k].toFixed(1) : '')).join()},${x.sum.toFixed(1)}`)].join('\n');
   }
+  // Older seasons, for pages that look back (scripts/demo-sheet.mjs). Made up like the rest.
+  if (past) for (const s of [1, 2, 3, 4]) { const r = random(seed + 900 + s), codes = s === 4 ? ['R1 🇦🇺 FEATURE', 'R2 🇪🇸 SPRINT 1', 'R2 🇪🇸 SPRINT 2', 'R3 🇹🇷 FEATURE'] : ['GER', 'SPA', 'JPN', 'HUN'], who = roster.map((x) => x.split(',')).filter((_, i) => (i * 7 + s) % 3 === 0), runs = codes.map(() => who.map((w) => [w[1], r()]).sort((a, b) => b[1] - a[1]).map(([n]) => n)), pts = (n) => runs.reduce((t, x) => t + (FEATURE[x.indexOf(n)] ?? 0), 0); out[`s${s}Drivers`] = [`POS,CAR#,DRIVER,TEAM,POINTS,DIF,${codes.join()}`, ...who.map((w) => ({ w, p: pts(w[1]) })).sort((a, b) => b.p - a.p).map(({ w, p }, i) => `${i + 1},${i + 1},${w[1]},${w[3]},${p},0,${runs.map((x) => x.indexOf(w[1]) + 1).join()}`)].join('\n'); }
   out.driverRoster = ['DRIVER,GUID,LEAGUE,TEAM,CAR #,STATUS,NOTES', ...roster.map((x) => { const [, ...f] = x.split(','); return `${f[0]},,${f.slice(1).join()}`; })].join('\n');
   return out;
 }

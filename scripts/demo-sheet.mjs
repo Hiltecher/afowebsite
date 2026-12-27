@@ -6,7 +6,7 @@ import { workbook } from '../tests/fixtures/workbook.mjs';
 
 if (process.env.CF_PAGES || process.env.SHEET_STRICT) throw new Error('scripts/demo-sheet.mjs is for local use only');
 const gids = Object.fromEntries([.../const GID = \{([\s\S]*?)\}/.exec(readFileSync(new URL('../src/lib/sheet.ts', import.meta.url), 'utf8'))[1].matchAll(/(\w+): (\d+)/g)].map((m) => [m[2], m[1]]));
-const book = workbook({ rounds: Number(process.env.DEMO_ROUNDS ?? 6) }), real = globalThis.fetch;
+const book = workbook({ rounds: Number(process.env.DEMO_ROUNDS ?? 6), past: true }), real = globalThis.fetch;
 globalThis.fetch = async (url, opts) => {
   const u = String(url?.url ?? url);
   if (!u.startsWith('https://docs.google.com/spreadsheets/')) return real(url, opts);
