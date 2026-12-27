@@ -1,0 +1,4 @@
+/* What kind of boss a team has: a black plate that can lie on any colour. */
+.bt { display: inline-flex; align-items: center; gap: .45rem; width: fit-content; padding: .2rem .6rem .2rem .3rem; background: #000; color: #fff; font-size: 1rem; font-weight: 700; line-height: 1.25; text-shadow: none; white-space: nowrap; --k: #c9c9c9; } .bt[hidden] { display: none !important; }
+.bt.sport { --k: #1fc48d; } .bt.show { --k: #ff7a1a; } .bt i { display: grid; place-items: center; width: 24px; height: 22px; background: var(--k); } .bt svg { width: 14px; fill: #000; } a.bt { min-height: 44px; padding-right: .8rem; } a.bt span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.mh-item > .bt { margin: .9rem 0 0; background: none; padding: 0; }

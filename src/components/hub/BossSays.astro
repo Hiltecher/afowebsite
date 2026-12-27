@@ -4,7 +4,7 @@ import Look from './Look.astro';
 import { hubApi, hubMode } from '../../lib/hub/art';
 const { team, principal } = Astro.props as { team: string; principal?: string };
 ---
-{hubMode !== 'off' && <Fragment><Look /><section class="bs" data-boss-of={team} data-principal={principal} data-api={hubApi} data-mode={hubMode} hidden><div class="max-w-6xl mx-auto px-5 py-14 md:py-20"></div></section></Fragment>}
+{hubMode !== 'off' && <Fragment><Look /><section class="bs" id="boss" data-boss-of={team} data-principal={principal} data-api={hubApi} data-mode={hubMode} hidden><div class="max-w-6xl mx-auto px-5 py-14 md:py-20"></div></section></Fragment>}
 <style is:global>
   .bs { background: #000; color: #fff; } .bs h2 { font-size: clamp(3rem, 9vw, 4.5rem); } .bs-top { display: grid; gap: 1.5rem 2.5rem; margin-top: 1.5rem; } @media (min-width: 760px) { .bs-top { grid-template-columns: 340px minmax(0, 1fr); align-items: center; } }
   .bs-aim { margin-top: 1.25rem; font-size: 1.25rem; font-weight: 600; line-height: 1.35; } .bs-aim b { font-family: var(--font-display); font-weight: 900; font-size: 1.75rem; } .bs .ms-list { display: grid; gap: 2rem 2.5rem; margin-top: 2.25rem; } @media (min-width: 900px) { .bs .ms-list { grid-template-columns: 1fr 1fr; align-items: start; } }

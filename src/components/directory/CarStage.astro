@@ -4,6 +4,7 @@ import WindTunnel from '../WindTunnel.astro';
 import { shot, type TeamCar } from '../../lib/carshots';
 import { longest } from '../../lib/careers';
 import { ordinal, type TeamProfile } from '../../lib/profiles';
+import BossTag from '../hub/BossTag.astro';
 import '../../styles/cars.css';
 const { team, car } = Astro.props as { team: TeamProfile; car: TeamCar['car'] };
 ---
@@ -11,7 +12,7 @@ const { team, car } = Astro.props as { team: TeamProfile; car: TeamCar['car'] };
   <WindTunnel team={team} car={(shot(car, 'empty') ?? shot(car, 'right'))!} alt={`${team.name}'s car in the wind tunnel`} />
   <div class="ct-in">
     <a href={`/teams#${team.league}`} class="ct-back">The Teams</a>
-    <div class="ct-tags"><p class="ct-lg">League {team.league[1]}{team.pos && team.pts ? `, ${ordinal(team.pos)}` : ''}</p>{team.principal && <p>Principal: {team.principal}</p>}</div>
+    <div class="ct-tags"><p class="ct-lg">League {team.league[1]}{team.pos && team.pts ? `, ${ordinal(team.pos)}` : ''}</p>{team.principal && <p>Principal: {team.principal}</p>}<BossTag team={team.name} to="#boss" /></div>
     <h1 class="display">{team.name}</h1>
   </div>
 </section>

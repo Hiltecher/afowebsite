@@ -3,6 +3,7 @@
 // Data: src/data/contracts.json. A deal that runs into next season counts, whenever it was signed.
 import TeamLogo from './TeamLogo.astro';
 import LogoMark from './LogoMark.astro';
+import BossTag from './hub/BossTag.astro';
 import { nextLineups, SEASON, teamColor, aliases, contracts, races, today } from '../lib/contracts';
 import { inForce, norm, samePerson } from '../lib/contract-rules';
 import { helmetOf, surname } from '../lib/helmets';
@@ -28,6 +29,7 @@ const edge = (c: string) => (c.toLowerCase() === '#ffffff' ? '#dedede' : c);
       {started.map((t) => { const c = teamColor(t.team), ink = textOn(c) === 'ink', seats = [...t.mains.map((n) => man(n, t.team, t.league)), ...Array.from({ length: t.open }, () => null)]; return (
         <article class="lu-team" data-league={t.league}>
           <header><LogoMark team={t.team} on="#ececec" height={34} class="max-w-[52px]" /><h3>{t.team}</h3><span data-looking={t.open ? t.team : undefined}>{t.open ? `${t.open} seat${t.open > 1 ? 's' : ''} open` : 'Full'}</span></header>
+          <BossTag team={t.team} />
           <div class="lu-seats" style={`--c:${c};--ink:${ink ? '#000' : '#fff'}`}>
             {seats.map((m) => m ? (
               <div class="lu-seat"><div class="lu-man"><div><img src={m.suit} alt="" loading="lazy" decoding="async" width="952" height="1000" /><img class="lu-lid" src={m.lid} alt="" loading="lazy" decoding="async" /></div></div>
@@ -42,7 +44,7 @@ const edge = (c: string) => (c.toLowerCase() === '#ffffff' ? '#dedede' : c);
       <h2 class="display text-5xl md:text-6xl mt-14" data-lu-head>Both seats open</h2>
       <ul class="lu-tiles">
         {empty.map((t) => { const c = teamColor(t.team); return (
-          <li data-league={t.league}><div style={`background:${edge(c)}`}><LogoMark team={t.team} on={c} height={46} class="lu-mark" /><span aria-hidden="true"><i></i><i></i></span></div><p>{t.team}<small data-looking={t.team} hidden></small></p></li>
+          <li data-league={t.league}><div style={`background:${edge(c)}`}><LogoMark team={t.team} on={c} height={46} class="lu-mark" /><span aria-hidden="true"><i></i><i></i></span></div><p>{t.team}<BossTag team={t.team} lead="" /><small data-looking={t.team} hidden></small></p></li>
         ); })}
       </ul>
     </Fragment>}
@@ -61,9 +63,10 @@ const edge = (c: string) => (c.toLowerCase() === '#ffffff' ? '#dedede' : c);
   .lu-man { position: relative; width: 92%; margin: 0 auto; aspect-ratio: 465 / 435; overflow: hidden; } .lu-man > div { position: absolute; left: -26.8%; top: -4.5%; width: 153.5%; aspect-ratio: 952 / 1000; } .lu-man img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; } .lu-man .lu-lid { inset: auto; left: 50%; top: 20.1%; width: auto; height: 31.94%; translate: -50% -50%; rotate: 2deg; }
   .lu-seat p { flex: 1; min-height: 64px; display: flex; flex-direction: column; justify-content: center; padding: .4rem .9rem; text-align: center; background: var(--c); color: var(--ink); clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%); margin-right: -6px; } .lu-seat:nth-child(2n) p { clip-path: polygon(16px 0, 100% 0, 100% 100%, 0 100%); margin: 0 0 0 -6px; }
   .lu-seat p span { font-size: .9375rem; font-weight: 600; line-height: 1.1; } .lu-seat p b { font-family: var(--font-display); font-weight: 800; font-size: 1.75rem; line-height: .98; } .lu-seat a:hover { text-decoration: underline; text-underline-offset: 3px; } .lu-seat.open p { background: #fff; color: #000; }
+  .lu-team > .bt { margin: .5rem 0 0 .9rem; } .lu-tiles .bt { display: flex; margin: .35rem auto 0; padding: 0; font-size: .9375rem; background: none; }
   .lu-res { padding: .55rem .9rem; font-weight: 500; }
   .lu-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 10px; margin-top: 1.25rem; } .lu-tiles li { background: #000; color: #fff; display: flex; flex-direction: column; } .lu-tiles li > div { position: relative; height: 128px; overflow: hidden; }
-  .lu-tiles .lu-mark { position: absolute; top: 12px; left: 50%; translate: -50%; max-width: 54%; } .lu-tiles div > span { position: absolute; inset: auto 0 0; display: flex; justify-content: center; gap: 4px; opacity: .5; } .lu-tiles i { width: 66px; height: 62px; background: #fff; mask: url(/drivers/open-seat.webp) center / contain no-repeat; }
+  .lu-tiles .lu-mark { position: absolute; top: 12px; left: 50%; translate: -50%; max-width: 54%; } .lu-tiles div > span { position: absolute; inset: auto 0 0; display: flex; justify-content: center; gap: 4px; opacity: .5; } .lu-tiles div i { width: 66px; height: 62px; background: #fff; mask: url(/drivers/open-seat.webp) center / contain no-repeat; }
   .lu-tiles p { padding: .55rem .5rem .65rem; text-align: center; font-weight: 700; line-height: 1.2; } .lu small[data-looking] { background: #fff; color: #000; font-weight: 700; } .lu header > span.looking { background: #000; color: #fff; font-weight: 700; } .lu small[data-looking] { display: block; margin-top: .4rem; padding: .2rem .3rem; font-size: .875rem; } .lu header > span.looking { padding: .1rem .5rem; }
   .lu-free { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 0 1.5rem; margin-top: 1.25rem; } .lu-free a { display: flex; align-items: center; gap: .9rem; padding: .45rem 0; border-bottom: 1px solid rgb(0 0 0 / .18); font-size: 1.125rem; font-weight: 700; } .lu-free a:hover span { text-decoration: underline; text-underline-offset: 3px; } .lu-free img { width: 46px; height: 52px; object-fit: contain; }
 </style>

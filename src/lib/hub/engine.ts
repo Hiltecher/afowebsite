@@ -492,7 +492,7 @@ export class Hub {
   /** Each team's newest word on it, if it still stands. */
   private word<T>(f: (q: Quote) => T | undefined, days = 400) { const out = new Map<string, T>(); for (const q of newest(this.list('quote', (q) => !!q.boss && !q.down && this.out.now() - q.at < days * DAY))) { const x = f(q); if (x !== undefined && !out.has(q.team!)) out.set(q.team!, x); } return out; }
 
-  mood(key: string): { v: number; says: string; n: number; shown: boolean } { const t = this.list('said', (s) => s.key === key).sort((a, b) => a.at - b.at).map((s) => s.tone), v = moodOf(t); return { v, says: key.startsWith('team:') ? bossLabel(v) : label(v), n: t.length, shown: t.length >= this.s.answersToShow }; }
+  mood(key: string): { v: number; says: string; n: number; shown: boolean } { const t = this.list('said', (s) => s.key === key).sort((a, b) => a.at - b.at).map((s) => s.tone), v = moodOf(t); return { v, says: key.startsWith('team:') ? bossLabel(v) : label(v), n: t.length, shown: t.length >= (key.startsWith('team:') ? 2 : this.s.answersToShow) }; } // a boss's first interview is two questions, and drivers want to know before they sign
   private story(r: RoundFacts, key: string): Story {
     const all = this.rounds(r.league).filter((x) => x.round <= r.round), last = all.filter((x) => x.round < r.round).at(-1), best = all.map((x) => finish(x, key)), nums = best.filter((p): p is number => typeof p === 'number');
     const every = all.flatMap((x) => x.races.map((y) => y.place[key])).filter((p): p is number => typeof p === 'number'); let run = 0; for (const p of [...best].reverse()) { if (typeof p === 'number' && p <= 10) run++; else break; }
@@ -627,7 +627,7 @@ export class Hub {
         market: this.grid.racers.filter((x) => x.id && x.key !== me.key && this.reachable(x.key, name) && !this.talkWith(x.key, name)).map((x) => { const o = this.offerOf(x.key), m = this.mood(x.key); return { key: x.key, name: x.name, team: x.seats[0]?.team ?? null, league: x.seats[0]?.league ?? null, when: o?.when ?? 'now', open: !!o, public: o?.level === 'everyone', says: m.shown ? m.says : null }; }).sort((a, b) => Number(b.open) - Number(a.open) || a.name.localeCompare(b.name)),
       })),
       scout: me.teams.length ? this.grid.racers.filter((x) => x.id && x.key !== me.key).map((x) => ({ key: x.key, name: x.name, team: x.seats[0]?.team ?? null })).sort((a, b) => a.name.localeCompare(b.name)) : [],
-      grid: this.grid.teams.filter((t) => t.bosses.length).map((t) => ({ name: t.name, league: t.league })),
+      grid: this.grid.teams.filter((t) => t.bosses.length).map((t) => { const m = this.mood(`team:${t.name}`); return { name: t.name, league: t.league, boss: m.shown ? { v: Math.round(m.v), says: m.says } : null }; }),
       news: newest(this.list('news', (n) => n.to === me.key || me.teams.some((t) => n.to === `team:${t}`))).slice(0, 12).map((n) => ({ text: n.text, at: n.at })),
       ...(me.admin ? { said: newest(this.list('quote', (q) => !q.down)).slice(0, 40).map(this.showQuote) } : {}),
       lines: { challenge: CHALLENGE.map((a) => a.text), accept: ACCEPT.map((a) => a.text), tones: CHALLENGE.map((a) => a.tone) },

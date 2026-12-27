@@ -97,6 +97,11 @@ const BOSS = { sport: '<path d="M5 1h16v4c0 3.600-2 5.800-4.700 8 2.700 2.200 4.
 const END = { sport: '<path d="M4 21h5V10H4zM11 21h8.2c1 0 1.8-.7 2-1.6l1.4-6.6c.2-1.2-.7-2.3-1.9-2.3h-5l.8-4.6c.2-1.3-.7-2.4-2-2.4-.6 0-1.1.3-1.4.8L11 10z"/>', show: '<path d="m13 2.5 3.2 6.9 7.5.9-5.5 5.2 1.4 7.4-6.6-3.7-6.6 3.7 1.4-7.4-5.5-5.2 7.5-.9z"/>' };
 /** What a driver is known for, once he has shown it. */
 export function mood(v: number, says: string) { const k = Math.abs(v) < 15 ? '' : lean(v), t = el('span', `mb-tag ${k}`); if (k) { const i = el('i', ''); i.innerHTML = `<svg viewBox="0 0 26 26" aria-hidden="true">${END[k as 'sport']}</svg>`; t.append(i); } t.append(says); return t; }
+/** What kind of boss a team has, on a black plate: for a driver who is choosing where to sign. */
+export function bossTag(m: { v: number; says: string }, lead = 'Boss: ', on: HTMLElement = el('span', 'bt')) {
+  const k = Math.abs(m.v) < 15 ? '' : lean(m.v), i = el('i', ''); i.innerHTML = `<svg viewBox="0 0 26 26" aria-hidden="true">${k ? BOSS[k] : '<path d="M3 7h20v4H3zM3 15h20v4H3z"/>'}</svg>`;
+  if (k) on.classList.add(k); on.replaceChildren(i, el('span', '', `${lead}${m.says}`)); return on;
+}
 /** What saying this makes him look like. */
 export function tag(tone: number, boss = false) { const k = lean(tone) || 'sport', name = boss ? (k === 'sport' ? 'patient' : 'ruthless') : k === 'sport' ? 'sportsman' : 'showman', t = el('span', `mb-tag ${k}${boss ? ' boss' : ''}`), i = el('i', ''); i.innerHTML = `<svg viewBox="0 0 26 26" aria-hidden="true">${(boss ? BOSS : END)[k]}</svg>`; t.append(i, Math.abs(tone) < 2 ? `Leans ${name}` : name[0].toUpperCase() + name.slice(1)); return t; }
 /**

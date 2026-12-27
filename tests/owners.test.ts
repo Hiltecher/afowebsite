@@ -56,7 +56,7 @@ describe('what an answer does', () => {
     doIt(boss('Red'), { do: 'answer', id: put('target', {}), pick: 2 }); expect(hub.open_().targets).toEqual([{ team: 'Red', place: 3, met: null }]);
     hub.grid = { ...hub.grid, rounds: [1, 2, 3, 4, 5].map((r) => race(r, ['ann', 'bob', 'cas'])), makers: { L1: ['Gold', 'Red'], L2: [] } }; hub.tick(); expect(hub.open_().targets[0].met).toBe(true);
   });
-  it('three answers show what kind of boss it is, apart from the drivers', () => { for (let i = 0; i < 3; i++) { expect(hub.open_().bosses).toEqual([]); doIt(boss('Red'), { do: 'answer', id: put('style', {}), pick: 3 }); time += 1000; } expect(hub.open_().bosses[0]).toMatchObject({ team: 'Red', says: 'Ruthless' }); expect(hub.open_().moods).toEqual({}); });
+  it('one interview shows what kind of boss it is, apart from the drivers, and to whoever is looking for a team', () => { expect(hub.view(as('ann')).grid.find((t) => t.name === 'Red')!.boss).toBeNull(); for (let i = 0; i < 2; i++) { expect(hub.open_().bosses).toEqual([]); doIt(boss('Red'), { do: 'answer', id: put('style', {}), pick: 3 }); time += 1000; } expect(hub.open_().bosses[0]).toMatchObject({ team: 'Red', says: 'Demanding' }); expect(hub.view(as('ann')).grid.find((t) => t.name === 'Red')!.boss).toMatchObject({ says: 'Demanding' }); doIt(boss('Red'), { do: 'answer', id: put('style', {}), pick: 3 }); expect(hub.open_().bosses[0].says).toBe('Ruthless'); expect(hub.open_().moods).toEqual({}); });
 });
 
 describe('what his drivers make of it', () => {
