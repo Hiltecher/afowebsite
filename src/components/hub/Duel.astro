@@ -23,7 +23,7 @@ const show = (p: number | 'DNF') => (p === 'DNF' ? 'DNF' : `P${p}`);
       </Fragment>
     ))}
   </article>
-  <p class="dr-says">{r.says}{older && ` All time it's ${r.all.a}–${r.all.b}${r.all.a === r.all.b ? '' : ` to ${r.all.a > r.all.b ? r.a.name : r.b.name}`}.`}</p>
+  <p class="dr-says">{r.says}{older && ` All time it's ${Math.max(r.all.a, r.all.b)}–${Math.min(r.all.a, r.all.b)}${r.all.a === r.all.b ? '' : ` to ${r.all.a > r.all.b ? r.a.name : r.b.name}`}.`}</p>
   <details class="dr-more"><summary>Every race between them</summary><ol>{[...r.met].reverse().map((m) => <li><span>{m.season < 5 ? `Season ${m.season}, ` : ''}{m.label.replace(/^Round \d+ /, '')}</span><b class:list={[m.won !== 'a' && 'dim']}>{show(m.a)}</b><b class:list={[m.won !== 'b' && 'dim']}>{show(m.b)}</b></li>)}</ol></details>
 </div>
 <style is:global>
