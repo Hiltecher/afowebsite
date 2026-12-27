@@ -2105,6 +2105,38 @@
         "https://files.afoleague.uk/pics/fa5f64f5-folC-1WEq55P.webp"
       ],
       "drawn": "fa5f64f5"
+    },
+    {
+      "league": "L1",
+      "team": "Maryland Simsport",
+      "number": "95",
+      "id": "maryland-simsport-95-stealth-livery",
+      "kind": "special",
+      "label": "Stealth Livery",
+      "folder": "AFO_maryland_simsport_95_stealth_livery",
+      "car": "rss_formula_rss_3_v6_2026",
+      "version": "dfa2e34b",
+      "size": 45532156,
+      "updated": "2026-12-27",
+      "image": "https://files.afoleague.uk/pics/dfa2e34b-auKvSXpKVg_6.webp",
+      "ready": true,
+      "helmet": [
+        "https://files.afoleague.uk/pics/dfa2e34b-RR3yYFOvfXu2.webp",
+        "https://files.afoleague.uk/pics/dfa2e34b-Rk2oZgBZiM7a.webp",
+        "https://files.afoleague.uk/pics/dfa2e34b-ITLxvJndtgao.webp"
+      ],
+      "driver": "Murat Goodman",
+      "shots": [
+        "https://files.afoleague.uk/pics/dfa2e34b-hF_ppGx-9hoj.webp",
+        "https://files.afoleague.uk/pics/dfa2e34b-AC5C_rc0wz5O.webp",
+        "https://files.afoleague.uk/pics/dfa2e34b-G2ENLj5ztIM8.webp",
+        "https://files.afoleague.uk/pics/dfa2e34b-12xDMV0tDV5n.webp",
+        "https://files.afoleague.uk/pics/dfa2e34b-ZIkSxVwpipOK.webp",
+        "https://files.afoleague.uk/pics/dfa2e34b-xIiiH6ObcTgX.webp",
+        "https://files.afoleague.uk/pics/dfa2e34b-fP8vuZn1kOIt.webp",
+        "https://files.afoleague.uk/pics/dfa2e34b-fg7sxizPqlOr.webp"
+      ],
+      "drawn": "dfa2e34b"
     }
   ],
   "rounds": {
@@ -2136,6 +2168,11 @@
       "specials": [
         "maryland-simsport-95-indianapolis-special",
         "maryland-simsport-14-indianapolis-special"
+      ]
+    },
+    "8": {
+      "specials": [
+        "maryland-simsport-95-stealth-livery"
       ]
     }
   }
