@@ -1,0 +1,55 @@
+---
+// The Motorhome's own pictures: the room (its things are the menu), the press in front of you, and the paddock outside. Made by scripts/cars/motorhome.
+// Everything personal is put in by src/scripts/room.ts: the team's paint through a mask, the car on the laptop, the race on the calendar, the helmet and the name.
+// <Room /> once on the page gives its styles and the pictures' addresses. <Room outside /> is the paddock as plain markup, with the league's own truck.
+import tall from '../../assets/motorhome/room-tall.webp';
+import tallPaint from '../../assets/motorhome/room-tall-paint.avif';
+import wide from '../../assets/motorhome/room-wide.webp';
+import widePaint from '../../assets/motorhome/room-wide-paint.avif';
+import press from '../../assets/motorhome/press.webp';
+import out from '../../assets/motorhome/outside.webp';
+import outPaint from '../../assets/motorhome/outside-paint.avif';
+import at from '../../assets/motorhome/at.json';
+import { nextRace } from '../../lib/contracts';
+import { isReady, teamCars } from '../../lib/garage';
+import { teamLogo } from '../../lib/logos';
+import { teamKey } from '../../lib/market/names';
+import { getProfiles, textOn } from '../../lib/profiles';
+const { outside = false } = Astro.props as { outside?: boolean };
+const race = outside ? null : nextRace(), day = race && new Date(`${race.date}T12:00:00Z`), f = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-GB', { ...o, timeZone: 'UTC' }).format(day!);
+/** A picture of the team's newest season car, on black. */
+const carOf = (team: string) => { const all = teamCars(team).filter((c) => c.kind === 'season' && isReady(c) && c.image).sort((a, b) => b.updated.localeCompare(a.updated)); return all[0]?.image; };
+const teams = outside ? {} : Object.fromEntries(((await getProfiles())?.teams ?? []).map((t) => { const l = teamLogo(t.name), bg = l?.bg ?? t.color; return [teamKey(t.name), { page: `/teams/${t.id}/`, bg, ink: textOn(bg) === 'ink' ? '#000' : '#fff', ...(carOf(t.name) ? { car: carOf(t.name) } : {}), ...(l ? { mark: `/garage/logo/${t.id}.webp` } : {}) }]; }));
+const data = { tall: tall.src, tallPaint: tallPaint.src, wide: wide.src, widePaint: widePaint.src, press: press.src, outside: out.src, outsidePaint: outPaint.src, at, teams, next: race && { track: race.track, date: f({ day: 'numeric', month: 'long' }), day: f({ day: 'numeric' }), month: f({ month: 'long' }) } };
+---
+{outside ? <div class="rm-out" aria-hidden="true"><div><img src={out.src} alt="" width="1600" height="1000" decoding="async" /><span style={`--m:url(${outPaint.src})`}></span><svg viewBox="0 0 1600 1000"><image href="/afologo.png" width="160" height="90" transform={`matrix(${at.outside.logo.join(' ')})`} /></svg></div></div>
+  : <script type="application/json" id="rm-data" set:html={JSON.stringify(data).replace(/</g, '\\u003c')} />}
+<style is:global>
+  /* The room. It keeps its shape while the picture loads, with the locker in the team's colour from the start */
+  .rm { --team: #ff0000; --ink: #fff; position: relative; width: 100%; max-width: 80rem; margin-inline: auto; aspect-ratio: 4 / 5; overflow: hidden; container-type: inline-size; background: linear-gradient(color-mix(in srgb, var(--team) 62%, #000) 14.2%, #fff 14.2% 15.8%, #1d1d1d 15.8%); isolation: isolate; user-select: none; -webkit-user-select: none; }
+  .rm-in { position: absolute; inset: 0; transition: scale .16s ease-in; } .rm-in.go { scale: 1.05; } .rm-pic, .rm-pic img, .rm-paint, .rm-art { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
+  .rm-paint { background: var(--team); -webkit-mask: var(--mt) 0 0 / 100% 100%; mask: var(--mt) 0 0 / 100% 100%; } .rm-art.w { display: none; }
+  .rm-art text { font-family: var(--font-display); font-weight: 900; text-anchor: middle; }
+  .rm-name { position: absolute; z-index: 1; inset: 0 4.5% auto; height: 13.4%; display: flex; align-items: center; gap: 3.2cqw; color: var(--ink); } .rm-name img { flex: none; width: 13cqw; height: 8.5cqw; object-fit: contain; } .rm-name b { display: block; font-family: var(--font-display); font-weight: 900; font-size: min(11.5cqw, calc(var(--room, 90cqw) / (var(--long, 10) * .47))); line-height: .9; white-space: nowrap; } .rm-name small { display: block; margin-top: .9cqw; font-size: max(14px, 3.7cqw); font-weight: 600; line-height: 1; white-space: nowrap; }
+  .rm-lids { position: absolute; left: 3.4%; top: 29.28%; width: 30.56%; height: 26.88%; } .rm-lids::before { content: ''; position: absolute; left: 16%; right: 16%; bottom: 3%; height: 7%; background: radial-gradient(closest-side, rgb(0 0 0 / .75), transparent); } .rm-lids img { position: absolute; left: 50%; bottom: 7%; height: 80%; width: auto; max-width: none; translate: -50%; }
+  .rm-lids.two img { height: 60%; left: 34%; bottom: 14%; filter: brightness(.82); } .rm-lids.two img + img { left: 64%; bottom: 6%; filter: drop-shadow(-3px 2px 5px rgb(0 0 0 / .6)); }
+  /* The words on things. Each button covers its thing and its word */
+  .rm-menu { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; } .rm-menu li { position: absolute; left: var(--l); top: var(--t); width: var(--w); height: var(--h); }
+  .rm .rm-b { position: absolute; inset: 0; display: block; width: 100%; height: 100%; padding: 0; background: none; color: #fff; text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  .rm-w { position: absolute; left: var(--x); top: var(--y); translate: -50% -50%; transform: perspective(60cqw) rotateY(var(--turn, 0deg)) skewY(var(--skew, 0deg)); display: flex; align-items: center; gap: .3em; padding: .12em .22em; font-family: var(--font-display); font-weight: 900; font-size: max(19px, 6.4cqw); line-height: 1; white-space: nowrap; }
+  .rm-w b { font-weight: 900; -webkit-text-stroke: .2em #0b0b0b; paint-order: stroke fill; text-shadow: .03em .03em 0 #0b0b0b, .06em .06em 0 #0b0b0b, .09em .09em 0 #0b0b0b, .12em .12em 0 #0b0b0b, 0 0 .5em rgb(255 255 255 / .55); }
+  .rm-w i { order: -1; min-width: 1.35em; padding: .1em .32em; background: #ff0000; color: #000; font-style: normal; text-align: center; clip-path: polygon(14% 0, 100% 0, 86% 100%, 0 100%); } .rm-w { filter: drop-shadow(0 0 2px rgb(0 0 0 / .85)); }
+  .rm-b:focus-visible { outline: none; } .rm-b:focus-visible .rm-w { outline: 3px solid #fff; outline-offset: 3px; } .rm-b:focus-visible .rm-w, .rm-b:active .rm-w { background: #fff; color: #000; } .rm-b:is(:focus-visible, :active) .rm-w b { -webkit-text-stroke: 0; text-shadow: none; } @media (hover: hover) { .rm-b:hover .rm-w { background: #fff; color: #000; } .rm-b:hover .rm-w b { -webkit-text-stroke: 0; text-shadow: none; } }
+  @media (prefers-reduced-motion: no-preference) { .rm.new .rm-w { animation: rm-up .35s calc(var(--i) * 60ms + .15s) both; } .rm.new .rm-w i { animation: rm-in .2s .75s both; } } @keyframes rm-up { from { opacity: 0; translate: -50% 20%; } } @keyframes rm-in { from { opacity: 0; scale: 1.6; } } @media (prefers-reduced-motion: reduce) { .rm-in { transition: none; } }
+  @media (min-width: 768px) { .rm { aspect-ratio: 1760 / 800; } .rm-paint { -webkit-mask-image: var(--mw); mask-image: var(--mw); } .rm-art.w { display: block; } .rm-art.t { display: none; } .rm-name { inset-inline: 3%; gap: 1.4cqw; } .rm-name img { width: 5.6cqw; height: 4.2cqw; } .rm-name b { font-size: min(5.2cqw, calc(80cqw / (var(--long, 10) * .47))); } .rm-name span { display: flex; align-items: baseline; gap: 1.4cqw; } .rm-name small { margin: 0; font-size: max(16px, 1.6cqw); }
+    .rm-lids { left: 26.11%; top: 29.3%; width: 11.11%; } .rm-menu li { left: var(--L); top: var(--T); width: var(--W); height: var(--H); } .rm-w { left: var(--X); top: var(--Y); font-size: max(19px, 2.35cqw); transform: perspective(40cqw) rotateY(var(--turn, 0deg)) skewY(var(--skew, 0deg)); } }
+  @media (min-width: 1281px) { .rm { -webkit-mask: linear-gradient(90deg, transparent, #000 5% 95%, transparent); mask: linear-gradient(90deg, transparent, #000 5% 95%, transparent); } }
+  /* No pictures: the locker, and the same words as a list */
+  .rm-bare { aspect-ratio: auto; background: #161616; -webkit-mask: none; mask: none; } .rm-bare :is(.rm-pic, .rm-paint, .rm-art, .rm-lids) { display: none; } .rm-bare .rm-in { position: static; } .rm-bare .rm-name { position: static; height: auto; min-height: 5rem; padding: .9rem 4.5%; background: var(--team); border-bottom: 6px solid #fff; }
+  .rm-bare .rm-menu { position: static; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px 0 0; } .rm-bare .rm-menu li { position: static; width: auto; height: auto; } .rm-bare .rm-b { position: static; display: flex; align-items: center; min-height: 64px; padding: 0 1rem; background: #262626; } .rm-bare .rm-w { position: static; translate: none; transform: none; font-size: 1.6rem; padding-left: 0; } .rm-bare .rm-w b { -webkit-text-stroke: 0; text-shadow: none; } @media (min-width: 768px) { .rm-bare .rm-menu { grid-template-columns: repeat(3, 1fr); } }
+  /* The press in front of you, over the question */
+  .mh-pen.rm-pen { --ph: clamp(232px, 60vw, 400px); padding-top: calc(var(--ph) - 12px); border-top: 0; } .rm-press { position: absolute; z-index: -1; inset: 0 -1.25rem auto; height: var(--ph); overflow: hidden; background: #0c0c0c; } .rm-press img { width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: 50% 26%; } .rm-press::after { content: ''; position: absolute; inset: 70% 0 -1px; background: linear-gradient(transparent, #000); } @media (min-width: 700px) { .rm-press { inset-inline: 0; } .mh-pen.rm-pen { padding-bottom: 0; } }
+  .rm-press i { position: absolute; left: var(--x); top: var(--y); width: 70%; aspect-ratio: 1; translate: -50% -50%; background: radial-gradient(closest-side, #fff, rgb(255 255 255 / .55) 9%, rgb(255 255 255 / .16) 34%, transparent); opacity: 0; } @media (prefers-reduced-motion: no-preference) { .rm-press i { animation: rm-flash .32s var(--d) ease-out; } } @keyframes rm-flash { 12% { opacity: .85; } 30% { opacity: .2; } 42% { opacity: .55; } }
+  /* The paddock outside. It fills whatever it is put in; the truck stays in view on narrow screens */
+  .rm-out { --team: #ff0000; position: absolute; inset: 0; overflow: hidden; container-type: size; background: #0b0d14; } .rm-out > div { --w: max(100cqw, 160cqh); position: absolute; top: 50%; left: calc((100cqw - var(--w)) * .78); width: var(--w); aspect-ratio: 1.6; translate: 0 -50%; } .rm-out :is(img, span, svg) { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; } .rm-out span { background: var(--team); -webkit-mask: var(--m) 0 0 / 100% 100%; mask: var(--m) 0 0 / 100% 100%; } .rm-out.fade::after { content: ''; position: absolute; inset: 60% 0 -1px; background: linear-gradient(transparent, #000); }
+</style>
