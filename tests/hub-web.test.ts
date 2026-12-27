@@ -16,10 +16,10 @@ const pages = new Map(Object.keys(book).flatMap((t) => { try { return [[tabUrl(t
 let time: number, desk: HubDesk, env: HubWebEnv, mode: 'open' | 'hidden', kv: Map<string, string>, down: boolean, times: any;
 function papers(): Papers & { size(): number } { const d = new Map<string, any>(), k = new Map<string, string>(), s = new Map<string, any>(); return { size: () => d.size, all: () => [...d.values()], put: (kind, id, body) => { d.set(kind + id, { kind, id, body }); }, drop: (kind, id) => { d.delete(kind + id); }, get: (x) => k.get(x) ?? null, set: (x, v) => { k.set(x, v); }, sessions: { put: (id, x) => { s.set(id, structuredClone(x)); }, get: (id) => structuredClone(s.get(id)) ?? null, drop: (id) => { id ? s.delete(id) : s.clear(); }, sweep: (now) => { for (const [id, x] of s) if (x.exp < now) s.delete(id); } } }; }
 const ME = drivers.drivers.find((d) => contracts.contracts.some((c) => c.discordId === d.discordId && c.status === 'active' && c.league === 'L1' && c.role === 'main'))!;
-function start(m: 'open' | 'hidden') {
+function start(m: 'open' | 'hidden', store = papers()) {
   mode = m; let n = 0; kv = new Map([['managers', JSON.stringify(Object.fromEntries(rules.teams.map((t) => [t.name, ['boss']])))]]);
   const out: Outside = { now: () => time, id: () => `i${++n}`, text: async (u) => (down ? null : pages.get(u) ?? null), file: async (p) => (down ? null : p.endsWith('contracts.json') ? contracts : p.endsWith('drivers.json') ? drivers : null) as any, kv: { get: async (k) => kv.get(k) ?? null, put: async (k, v) => { kv.set(k, v); }, delete: async (k) => { kv.delete(k); } } as any, roles: async () => [{ id: 'r-member', name: 'Member', permissions: '0' }, { id: 'r-admin', name: 'Administrator', permissions: '0' }], member: async (id) => people.get(id) ?? null, times: async () => times, names: { member: 'Member', admin: 'Administrator' } };
-  desk = new HubDesk(papers(), out, { ...hubJson, trials: true, mode: m } as unknown as HubSettings);
+  desk = new HubDesk(store, out, { ...hubJson, trials: true, mode: m } as unknown as HubSettings);
   const op = async (c: any) => (c.op === 'tick' ? desk.tick() : c.op === 'code' ? desk.code(c) : c.op === 'session' ? desk.session(c) : c.op === 'logout' ? desk.signOut(c.session) : desk.call(c));
   env = { DISCORD_APP_ID: 'app', DISCORD_BOT_TOKEN: 'bot-token', DISCORD_CLIENT_SECRET: 'shh', GUILD_ID: 'g', SITE_URL: SITE, HUB: { idFromName: (x: string) => x, get: () => ({ fetch: async (_: string, i: any) => Response.json(await op(JSON.parse(i.body))) }) } as any };
 }
@@ -75,6 +75,11 @@ describe('the five-minute job', () => {
   it('keeps what it knew when GitHub or the workbook is down, and says so before it knows anything', async () => {
     down = true; const s = await signIn(ME.discordId); expect((await post('me', {}, s.token)).status).toBe(503); expect((await desk.tick()).log[0]).toMatch(/could not be read/); down = false; await desk.tick(); expect(desk.hub.grid.racers.length).toBeGreaterThan(50); expect(desk.hub.grid.rounds.length).toBeGreaterThan(8);
     down = true; time += 13 * 3600_000; await desk.tick(); expect(desk.hub.grid.racers.length).toBeGreaterThan(50); expect(desk.hub.grid.rounds.length).toBeGreaterThan(8);
+  });
+  it('an update never writes stories from what an older version knew, and works them out again', async () => {
+    const store = papers(); start('open', store); await desk.tick(); const team = desk.hub.grid.works!.L1.find((t) => t.pts > 0)!.name, old = JSON.parse(store.get('grid')!); delete old.works; for (const r of old.racers) { delete r.until; delete r.nextMain; }
+    store.set('grid', JSON.stringify(old)); store.set('grid:v', '1'); store.put('quote', 'q1', JSON.stringify({ id: 'q1', key: `team:${team}`, league: 'L1', round: 6, track: '', q: '?', text: 'Yes.', tone: 0, at: time, boss: true, team, on: 'style' })); store.put('fact', 'q:q1', JSON.stringify({ id: 'q:q1', f: { team: { is: 'team', season: 5, team, league: 'L1', drivers: [], signed: [] } } }));
+    start('open', store); expect(desk.hub.open_().quotes.find((q) => q.id === 'q1')!.f).toBeUndefined(); await desk.tick(); expect(desk.hub.open_().quotes.find((q) => q.id === 'q1')!.f!.team!.pos).toBeGreaterThan(0);
   });
   it('hands accepted call-outs to the market, once', async () => {
     vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2027-01-05T12:00:00Z') }); time = Date.now(); await desk.tick(); const [a, b] = desk.hub.grid.racers.filter((r) => r.id && r.seats.some((x) => x.league === 'L1' && x.role === 'main')), p = (r: any) => desk.hub.person({ id: r.id, name: '', admin: false });

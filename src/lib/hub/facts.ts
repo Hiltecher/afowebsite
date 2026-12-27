@@ -16,6 +16,8 @@ export type TeamFacts = {
   /** Who has signed for next season's race seats. */ signed?: string[]; left?: number; next?: [track: string, date: string];
 };
 export type PairFacts = { is: 'pair'; season: number; a: DriverFacts; b: DriverFacts; /** Rounds each of them finished ahead of the other. */ duel: [number, number] };
+/** Goes up when the facts of old stories have to be worked out again. */
+export const FACTS = 2;
 export type Facts = { driver?: DriverFacts; team?: TeamFacts; /** The driver a boss was asked about. */ about?: DriverFacts; pair?: PairFacts };
 
 /** The rounds of a league that are over. `at`: the day it happened. If a round has been raced since, what the table says now wasn't true then. */

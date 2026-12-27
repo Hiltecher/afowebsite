@@ -18,6 +18,8 @@ export type Grid = {
   rounds: RoundFacts[]; table: Record<League, { key: string; pts: number }[]>;
   /** The last year's transfers, and the constructors' championship. */ moves?: Transfer[]; reigns?: Reign[]; makers?: Record<League, string[]>; /** The same with points. */ works?: Record<League, { name: string; pts: number }[]>;
 };
+/** Goes up when gridFrom puts something new in. What was kept from before is read again before anything is built on it. */
+export const SHAPE = '2';
 export type GridInput = {
   season: number; today: string; races: Race[]; lock: (r: Race, l: League) => number; teams: { name: string; league: League }[]; show: (team: string) => string; bosses: Record<string, string[]> | null;
   contracts: Contract[]; aliases: Record<string, string[]>; signups: { name: string; discordId: string }[]; sheet: SheetData | null; final: (r: Race) => boolean; /** src/data/bosses.json, and what teams were called before. */ changes?: Omit<Reign, 'key'>[]; oldNames?: Record<string, string[]>; /** src/data/lineups.json: who was in which car, once a team has said so. */ lineups?: Parameters<typeof racedFor>[5];

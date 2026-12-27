@@ -13,7 +13,7 @@ import { BACK, backQuestion, bondLabel, bossFair, bossLabel, bossQuestions, type
 import { guess, kindOf, type Kind as Sort } from './desk';
 import { headline } from './headline';
 import { foul } from './clean';
-import { driverFacts, pairFacts, teamFacts, type Facts } from './facts';
+import { FACTS, driverFacts, pairFacts, teamFacts, type Facts } from './facts';
 import { ACCEPT, CHALLENGE, label, moodOf, ordinal, questions, REPLIES, tidy, type Answer, type Question, type Story, type Tone } from './press';
 
 export type Settings = { mode: 'off' | 'hidden' | 'open'; /** Off until each practice server has a spare car for them. */ trials: boolean; rumourDays: number; waitDays: number; trialLaps: number; trialDays: number; pressDays: number; duckLimit: number; answersToShow: number; quoteLength: number; /** Hours between two private messages to the same person. */ messageHours: number };
@@ -43,7 +43,7 @@ type Mark = { id: string; at: number };
 type Pace = { id: string; session: string; track: string; laps: number; best: number | null };
 /** Somebody new in charge of a team, kept for good: a team only remembers who is there now. */
 type Chief = { id: string; team: string; key?: string; name: string; old?: string; back?: true; since: string };
-type Papers = { offer: Offer; rumour: Rumour; talk: Talk; trial: Trial; call: Call; belt: Belt; ask: Ask; quote: Quote; bond: Bond; watch: Watch; chief: Chief; fact: { id: string; f: Facts }; said: Said; news: News; note: Note; mute: Mute; mark: Mark; pace: Pace; fake: RoundFacts & { id: string } };
+type Papers = { offer: Offer; rumour: Rumour; talk: Talk; trial: Trial; call: Call; belt: Belt; ask: Ask; quote: Quote; bond: Bond; watch: Watch; chief: Chief; fact: { id: string; f: Facts; v?: number }; said: Said; news: News; note: Note; mute: Mute; mark: Mark; pace: Pace; fake: RoundFacts & { id: string } };
 type Kind = keyof Papers;
 const KINDS: Kind[] = ['offer', 'rumour', 'talk', 'trial', 'call', 'belt', 'ask', 'quote', 'bond', 'watch', 'chief', 'fact', 'said', 'news', 'note', 'mute', 'mark', 'pace', 'fake'];
 export type Store = { all(): { kind: string; id: string; body: string }[]; put(kind: string, id: string, body: string): void; drop(kind: string, id: string): void };
@@ -622,14 +622,18 @@ export class Hub {
   // ---------- For the news desk ----------
   private sorts = new Map<string, { on?: string; sort: Sort; from?: string }>();
   /** The background of a story, as it was when it happened. */
-  private fact = (id: string, make: () => Facts): { f?: Facts } => { const f = this.p.fact.get(id)?.f ?? make(); return Object.values(f).some(Boolean) ? { f } : {}; };
+  private known = (id: string) => { const x = this.p.fact.get(id); return x?.v === FACTS ? x.f : undefined; };
+  /** What it knows of the league was kept by an older version, so there may be things missing in it. No facts then: they would be kept for good. */
+  stale = false;
+  private fact = (id: string, make: () => Facts): { f?: Facts } => { const f = this.known(id) ?? (this.stale ? {} : make()); return Object.values(f).some(Boolean) ? { f } : {}; };
   private dayOf = (t: number) => new Date(t).toISOString().slice(0, 10);
   private quoteFacts = (q: Quote): Facts => { const g = this.grid, at = this.dayOf(q.at), round = q.track ? q.round : undefined; return q.boss ? { team: teamFacts(g, q.team!, round, at), ...(q.about ? { about: driverFacts(g, q.about, undefined, undefined, at) } : {}) } : { driver: driverFacts(g, q.key, q.league, round, at) }; };
   private callFacts = (c: Call): Facts => ({ pair: pairFacts(this.grid, c.from, c.to, c.league, c.state === 'done' ? c.round : undefined, this.dayOf(this.callAt(c))) });
   private moveFacts = (key: string, team: string, l: League, at: number): Facts => ({ driver: driverFacts(this.grid, key, l, undefined, this.dayOf(at)), team: teamFacts(this.grid, team, undefined, this.dayOf(at)) });
   /** Keeps the background of everything that has happened since last time. Afterwards it never changes. */
   private keepFacts() {
-    const keep = (id: string, f: Facts) => { if (!this.p.fact.has(id) && Object.values(f).some(Boolean)) this.save('fact', { id, f }); };
+    if (this.stale) return;
+    const keep = (id: string, f: Facts) => { if (!this.known(id) && Object.values(f).some(Boolean)) this.save('fact', { id, f, v: FACTS }); };
     for (const q of this.list('quote', (q) => !q.down)) keep(`q:${q.id}`, this.quoteFacts(q));
     for (const c of this.list('call', (c) => !c.void && (c.state === 'on' || c.state === 'done'))) keep(`c:${c.id}:${c.state}`, this.callFacts(c));
     for (const r of this.list('rumour', (r) => r.state !== 'off')) keep(`r:${r.id}`, this.moveFacts(r.key, r.team, this.racer(r.key)?.seats[0]?.league ?? 'L1', r.at));

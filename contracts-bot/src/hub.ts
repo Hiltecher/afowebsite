@@ -18,7 +18,7 @@ import { londonTime } from '../../src/lib/lineup-rules';
 import { findKey, NOW_TABS, readSheet, type SheetData } from '../../src/lib/market/data';
 import { Feed } from '../../src/lib/racecentre/feed';
 import { tabUrl, withdrawn, type Tab } from '../../src/lib/sheet';
-import { gridFrom, LEAGUES, type Grid, type League } from '../../src/lib/hub/grid';
+import { gridFrom, LEAGUES, SHAPE, type Grid, type League } from '../../src/lib/hub/grid';
 import { Hub, type Lap, type Person, type Settings, type Store } from '../../src/lib/hub/engine';
 
 export type HubSettings = Settings;
@@ -53,6 +53,7 @@ export class HubDesk {
   constructor(private db: Papers, private out: Outside, readonly s: HubSettings = settings, private races: Race[] = calendar, private season_ = season as { season: number; provisionalRound?: number }) {
     const kept = db.get('grid'); this.aliases = JSON.parse(db.get('aliases') || '{}');
     this.hub = new Hub(db, out, s, kept ? JSON.parse(kept) : { season: this.season_.season, racers: [], teams: [], races: [], rounds: [], table: { L1: [], L2: [] } });
+    this.hub.stale = db.get('grid:v') !== SHAPE;
   }
   /** Reports close at 23:59 the day after the race. An hour later the results count as final, unless the round is marked provisional. */
   private final = (r: Race) => this.season_.provisionalRound !== r.round && this.out.now() >= londonTime(new Date(Date.parse(`${r.date}T12:00:00Z`) + DAY).toISOString().slice(0, 10), '23:59').getTime() + HOUR;
@@ -81,7 +82,7 @@ export class HubDesk {
     const grid = gridFrom({ season: this.season_.season, today: new Date(now).toISOString().slice(0, 10), races: this.races, lock: (r, l) => lock.get(`${r.round}${l}`)!, teams: rules.teams.filter((t) => !withdrawn(teamName(t.name))), show: teamName, bosses: bosses ? JSON.parse(bosses) : null, contracts: contracts.contracts, aliases: contracts.aliases, signups: drivers.drivers, sheet, final: this.final, lineups, changes: bossChanges.changes, oldNames: (season as any).teamAliases });
     const text = JSON.stringify(grid); this.hub.grid = grid;
     if (text !== this.db.get('grid')) { this.db.set('grid', text); this.db.set('aliases', JSON.stringify(contracts.aliases)); }
-    this.db.set('grid:at', String(now));
+    this.db.set('grid:at', String(now)); this.db.set('grid:v', SHAPE); this.hub.stale = false;
     return true;
   }
   async tick(): Promise<{ log: string[]; notes: { user: string; text: string }[] }> {
@@ -89,7 +90,7 @@ export class HubDesk {
     this.busy = true;
     try {
       const now = this.out.now();
-      if (now - Number(this.db.get('grid:at') ?? 0) >= 10 * MIN && !(await this.look())) log.push('motorhome: the contracts could not be read, using what I had');
+      if ((this.hub.stale || now - Number(this.db.get('grid:at') ?? 0) >= 10 * MIN) && !(await this.look())) log.push('motorhome: the contracts could not be read, using what I had');
       for (const l of this.hub.watching()) {
         const t = await this.out.times(l).catch((e) => { log.push(`motorhome: no practice times from ${l} (${String(e?.message ?? e).slice(0, 120)})`); return null; });
         const known = new Map(this.hub.grid.racers.map((r) => [r.key, r.name])); if (t) this.hub.laps(l, t, t.cars, (n) => { const k = findKey(n, known, this.aliases); return known.has(k) ? k : undefined; });
