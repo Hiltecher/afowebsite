@@ -180,6 +180,20 @@
             ],
             "by": "cuff34",
             "at": "2026-12-24T18:10:12.162Z"
+          },
+          "Mandelbaum Motorsport": {
+            "drivers": [
+              {
+                "name": "Church Ortiz",
+                "discordId": "511940335161835540"
+              },
+              {
+                "name": "Joshi Mandelbaum",
+                "discordId": "460941776627433482"
+              }
+            ],
+            "by": "joshi.yamamoto",
+            "at": "2026-12-27T03:47:17.024Z"
           }
         },
         "board": {
