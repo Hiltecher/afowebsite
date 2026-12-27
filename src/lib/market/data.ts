@@ -1,7 +1,8 @@
 // What the market knows, read from the workbook's tabs (CSV text in, plain data out). Pure: whoever calls it does the fetching.
 import { canon, type EloRace } from '../elo';
 import { samePerson } from '../contract-rules';
-import { archiveRaces, archiveTeamResults, perTeam, ranked, resultTable, scaleFrom, tabRows, withdrawn, type Tab } from '../sheet';
+import { archiveRaces, archiveTeamResults, perTeam, ranked, resultTable, roundColumns, scaleFrom, tabRows, withdrawn, type Tab } from '../sheet';
+import { byPoints } from '../raced';
 import type { Scale } from './titles';
 
 export type League = 'L1' | 'L2';
@@ -9,7 +10,8 @@ export const LEAGUES: League[] = ['L1', 'L2'];
 export type Car = { key: string; name: string; team: string; place: number | 'DNF' };
 export type SeasonRace = { kind: 'feature' | 'sprint'; cars: Car[] };
 export type SeasonRound = { round: number; track: string; races: SeasonRace[] };
-export type LeagueData = { rounds: SeasonRound[]; drivers: { key: string; name: string; team: string; pts: number }[]; teams: { name: string; pts: number }[] };
+/** `moved`: drivers who raced for another team in a round than the sheet gives them, as the points show. By "round/driver". */
+export type LeagueData = { moved?: Record<string, string>; rounds: SeasonRound[]; drivers: { key: string; name: string; team: string; pts: number }[]; teams: { name: string; pts: number }[] };
 export type SheetData = { history: EloRace[]; scale: Scale; /** The last team each driver raced for in Season 4, under the name it had then. */ before?: Record<string, string> } & Record<League, LeagueData>;
 
 const ARCHIVE: Tab[] = ['s1Drivers', 's2Drivers', 's3Drivers', 's4Drivers'];
@@ -45,9 +47,11 @@ const num = (v?: string) => parseFloat(v ?? '') || 0;
 function leagueFrom(results: string[][], standings: string[][], teams: string[][]): LeagueData | null {
   const S = ranked(standings), C = ranked(teams), rounds = roundsFrom(results);
   if (!S?.body.length || !C?.body.length || !rounds.length) return null;
+  const points = (T: NonNullable<ReturnType<typeof ranked>>, key: (n: string) => string) => T.body.map((r) => ({ key: key(r[1]), rounds: new Map(roundColumns(T.header, T.total).map((g) => [g.round, g.cols.reduce((n, i) => n + num(r[i]), 0)])) }));
+  const moved = byPoints(rounds.map((r) => r.round), (round) => new Map(rounds.find((r) => r.round === round)!.races.flatMap((r) => r.cars.map((c) => [c.key, c.team] as const))), points(S, keyOf), points(C, (n) => n.trim()));
   const teamOf = new Map(resultTable(results)!.body.map((r) => [keyOf(r[0]), r[1]?.trim() ?? '']));
   return {
-    rounds,
+    rounds, moved: Object.fromEntries(moved),
     drivers: S.body.map((r) => ({ key: keyOf(r[1]), name: r[1].trim(), team: teamOf.get(keyOf(r[1])) ?? '', pts: num(r[S.total]) })),
     teams: C.body.map((r) => ({ name: r[1].trim(), pts: num(r[C.total]) })).filter((t) => !withdrawn(t.name)),
   };

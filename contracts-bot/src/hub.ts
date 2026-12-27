@@ -60,7 +60,7 @@ export class HubDesk {
   private async sheet(now: number): Promise<SheetData | null> {
     const kept = this.db.get('sheet'), at = Number(this.db.get('sheet:at') ?? 0), had = this.hub.grid.rounds;
     const due = this.races.some((r) => Date.parse(`${r.date}T18:00:00Z`) < now && LEAGUES.some((l) => !had.some((x) => x.league === l && x.round === r.round && x.final)));
-    if (kept && now - at < (due ? 30 * MIN : 12 * HOUR)) return JSON.parse(kept);
+    if (kept && now - at < (due ? 30 * MIN : 12 * HOUR)) { const was = JSON.parse(kept) as SheetData; if (was.L1.moved || now - at < 30 * MIN) return was; } // kept by an older version, without what the points say: read it again
     const csv: Partial<Record<Tab, string>> = {};
     await Promise.all([...NOW_TABS, 's4Drivers' as const].map(async (t) => { const x = await this.out.text(tabUrl(t)); if (x) csv[t] = x; }));
     const data = readSheet(csv, false);
@@ -72,12 +72,12 @@ export class HubDesk {
   }
   /** Reads the league again. False if the contracts can't be read: then what we knew stays. */
   async look(): Promise<boolean> {
-    const now = this.out.now(), [contracts, drivers, bosses] = await Promise.all([this.out.file<ContractsDoc>('src/data/contracts.json'), this.out.file<DriversDoc>('src/data/drivers.json'), this.out.kv.get('managers')]);
+    const now = this.out.now(), [contracts, drivers, bosses, lineups] = await Promise.all([this.out.file<ContractsDoc>('src/data/contracts.json'), this.out.file<DriversDoc>('src/data/drivers.json'), this.out.kv.get('managers'), this.out.file<any>('src/data/lineups.json')]);
     if (!contracts || !drivers) return false;
     const sheet = await this.sheet(now), lock = new Map<string, number>();
     for (const r of this.races) for (const l of LEAGUES) lock.set(`${r.round}${l}`, (r.date >= new Date(now - DAY).toISOString().slice(0, 10) && Date.parse(r.date) - now < 8 * DAY ? await startOf({ kv: this.out.kv } as Deps, r, l).catch(() => londonTime(r.date, DEFAULT_START[l])) : londonTime(r.date, DEFAULT_START[l])).getTime());
     this.aliases = contracts.aliases;
-    const grid = gridFrom({ season: this.season_.season, today: new Date(now).toISOString().slice(0, 10), races: this.races, lock: (r, l) => lock.get(`${r.round}${l}`)!, teams: rules.teams.filter((t) => !withdrawn(teamName(t.name))), show: teamName, bosses: bosses ? JSON.parse(bosses) : null, contracts: contracts.contracts, aliases: contracts.aliases, signups: drivers.drivers, sheet, final: this.final, changes: bossChanges.changes, oldNames: (season as any).teamAliases });
+    const grid = gridFrom({ season: this.season_.season, today: new Date(now).toISOString().slice(0, 10), races: this.races, lock: (r, l) => lock.get(`${r.round}${l}`)!, teams: rules.teams.filter((t) => !withdrawn(teamName(t.name))), show: teamName, bosses: bosses ? JSON.parse(bosses) : null, contracts: contracts.contracts, aliases: contracts.aliases, signups: drivers.drivers, sheet, final: this.final, lineups, changes: bossChanges.changes, oldNames: (season as any).teamAliases });
     const text = JSON.stringify(grid); this.hub.grid = grid;
     if (text !== this.db.get('grid')) { this.db.set('grid', text); this.db.set('aliases', JSON.stringify(contracts.aliases)); }
     this.db.set('grid:at', String(now));

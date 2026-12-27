@@ -75,6 +75,11 @@ describe('what his drivers make of it', () => {
   it('nothing about bars or private talks reaches the public', () => { doIt(as('ann'), { do: 'open', level: 'bosses', when: 'next' }); expect(JSON.stringify(hub.open_())).not.toMatch(/Strained|Steady|open to offers/); });
 });
 
+it('a question about a result that turns out to be wrong is taken back, unless it was answered', () => {
+  const g = grid(); start(g); hub.tick(); time += DAY; hub.tick(); for (const [k, x] of [...papers]) if (x.kind === 'ask' && JSON.parse(x.body).boss === 'Red') { papers.delete(k); (hub as any).drop('ask', x.id); }
+  const id = put('double', { double: true }); g.rounds.at(-1)!.races[0].team.bob = 'Blue'; hub.tick(); expect(hub.act(boss('Red'), { do: 'answer', id, pick: 0 })).toMatchObject({ ok: false });
+});
+
 it('every question a boss or his drivers can get reads well', () => {
   const who = { key: 'x', name: 'Sam X' }, all: BossStory = { team: 'Red', track: 'Spa', next: 'Baku', left: 3, wait: 14, signed: who, ahead: who, stays: who, released: who, gone: who, linked: { ...who, other: 'Blue' }, openTo: who, cold: { ...who, said: 'No.' }, warm: { ...who, said: 'Yes.' }, win: who, podium: who, double: true, out: true, dry: 4, behind: { ...who, other: 'Kim' }, seats: 2, unsigned: who, pos: 6, above: 'Blue', below: 'Green', took: { ...who, other: 'Kim' }, first: true, drives: true, exGood: { ...who, other: 'Blue', place: 'second' }, exBad: { ...who, other: 'Blue', result: "didn't finish" }, exHigh: { ...who, other: 'Blue', place: 'third' }, exLow: { ...who, other: 'Blue', place: 'eighteenth' } };
   const seen = new Set([all, { ...all, back: true }, { ...all, win: undefined }, { ...all, win: undefined, podium: undefined, double: false, out: false }].flatMap((s) => bossFair(s).map((x) => { for (const q of x.asks) { expect(q.answers).toHaveLength(4); for (const t of [q.text, ...q.answers.map((a) => a.text)]) { expect(t).not.toMatch(/[{}]|undefined| {2}|[—–]/); expect(t).toMatch(/[.?!"]$/); expect(t.length).toBeLessThan(200); } } return x.of.id; })));

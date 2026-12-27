@@ -183,3 +183,10 @@ it('trials can be switched off: nobody can ask for one, and the page is told', (
   const off = new Hub({ all: () => [], put: () => {}, drop: () => {} }, { now: () => NOW, id: () => 'x' }, { ...settings, trials: false }, build()), k = off.grid.table.L1[0].key, me = { id: 'x', name: '', admin: false, key: k, teams: [] };
   expect(off.act(me, { do: 'askTrial', team: off.grid.teams.find((t) => t.bosses.length)!.name })).toMatchObject({ ok: false, error: 'Trials are not open yet.' }); expect(off.view(me).trials).toBe(false);
 });
+
+it('knows which car a driver was in that night, whatever team the sheet gives him for the season', () => {
+  const sheet = readSheet(workbook({ rounds: 6 }) as any, false)!, six = sheet.L2.rounds.find((r) => r.round === 6)!, car = six.races[0].cars[0], other = six.races[0].cars.find((c) => c.team !== car.team)!.team;
+  const at = (x: object) => gridFrom({ season: 5, today: '2027-01-04', races, lock: () => 0, teams: rules.teams, show: teamName, bosses: null, contracts: [], aliases: {}, signups: [], sheet, final: () => true, ...x } as any).rounds.find((r) => r.league === 'L2' && r.round === 6)!.races[0].team[car.key];
+  expect(at({})).toBe(teamName(car.team)); expect(at({ sheet: { ...sheet, L2: { ...sheet.L2, moved: { [`6/${car.key}`]: other } } } })).toBe(teamName(other)); // the constructors' points say so
+  expect(at({ lineups: { rounds: { 6: { L2: { teams: { [other]: { drivers: [{ name: car.name }] } } } } } } })).toBe(teamName(other)); // or his team did
+});

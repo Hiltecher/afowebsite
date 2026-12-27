@@ -4,8 +4,9 @@ import { canon } from './elo';
 import { canonTeam } from './rivalries';
 import { getArchive, getLeague1, getLeague2, getSeasonShape, getTeamRaceLog, teamColor, type TeamRace } from './sheet';
 import { SEASON, driverContracts, races as calendar, teamName, teamSheet } from './contracts';
-import { inForce, roleOn, samePerson, type Contract } from './contract-rules';
+import { roleOn, type Contract } from './contract-rules';
 import type { LineupsDoc } from './lineup-rules';
+import * as rule from './raced';
 import lineupData from '../data/lineups.json';
 
 type League = 'L1' | 'L2';
@@ -60,41 +61,20 @@ type Pts = { name: string; rounds?: { round: number; pts: number | null }[] };
  * another team is under in a round, they drove for the other team that round.
  */
 export function settle(log: TeamRace[], league: League, drivers: Pts[], teams: Pts[]): TeamRace[] {
-  const moved = new Map<string, string>(), at = (x: Pts, round: number) => x.rounds?.find((r) => r.round === round)?.pts ?? 0;
-  const mine = log.filter((r) => r.season === SEASON && r.league === league);
-  for (const round of new Set(mine.map((r) => r.round!))) {
-    const ran = new Map(mine.filter((r) => r.round === round).flatMap((r) => Object.entries(r.drivers).map(([k, x]) => [k, canonTeam(x.team)] as const)));
-    const got = drivers.map((x) => ({ key: canon(x.name), pts: at(x, round) })).filter((x) => x.pts > 0 && ran.has(x.key));
-    const off = teams.map((t) => ({ name: t.name, by: at(t, round) - got.filter((x) => ran.get(x.key) === canonTeam(t.name)).reduce((n, x) => n + x.pts, 0) })).filter((t) => Math.abs(t.by) > 0.01);
-    for (const over of off.filter((t) => t.by < 0)) {
-      const under = off.filter((t) => Math.abs(t.by + over.by) < 0.01), who = got.filter((x) => ran.get(x.key) === canonTeam(over.name) && Math.abs(x.pts + over.by) < 0.01);
-      if (under.length === 1 && who.length === 1) moved.set(`${round}/${who[0].key}`, under[0].name);
-    }
-  }
+  const mine = log.filter((r) => r.season === SEASON && r.league === league), pts = (x: Pts) => new Map((x.rounds ?? []).map((r) => [r.round, r.pts ?? 0])), named = new Map(teams.map((t) => [canonTeam(t.name), t.name]));
+  const ran = (round: number) => new Map(mine.filter((r) => r.round === round).flatMap((r) => Object.entries(r.drivers).map(([k, x]) => [k, canonTeam(x.team)] as const)));
+  const moved = rule.byPoints([...new Set(mine.map((r) => r.round!))], ran, drivers.map((x) => ({ key: canon(x.name), rounds: pts(x) })), teams.map((t) => ({ key: canonTeam(t.name), rounds: pts(t) }))); for (const [k, t] of moved) moved.set(k, named.get(t) ?? t);
   return log.map((r) => (r.season !== SEASON || r.league !== league ? r
     : { ...r, drivers: Object.fromEntries(Object.entries(r.drivers).map(([k, x]) => [k, { ...x, team: moved.get(`${r.round}/${k}`) ?? x.team }])) }));
 }
 
 // ---------- Which team a driver was with ----------
 const same = (a: string, b: string) => canonTeam(teamName(a)) === canonTeam(teamName(b));
-const dayOf = (round: number) => calendar.find((r) => r.round === round)?.date ?? '';
-/** A one-off or short loan that covers this round. */
-const roundDeal = (deals: Contract[], league: League, round: number) => deals.find((c) => c.league === league && c.status !== 'rumoured' && c.rounds?.includes(round) && c.signed <= dayOf(round) && !(c.status === 'ended' && c.ended && c.ended <= dayOf(round)));
-/** Contracts in force on race day, a main seat first. */
-const standing = (deals: Contract[], league: League, round: number) => { const day = dayOf(round); return deals.filter((c) => c.league === league && !c.rounds?.length && inForce(c, day, calendar, SEASON)).sort((a, b) => Number(roleOn(b, day) === 'main') - Number(roleOn(a, day) === 'main')); };
-const lineupTeam = (doc: LineupsDoc, name: string, league: League, round: number) => Object.entries(doc.rounds[String(round)]?.[league]?.teams ?? {}).find(([, e]) => e.drivers.some((d) => samePerson({ driver: d.name }, { driver: name })))?.[0];
-
-/**
- * The team a driver raced for in a round this season. The Results tab has one team per driver for the whole season, so once someone
- * moves, their earlier races read as the new team's too. A declared lineup or a one-off says who the car belonged to. Otherwise the
- * sheet stands, unless their deal with that team was only signed after the race.
- */
-export function racedFor(name: string, league: League, round: number, sheet: string, deals: Contract[], doc: LineupsDoc): string {
-  const sure = lineupTeam(doc, name, league, round) ?? roundDeal(deals, league, round)?.team;
-  if (sure) return teamName(sure);
-  const held = standing(deals, league, round);
-  return held.length && !held.some((c) => same(c.team, sheet)) && deals.some((c) => c.league === league && same(c.team, sheet) && c.signed > dayOf(round)) ? teamName(held[0].team) : sheet;
-}
+const about = { races: calendar, season: SEASON, team: (t: string) => canonTeam(teamName(t)) };
+const dayOf = (round: number) => rule.dayOf(calendar, round), lineupTeam = (doc: LineupsDoc, name: string, league: League, round: number) => rule.lineupTeam(doc, name, league, round);
+const roundDeal = (deals: Contract[], league: League, round: number) => rule.roundDeal(deals, league, round, about), standing = (deals: Contract[], league: League, round: number) => rule.standing(deals, league, round, about);
+/** The team a driver raced for in a round this season: raced.ts has the rule. */
+export const racedFor = (name: string, league: League, round: number, sheet: string, deals: Contract[], doc: LineupsDoc) => rule.racedFor(name, league, round, sheet, deals, doc, about);
 
 /** A driver's season as a line per team, in the order they drove for them. A race they missed goes to the team they were with. */
 export function byTeam(name: string, season: number, league: League, rounds: RoundGroup[], raced: (string | null)[], deals: Contract[], doc: LineupsDoc, team = ''): Line[] {

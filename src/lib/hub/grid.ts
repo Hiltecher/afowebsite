@@ -1,6 +1,7 @@
 // Who is who: drivers, seats, teams, rounds and results, put together from the contracts, the signups and the workbook. Pure, so the bot, the demo
 // and the tests all build it the same way.
 import { endedBy, heldIn, inForce, roleOn, samePerson, type Contract, type Race, type Role } from '../contract-rules';
+import { racedFor } from '../raced';
 import { findKey, isIn, keyOf, LEAGUES, type League, type SheetData } from '../market/data';
 export { LEAGUES, type League };
 
@@ -19,7 +20,7 @@ export type Grid = {
 };
 export type GridInput = {
   season: number; today: string; races: Race[]; lock: (r: Race, l: League) => number; teams: { name: string; league: League }[]; show: (team: string) => string; bosses: Record<string, string[]> | null;
-  contracts: Contract[]; aliases: Record<string, string[]>; signups: { name: string; discordId: string }[]; sheet: SheetData | null; final: (r: Race) => boolean; /** src/data/bosses.json, and what teams were called before. */ changes?: Omit<Reign, 'key'>[]; oldNames?: Record<string, string[]>;
+  contracts: Contract[]; aliases: Record<string, string[]>; signups: { name: string; discordId: string }[]; sheet: SheetData | null; final: (r: Race) => boolean; /** src/data/bosses.json, and what teams were called before. */ changes?: Omit<Reign, 'key'>[]; oldNames?: Record<string, string[]>; /** src/data/lineups.json: who was in which car, once a team has said so. */ lineups?: Parameters<typeof racedFor>[5];
 };
 const ORDER: Record<Role, number> = { main: 0, loan: 1, reserve: 2, 'one-off': 3 };
 
@@ -56,6 +57,9 @@ export function gridFrom(x: GridInput): Grid {
     const old = x.sheet?.before?.[r.key], all = [...left.filter((l) => l.r === r).sort((a, b) => b.date.localeCompare(a.date)).map((l) => l.team), ...(old && now.has(old.toLowerCase().trim()) ? [now.get(old.toLowerCase().trim())!] : [])];
     const was = [...new Set(all)].filter((t) => now.has(t.toLowerCase()) && !r.seats.some((s) => s.team === t)); if (was.length) r.was = was;
   }
+  // The team he drove for that night, by the same rule as on his own page.
+  const mine = new Map<string, Contract[]>(), dealsOf = (name: string) => mine.get(name) ?? (mine.set(name, x.contracts.filter((c) => samePerson({ driver: c.driver }, { driver: name }, x.aliases))), mine.get(name)!), about = { races: x.races, season: x.season, team: x.show };
+  const drove = (l: League, round: number, c: { key: string; name: string; team: string }) => x.show(racedFor(c.name, l, round, x.sheet![l].moved?.[`${round}/${c.key}`] ?? c.team, dealsOf(c.name), x.lineups, about));
   const reigns = (x.changes ?? []).map((c): Reign => { const r = [...racers.values()].find((r) => samePerson({ driver: r.name }, { driver: c.name }, x.aliases)); return { ...c, team: x.show(c.team), ...(r ? { key: r.key } : {}) }; });
   for (const r of racers.values()) r.seats.sort((a, b) => ORDER[a.role] - ORDER[b.role] || a.league.localeCompare(b.league));
   return {
@@ -63,7 +67,7 @@ export function gridFrom(x: GridInput): Grid {
     races: x.races.map((r) => ({ ...r, lock: { L1: x.lock(r, 'L1'), L2: x.lock(r, 'L2') } })),
     rounds: x.sheet ? LEAGUES.flatMap((l) => x.sheet![l].rounds.filter((r) => r.races.length && r.races.every(isIn)).map((r) => ({
       league: l, round: r.round, track: r.track, final: x.races.some((y) => y.round === r.round && x.final(y)),
-      races: r.races.map((y) => ({ place: Object.fromEntries(y.cars.map((c) => [c.key, c.place])), team: Object.fromEntries(y.cars.map((c) => [c.key, x.show(c.team)])) })) }))) : [],
+      races: r.races.map((y) => ({ place: Object.fromEntries(y.cars.map((c) => [c.key, c.place])), team: Object.fromEntries(y.cars.map((c) => [c.key, drove(l, r.round, c)])) })) }))) : [],
     moves, reigns, makers: { L1: x.sheet?.L1.teams.map((t) => x.show(t.name)) ?? [], L2: x.sheet?.L2.teams.map((t) => x.show(t.name)) ?? [] },
     table: { L1: x.sheet?.L1.drivers.map((d) => ({ key: d.key, pts: d.pts })) ?? [], L2: x.sheet?.L2.drivers.map((d) => ({ key: d.key, pts: d.pts })) ?? [] },
   };

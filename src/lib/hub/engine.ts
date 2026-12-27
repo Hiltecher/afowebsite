@@ -460,6 +460,11 @@ export class Hub {
   private isBoss = (team: string, key: string) => { const id = this.racer(key)?.id; return !!id && this.bossesOf(team).includes(id); };
   /** At most one interview a week for each team, and only if there is a story in it. */
   private interviews(now: number) {
+    // A result can be put right after the press have been: who was in which car, or a penalty. A question that no longer holds goes, unless it was answered.
+    for (const a of this.list('ask', (a) => !!a.boss && !a.done && now < a.until && this.lately(a.league)?.round === a.round)) {
+      const s = this.bossStory(a.boss!), holds = new Set(s ? bossFair(s).map((x) => x.of.id) : []), list = a.list.filter((q) => { const id = q.id.replace(/-\d+$/, ''); return !['win', 'podium', 'double', 'out', 'dry'].includes(id) || holds.has(id); });
+      if (list.length === a.list.length) continue; if (list.length) this.save('ask', { ...a, list }); else { this.drop('ask', a.id); this.drop('mark', `boss:${a.boss}`); }
+    }
     for (const t of this.grid.teams) {
       const key = `team:${t.name}`, had = this.p.mark.get(`boss:${t.name}`); if (!t.bosses.length || (had && now - had.at < (this.s.mode === 'open' ? 7 * DAY : MIN)) || this.list('ask', (a) => a.boss === t.name && a.done < a.list.length && now < a.until).length) continue;
       const s = this.bossStory(t.name); if (!s) continue;
@@ -575,7 +580,7 @@ export class Hub {
   private showCall = (c: Call) => ({ id: c.id, league: c.league, round: c.round, track: this.grid.races.find((r) => r.round === c.round)?.track ?? '', state: c.state, a: this.side(c.from, c.league, c.line), b: this.side(c.to, c.league, c.back), winner: c.winner ?? null, holds: this.belt(c.league).holder, void: !!c.void, belt: c.belt ?? null, stake: c.state === 'on' || c.state === 'asked' ? [c.from, c.to].includes(this.belt(c.league).holder ?? '') || !this.belt(c.league).holder : false });
   private side = (key: string, l: League, line?: string) => { const m = this.mood(key); return { key, name: this.nameOf(key), team: this.teamIn(key, l), line, ...(m.shown ? { mood: { v: Math.round(m.v), says: m.says } } : {}) }; };
   private teamIn = (key: string, l: League) => (this.racer(key)?.seats.find((s) => s.league === l) ?? this.racer(key)?.seats[0])?.team;
-  private showQuote = (q: Quote) => ({ id: q.id, key: q.key, name: q.boss ? q.by ?? `The ${q.team} boss` : this.nameOf(q.key), team: q.team ?? this.teamAt(q.key, q.league, q.round), league: q.league, round: q.round, track: q.track, q: q.q, text: q.text, at: q.at, ...(q.about ? { about: { key: q.about, name: this.nameOf(q.about) } } : {}), ...(q.reply ? { reply: q.reply.text } : {}), ...(q.boss ? { boss: true as const } : {}), ...(q.safe ? { safe: true as const } : {}), ...(q.broken ? { broken: q.broken } : {}) });
+  private showQuote = (q: Quote) => ({ id: q.id, key: q.key, name: q.boss ? q.by ?? `The ${q.team} boss` : this.nameOf(q.key), team: q.boss || !q.track ? q.team ?? this.teamAt(q.key, q.league, q.round) : this.teamAt(q.key, q.league, q.round), league: q.league, round: q.round, track: q.track, q: q.q, text: q.text, at: q.at, ...(q.about ? { about: { key: q.about, name: this.nameOf(q.about) } } : {}), ...(q.reply ? { reply: q.reply.text } : {}), ...(q.boss ? { boss: true as const } : {}), ...(q.safe ? { safe: true as const } : {}), ...(q.broken ? { broken: q.broken } : {}) });
   private showBelt = (l: League) => { const b = this.belt(l); return { league: l, holder: b.holder && { key: b.holder, name: this.nameOf(b.holder), team: this.teamIn(b.holder, l) }, defences: b.defences, since: this.track(b.since), past: b.past.slice(-8).reverse().map((p) => ({ key: p.key, name: this.nameOf(p.key), team: this.teamIn(p.key, l), since: this.track(p.round), defences: p.defences })) }; };
   private track = (round: number) => this.grid.races.find((r) => r.round === round)?.track ?? null;
   /** What the whole site may show. Nothing private is in here: no approaches, no trials, no accounts. */

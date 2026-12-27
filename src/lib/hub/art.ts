@@ -2,6 +2,7 @@
 // Nothing private: names, teams and pictures that are on the site already.
 import hub from '../../data/hub.json';
 import contracts from '../../data/contracts.json';
+import lineups from '../../data/lineups.json';
 import managed from '../../data/contract-rules.json';
 import bossChanges from '../../data/bosses.json';
 import signups from '../../data/drivers.json';
@@ -36,7 +37,7 @@ export async function art() {
 export async function demoGrid() {
   const csv: Partial<Record<Tab, string>> = {};
   await Promise.all([...NOW_TABS, 's4Drivers' as const].map(async (t) => { try { const r = await fetch(tabUrl(t)); if (r.ok) csv[t] = await r.text(); } catch { /* the demo does without */ } }));
-  const now = Date.now(), grid = gridFrom({ season: season.season, today: today(), races, lock: (r, l) => londonTime(r.date, l === 'L1' ? season.sessions.league1.quali : season.sessions.league2.quali).getTime(), teams: (managed.teams as { name: string; league: 'L1' | 'L2' }[]).filter((t) => !withdrawn(teamName(t.name))), show: teamName, bosses: Object.fromEntries(managed.teams.map((t) => [t.name, [`boss:${teamName(t.name)}`]])), contracts: contracts.contracts as Contract[], aliases, signups: signups.drivers, sheet: readSheet(csv, false), final: (r) => now > Date.parse(`${r.date}T20:00:00Z`) + 86_400_000, changes: bossChanges.changes, oldNames: (season as any).teamAliases });
+  const now = Date.now(), grid = gridFrom({ season: season.season, today: today(), races, lock: (r, l) => londonTime(r.date, l === 'L1' ? season.sessions.league1.quali : season.sessions.league2.quali).getTime(), teams: (managed.teams as { name: string; league: 'L1' | 'L2' }[]).filter((t) => !withdrawn(teamName(t.name))), show: teamName, bosses: Object.fromEntries(managed.teams.map((t) => [t.name, [`boss:${teamName(t.name)}`]])), contracts: contracts.contracts as Contract[], aliases, signups: signups.drivers, sheet: readSheet(csv, false), final: (r) => now > Date.parse(`${r.date}T20:00:00Z`) + 86_400_000, lineups: lineups as any, changes: bossChanges.changes, oldNames: (season as any).teamAliases });
   // Where we know who took over, he is the boss here too, with his account as a driver.
   for (const c of grid.reigns ?? []) if (!c.until && c.key) { const t = grid.teams.find((t) => t.name === c.team); if (t) t.bosses = [`driver:${c.key}`]; }
   return { ...grid, racers: grid.racers.filter((r) => r.seats.length || r.id).map((r) => ({ ...r, id: `driver:${r.key}` })) };
