@@ -100,11 +100,18 @@ Four things live there, and each one ends somewhere else in the league. The rule
 - **Call-outs.** One per driver, league and round, until that league's qualifying. They show in the Race Centre and are always on offer as a head to head in Paddock Market. They are settled once results are final: an hour after reports close, and never while the round is `provisionalRound`. Two sprints: more races ahead, then the better finish. Each league has a belt that goes to whoever beats the holder; turning down two in a row costs the holder the belt.
 - **Press pen.** Two questions after each round, picked by what the results show, for six days. Every answer has a tone, which moves the driver along the bar from sportsman to showman. The bar shows after three answers, and his pose on his driver page follows it at the next build. A driver can put an answer in his own words; administrators can take a quote, or only the answer to it, down in the Quotes tab, which only they see. Whoever said it is told. A driver who is named may answer back once.
 
+**Paddock Talk** (`/paddock`, and "The feed" in the Motorhome) is what everybody sees of those answers: posts by six outlets the league made up, CCB News and AFO Sports among them. The outlets are invented, the quotes never are, and every place that shows a post says so.
+
+- The bot only says what sort of story a quote is and whose turn it is (`src/lib/hub/desk.ts`). The posts are put together in the browser from public data alone (`feed.ts`), so the same data always gives the same feed. Nobody can post or comment, and there are no likes.
+- Everything the outlets can say is in `src/lib/hub/outlets.ts`, with the rules for writing it at the top. Never move or remove a line there: older posts would change. New lines go at the end of a list, with the day they came in.
+- Call-outs, belts, rumours, offers, new team bosses and the last two weeks' transfers are posts too. A transfer never says why, or whose idea it was, and one that ended for a private reason isn't there at all.
+- The Quotes tab stays as it was, for administrators: the words as they were said, and under them how the press told it. Taking a quote down also takes down the answers to it, the questions that repeat it and the messages with it in them. "Use plain wording" keeps the quote and drops the joke.
+
 Signing in lasts 14 days, in every tab of that browser; Discord is asked again every ten minutes whether he is still a member.
 
 Who is who goes by Discord account only, never by name: drivers from the contracts and signups, bosses from `/manager`. A driver with no account on record can't take part. Everything is kept in a Durable Object (`contracts-bot/src/hub.ts`), nothing in this repo. The public address (`/hub/api/public`) holds names, teams and quotes, and no accounts.
 
-**To try it:** on any preview, `/motorhome/?demo` runs the same rules in the browser with the real grid and invented accounts. What you do there shows on that preview's other pages in the same tab. It doesn't run on afoleague.uk.
+**To try it:** on any preview, `/motorhome/?demo` runs the same rules in the browser with the real grid and invented accounts. A few drivers and bosses have already said something in it, so that the feed isn't empty (`src/scripts/hub-demo.ts`). What you do there shows on that preview's other pages in the same tab. It doesn't run on afoleague.uk.
 
 ## Contracts and transfers
 

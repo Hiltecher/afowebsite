@@ -1,21 +1,25 @@
 ---
-// The boss on his team's page: what kind of boss he is, where he says the team will finish, and what he told the press. Not there until he has spoken.
+// The boss on his team's page: what kind of boss he is, where he says the team will finish, and the posts with what he told the press. Not there until he has spoken.
 import Look from './Look.astro';
+import PostLook from './PostLook.astro';
 import { hubApi, hubMode } from '../../lib/hub/art';
 const { team, principal } = Astro.props as { team: string; principal?: string };
 ---
-{hubMode !== 'off' && <Fragment><Look /><section class="bs" id="boss" data-boss-of={team} data-principal={principal} data-api={hubApi} data-mode={hubMode} hidden><div class="max-w-6xl mx-auto px-5 py-14 md:py-20"></div></section></Fragment>}
+{hubMode !== 'off' && <Fragment><Look /><PostLook /><section class="bs" id="boss" data-boss-of={team} data-principal={principal} data-api={hubApi} data-mode={hubMode} hidden><div class="max-w-6xl mx-auto px-5 py-14 md:py-20"></div></section></Fragment>}
 <style is:global>
   .bs { background: #000; color: #fff; } .bs h2 { font-size: clamp(3rem, 9vw, 4.5rem); } .bs-top { display: grid; gap: 1.5rem 2.5rem; margin-top: 1.5rem; } @media (min-width: 760px) { .bs-top { grid-template-columns: 340px minmax(0, 1fr); align-items: center; } }
-  .bs-aim { margin-top: 1.25rem; font-size: 1.25rem; font-weight: 600; line-height: 1.35; } .bs-aim b { font-family: var(--font-display); font-weight: 900; font-size: 1.75rem; } .bs .ms-list { display: grid; gap: 2rem 2.5rem; margin-top: 2.25rem; } @media (min-width: 900px) { .bs .ms-list { grid-template-columns: 1fr 1fr; align-items: start; } }
+  .bs-aim { margin-top: 1.25rem; font-size: 1.25rem; font-weight: 600; line-height: 1.35; } .bs-aim b { font-family: var(--font-display); font-weight: 900; font-size: 1.75rem; } .bs-talk { margin-top: 3rem; } .bs-talk h3 { font-size: clamp(2.25rem, 7vw, 3rem); margin-bottom: .75rem; }
 </style>
 <script>
-  import { aim, art, bar, el, everyone, figure, onSite, quote } from '../../scripts/hub';
+  import { aim, art, bar, el, everyone, figure, onSite } from '../../scripts/hub';
+  import { feed } from '../../lib/hub/feed';
+  import { fewPosts } from '../../scripts/paddock';
+  import { teamKey } from '../../lib/market/names';
   const s = document.querySelector<HTMLElement>('[data-boss-of]');
   if (s && (s.dataset.mode === 'open' || !onSite())) (async () => {
     const [p, a] = await Promise.all([everyone(s.dataset.api!, s.dataset.mode!), art().catch(() => null)]), team = s.dataset.bossOf!; if (!p || !a) return;
     const said = p.quotes.filter((q) => q.boss && q.team === team), m = p.bosses.find((x) => x.team === team), t = p.targets.find((x) => x.team === team); if (!said.length) return;
     const who = said.find((q) => !q.name.startsWith('The '))?.name ?? s.dataset.principal; // the list of principals is sometimes behind
-    s.firstElementChild!.replaceChildren(el('h2', 'display', 'The boss'), el('div', 'bs-top', figure(a, team, true), el('div', '', who && el('p', 'bf-name', who), m && bar(m.v, m.says, undefined, undefined, figure(a, team)), t && aim(t))), el('div', 'ms-list', ...said.slice(0, 4).map((q) => quote(a, q)))); s.hidden = false;
+    s.firstElementChild!.replaceChildren(el('h2', 'display', 'The boss'), el('div', 'bs-top', figure(a, team, true), el('div', '', who && el('p', 'bf-name', who), m && bar(m.v, m.says, undefined, undefined, figure(a, team)), t && aim(t))), el('div', 'bs-talk', el('h3', 'display', 'Paddock Talk'), fewPosts(a, feed(p).filter((x) => x.body.is === 'quote' && x.body.q.boss && x.body.q.team === team).slice(0, 3), [`Everything about ${team}`, `/paddock/?team=${teamKey(team)}`]))); s.hidden = false;
   })();
 </script>

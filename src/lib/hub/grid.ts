@@ -10,7 +10,7 @@ export type Racer = { key: string; name: string; /** His Discord account. Withou
 export type Finish = number | 'DNF';
 export type RoundFacts = { league: League; round: number; track: string; races: { place: Record<string, Finish>; team: Record<string, string> }[]; /** Stewards' decisions are in and nothing should change any more. */ final: boolean };
 /** A driver who came to a team, stayed or went. `next`: it is about next season. `team`: the team let him go, he didn't ask for it. */
-export type Transfer = { key: string; team: string; kind: 'in' | 'stays' | 'out'; date: string; next?: true; by?: 'team'; /** For a reason nobody should be asked about. */ hush?: true };
+export type Transfer = { key: string; team: string; kind: 'in' | 'stays' | 'out'; date: string; next?: true; by?: 'team'; /** For a reason nobody should be asked about. */ hush?: true; /** He had a race seat, not a reserve's. */ main?: true; /** He was there already: a new deal, not a new team. */ again?: true };
 /** Somebody who took over a team. `key`: him as a driver, if he is one. */
 export type Reign = { team: string; key?: string; name: string; since: string; until?: string; after?: string; back?: boolean };
 export type Grid = {
@@ -42,8 +42,8 @@ export function gridFrom(x: GridInput): Grid {
     r.deals.push({ team });
     if (whole.includes(c)) {
       const next = (c.fromSeason ?? x.season) > x.season, same = whole.filter((o) => o !== c && o.status === 'active' && o.team === c.team && samePerson(o, c, x.aliases));
-      if (c.status === 'active' && recent(c.signed)) moves.push({ key: r.key, team, kind: next && same.length ? 'stays' : 'in', date: c.signed, ...(next ? { next: true as const } : {}) });
-      if (c.status === 'ended' && recent(c.ended) && !same.length) moves.push({ key: r.key, team, kind: 'out', date: c.ended!, ...(endedBy(c) === 'team' ? { by: 'team' as const } : {}), ...(HUSH.test(c.endReason ?? '') ? { hush: true as const } : {}) });
+      if (c.status === 'active' && recent(c.signed)) moves.push({ key: r.key, team, kind: next && same.length ? 'stays' : 'in', date: c.signed, ...(next ? { next: true as const } : {}), ...(c.role === 'main' ? { main: true as const } : {}), ...(!next && whole.some((o) => o !== c && o.team === c.team && samePerson(o, c, x.aliases) && o.signed <= c.signed && (o.status === 'active' || (!!o.ended && Math.abs(Date.parse(o.ended) - Date.parse(c.signed)) < 7 * 86_400_000))) ? { again: true as const } : {}) });
+      if (c.status === 'ended' && recent(c.ended) && !same.length) moves.push({ key: r.key, team, kind: 'out', date: c.ended!, ...(endedBy(c) === 'team' ? { by: 'team' as const } : {}), ...(HUSH.test(c.endReason ?? '') ? { hush: true as const } : {}), ...(c.role === 'main' ? { main: true as const } : {}) });
       if (c.status === 'ended' && c.ended && c.ended > (x.races[0]?.date ?? '') && !same.length) left.push({ r, team, date: c.ended });
     }
     if (heldIn(c, x.season + 1, x.season)) r.next = team;

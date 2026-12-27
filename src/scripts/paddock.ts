@@ -1,0 +1,80 @@
+// Paddock Talk in the browser: the posts, the filters, and the few posts other pages show. What a post says is made in src/lib/hub/feed.ts.
+// Names and words come from other people, so they are only ever put in as text.
+import { matches, type Answered, type Filter, type Post, type Show } from '../lib/hub/feed';
+import { MADE_UP, OUTLETS, type OutletId } from '../lib/hub/outlets';
+import { teamKey } from '../lib/market/names';
+import { badge, colour, el, figure, link, stands, strap, type Art } from './hub';
+
+/** An outlet's logo. */
+export function mark(id: OutletId, small = false) { const m = el('span', `pn-mark${small ? ' small' : ''}`); m.innerHTML = `<svg viewBox="0 0 48 48" aria-hidden="true">${OUTLETS[id].mark}</svg>`; return m; }
+export const madeUp = () => el('p', 'pn-made', MADE_UP);
+const London = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-GB', { ...o, timeZone: 'Europe/London' }), dayOf = (t: number) => London({ year: 'numeric', month: '2-digit', day: '2-digit' }).format(t);
+/** Quotes know the minute they were said. Of a move we only know the day. */
+export function when(t: number, exact = true, now = Date.now()) {
+  const m = Math.floor((now - t) / 60_000), h = Math.floor(m / 60);
+  if (exact && h < 24) return m < 2 ? 'Just now' : m < 60 ? `${m} minutes ago` : h === 1 ? 'An hour ago' : `${h} hours ago`;
+  return dayOf(t) === dayOf(now) ? 'Today' : dayOf(t) === dayOf(now - 86_400_000) ? 'Yesterday' : London({ day: 'numeric', month: 'short' }).format(t);
+}
+const pic = (src: string | undefined, cls = '') => { if (!src) return null; const i = el('img', cls); i.src = src; i.alt = ''; i.decoding = 'async'; i.loading = 'lazy'; return i; };
+/** A driver's helmet, looking one way or the other, on a plane in his team's colour. */
+const plane = (a: Art, team: string | null | undefined, cls: string, ...k: (Node | null)[]) => { const p = el('span', `pn-plane ${cls}`, ...k); p.style.setProperty('--c', team ? colour(a, team) : '#2b2b2b'); return p; };
+const lid = (a: Art, key: string, side: 'l' | 'r', team?: string | null) => pic(a.drivers[key]?.[side][1], 'pn-lid') ?? (team ? badge(a, team) : null); // nobody's page, no helmet: his team's logo
+const words = (t: string, cls = '') => el('blockquote', `${cls}${t.length > 120 ? ' long' : t.length < 36 ? ' short' : ''}`, t);
+const strip = (...k: Node[]) => { const s = el('div', 'pn-strip', ...k); s.setAttribute('aria-hidden', 'true'); return s; };
+
+function body(a: Art, p: Post): (Node | null)[] {
+  const b = p.body;
+  if (b.is === 'quote') {
+    const q = b.q, boss = !!q.boss, unnamed = q.name === `The ${q.team} boss`, who = boss ? (unnamed ? el('b', '', 'Team boss') : el('b', '', q.name)) : link(a, q.key, q.name), day = q.broken;
+    const said = el('div', 'pn-said', boss ? el('span', 'pn-face', figure(a, q.team)) : plane(a, q.team, 'pn-face', lid(a, q.key, 'r', q.team)), el('div', '', el('p', 'pn-asked', q.q), words(q.text), el('p', 'pn-who', who, q.team ? el('span', '', `${boss && !unnamed ? 'boss of ' : ''}${q.team}`) : null), q.safe ? el('p', `pn-tag${day ? ' red' : ''}`, day ? 'Promise broken' : 'A public promise') : null));
+    said.style.setProperty('--c', colour(a, q.team)); return [said];
+  }
+  if (b.is === 'call') {
+    const c = b.c, done = c.state === 'done', man = (x: typeof c.a) => el('div', '', link(a, x.key, x.name), done && c.winner === x.key ? el('span', 'pn-tag', 'Finished ahead') : null, x.line ? words(x.line) : null), s = strip(plane(a, c.a.team, 'left', lid(a, c.a.key, 'r', c.a.team)), plane(a, c.b.team, 'right', lid(a, c.b.key, 'l', c.b.team)), done && c.winner ? el('i', '') : el('b', 'pn-vs', done ? 'Level' : 'VS'));
+    if (c.belt || (!done && [c.a.key, c.b.key].includes(c.holds ?? ''))) s.append(strap(c.league, 'pn-belt')); return [s, el('div', 'pn-pair', man(c.a), man(c.b))];
+  }
+  const foot = (key: string, name: string, tag: string, cls = '', who?: Node) => el('p', 'pn-foot', who ?? link(a, key, name), el('span', `pn-tag ${cls}`, tag)), to = (team: string, cls = 'right') => plane(a, team, cls, badge(a, team));
+  if (b.is === 'rumour') { const [says, cls] = stands(b.r); return [strip(plane(a, b.r.state === 'done' ? b.r.team : b.r.from, 'left', lid(a, b.r.key, 'r')), to(b.r.team)), foot(b.r.key, b.r.name, says, cls === 'hot' ? 'red' : cls === 'off' ? 'off' : '')]; }
+  if (b.is === 'open') return [strip(plane(a, b.o.team, 'left', lid(a, b.o.key, 'r')), plane(a, null, 'right', el('b', 'pn-big', '?'))), foot(b.o.key, b.o.name, b.o.when === 'next' ? 'Open to offers for next season' : 'Open to offers')];
+  if (b.is === 'move') { const m = b.m, out = m.kind === 'out'; return [strip(out ? to(m.team, 'left') : plane(a, m.old ?? m.team, 'left', lid(a, m.key, 'r')), out ? plane(a, null, 'right', lid(a, m.key, 'r')) : to(m.team)), foot(m.key, m.name, out ? 'Left the team' : m.kind === 'stays' ? 'New deal' : m.next ? 'Signed for next season' : 'Signed')]; }
+  const c = b.c, man = plane(a, null, 'left pale', figure(a, c.team)); return [strip(man, to(c.team)), foot(c.key ?? '', c.name, 'Team boss', '', c.key ? undefined : el('b', '', c.name))];
+}
+const answered = (a: Art, r: Answered) => { const x = el('div', 'pn-re', plane(a, r.team, 'pn-face', lid(a, r.key, 'r', r.team)), el('div', '', el('p', 'pn-who', link(a, r.key, r.name), el('span', '', 'answered')), words(r.text))); return x; };
+/** One post. */
+export function postCard(a: Art, p: Post) {
+  const o = OUTLETS[p.outlet], x = el('article', 'pn'), exact = p.body.is !== 'move' && p.body.is !== 'chief', t = el('a', 'pn-when', when(p.last, exact && !(p.body.is === 'quote' && p.body.q.broken && p.last > p.at))); t.href = `${location.pathname.startsWith('/paddock') ? '' : '/paddock/'}#${p.id}`; t.title = 'Link to this post'; x.dataset.id = p.id;
+  x.append(el('header', '', mark(p.outlet), el('p', '', el('b', '', o.name), el('span', '', o.handle)), t), el('p', 'pn-text', p.text), ...body(a, p).filter((n): n is Node => !!n), ...p.replies.map((r) => answered(a, r)));
+  if (p.echo) x.append(el('div', 'pn-echo', mark(p.echo.outlet, true), el('p', '', el('b', '', OUTLETS[p.echo.outlet].name), ' ', p.echo.text)));
+  return x;
+}
+/** A few posts on somebody else's page, always with the line that says what is made up and what isn't. */
+export function fewPosts(a: Art, posts: Post[], more?: [text: string, href: string], two = true) { const l = more && el('a', 'pn-all', more[0]); if (l) l.href = more![1]; return el('div', 'pn-few', madeUp(), el('div', `pn-list${two && posts.length > 1 ? ' two' : ''}`, ...posts.map((p) => postCard(a, p))), l || null); }
+
+const SHOWS: [Show, string][] = [['drivers', 'Drivers'], ['bosses', 'Team bosses'], ['moves', 'Moves and rumours'], ['calls', 'Call-outs']], STEP = 12;
+/** The whole feed with its filters. `address`: what is picked goes in the address of the page, so it can be shared. */
+export function wholeFeed(a: Art, posts: Post[], address = false) {
+  const q = new URLSearchParams(address ? location.search : ''), teams = [...new Set(posts.flatMap((p) => p.teams))].sort((x, y) => x.localeCompare(y)), who = q.get('who') ?? '';
+  let f: Filter = { league: q.get('league') === '1' ? 'L1' : q.get('league') === '2' ? 'L2' : undefined, show: SHOWS.find(([k]) => k === q.get('show'))?.[0], team: q.get('team') ? teams.find((t) => teamKey(t) === q.get('team')) ?? '?' : undefined, who: who || undefined }, n = STEP;
+  const box = el('div', 'pn-feed'), bar = el('div', 'pn-bar'), list = el('div', 'pn-list'), more = el('button', 'pn-more', 'Show more'), note = el('p', 'pn-note'); more.type = 'button'; note.setAttribute('role', 'status');
+  const nameOf = (key: string) => { for (const p of posts) { const b = p.body; if (b.is === 'quote') { if (b.q.key === key) return b.q.name; if (b.q.about?.key === key) return b.q.about.name; } else if (b.is === 'move' && b.m.key === key) return b.m.name; else if (b.is === 'call') { if (b.c.a.key === key) return b.c.a.name; if (b.c.b.key === key) return b.c.b.name; } const r = p.replies.find((r) => r.key === key); if (r) return r.name; } return 'one driver'; };
+  const set = (x: Partial<Filter>) => { f = { ...f, ...x }; n = STEP; note.textContent = ''; keep(); draw(); };
+  function keep() { if (!address) return; const s = new URLSearchParams(); if (f.league) s.set('league', f.league === 'L1' ? '1' : '2'); if (f.show) s.set('show', f.show); if (f.team && f.team !== '?') s.set('team', teamKey(f.team)); if (f.who) s.set('who', f.who); history.replaceState(null, '', location.pathname + (String(s) && `?${s}`)); }
+  const leagues = ([[undefined, 'All'], ['L1', 'League 1'], ['L2', 'League 2']] as const).map(([l, t]) => { const b = el('button', l === 'L2' ? 'lg2' : 'lg1', t); b.type = 'button'; b.addEventListener('click', () => set({ league: l })); return [l, b] as const; });
+  const pick = el('select'), group = (label: string, k: [string, string][]) => { const g = el('optgroup'); g.label = label; g.append(...k.map(([v, t]) => new Option(t, v))); return g; };
+  pick.setAttribute('aria-label', 'What to show'); pick.append(new Option('Everything', ''), ...SHOWS.map(([k, t]) => new Option(t, k)), group('Teams', teams.map((t) => [`team:${t}`, t])), ...(f.team === '?' ? [new Option('This team', 'team:?')] : []));
+  pick.addEventListener('change', () => { const v = pick.value; set(v.startsWith('team:') ? { show: undefined, team: v.slice(5) } : { show: (v || undefined) as Show | undefined, team: undefined }); });
+  const only = el('button', 'pn-only'); only.type = 'button'; only.addEventListener('click', () => set({ who: undefined }));
+  bar.append(el('div', 'pn-leagues', ...leagues.map(([, b]) => b)), pick); more.addEventListener('click', () => { const at = n; n += STEP; draw(); (list.children[at] as HTMLElement | undefined)?.querySelector<HTMLElement>('a')?.focus({ preventScroll: true }); });
+  function draw() {
+    const l = posts.filter((p) => matches(p, f)); for (const [k, b] of leagues) b.setAttribute('aria-pressed', String(f.league === k)); pick.value = f.team ? `team:${f.team}` : f.show ?? ''; only.hidden = !f.who; if (f.who) only.replaceChildren(`Only ${nameOf(f.who)}`, el('span', '', 'Show everybody'));
+    const none = () => { if (!posts.length) return el('p', 'pn-none', 'Quiet in the paddock. The press come after every round.'); const b = el('button', 'pn-more', 'Show everything'); b.type = 'button'; b.addEventListener('click', () => set({ league: undefined, show: undefined, team: undefined, who: undefined })); return el('div', 'pn-none', el('p', '', 'Nothing here yet.'), b); };
+    bar.hidden = !posts.length; list.replaceChildren(...(l.length ? l.slice(0, n).map((p) => postCard(a, p)) : [none()])); more.hidden = l.length <= n;
+  }
+  /** Goes to one post, whatever is picked. */
+  function go(id: string) {
+    const at = posts.findIndex((p) => p.id === id || p.replies.some((r) => `q-${r.id}` === id)); if (at < 0) { note.textContent = "That post isn't here any more."; return; }
+    if (!matches(posts[at], f)) { f = {}; keep(); } n = Math.max(STEP, Math.ceil((posts.filter((p) => matches(p, f)).indexOf(posts[at]) + 1) / STEP) * STEP); draw(); const x = list.querySelector<HTMLElement>(`[data-id="${CSS.escape(posts[at].id)}"]`); if (!x) return;
+    x.classList.add('here'); setTimeout(() => x.scrollIntoView({ block: 'start' }), 60); setTimeout(() => x.classList.remove('here'), 3500);
+  }
+  draw(); box.append(note, bar, only, list, more); return { box, go };
+}

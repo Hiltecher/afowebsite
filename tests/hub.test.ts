@@ -54,7 +54,7 @@ describe('offers and rumours', () => {
     const k = me(); refused(boss('KV Group'), { do: 'approach', team: 'KV Group', key: k }, /isn't open to offers/);
     doIt(as(k), { do: 'open', level: 'everyone', when: 'next' }); notes(); refused(boss('KV Group'), { do: 'approach', team: 'Manthex', key: k }, /Only Manthex/);
     doIt(boss('KV Group'), { do: 'approach', team: 'KV Group', key: k }); refused(boss('KV Group'), { do: 'approach', team: 'KV Group', key: k }, /already asked/);
-    expect(notes()).toEqual([{ user: grid.racers.find((r) => r.key === k)!.id, text: 'KV Group would like to talk to you about a seat for next season.' }]); expect(hub.open_().open[0]).toMatchObject({ key: k, asked: 1 }); expect(JSON.stringify(hub.open_())).not.toContain('KV Group'); // who asked stays private
+    expect(notes()).toEqual([{ user: grid.racers.find((r) => r.key === k)!.id, text: 'KV Group would like to talk to you about a seat for next season.' }]); expect(hub.open_().open[0]).toMatchObject({ key: k, asked: 1 }); expect(JSON.stringify({ ...hub.open_(), moves: [], chiefs: [] })).not.toContain('KV Group'); // who asked stays private
     const t = hub.view(as(k)).driver!.talks[0]; refused(boss('KV Group'), { do: 'answerTalk', id: t.id, yes: true }, /Only drivers/); refused(as(mains('L2')[0]), { do: 'answerTalk', id: t.id, yes: true }, /over already/); doIt(as(k), { do: 'answerTalk', id: t.id, yes: true });
     hub.grid = build(6, [{ id: 'new', driver: grid.racers.find((r) => r.key === k)!.name, discordId: grid.racers.find((r) => r.key === k)!.id, team: 'KV Group', league: 'L1', role: 'main', signed: '2027-01-04', fromSeason: 6, until: 6, clause: null, status: 'active' }]); hub.tick();
     const v = hub.view(as(k)).driver!; expect(v.talks).toEqual([]); expect(v.offer).toBeNull(); expect(v.next).toBe('KV Group'); expect(hub.open_().open).toEqual([]);
@@ -82,7 +82,7 @@ describe('trials', () => {
     look([{ name: k, best: 95_000, laps: 4 }]); expect(hub.view(as(k)).driver!.trials[0].laps).toBe(0); // laps from before we looked don't count
     look([{ name: k, best: 94_000, laps: 8 }, { name: mate, best: 93_700, laps: 3 }]); look([{ name: k, best: 96_000, laps: 99 }], 's1', 'Indianapolis', false); look([{ name: k, best: null, laps: 2 }], 's2'); expect(hub.view(as(k)).driver!.trials[0]).toMatchObject({ laps: 6, best: '1:34.000' });
     look([{ name: k, best: 93_200, laps: 6 }], 's2'); const t = hub.view(boss('KV Group')).teams[0].trials[0]; expect(t).toMatchObject({ state: 'done', laps: 10 }); expect(t.says).toMatch(/^Best lap 1:33\.200 at Indianapolis\. 0\.5 seconds quicker than .+, the team's best in practice\.$/); expect(hub.watching()).toEqual([]);
-    doIt(boss('KV Group'), { do: 'afterTrial', id: t.id, yes: true }); expect(hub.view(as(k)).driver!.talks[0]).toMatchObject({ team: 'KV Group', state: 'yes' }); expect(JSON.stringify(hub.open_())).not.toContain('KV Group');
+    doIt(boss('KV Group'), { do: 'afterTrial', id: t.id, yes: true }); expect(hub.view(as(k)).driver!.talks[0]).toMatchObject({ team: 'KV Group', state: 'yes' }); expect(JSON.stringify({ ...hub.open_(), moves: [], chiefs: [] })).not.toContain('KV Group');
   });
   it('a boss can ask, the driver can say no, and one trial at a time', () => {
     const k = mains('L2')[0]; doIt(boss('KV Group'), { do: 'askTrial', team: 'KV Group', key: k }); const t = hub.view(as(k)).driver!.trials[0]; refused(boss('KV Group'), { do: 'answerTrial', id: t.id, yes: true }, /isn't yours/); doIt(as(k), { do: 'answerTrial', id: t.id, yes: false });
