@@ -8,7 +8,7 @@
 import { ahead, finish, LEAGUES, type Grid, type League, type Racer, type RoundFacts } from './grid';
 import { ACCEPT, CHALLENGE, label, moodOf, questions, REPLIES, tidy, type Answer, type Question, type Story, type Tone } from './press';
 
-export type Settings = { mode: 'off' | 'hidden' | 'open'; rumourDays: number; waitDays: number; trialLaps: number; trialDays: number; pressDays: number; duckLimit: number; answersToShow: number; quoteLength: number };
+export type Settings = { mode: 'off' | 'hidden' | 'open'; /** Off until each practice server has a spare car for them. */ trials: boolean; rumourDays: number; waitDays: number; trialLaps: number; trialDays: number; pressDays: number; duckLimit: number; answersToShow: number; quoteLength: number };
 export type When = 'now' | 'next';
 export type Offer = { id: string; key: string; /** How many deals he had made by then: a newer one is what this led to. */ deals: number; level: 'bosses' | 'everyone'; when: When; at: number; until: number; state: 'on' | 'cold' | 'done' | 'off'; to?: string };
 /** A driver's name linked with a team, in public. */
@@ -184,6 +184,7 @@ export class Hub {
   // ---------- Trials ----------
   private trialsOf = (f: (t: Trial) => boolean) => this.list('trial', (t) => (t.state === 'asked' || t.state === 'on') && f(t));
   private askTrial(me: Person, team: string, key: string, league: League): Reply {
+    if (!this.s.trials) return no('Trials are not open yet.');
     const boss = this.runs(me, team) && key && key !== me.key, who = boss ? key : me.key, t = this.grid.teams.find((x) => x.name === team);
     if (!who) return no('Only drivers can do this.');
     if (!t) return no('Pick a team first.');
@@ -427,7 +428,7 @@ export class Hub {
     const trial = (t: Trial) => ({ id: t.id, key: t.key, name: this.nameOf(t.key), team: t.team, home: this.homeTeam(t.key) ?? null, league: t.league, from: t.from, state: t.state, laps: t.laps, of: this.s.trialLaps, best: t.best && lapTime(t.best), says: t.best ? this.verdict(t) : null, until: t.until });
     const rum = (x: Rumour) => ({ id: x.id, key: x.key, name: this.nameOf(x.key), team: x.team, when: x.when, state: x.state, until: x.until }), on = (t: Trial) => ['asked', 'on', 'done'].includes(t.state);
     return {
-      ok: true as const, name: me.name, admin: me.admin, now,
+      ok: true as const, name: me.name, admin: me.admin, now, trials: this.s.trials,
       driver: r && {
         key: r.key, name: r.name, seats: r.seats, next: r.next ?? null, mood: this.mood(r.key), wait: this.rumourOf(r.key) ? null : this.wait(r.key, 'rumour'),
         leagues: this.leagues(r.key).map((l) => { const n = this.next(l), t = this.grid.table[l], i = t.findIndex((x) => x.key === r.key); return { league: l, next: n ? { round: n.round, track: n.track ?? '', lock: n.lock[l] } : null, place: i < 0 ? null : i + 1, belt: this.showBelt(l), rivals: n ? this.rivals(r.key, l) : [] }; }),

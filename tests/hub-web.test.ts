@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import contracts from '../src/data/contracts.json';
 import drivers from '../src/data/drivers.json';
 import hubJson from '../src/data/hub.json';
+import { keyOf } from '../src/lib/market/data';
 import { rules } from '../contracts-bot/src/bot';
 import { HubDesk, hubWeb, type HubSettings, type HubWebEnv, type Outside, type Papers } from '../contracts-bot/src/hub';
 import { marketWeb, seal, sha } from '../contracts-bot/src/market-web';
@@ -18,7 +19,7 @@ const ME = drivers.drivers.find((d) => contracts.contracts.some((c) => c.discord
 function start(m: 'open' | 'hidden') {
   mode = m; let n = 0; kv = new Map([['managers', JSON.stringify(Object.fromEntries(rules.teams.map((t) => [t.name, ['boss']])))]]);
   const out: Outside = { now: () => time, id: () => `i${++n}`, text: async (u) => (down ? null : pages.get(u) ?? null), file: async (p) => (down ? null : p.endsWith('contracts.json') ? contracts : p.endsWith('drivers.json') ? drivers : null) as any, kv: { get: async (k) => kv.get(k) ?? null, put: async (k, v) => { kv.set(k, v); }, delete: async (k) => { kv.delete(k); } } as any, roles: async () => [{ id: 'r-member', name: 'Member', permissions: '0' }, { id: 'r-admin', name: 'Administrator', permissions: '0' }], member: async (id) => people.get(id) ?? null, times: async () => times, names: { member: 'Member', admin: 'Administrator' } };
-  desk = new HubDesk(papers(), out, { ...hubJson, mode: m } as unknown as HubSettings);
+  desk = new HubDesk(papers(), out, { ...hubJson, trials: true, mode: m } as unknown as HubSettings);
   const op = async (c: any) => (c.op === 'tick' ? desk.tick() : c.op === 'code' ? desk.code(c) : c.op === 'session' ? desk.session(c) : c.op === 'logout' ? desk.signOut(c.session) : desk.call(c));
   env = { DISCORD_APP_ID: 'app', DISCORD_BOT_TOKEN: 'bot-token', DISCORD_CLIENT_SECRET: 'shh', GUILD_ID: 'g', SITE_URL: SITE, HUB: { idFromName: (x: string) => x, get: () => ({ fetch: async (_: string, i: any) => Response.json(await op(JSON.parse(i.body))) }) } as any };
 }
@@ -80,14 +81,17 @@ describe('the five-minute job', () => {
 });
 
 describe('the room itself', () => {
-  it('keeps everything through a restart, on real SQLite, with sessions apart', async () => {
+  it.each(['hidden', 'open'] as const)('keeps everything through a restart, on real SQLite, with sessions apart (%s)', async (m) => {
+    vi.resetModules(); vi.doMock('../src/data/hub.json', () => ({ default: { ...hubJson, mode: m } }));
     const { DatabaseSync } = process.getBuiltinModule('node:sqlite') as typeof import('node:sqlite'), raw = new DatabaseSync(':memory:');
     const state = { storage: { sql: { exec: (q: string, ...v: any[]) => ({ toArray: () => { const s = raw.prepare(q); return /^\s*SELECT/i.test(q) ? s.all(...v) : (s.run(...v), []); } }) } } } as any;
     const { HubRoom } = await import('../contracts-bot/src/hub'), secrets = { DISCORD_BOT_TOKEN: 't', GUILD_ID: 'g', GITHUB_TOKEN: 'x', GITHUB_REPO: 'a/b', GITHUB_BRANCH: 'main', PENDING: { get: async (k: string) => kv.get(k) ?? null, put: async (k: string, v: string) => { kv.set(k, v); }, delete: async () => {} } } as any;
     vi.stubGlobal('fetch', async (u: string | URL) => { const url = String(u); if (url.endsWith('/roles')) return Response.json([{ id: 'r-admin', name: 'Administrator', permissions: '8' }]); if (url.includes('/members/boss')) return Response.json({ nick: 'The Boss', roles: ['r-admin'], user: { id: 'boss', username: 'b' } }); if (url.includes('contracts.json')) return Response.json(contracts); if (url.includes('drivers.json')) return Response.json(drivers); return pages.has(url) ? new Response(pages.get(url)) : new Response('', { status: 404 }); });
     const send = async (r: any, b: object) => (await r.fetch(new Request('https://hub/', { method: 'POST', body: JSON.stringify(b) }))).json(), room = new HubRoom(state, secrets);
     expect(await send(room, { op: 'code', id: 'c', challenge: 'h', person: { id: 'boss', name: 'The Boss', roles: ['r-admin'] } })).toEqual({ ok: true }); expect((await send(room, { op: 'session', id: 'c', challenge: 'h', session: 's', exp: Date.now() + 1e6 })).ok).toBe(true);
-    const v = await send(room, { op: 'me', session: 's' }); expect(v.ok).toBe(true); expect(v.teams.length).toBeGreaterThan(20); const k = v.test.drivers[0].key; expect((await send(room, { op: 'do', session: 's', as: k, action: { do: 'open', level: 'everyone' } })).say).toMatch(/Transfers page/); expect((await send(room, { op: 'tick' })).log).toEqual([]);
+    const v = await send(room, { op: 'me', session: 's' }); expect(v.ok).toBe(true); expect(v.teams.length).toBeGreaterThan(20); const names = contracts.contracts.filter((c: any) => c.status === 'active'), k = m === 'hidden' ? v.test.drivers[0].key : keyOf(names[0].driver);
+    if (m === 'open') { expect(v.test).toBeUndefined(); expect((await send(room, { op: 'me', session: 's', as: k })).driver).toBeUndefined(); expect((await send(room, { op: 'do', session: 's', as: k, action: { do: 'open', level: 'everyone' } })).ok).toBe(false); expect((await send(room, { op: 'do', session: 's', action: { do: 'testRace', league: 'L1' } })).ok).toBe(false); expect((await send(room, { op: 'do', session: 's', action: { do: 'wipe' } })).ok).toBe(false); expect((await send(room, { op: 'tick' })).log).toEqual([]); expect((await send(new HubRoom(state, secrets), { op: 'public' })).ok).toBe(true); expect((raw.prepare('SELECT DISTINCT book FROM docs').all() as any[]).every((r) => r.book === 'open')).toBe(true); vi.doUnmock('../src/data/hub.json'); return; }
+    expect((await send(room, { op: 'do', session: 's', as: k, action: { do: 'open', level: 'everyone' } })).say).toMatch(/Transfers page/); expect((await send(room, { op: 'tick' })).log).toEqual([]);
     const again = new HubRoom(state, secrets); expect((await send(again, { op: 'public', session: 's' })).open[0].key).toBe(k); expect((await send(again, { op: 'nonsense', session: 's' })).status).toBe(404); expect((raw.prepare('SELECT DISTINCT book FROM docs').all() as any[]).map((r) => r.book)).toEqual(['test']);
   });
 });

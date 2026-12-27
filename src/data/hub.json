@@ -1,6 +1,7 @@
 {
-  "_readme": "The Motorhome, the drivers' own area. \"mode\" is the one switch for the website and the bot: \"off\" (nothing exists), \"hidden\" (administrators only, in a test book that never counts and never messages anyone else) or \"open\". See README \"The Motorhome\".",
-  "mode": "hidden",
+  "_readme": "The Motorhome, the drivers' own area. \"mode\" is the one switch for the website and the bot: \"off\" (nothing exists), \"hidden\" (administrators only, in a test book that never counts and never messages anyone else) or \"open\". \"trials\" switches trials on; they wait for a spare car on each practice server. See README \"The Motorhome\".",
+  "mode": "open",
+  "trials": false,
   "rumourDays": 14,
   "waitDays": 7,
   "trialLaps": 10,

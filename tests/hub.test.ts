@@ -14,7 +14,7 @@ import { label, moodOf, questions, tidy, type Story } from '../src/lib/hub/press
 import { workbook } from './fixtures/workbook.mjs';
 
 const DAY = 86_400_000, NOW = Date.parse('2027-01-04T12:00:00Z');
-const settings = { ...hubJson, mode: 'open' } as unknown as Settings;
+const settings = { ...hubJson, trials: true, mode: 'open' } as unknown as Settings;
 let time = NOW, n = 0, hub: Hub, papers: Map<string, { kind: string; id: string; body: string }>, grid: Grid;
 const contracts = contractsDoc.contracts as Contract[];
 const build = (rounds = 6, extra: Contract[] = []) => gridFrom({ season: 5, today: '2027-01-04', races, lock: (r, l) => londonTime(r.date, l === 'L1' ? '18:00' : '19:30').getTime(), teams: rules.teams.filter((t) => t.name !== 'Hawk GP'), show: teamName, bosses: Object.fromEntries(rules.teams.map((t) => [t.name, [`boss-${teamName(t.name)}`]])), contracts: [...contracts, ...extra], aliases: contractsDoc.aliases, signups: driversDoc.drivers, sheet: readSheet(workbook({ rounds }) as any, false), final: (r) => time > Date.parse(`${r.date}T20:00:00Z`) + 1.2 * DAY });
@@ -143,4 +143,9 @@ describe('the press pen', () => {
 describe('results', () => {
   const r = (...p: Record<string, number | 'DNF'>[]) => ({ races: p.map((place) => ({ place, team: {} })) });
   it('decides who finished ahead over one race or two', () => { expect(ahead(r({ a: 1, b: 2 }), 'a', 'b')).toBe('a'); expect(ahead(r({ a: 'DNF', b: 20 }), 'a', 'b')).toBe('b'); expect(ahead(r({ a: 'DNF', b: 'DNF' }), 'a', 'b')).toBeNull(); expect(ahead(r({ a: 1 }), 'a', 'b')).toBeUndefined(); expect(ahead(r({ a: 1, b: 5 }, { a: 9, b: 8 }), 'a', 'b')).toBe('a'); expect(ahead(r({ a: 3, b: 5 }, { a: 5, b: 3 }), 'a', 'b')).toBeNull(); expect(finish(r({ a: 'DNF' }, { a: 4 }), 'a')).toBe(4); });
+});
+
+it('trials can be switched off: nobody can ask for one, and the page is told', () => {
+  const off = new Hub({ all: () => [], put: () => {}, drop: () => {} }, { now: () => NOW, id: () => 'x' }, { ...settings, trials: false }, build()), k = off.grid.table.L1[0].key, me = { id: 'x', name: '', admin: false, key: k, teams: [] };
+  expect(off.act(me, { do: 'askTrial', team: off.grid.teams.find((t) => t.bosses.length)!.name })).toMatchObject({ ok: false, error: 'Trials are not open yet.' }); expect(off.view(me).trials).toBe(false);
 });
