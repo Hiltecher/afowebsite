@@ -31,12 +31,22 @@ export function kindOf(q: Marks): Kind {
 }
 
 // Answers from before the question was written down: found again by its words.
-type Shape = { id: string; is: RegExp; solid: number };
-const shape = (id: string, t: string): Shape => { const parts = t.split(/\{\w+\}/); return { id, is: new RegExp(`^${parts.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(.*?)')}$`, 's'), solid: parts.join('').length }; };
+type Shape = { id: string; /** The question itself, with its number. */ on: string; is: RegExp; solid: number; answers: string[] };
+const quoted = (p: string) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** A line with gaps as a pattern. The same gap twice has to hold the same words. */
+const pattern = (t: string) => { const had = new Set<string>(); return new RegExp(`^${t.split(/(\{\w+\})/).map((p) => { const k = /^\{(\w+)\}$/.exec(p)?.[1]; if (!k) return quoted(p); if (had.has(k)) return `\\k<${k}>`; had.add(k); return `(?<${k}>.*?)`; }).join('')}$`, 's'); };
+const shape = (id: string, i: number, t: string, answers: string[]): Shape => ({ id, on: i ? `${id}-${i + 1}` : id, is: pattern(t), solid: t.split(/\{\w+\}/).join('').length, answers });
 let shapes: { driver: Shape[]; boss: Shape[] } | undefined;
 const all = () => (shapes ??= {
-  driver: [...SITUATIONS.flatMap((s) => s.lines.map((l) => shape(s.id, l[0]))), ...Object.entries(BACK).flatMap(([k, b]) => b.lines.map((l) => shape(`back-${k}`, l[0])))],
-  boss: BOSS_SITUATIONS.flatMap((s) => s.lines.map((l) => shape(s.id, l[0]))),
+  driver: [...SITUATIONS.flatMap((s) => s.lines.map(([ask, ...a], i) => shape(s.id, i, ask, a))), ...Object.entries(BACK).flatMap(([k, b]) => b.lines.map(([ask, ...a], i) => shape(`back-${k}`, i, ask, a)))],
+  boss: BOSS_SITUATIONS.flatMap((s) => s.lines.map(([ask, ...a], i) => shape(s.id, i, ask, a))),
 });
-/** Which question this was. The wording that explains most of it wins. */
-export const guess = (q: string, isBoss = false): string | undefined => all()[isBoss ? 'boss' : 'driver'].filter((s) => s.is.test(q)).sort((a, b) => b.solid - a.solid)[0]?.id;
+/** Which question this was, with its number. The wording that explains most of it wins. */
+export const guess = (q: string, isBoss = false): string | undefined => all()[isBoss ? 'boss' : 'driver'].filter((s) => s.is.test(q)).sort((a, b) => b.solid - a.solid)[0]?.on;
+const find = (on: string, isBoss = false) => all()[isBoss ? 'boss' : 'driver'].find((s) => s.on === on);
+/** Which of the four answers it was, from 0, or -1 for somebody's own words, and what the gaps in the question and in that answer were filled with: who, which team, where. */
+export function heard(on: string, q: string, text: string, isBoss = false): { pick: number; gaps: Record<string, string> } {
+  const s = find(on, isBoss), pick = s ? s.answers.findIndex((a) => pattern(a).test(text)) : -1, g: Record<string, string> = { ...(pick < 0 ? {} : pattern(s!.answers[pick]).exec(text)?.groups ?? {}), ...(s?.is.exec(q)?.groups ?? {}) };
+  if (!g.place && g.Place) g.place = g.Place.toLowerCase();
+  return { pick, gaps: g };
+}

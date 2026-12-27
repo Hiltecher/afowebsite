@@ -123,6 +123,7 @@ describe('the press pen', () => {
   it('two questions once the round is final, answers become quotes, and a named rival may answer once', () => {
     const [a, b, c] = mains('L1'); doIt(as(a), { do: 'call', league: 'L1', key: b, line: 3 }); doIt(as(b), { do: 'answerCall', id: hub.view(as(b)).driver!.calls[0].id, yes: true, line: 0 }); race('L1', [a, b, c]);
     const p = hub.view(as(a)).driver!.press[0]; expect(p).toMatchObject({ n: 1, of: 2, track: 'Indianapolis' }); expect(p.q.text).toMatch(/took the belt|The belt is yours|with the belt/); refused(as(c), { do: 'answer', id: p.id, pick: 0 }, /gone home/); refused(as(a), { do: 'answer', id: p.id, pick: 7 }, /Pick an answer/);
+    expect(hub.act(as(a), { do: 'answer', id: p.id, pick: 3, text: 'What a sh1t race.' })).toMatchObject({ ok: false }); expect(hub.open_().quotes).toHaveLength(0); // it has to be changed first
     doIt(as(a), { do: 'answer', id: p.id, pick: 3, text: 'Told <@123> you so! https://evil.example  See discord.gg/x' }); const q = hub.open_().quotes[0]; expect(q).toMatchObject({ key: a, text: 'Told 123 you so! See', about: { key: b } });
     const back = hub.view(as(b)).driver!.press.find((x) => x.reply)!; doIt(as(b), { do: 'answer', id: back.id, pick: 0 }); expect(hub.open_().quotes.find((x) => x.id === q.id)!.reply).toMatch(/^I have a lot of respect/); expect(hub.view(as(b)).driver!.press.some((x) => x.reply)).toBe(false);
     refused(as(a), { do: 'takeDown', id: q.id }, /administrators/); const boss = { ...as(c), admin: true };

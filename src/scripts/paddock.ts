@@ -61,7 +61,7 @@ const answered = (a: Art, r: Answered) => { const x = el('div', 'pn-re', plane(a
 /** One post. */
 export function postCard(a: Art, p: Post) {
   const o = OUTLETS[p.outlet], x = el('article', 'pn'), exact = p.body.is !== 'move' && p.body.is !== 'chief', broke = p.body.is === 'quote' && !!p.body.q.broken, t = el('a', 'pn-when', broke ? time(p.last, false) : time(p.at, exact), !broke && p.last - p.at > 3_600_000 && p.replies.length ? el('span', '', 'New answer') : null); t.href = `${location.pathname.startsWith('/paddock') ? '' : '/paddock/'}#${p.id}`; t.title = 'Link to this post'; x.dataset.id = p.id;
-  x.append(el('header', '', mark(p.outlet), el('p', '', el('b', '', o.name), el('span', '', o.handle)), t), el('p', 'pn-text', p.text), ...body(a, p).filter((n): n is Node => !!n), ...p.replies.map((r) => answered(a, r)));
+  x.append(el('header', '', mark(p.outlet), el('p', '', el('b', '', o.name), el('span', '', o.handle)), t), ...p.text.split('\n\n').map((t, i) => el('p', i ? 'pn-rest' : 'pn-text', t)), ...body(a, p).filter((n): n is Node => !!n), ...p.replies.map((r) => answered(a, r)));
   if (p.echo) x.append(el('div', 'pn-echo', mark(p.echo.outlet, true), el('p', '', el('b', '', OUTLETS[p.echo.outlet].name), ' ', p.echo.text)));
   return x;
 }
