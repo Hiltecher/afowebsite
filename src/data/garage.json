@@ -2137,6 +2137,38 @@
         "https://files.afoleague.uk/pics/dfa2e34b-fg7sxizPqlOr.webp"
       ],
       "drawn": "dfa2e34b"
+    },
+    {
+      "league": "L1",
+      "team": "Maryland Simsport",
+      "number": "14",
+      "id": "maryland-simsport-14-stealth-livery",
+      "kind": "special",
+      "label": "Stealth Livery",
+      "folder": "AFO_maryland_simsport_14_stealth_livery",
+      "car": "rss_formula_rss_3_v6_2026",
+      "version": "695aa975",
+      "size": 46704370,
+      "updated": "2026-12-27",
+      "image": "https://files.afoleague.uk/pics/695aa975-s3NG_XSMSmih.webp",
+      "ready": true,
+      "helmet": [
+        "https://files.afoleague.uk/pics/695aa975-dOsp6ON9elCG.webp",
+        "https://files.afoleague.uk/pics/695aa975-MuXvguY-2uBE.webp",
+        "https://files.afoleague.uk/pics/695aa975-gI6HBCYmYJgI.webp"
+      ],
+      "driver": "Peter Prentic",
+      "shots": [
+        "https://files.afoleague.uk/pics/695aa975-FSNjviZBp8S_.webp",
+        "https://files.afoleague.uk/pics/695aa975-eE3J02j5NMC1.webp",
+        "https://files.afoleague.uk/pics/695aa975-HfCF9AyNqAnD.webp",
+        "https://files.afoleague.uk/pics/695aa975-r3L970AxA24s.webp",
+        "https://files.afoleague.uk/pics/695aa975-rlra5dKsL0W-.webp",
+        "https://files.afoleague.uk/pics/695aa975-qAH5J8bJ6yBE.webp",
+        "https://files.afoleague.uk/pics/695aa975-tFfl8kxKL9wk.webp",
+        "https://files.afoleague.uk/pics/695aa975-zV8RLUdp7qsz.webp"
+      ],
+      "drawn": "695aa975"
     }
   ],
   "rounds": {
@@ -2172,7 +2204,8 @@
     },
     "8": {
       "specials": [
-        "maryland-simsport-95-stealth-livery"
+        "maryland-simsport-95-stealth-livery",
+        "maryland-simsport-14-stealth-livery"
       ]
     }
   }
