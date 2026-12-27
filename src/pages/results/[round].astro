@@ -48,7 +48,7 @@ const leagues = [
                     <Podium rows={s.rows} face={(r) => face(r.name, r.team, lg.id)} has={has} feats={feats(log, { season: season.season, league: lg.id, round, session: s.session })} />
                   </div>
                   {rest.length > 0 && (
-                    <table class:list={['tower tower-light', one ? 'mt-6 lg:mt-14' : 'mt-6']}>
+                    <table class:list={['tower tower-light tower-fit', one ? 'mt-6 lg:mt-14' : 'mt-6']}>
                       <thead><tr><th>Pos</th><th>Driver</th><th class="r">Points</th></tr></thead>
                       <tbody>
                         {rest.map((r) => (
