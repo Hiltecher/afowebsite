@@ -3,7 +3,8 @@
 import data from '../data/contracts.json';
 import season from '../data/season5.json';
 import { londonDate } from './racelights';
-import { inForce, isOldNews, roleOn, samePerson, norm, type Contract, type Race, type Role } from './contract-rules';
+import rulesJson from '../data/contract-rules.json';
+import { heldIn, inForce, isOldNews, roleOn, samePerson, norm, type Contract, type Race, type Role } from './contract-rules';
 
 export type { Contract, Role } from './contract-rules';
 
@@ -120,17 +121,31 @@ export function teamsWithContracts() {
   return [...seen.entries()].map(([name, league]) => ({ name, league })).sort((a, b) => (a.league === b.league ? norm(a.name) < norm(b.name) ? -1 : 1 : a.league < b.league ? -1 : 1));
 }
 
-/**
- * The transfer market: drivers who raced this season with no contract now, deals running out at the end of this season
- * (with no extension), and everything already signed for next season.
- */
-export function market(roster: { name: string; team?: string; league?: string }[], date = today()) {
-  const live = contracts.filter((c) => inForce(c, date, races, SEASON));
-  const freeAgents = roster.filter((d) => !live.some((c) => samePerson(c, { driver: d.name }, aliases)) && !contracts.some((c) => isFuture(c) && samePerson(c, { driver: d.name }, aliases)));
-  const expiring = live.filter((c) => !c.rounds?.length && c.role !== 'loan' && c.role !== 'one-off' && (c.until ?? SEASON) === SEASON && !extensionOf(c))
-    .sort((a, b) => (a.league === b.league ? teamName(a.team).localeCompare(teamName(b.team)) : a.league < b.league ? -1 : 1));
-  const signedNext = contracts.filter(isFuture).map((c) => ({ c, ext: !!extends_(c) }));
-  return { freeAgents, expiring, signedNext };
+/** One team's race seats for next season: who has signed, main drivers and reserves apart. Anyone whose deal runs into it counts, however long ago he signed. */
+export function nextLineups(date = today()) {
+  const held = contracts.filter((c) => c.status === 'active' && heldIn(c, SEASON + 1, SEASON));
+  return teamsWithContracts().map((t) => {
+    const all: { driver: string; main: boolean; signed: string }[] = [];
+    // An extension comes after the deal it extends, and says what he is from then on.
+    for (const c of held.filter((c) => c.team === t.name).sort((a, b) => (a.fromSeason ?? SEASON) - (b.fromSeason ?? SEASON) || a.signed.localeCompare(b.signed))) {
+      const role = roleOn(c, date); if (role !== 'main' && role !== 'reserve') continue;
+      const at = all.findIndex((x) => samePerson(x, c, aliases)), x = { driver: c.driver, main: role === 'main', signed: c.signed }; if (at < 0) all.push(x); else all[at] = x;
+    }
+    const mains = all.filter((x) => x.main).map((x) => x.driver);
+    return { team: teamName(t.name), league: t.league, mains, reserves: all.filter((x) => !x.main).map((x) => x.driver), open: Math.max(0, rulesJson.maxMains - mains.length) };
+  });
+}
+
+/** What a move means for the driver, in one line, for the list on Transfers. */
+export function moveLine(m: Move): { tag: 'In' | 'Out' | 'Stays' | 'Up' | 'Down'; text: string } {
+  const c = m.contract, team = teamName(c.team);
+  if (m.kind === 'released') return { tag: 'Out', text: `Leaves ${team}` };
+  if (m.kind === 'promoted') return { tag: 'Up', text: `Now a main driver at ${team}` };
+  if (m.kind === 'demoted') return { tag: 'Down', text: `Now a reserve at ${team}` };
+  if (extends_(c)) return { tag: 'Stays', text: `Stays with ${team} to the end of Season ${c.until ?? c.fromSeason}` };
+  const ahead = (c.fromSeason ?? SEASON) > SEASON ? `, from Season ${c.fromSeason}` : '', sits = c.gardeningLeave?.length ? `. Sits out Round ${c.gardeningLeave.join(' and ')}` : '';
+  const as = c.role === 'loan' ? `on loan from ${teamName(c.loanFrom ?? '')}` : c.role === 'main' ? 'as a main driver' : 'as a reserve';
+  return { tag: 'In', text: c.role === 'one-off' ? `${(c.rounds?.length ?? 1) > 1 ? 'Short spell' : 'One race'} for ${team}, ${termLabel(c)}${sits}` : `Joins ${team} ${as}${ahead}${sits}` };
 }
 
 export const updated = data.updated;
