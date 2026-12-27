@@ -107,6 +107,12 @@ Four things live there, and each one ends somewhere else in the league. The rule
 - Call-outs, belts, rumours, offers, new team bosses and the last two weeks' transfers are posts too. A transfer never says why, or whose idea it was, and one that ended for a private reason isn't there at all.
 - The Quotes tab stays as it was, for administrators: the words as they were said, and under them how the press told it. Taking a quote down also takes down the answers to it, the questions that repeat it and the messages with it in them. "Use plain wording" keeps the quote and drops the joke.
 
+- The photos are the drivers' own suits and helmets (`src/lib/hub/art.ts`). The pose goes with the story (`src/lib/hub/poses.ts`): nobody cheers after a bad evening. Words from an old team come with that team's suit.
+
+**The room.** Whoever signs in stands in his own motorhome, in his team's colours, and the things in it are the menu: the numbers on them say what is waiting. The pictures come from `scripts/cars/motorhome`, `src/lib/hub/things.ts` says what each thing opens, and without pictures it is a plain list.
+
+**What kind of boss a team has** (from endless patience to ruthless) is at the top of the team's page, on `/teams`, on the Season 6 line-ups and under an approach in the Motorhome, once that boss has answered two questions.
+
 Signing in lasts 14 days, in every tab of that browser; Discord is asked again every ten minutes whether he is still a member.
 
 Who is who goes by Discord account only, never by name: drivers from the contracts and signups, bosses from `/manager`. A driver with no account on record can't take part. Everything is kept in a Durable Object (`contracts-bot/src/hub.ts`), nothing in this repo. The public address (`/hub/api/public`) holds names, teams and quotes, and no accounts.

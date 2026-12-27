@@ -3,15 +3,14 @@
 import Look from './Look.astro';
 import PostLook from './PostLook.astro';
 import '../../styles/boss-tag.css';
-import DriverStage from '../directory/DriverStage.astro'; // its styles: his own picture is taken from his driver page
+import Room from './Room.astro';
 import { hubApi, hubDoor, hubMode, hubSettings } from '../../lib/hub/art';
 import market from '../../data/market.json';
-import room from '../../assets/driver/room.webp';
-const styles = !!DriverStage;
 ---
-<Look /><PostLook />
-<div class="mh" data-hub data-api={hubApi} data-door={hubDoor} data-mode={hubMode} data-market={(market.mode as string) === 'open' ? '1' : undefined} data-long={hubSettings.quoteLength} data-styles={styles}>
-  <section class="mh-door" data-door-in style={`--room:url(${room.src})`}>
+<Look /><PostLook /><Room />
+<div class="mh" data-hub data-api={hubApi} data-door={hubDoor} data-mode={hubMode} data-market={(market.mode as string) === 'open' ? '1' : undefined} data-long={hubSettings.quoteLength}>
+  <section class="mh-door" data-door-in>
+    <Room outside />
     <div class="mh-in">
       <h1 class="display">The Motorhome</h1>
       <p class="mh-lead">Your own place in the paddock, whether you drive or run a team.</p>
@@ -26,10 +25,10 @@ const styles = !!DriverStage;
   <div data-home hidden>
     <div class="mh-stage" data-stage></div>
     <div class="mh-in">
-      <div class="mh-mood" data-mood></div>
       <nav class="mh-tabs" data-tabs aria-label="Your Motorhome"></nav>
       <p class="mh-say" data-say role="status" hidden></p>
       <div data-panel></div>
+      <div class="mh-mood" data-mood></div>
       <p class="mh-row mh-end"><a href="/drivers" data-page hidden>See your driver page</a><button type="button" data-out>Sign out</button></p>
     </div>
   </div>
@@ -38,15 +37,12 @@ const styles = !!DriverStage;
 
 <style is:global>
   .mh { background: #000; color: #fff; font-weight: 500; } .mh [hidden] { display: none !important; } .mh button { cursor: pointer; } .mh-in { max-width: 72rem; margin-inline: auto; padding-inline: 1.25rem; }
-  .mh-door { position: relative; isolation: isolate; overflow: hidden; } .mh-door::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(rgb(0 0 0 / .35), #000 92%), var(--room) 50% 30% / cover; } .mh-door .mh-in { padding-block: clamp(3rem, 9vw, 7rem) 3.5rem; } .mh-door h1 { font-size: clamp(4.25rem, 15vw, 10rem); font-weight: 900; }
+  .mh-door { position: relative; isolation: isolate; overflow: hidden; } .mh-door .rm-out { z-index: -1; height: clamp(24rem, 90vw, 46rem); } .mh-door .rm-out::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(0 0 0 / .15), rgb(0 0 0 / .55) 55%, #000 99%); } .mh-door .mh-in { padding-block: clamp(3rem, 9vw, 7rem) 3.5rem; } .mh-door h1 { font-size: clamp(4.25rem, 15vw, 10rem); font-weight: 900; }
   .mh-lead { margin-top: 1.1rem; font-size: 1.375rem; font-weight: 600; max-width: 32ch; line-height: 1.35; } .mh-what { margin-top: 1.75rem; display: grid; gap: .7rem; max-width: 40rem; } .mh-what li { padding-left: 1rem; border-left: 6px solid #ff0000; font-size: 1.125rem; line-height: 1.35; } .mh-what b { display: block; font-family: var(--font-display); font-weight: 900; font-size: 1.75rem; line-height: 1; } @media (min-width: 700px) { .mh-what { grid-template-columns: 1fr 1fr; gap: 1.1rem 2rem; } }
   .mh-row { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; margin-top: 1.75rem; } .mh-small { margin-top: 1rem; font-size: 1rem; } .mh-note, .mh-say { margin-top: 1.25rem; padding: .85rem 1.1rem; background: #fff; color: #000; font-weight: 600; font-size: 1.0625rem; line-height: 1.4; } .mh-say.bad { background: #ff0000; } .mh-say { position: sticky; top: 4.75rem; z-index: 20; scroll-margin-top: 6rem; }
   .mh-all { padding-block: 1rem 4rem; display: grid; gap: 3rem; }
-  /* His own picture, shorter than on his page so that what he came for is near the top */
-  .mh-stage .ds-back { display: none; } @media (max-width: 767px) { .mh-stage .ds-him { width: 118vw; margin-bottom: calc(max(-48rem, -118vw) * .3); } .mh-stage .ds-no { font-size: 44vw; } } @media (min-width: 768px) { .mh-stage .ds-in { height: clamp(25rem, 38vw, 32rem); } }
-  .mh-plain { padding: 3rem 1.25rem 1.5rem; max-width: 72rem; margin-inline: auto; } .mh-plain .display { font-size: clamp(3.5rem, 12vw, 7rem); font-weight: 900; }
-  .mh-mood:not(:empty) { max-width: 34rem; padding-top: 1.25rem; } .mh-mood .mh-turn { margin-top: .6rem; font-size: 1rem; }
-  .mh-tabs { display: flex; gap: .5rem; margin-top: 1.75rem; overflow-x: auto; scrollbar-width: none; margin-inline: -1.25rem; padding-inline: 1.25rem; } .mh-tabs::-webkit-scrollbar { display: none; } .mh-tabs button { flex: none; min-height: 52px; padding: 0 1.1rem; background: #161616; font-weight: 700; font-size: 1.0625rem; border-bottom: 6px solid #444; white-space: nowrap; } .mh-tabs button[aria-pressed=true] { background: #fff; color: #000; border-bottom-color: #ff0000; } .mh-tabs i { display: inline-grid; place-items: center; min-width: 1.5rem; height: 1.5rem; margin-left: .5rem; padding: 0 .3rem; background: #ff0000; color: #000; font-style: normal; font-size: .9375rem; }
+  .mh-mood:not(:empty) { max-width: 34rem; margin-top: 3rem; } .mh-mood .mh-turn { margin-top: .6rem; font-size: 1rem; }
+  .mh-tabs { position: relative; display: flex; gap: .5rem; margin-top: 1.25rem; scroll-margin-top: 5.5rem; overflow-x: auto; scrollbar-width: none; margin-inline: -1.25rem; padding-inline: 1.25rem; } .mh-tabs::-webkit-scrollbar { display: none; } .mh-tabs button { flex: none; min-height: 52px; padding: 0 1.1rem; background: #161616; font-weight: 700; font-size: 1.0625rem; border-bottom: 6px solid #444; white-space: nowrap; } .mh-tabs button[aria-pressed=true] { background: #fff; color: #000; border-bottom-color: #ff0000; } .mh-tabs i { display: inline-grid; place-items: center; min-width: 1.5rem; height: 1.5rem; margin-left: .5rem; padding: 0 .3rem; background: #ff0000; color: #000; font-style: normal; font-size: .9375rem; }
   .mh-sec { margin-top: 2.5rem; } .mh-sec > h2 { font-size: clamp(2.5rem, 9vw, 3.5rem); font-weight: 900; } .mh-sec > .mh-hint { margin-top: .6rem; font-size: 1.0625rem; max-width: 62ch; line-height: 1.45; text-wrap: pretty; } .mh-list { display: grid; gap: 1.5rem; margin-top: 1.25rem; } @media (min-width: 900px) { .mh-list.two { grid-template-columns: 1fr 1fr; align-items: start; } }
   .mh-item { background: #161616; padding: 1.1rem 1.1rem 1.25rem; border-left: 6px solid var(--team, #ff0000); } .mh-item > p, .mh-head p { font-size: 1.125rem; font-weight: 600; line-height: 1.35; } .mh-item small { display: block; margin-top: .35rem; font-size: 1rem; font-weight: 500; color: #d0d0d0; line-height: 1.4; } .mh-head { display: flex; gap: .9rem; align-items: center; } .mh-head > div { min-width: 0; }
   .mh-call > p { margin-top: 1rem; font-size: 1.25rem; font-weight: 700; line-height: 1.3; } .mh-call > small { display: block; margin-top: .3rem; font-size: 1rem; line-height: 1.4; } .mh-call .mh-row { margin-top: 1rem; }
@@ -66,12 +62,13 @@ const styles = !!DriverStage;
   .mh-gauge { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; margin-top: .8rem; } .mh-gauge i { height: 12px; background: #3a3a3a; } .mh-gauge i.on { background: #fff; }
   .mh-sec > .pn-made { margin-top: .8rem; } .mh-feed { margin-top: 1.5rem; max-width: 40rem; } .mh-mod { padding-top: 1rem; border-top: 1px solid #333; } .mh-mod > small { display: block; margin-bottom: .6rem; font-size: 1rem; color: #c9c9c9; } .mh-told { display: flex; gap: .7rem; margin-top: 1rem; line-height: 1.4; } .mh-mod .mh-row { margin-top: .5rem; gap: 0 1.25rem; }
   .mh-end { padding: 2.5rem 0 4rem; } .mh-end a, .mh-end button { font-weight: 600; text-decoration: underline; text-underline-offset: 4px; min-height: 44px; display: inline-flex; align-items: center; }
-  .mh-boss { max-width: 26rem; margin-top: 1.75rem; } .mh-bossbar { max-width: 34rem; margin-top: 1.75rem; } .mh-does { display: inline-block; margin-top: .45rem; margin-left: .6rem; padding: .05rem .5rem; background: #fff; color: #000; font-size: .9375rem !important; font-weight: 700 !important; } [aria-pressed=true] .mh-does { background: #000; color: #fff; } .mh-counts { margin-top: 1rem; font-weight: 600; } .mh-lead-boss { display: grid; gap: 1.25rem 2.5rem; padding-top: 1.5rem; } @media (min-width: 760px) { .mh-lead-boss { grid-template-columns: 420px 1fr; align-items: end; padding-top: 3rem; } }
+  .mh-boss { max-width: 26rem; margin-top: 1.75rem; } .mh-bossbar { max-width: 34rem; margin-top: 1.75rem; } .mh-does { display: inline-block; margin-top: .45rem; margin-left: .6rem; padding: .05rem .5rem; background: #fff; color: #000; font-size: .9375rem !important; font-weight: 700 !important; } [aria-pressed=true] .mh-does { background: #000; color: #fff; } .mh-counts { margin-top: 1rem; font-weight: 600; }
   .mh-test { position: sticky; bottom: 0; z-index: 30; background: #ffd500; color: #000; padding-block: .7rem max(.7rem, env(safe-area-inset-bottom)); } .mh-test .mh-in { display: flex; flex-wrap: wrap; gap: .45rem .75rem; align-items: center; } .mh-test .mh-row { margin: 0; gap: .4rem; } .mh-test label { display: flex; align-items: center; gap: .5rem; } .mh-test select { width: 9rem; margin: 0; padding: .4rem; } .mh-test b { font-weight: 700; } .mh-test .mh-row { flex-wrap: nowrap; } .mh-test button { min-height: 40px; padding: 0 .6rem; background: #000; color: #fff; font-weight: 600; font-size: .9375rem; }
 </style>
 
 <script>
   import { art, ask, badge, bar, belt, bossTag, colour, comeBack, does, el, everyone, figure, forget, keepDemo, lean, link, onSite, NOTHING, poster, quote, relation, signedIn, signIn, stands, tag, wall, type Art, type Public, type View } from '../../scripts/hub';
+  import { places as around, preload, pressRoom, room } from '../../scripts/room';
   import { fewPosts, madeUp, mark, wholeFeed } from '../../scripts/paddock';
   import { feed, matches, type Post } from '../../lib/hub/feed';
   import { OUTLETS } from '../../lib/hub/outlets';
@@ -83,7 +80,7 @@ const styles = !!DriverStage;
   if (root) {
     const $ = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector<T>(`[data-${s}]`)!, base = root.dataset.api!, hidden = root.dataset.mode === 'hidden', long = Number(root.dataset.long);
     type D = NonNullable<View['driver']>; type T = View['teams'][number]; type Tab = 'today' | 'feed' | 'calls' | 'moves' | 'press' | 'said' | `team:${string}`;
-    let v: View | null = null, a: Art, tab: Tab = 'today', asked = '', stage = '', busy = false;
+    let v: View | null = null, a: Art, tab: Tab = 'today', asked = '', busy = false;
     // What is picked but not sent yet.
     let rival = '', line = -1, league: 'L1' | 'L2' = 'L1', team = '', when: 'now' | 'next' = 'next', answer = -1, own = '', trialFor = '', sure = '';
     const lname = (l: string) => (l === 'L2' ? 'League 2' : 'League 1'), day = (t: number) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'Europe/London' }).format(t), left = (t: number) => { const h = (t - v!.now) / 3_600_000; return h < 1 ? 'less than an hour' : h < 36 ? `${Math.round(h)} hours` : `${Math.round(h / 24)} days`; };
@@ -197,7 +194,7 @@ const styles = !!DriverStage;
         const q = p.q, tone = q.answers[answer]?.tone as Tone | undefined, says = boss ? bossLabel : label, where = p.track && `, ${p.track}`, next = tone === undefined ? now : shift(now, tone), desk = el('div', 'mh-desk', el('b', '', p.back ? 'About your team boss' : p.reply ? 'Your right to reply' : p.of > 1 ? `Question ${p.n} of ${p.of}${where}` : 'One question'), el('h3', '', q.text.replace(/call-out/g, 'call-\u2060out')), el('div', 'mh-picks one', ...q.answers.map((x, i) => toned(pick(answer === i, () => { answer = i; own = x.text; panel(); }, false, x.text), x.tone, boss, does(x)))));
         if (!boss && q.answers.some((x) => x.bond)) desk.append(el('p', 'mh-counts', 'Your team boss sees this one. It counts towards how the two of you get on.'));
         if (answer >= 0) { const t = el('textarea'); t.rows = 3; t.maxLength = long; t.value = own; t.addEventListener('input', () => { own = t.value; }); desk.append(el('label', 'mh-lab', 'Say it your way, or leave it as it is', t)); }
-        const board = el('div', 'mh-pen', wall(a, team), desk); desk.style.setProperty('--team', colour(a, team));
+        const board = el('div', 'mh-pen', wall(a, team), desk); pressRoom(board, p.id); desk.style.setProperty('--team', colour(a, team));
         desk.append(bar(next, says(next), boss ? undefined : face(), answer >= 0 ? now : undefined, boss ? figure(a, team) : undefined), el('p', 'mh-turn', tone === undefined ? 'Pick an answer to see which way it moves you.' : `This one moves you ${Math.abs(tone) < 2 ? 'a little ' : ''}towards ${boss ? (tone < 0 ? 'patient' : 'ruthless') : tone < 0 ? 'sportsman' : 'showman'}.`), row(button('Say it', () => go({ do: 'answer', id: p.id, pick: answer, ...(own !== q.answers[answer]?.text ? { text: own } : {}) }), 'mh-b', answer < 0), button('No comment', () => go({ do: 'skip', id: p.id }), 'mh-link')));
         return board;
     }
@@ -244,20 +241,19 @@ const styles = !!DriverStage;
       const all = places();
       if (!all.some(([k]) => k === tab)) tab = 'today';
       $('tabs').replaceChildren(...all.map(([k, t, n]) => { const b = el('button', '', t, n ? el('i', '', String(n)) : ''); b.type = 'button'; b.setAttribute('aria-pressed', String(tab === k)); b.addEventListener('click', () => { tab = k; rival = ''; line = -1; answer = -1; trialFor = ''; sure = ''; say(); tabs(); panel(); }); return b; }));
-      $('tabs').querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+      const on = $('tabs').querySelector<HTMLElement>('[aria-pressed=true]'); if (on) $('tabs').scrollTo({ left: on.offsetLeft - ($('tabs').clientWidth - on.offsetWidth) / 2 }); top(); $('mood').hidden = tab !== 'today';
     }
     function panel() {
       const y = scrollY, p = $('panel'), at = [...p.querySelectorAll('button, select, textarea')].indexOf(document.activeElement as HTMLElement), t = v!.teams.find((t) => tab === `team:${t.name}`);
       p.replaceChildren(...(t ? teamTab(t) : tab === 'feed' ? feedTab() : tab === 'calls' ? calls() : tab === 'moves' ? moves() : tab === 'press' ? press() : tab === 'said' ? said() : today())); if (at >= 0) (p.querySelectorAll('button, select, textarea')[at] as HTMLElement)?.focus({ preventScroll: true }); scrollTo({ top: y, behavior: 'instant' });
     }
-    /** The top of his own driver page, so it is always the same picture. */
-    async function top() {
-      const d = v!.driver, page = d && a.drivers[d.key]?.page, want = page ?? v!.name; if (stage === want) return; stage = want; const s = $('stage'), runs = v!.teams[0]?.name, plain = () => s.replaceChildren(!d && runs ? el('div', 'mh-plain mh-lead-boss', figure(a, runs, true), el('div', '', el('p', 'display', runs), el('p', 'mh-lead', v!.name === runs ? 'Team boss' : v!.name))) : el('div', 'mh-plain', el('p', 'display', d?.name ?? v!.name)));
-      $('page').hidden = !page; if (page) $<HTMLAnchorElement>('page').href = page; if (!page) return plain();
-      try { const doc = new DOMParser().parseFromString(await (await fetch(page)).text(), 'text/html'), ds = doc.querySelector('.ds'); if (stage !== want) return; if (ds) s.replaceChildren(document.importNode(ds, true)); else plain(); } catch { plain(); }
+    /** His own motorhome. The things in it are the menu, and the numbers on them say what is waiting. */
+    function top() {
+      const page = v!.driver && a.drivers[v!.driver.key]?.page; $('page').hidden = !page; if (page) $<HTMLAnchorElement>('page').href = page;
+      room($('stage'), v!, a, around(v!, a, unread()), (t) => show(t as Tab));
     }
     async function draw() {
-      const d = v!.driver, m = $('mood'); $('door-in').hidden = true; $('all').hidden = true; $('home').hidden = false; void top();
+      const d = v!.driver, m = $('mood'); $('door-in').hidden = true; $('all').hidden = true; $('home').hidden = false;
       m.replaceChildren(...(d ? (d.mood.shown ? [bar(d.mood.v, d.mood.says, face())] : d.mood.n ? [bar(d.mood.v, d.mood.says, face()), el('p', 'mh-turn', 'Only you can see this until your third answer.')] : []) : [])); tabs(); panel(); test();
     }
     function test() {
@@ -274,6 +270,7 @@ const styles = !!DriverStage;
     $('out').addEventListener('click', async () => { if (!demo) await ask(base, 'logout'); forget(); demo = null; v = null; asked = ''; const t = root.querySelector<HTMLElement>('[data-test]'); if (t) t.hidden = true; void door(); scrollTo({ top: 0 }); });
     const as = root.querySelector<HTMLSelectElement>('[data-as]'); as?.addEventListener('change', () => { asked = as.value; tab = asked.startsWith('team:') ? (asked as Tab) : 'today'; say(); void go(); });
     root.querySelectorAll<HTMLElement>('[data-t]').forEach((b) => b.addEventListener('click', () => { const l = v?.driver?.leagues[0]?.league ?? v?.teams[0]?.league ?? 'L1'; if (b.dataset.t !== 'testLaps' && v?.driver) tab = 'today'; void go({ do: b.dataset.t!, league: l }); }));
+    if (signedIn() || /[?&#](demo|code)/.test(location.href)) preload();
     (async () => {
       try { a = await art(); } catch { return door("The page didn't load properly. Please try again."); }
       const can = hidden && !onSite(), d = root.querySelector<HTMLElement>('[data-demo]'), run = async () => { try { await startDemo(); await go(); } catch (e) { console.error(e); void door("The demo didn't load."); } }; if (can && d) { d.hidden = false; d.addEventListener('click', run); }
