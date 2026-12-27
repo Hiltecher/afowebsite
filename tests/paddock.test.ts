@@ -6,12 +6,12 @@ import type { Grid, Racer, Transfer } from '../src/lib/hub/grid';
 import { gridFrom } from '../src/lib/hub/grid';
 import { guess, kindOf } from '../src/lib/hub/desk';
 import { Hub, type Person, type Settings } from '../src/lib/hub/engine';
-import { feed, matches } from '../src/lib/hub/feed';
+import { feed, matches, withOlder } from '../src/lib/hub/feed';
 import { ECHO, LINES, OUTLETS, SERIOUS } from '../src/lib/hub/outlets';
 import { BACK, BOSS_SITUATIONS } from '../src/lib/hub/owners';
 import { SITUATIONS } from '../src/lib/hub/questions';
 
-const DAY = 86_400_000, NOW = Date.parse('2027-01-11T12:00:00Z'), TRACKS = ['', 'Spa', 'Monza', 'Imola', 'Baku', 'Suzuka'];
+const HOUR = 3_600_000, DAY = 86_400_000, NOW = Date.parse('2027-01-11T12:00:00Z'), TRACKS = ['', 'Spa', 'Monza', 'Imola', 'Baku', 'Suzuka'];
 let time = NOW, n = 0, papers: Map<string, { kind: string; id: string; body: string }>, hub: Hub;
 const man = (key: string, team?: string, more: Partial<Racer> = {}): Racer => ({ key, name: key[0].toUpperCase() + key.slice(1), id: `id-${key}`, seats: team ? [{ team, league: team === 'Green' ? 'L2' : 'L1', role: 'main' }] : [], deals: [], ...more });
 const race = (round: number, order: string[]) => ({ league: 'L1' as const, round, track: TRACKS[round], final: true, races: [{ place: Object.fromEntries(order.map((k, i) => [k, i + 1])), team: { ann: 'Red', bob: 'Red', cas: 'Blue', dee: 'Blue' } }] });
@@ -86,7 +86,7 @@ describe('the feed', () => {
     says('bob', 'points', 'One more.'); expect(look()).toMatchObject(was); doIt(admin(), { do: 'takeDown', id: ids[3] }); const { [`q-${ids[3]}`]: _, ...rest } = was; expect(look()).toMatchObject(rest); expect(look()[`q-${ids[3]}`]).toBeUndefined();
     expect(new Set(Object.values(was)).size).toBeGreaterThanOrEqual(6); // they take turns
   });
-  it('copes with a bot that has not been updated yet', () => { busy(); const p = hub.open_(), old = { ...p, moves: [], chiefs: [], quotes: p.quotes.map(({ kind: _k, turn: _t, from: _f, ...q }) => q), calls: [{ ...p.calls[0], state: 'on', at: undefined }] } as any; const f = feed(old); expect(f.filter((x) => x.body.is === 'quote')).toHaveLength(p.quotes.length); for (const x of f) expect(x.text).not.toMatch(/undefined|[{}]/); });
+  it('copes with a bot that has not been updated yet', () => { busy(); const p = hub.open_(), old = { ...p, since: 0, past: { settled: [], rumours: [], moves: [], chiefs: [] }, quotes: p.quotes.map(({ kind: _k, turn: _t, from: _f, ...q }) => q), calls: [{ ...p.calls[0], state: 'on', at: undefined }] } as any; const f = feed(old); expect(f.filter((x) => x.body.is === 'quote')).toHaveLength(p.quotes.length); for (const x of f) expect(x.text).not.toMatch(/undefined|[{}]/); });
   it('answers from before the outlets existed are told just the same', () => {
     const q = SITUATIONS.find((s) => s.id === 'win')!.lines[0][0].replace('{track}', 'Imola'), id = says('ann', 'win', 'It was a good night.', { q }), full = post(`q-${id}`); const old = quotes()[0]; delete old.on; (hub as any).save('quote', old); hub = open(hub.grid); expect(post(`q-${id}`)).toEqual(full); expect(full.text).toMatch(/Imola/); expect(full.outlet).toBe('sports');
     // His boss's words, answered in a quote that doesn't say so itself.
@@ -118,7 +118,7 @@ describe('the feed', () => {
 });
 
 describe('who came and went', () => {
-  const ids = () => hub.open_().moves.map((m) => `${m.kind}:${m.key}:${m.team}`);
+  const ids = () => hub.open_().past.moves.map((m) => `${m.kind}:${m.key}:${m.team}`);
   it('leaving one team and joining another is one post, and a rumour that came true tells it alone', () => {
     move({ key: 'ann', kind: 'out' }); move({ key: 'ann', kind: 'in', team: 'Blue' });
     hub.grid = { ...hub.grid, racers: hub.grid.racers.map((r) => (r.key === 'ann' ? { ...r, seats: [{ team: 'Blue', league: 'L1', role: 'main' }] } : r)) }; expect(ids()).toEqual(['in:ann:Blue']); expect(posts()).toHaveLength(1); expect(posts()[0].text).toMatch(/Red/); expect(posts()[0].text).toMatch(/Blue/);
@@ -126,7 +126,7 @@ describe('who came and went', () => {
   });
   it('never a private reason, a team that withdrew, a reserve who left, or whose idea it was', () => {
     const gone = (key: string) => { hub.grid = { ...hub.grid, racers: hub.grid.racers.map((r) => (r.key === key ? { ...r, seats: [] } : r)) }; }; gone('ann'); gone('bob');
-    move({ hush: true }); move({ team: 'Hawk' }); move({ key: 'bob', main: undefined }); move({ date: '2026-12-01' }); expect(ids()).toEqual([]); move({ by: 'team' }); expect(ids()).toEqual(['out:ann:Red']); expect(JSON.stringify(hub.open_().moves)).not.toMatch(/by|hush|main/); expect(posts()[0].text).toMatch(/separate ways|no longer with/);
+    move({ hush: true }); move({ team: 'Hawk' }); move({ key: 'bob', main: undefined }); move({ date: '2026-12-01' }); expect(ids()).toEqual([]); move({ by: 'team' }); expect(ids()).toEqual(['out:ann:Red']); expect(JSON.stringify(hub.open_().past.moves)).not.toMatch(/by|hush|main/); expect(posts()[0].text).toMatch(/separate ways|no longer with/);
   });
   it('a new deal, next season, and a reserve who gets the race seat', () => {
     move({ key: 'eve', kind: 'in', next: true }); move({ key: 'bob', kind: 'stays', next: true }); move({ key: 'cas', kind: 'in', team: 'Blue', again: true }); expect(ids()).toEqual(['in:eve:Red', 'stays:bob:Red', 'stays:cas:Blue']); const t = Object.fromEntries(posts().map((p) => [p.key, p.text])); expect(t.eve).toMatch(/next season/); expect(t.cas).toMatch(/new deal|stays|carry on/);
@@ -134,8 +134,18 @@ describe('who came and went', () => {
     const g = gridFrom({ season: 5, today: '2027-01-11', races: [], lock: () => 0, teams: [{ name: 'KV Group', league: 'L1' }], show: (t) => t, bosses: null, contracts: [c({ role: 'reserve', signed: '2026-12-01', status: 'ended', ended: '2027-01-08', id: 'r' }), c({})], aliases: {}, signups: [], sheet: null, final: () => false }); expect(g.moves!.filter((m) => m.kind === 'in')).toMatchObject([{ again: true, main: true }]);
   });
   it('a new boss, the day after, by name and never by account', () => {
-    hub.tick(); hub.grid = { ...hub.grid, teams: hub.grid.teams.map((t) => (t.name === 'Blue' ? { ...t, bosses: ['id-eve'] } : t)) }; time += DAY; hub.tick(); expect(hub.open_().chiefs).toEqual([]); time += DAY; hub.tick(); expect(hub.open_().chiefs).toMatchObject([{ team: 'Blue', name: 'Eve', key: 'eve', old: 'Dee' }]); expect(posts().find((p) => p.body.is === 'chief')!.text).toMatch(/Eve/); expect(JSON.stringify(hub.open_())).not.toMatch(/id-/); time += 20 * DAY; expect(hub.open_().chiefs).toEqual([]);
+    hub.tick(); hub.grid = { ...hub.grid, teams: hub.grid.teams.map((t) => (t.name === 'Blue' ? { ...t, bosses: ['id-eve'] } : t)) }; time += DAY; hub.tick(); expect(hub.open_().past.chiefs).toEqual([]); time += DAY; hub.tick(); expect(hub.open_().past.chiefs).toMatchObject([{ team: 'Blue', name: 'Eve', key: 'eve', old: 'Dee' }]); expect(posts().find((p) => p.body.is === 'chief')!.text).toMatch(/Eve/); expect(JSON.stringify(hub.open_())).not.toMatch(/id-/); time += 200 * DAY; hub.tick(); expect(hub.open_().past.chiefs).toHaveLength(1);
   });
+});
+
+describe('the archive', () => {
+  it('nothing falls out of it: old posts come a page at a time, each of them once', () => {
+    const l = hub as any; for (let i = 0; i < 400; i++) l.save('quote', { id: `o${i}`, key: i % 2 ? 'ann' : 'cas', league: 'L1', round: 1, track: 'Imola', q: 'How was it?', text: `Answer ${i}`, tone: 0, at: NOW - (i + 1) * HOUR });
+    move({ key: 'eve', date: new Date(NOW - 10 * DAY).toISOString().slice(0, 10) }); let p: Parameters<typeof feed>[0] = hub.open_(); expect(p.quotes).toHaveLength(150); expect(p.since).toBeGreaterThan(0); let pages = 1;
+    while (p.since) { p = withOlder(p, hub.older(p.since)); pages++; } expect(pages).toBe(3); expect(new Set(p.quotes.map((q) => q.id)).size).toBe(400); const f = feed(p); expect(new Set(f.map((x) => x.id)).size).toBe(f.length); expect(f.filter((x) => x.body.is === 'quote')).toHaveLength(400); expect(f.filter((x) => x.body.is === 'move')).toHaveLength(1);
+    const all = f.map((x) => x.last); expect(all).toEqual([...all].sort((a, b) => b - a));
+  });
+  it('a quote that was taken down is not in there either', () => { const l = hub as any; for (let i = 0; i < 160; i++) l.save('quote', { id: `o${i}`, key: 'ann', league: 'L1', round: 1, track: 'Imola', q: 'How was it?', text: `Answer ${i}`, tone: 0, at: NOW - (i + 1) * HOUR, ...(i === 155 ? { down: true } : {}) }); expect(JSON.stringify(hub.older(hub.open_().since))).not.toContain('Answer 155'); });
 });
 
 describe('taking words down', () => {

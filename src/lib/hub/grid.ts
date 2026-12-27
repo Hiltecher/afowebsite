@@ -16,7 +16,7 @@ export type Reign = { team: string; key?: string; name: string; since: string; u
 export type Grid = {
   season: number; racers: Racer[]; teams: { name: string; league: League; bosses: string[] }[]; races: (Race & { lock: Record<League, number> })[];
   rounds: RoundFacts[]; table: Record<League, { key: string; pts: number }[]>;
-  /** The last weeks' transfers, and the constructors' championship. */ moves?: Transfer[]; reigns?: Reign[]; makers?: Record<League, string[]>;
+  /** The last year's transfers, and the constructors' championship. */ moves?: Transfer[]; reigns?: Reign[]; makers?: Record<League, string[]>;
 };
 export type GridInput = {
   season: number; today: string; races: Race[]; lock: (r: Race, l: League) => number; teams: { name: string; league: League }[]; show: (team: string) => string; bosses: Record<string, string[]> | null;
@@ -35,7 +35,7 @@ export function gridFrom(x: GridInput): Grid {
     const key = findKey(name, known, x.aliases), had = racers.get(key); if (had) { had.id ??= id; return had; }
     const r: Racer = { key, name, ...(id ? { id } : {}), seats: [], deals: [] }; racers.set(key, r); return r;
   };
-  const moves: Transfer[] = [], recent = (d?: string) => !!d && d <= x.today && Date.parse(x.today) - Date.parse(d) <= 60 * 86_400_000, whole = x.contracts.filter((c) => c.status !== 'rumoured' && !c.rounds?.length && (c.role === 'main' || c.role === 'reserve'));
+  const moves: Transfer[] = [], recent = (d?: string) => !!d && d <= x.today && Date.parse(x.today) - Date.parse(d) <= 400 * 86_400_000, whole = x.contracts.filter((c) => c.status !== 'rumoured' && !c.rounds?.length && (c.role === 'main' || c.role === 'reserve'));
   const signed = new Map(x.signups.map((s) => [keyOf(s.name), s.discordId]));
   for (const c of x.contracts.filter((c) => c.status !== 'rumoured')) {
     const r = who(c.driver, c.discordId ?? signed.get(keyOf(c.driver))), team = x.show(c.team);

@@ -13,6 +13,6 @@ export const marketApi = season.liveUrl.replace(/^ws/, 'http').replace(/\/live$/
 export async function teamDress() {
   return Object.fromEntries(await Promise.all(Object.keys(teamColors).map(async (t) => {
     const l = teamLogo(t), bg = l?.bg ?? teamColors[t], filter = l?.colour ? 'none' : textOn(bg) === 'ink' ? 'brightness(0)' : 'brightness(0) invert(1)';
-    return [teamKey(t), { bg, filter, logo: l && (await getImage({ src: l.src, width: 88, format: 'webp', quality: 85 })).src }];
+    return [teamKey(t), { bg, filter, logo: l && (await getImage({ src: l.src, width: 256, format: 'webp', quality: 85 })).src }];
   })));
 }

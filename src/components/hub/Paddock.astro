@@ -28,15 +28,14 @@ import { MADE_UP, OUTLETS } from '../../lib/hub/outlets';
   @media (min-width: 1000px) { .pk-grid { grid-template-columns: minmax(0, 40rem) minmax(16rem, 20rem); justify-content: space-between; } .pk aside { position: sticky; top: 6rem; align-self: start; } }
 </style>
 <script>
-  import { art, el, everyone } from '../../scripts/hub';
-  import { feed } from '../../lib/hub/feed';
-  import { wholeFeed } from '../../scripts/paddock';
+  import { art, el, everyone, olderPosts } from '../../scripts/hub';
+  import { look, looked, wholeFeed } from '../../scripts/paddock';
   const root = document.querySelector<HTMLElement>('[data-paddock]'), box = root?.querySelector<HTMLElement>('[data-feed]');
   if (root && box) {
-    const load = async (again = false) => {
+    const seen = looked(), load = async (again = false) => {
       const [p, a] = await Promise.all([everyone(root.dataset.api!, root.dataset.mode!, again), art().catch(() => null)]);
       if (!p || !a) { const b = el('button', 'pn-more', 'Try again'); b.type = 'button'; b.addEventListener('click', () => { if (!a) location.reload(); else void load(true); }); box.replaceChildren(el('div', 'pn-none', el('p', '', "The feed didn't load."), b)); return; }
-      const f = wholeFeed(a, feed(p), true), jump = () => { const id = decodeURIComponent(location.hash.slice(1)); if (/^[a-z]-/.test(id)) f.go(id); }; box.replaceChildren(f.box); jump(); addEventListener('hashchange', jump);
+      const f = wholeFeed(a, p, { address: true, seen, older: (t) => olderPosts(root.dataset.api!, root.dataset.mode!, t) }), jump = () => { const id = decodeURIComponent(location.hash.slice(1)); if (/^[a-z]-/.test(id)) void f.go(id); }; look(); box.replaceChildren(f.box); jump(); addEventListener('hashchange', jump);
     };
     void load();
   }

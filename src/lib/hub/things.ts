@@ -1,8 +1,8 @@
 // What the things in the Motorhome's room are called, how many are waiting at each, and what they open. No drawing here.
-// A driver: his microphone, calendar, door, phone, laptop and helmet. A team boss: his team in place of his own page, and nobody calls him out.
+// A driver: his microphone, calendar, door, phone, laptop and helmet. A team boss: his drivers in place of his own page, and nobody calls him out.
 
 export type ThingId = 'press' | 'calls' | 'moves' | 'feed' | 'team' | 'page';
-/** `n` is how many are waiting. It opens either a tab in the Motorhome or a page (`href`). */
+/** `n` is how many are waiting. It opens either a place in the Motorhome (`tab`) or a page (`href`). */
 export type Thing = { id: ThingId; label: string; n: number; tab?: string; href?: string };
 type Two = { state: string; from: string };
 /** The part of the bot's answer this needs. */
@@ -17,22 +17,19 @@ export type More = {
 };
 /** What a boss has to answer that isn't the press: rumours, drivers asking for a trial, and trials that are done. */
 export const bossTodo = (t: Told['teams'][number]) => t.rumours.filter((r) => r.state === 'waiting').length + t.trials.filter((x) => x.state === 'done' || (x.state === 'asked' && x.from === 'driver')).length;
-const most = <T,>(list: T[], n: (t: T) => number) => list.reduce<T | undefined>((a, b) => (a && n(a) >= n(b) ? a : b), undefined);
 
-/** In the order they are read out and tabbed through. */
+/** In the order they are read out and tabbed through. Every thing opens something of its own: there is no other menu. */
 export function things(v: Told, more: More = {}): Thing[] {
-  const d = v.driver, boss = v.teams.length > 0, out: Thing[] = [], asked = (x: Two) => x.state === 'asked' && x.from === 'boss';
-  const busy = most(v.teams, (t) => bossTodo(t) + t.press.length), speak = most(v.teams, (t) => t.press.length), mine = d?.seats[0]?.team;
-  const asks = (d?.press.length ?? 0) + v.teams.reduce((n, t) => n + t.press.length, 0);
-  if (d || speak) out.push({ id: 'press', label: 'Press pen', n: asks, tab: d && (d.press.length || !speak?.press.length) ? 'press' : `team:${speak!.name}` });
+  const d = v.driver, boss = v.teams.length > 0, out: Thing[] = [], asked = (x: Two) => x.state === 'asked' && x.from === 'boss', mine = home(v), site = mine && more.team?.(mine);
+  if (d || boss) out.push({ id: 'press', label: 'Press pen', n: (d?.press.length ?? 0) + v.teams.reduce((n, t) => n + t.press.length, 0), tab: 'press' });
   if (d) out.push({ id: 'calls', label: 'Call-outs', n: d.calls.filter((c) => c.state === 'asked' && c.b.key === d.key).length, tab: 'calls' });
-  if (d) out.push({ id: 'moves', label: 'Moves', n: d.talks.filter(asked).length + d.trials.filter(asked).length, tab: 'moves' });
+  if (d || boss) out.push({ id: 'moves', label: 'Moves', n: (d ? d.talks.filter(asked).length + d.trials.filter(asked).length : 0) + v.teams.reduce((n, t) => n + bossTodo(t), 0), tab: 'moves' });
   else out.push({ id: 'moves', label: 'Transfers', n: 0, href: '/transfers' });
   out.push({ id: 'feed', label: 'The feed', n: more.feed ?? 0, tab: 'feed' });
-  if (busy) out.push({ id: 'team', label: 'Your team', n: bossTodo(busy), tab: `team:${busy.name}` });
-  else if (mine) { const href = more.team?.(mine); if (href) out.push({ id: 'team', label: 'Your team', n: 0, href }); }
+  // The laptop: how his drivers feel for a driver who runs a team as well, the team's page for everybody else.
+  if (d && boss) out.push({ id: 'team', label: 'Your drivers', n: 0, tab: 'drivers' }); else if (site) out.push({ id: 'team', label: 'Your team', n: 0, href: site });
   if (d) { if (more.page) out.push({ id: 'page', label: 'Your page', n: 0, href: more.page }); }
-  else if (boss) out.push({ id: 'page', label: 'Your drivers', n: 0, tab: `team:${v.teams[0].name}` });
+  else if (boss) out.push({ id: 'page', label: 'Your drivers', n: 0, tab: 'drivers' });
   return out;
 }
 /** Whose room it is: the team on the locker. A driver's own seat first, then the team he runs. */

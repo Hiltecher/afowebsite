@@ -56,6 +56,9 @@ describe('what people get', () => {
     const s = await signIn(ME.discordId), other = desk.hub.grid.racers.find((r) => r.id && r.id !== ME.discordId)!; const v = await post('do', { as: other?.key ?? 'x', action: { do: 'open', level: 'everyone', key: 'somebody-else' } }, s.token); expect(v.driver.name).toBe(ME.name); expect(v.test).toBeUndefined(); expect(v.say).toMatch(/Transfers page/);
     expect((await post('do', { action: { do: 'testRace' } }, s.token)).error).toMatch(/isn't known/); expect((await post('do', { action: { do: 'wipe' } }, s.token)).ok).toBe(false); expect((await post('do', { action: 'x' }, s.token)).ok).toBe(false);
   });
+  it('old posts can be read a page at a time, and nothing else can be asked for', async () => {
+    const r = (await go(`/hub/api/older?before=${Date.now()}`))!; expect(await r.json()).toMatchObject({ ok: true, since: 0, quotes: [], past: { settled: [] } }); expect(r.headers.get('cache-control')).toContain('max-age=300'); expect((await go('/hub/api/older?before=x'))!.status).toBe(404); expect((await go('/hub/api/older'))!.status).toBe(404);
+  });
   it('the public page holds no accounts and nothing private', async () => {
     const s = await signIn(ME.discordId); await post('do', { action: { do: 'open', level: 'bosses' } }, s.token); const r = (await go('/hub/api/public'))!, x = await r.text(); expect(r.headers.get('cache-control')).toContain('max-age=60'); expect(x).not.toMatch(/\d{17,}/); expect(JSON.parse(x).open).toEqual([]);
     const v = JSON.stringify(await post('me', {}, (await signIn('boss')).token)); expect(v).not.toMatch(/\d{17,}/); // not even to a boss

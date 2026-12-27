@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bossTodo, home, spoken, things, type Told } from '../src/lib/hub/things';
+import { home, spoken, things, type Told } from '../src/lib/hub/things';
 
 const team = (name: string, o: Partial<Told['teams'][number]> = {}): Told['teams'][number] => ({ name, press: [], rumours: [], trials: [], ...o });
 const driver = (o: Partial<NonNullable<Told['driver']>> = {}): NonNullable<Told['driver']> => ({ key: 'ada', press: [], calls: [], talks: [], trials: [], seats: [{ team: 'Northstar' }], ...o });
@@ -15,18 +15,17 @@ describe("the things in the Motorhome's room", () => {
     const t = by({ driver: driver({ press: [1, 2], calls: [{ state: 'asked', b: { key: 'ada' } }, { state: 'asked', b: { key: 'bo' } }, { state: 'on', b: { key: 'ada' } }], talks: [{ state: 'asked', from: 'boss' }, { state: 'asked', from: 'driver' }], trials: [{ state: 'asked', from: 'boss' }, { state: 'on', from: 'boss' }] }), teams: [] }, { feed: 4 });
     expect([t.press.n, t.calls.n, t.moves.n, t.feed.n]).toEqual([2, 1, 2, 4]);
   });
-  it('gives a boss his team, the transfers and his drivers, and no call-outs', () => {
+  it('gives a boss his drivers and his moves, and no call-outs', () => {
     const t = by({ driver: null, teams: [team('Redline', { press: [1], rumours: [{ state: 'waiting' }, { state: 'cold' }], trials: [{ state: 'asked', from: 'driver' }, { state: 'asked', from: 'boss' }, { state: 'done', from: 'boss' }] })] });
-    expect(t.calls).toBeUndefined(); expect(t.moves).toMatchObject({ label: 'Transfers', href: '/transfers', n: 0 }); expect(t.press).toMatchObject({ n: 1, tab: 'team:Redline' });
-    expect(t.team).toMatchObject({ n: 3, tab: 'team:Redline' }); expect(t.page).toMatchObject({ label: 'Your drivers', tab: 'team:Redline' });
+    expect(t.calls).toBeUndefined(); expect(t.press).toMatchObject({ n: 1, tab: 'press' }); expect(t.moves).toMatchObject({ label: 'Moves', tab: 'moves', n: 3 });
+    expect(t.team).toMatchObject({ n: 0, href: '/teams/redline/' }); expect(t.page).toMatchObject({ label: 'Your drivers', tab: 'drivers' });
   });
-  it('sends a driver who is also a boss to his own questions first', () => {
-    const teams = [team('Redline', { press: [1] })];
-    expect(by({ driver: driver({ press: [1] }), teams }).press).toMatchObject({ n: 2, tab: 'press' }); expect(by({ driver: driver(), teams }).press).toMatchObject({ n: 1, tab: 'team:Redline' });
-    expect(by({ driver: driver(), teams: [team('Redline')] }).press).toMatchObject({ n: 0, tab: 'press' }); expect(by({ driver: driver(), teams }).team.tab).toBe('team:Redline');
+  it('adds up both jobs of a driver who is also a boss, and keeps his own page', () => {
+    const t = by({ driver: driver({ press: [1], talks: [{ state: 'asked', from: 'boss' }] }), teams: [team('Redline', { press: [1], rumours: [{ state: 'waiting' }] })] });
+    expect([t.press.n, t.moves.n]).toEqual([2, 2]); expect(t.team).toMatchObject({ label: 'Your drivers', tab: 'drivers' }); expect(t.page.href).toBe('/drivers/ada/');
   });
-  it('opens the busier of two teams', () => {
-    const quiet = team('Quiet'), loud = team('Loud', { rumours: [{ state: 'waiting' }] }); expect(by({ driver: null, teams: [quiet, loud] }).team).toMatchObject({ tab: 'team:Loud', n: 1 }); expect(by({ driver: null, teams: [quiet, team('Other')] }).team.tab).toBe('team:Quiet'); expect(bossTodo(quiet)).toBe(0);
+  it('never has two things that open the same', () => {
+    for (const v of [{ driver: driver(), teams: [] }, { driver: null, teams: [team('Redline')] }, { driver: driver(), teams: [team('Redline')] }, { driver: null, teams: [team('Redline'), team('Other')] }, { driver: null, teams: [] }]) { const to = things(v, { page: '/drivers/ada/', team: (n) => `/teams/${n}/` }).map((t) => t.tab ?? t.href); expect(new Set(to).size).toBe(to.length); }
   });
   it('leaves the laptop and the helmet alone when there is nothing to open', () => {
     const t = things({ driver: driver({ seats: [] }), teams: [] }).map((x) => x.id); expect(t).toEqual(['press', 'calls', 'moves', 'feed']); expect(things({ driver: null, teams: [] }).map((x) => x.id)).toEqual(['moves', 'feed']);

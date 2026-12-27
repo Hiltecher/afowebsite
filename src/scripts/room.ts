@@ -56,7 +56,7 @@ export function room(stage: HTMLElement, v: View, a: Art, list: Thing[], open: (
     const s = SPOT[x.id], li = el('li'), b = x.href ? el('a', 'rm-b') : el('button', 'rm-b'), w = el('span', 'rm-w', el('b', '', x.label)), set = (n: string, p: number) => li.style.setProperty(`--${n}`, `${p}%`);
     for (const [names, [l, t_, w_, h, cx, cy]] of [['l t w h x y', s.tall], ['L T W H X Y', s.wide]] as const) { const n = names.split(' '); [l, t_, w_, h, (cx - l) / w_ * 100, (cy - t_) / h * 100].forEach((p, j) => set(n[j], p)); }
     li.style.setProperty('--i', String(i)); li.style.setProperty('--turn', `${s.turn ?? 0}deg`); li.style.setProperty('--skew', `${s.skew ?? 0}deg`);
-    b.dataset.thing = x.id; b.setAttribute('aria-label', says); number(w, x.n); b.append(w); li.append(b); ul.append(li);
+    b.dataset.thing = x.id; if (x.tab) b.dataset.tab = x.tab; b.setAttribute('aria-label', says); number(w, x.n); b.append(w); li.append(b); ul.append(li);
     if (b instanceof HTMLAnchorElement) b.href = x.href!; else { b.type = 'button'; b.addEventListener('click', () => { if (box.classList.contains('rm-bare') || matchMedia('(prefers-reduced-motion: reduce)').matches) return open(x.tab!); const p = wide() ? s.wide : s.tall; inside.style.transformOrigin = `${p[4]}% ${p[1] + p[3] / 2}%`; inside.classList.add('go'); setTimeout(() => { open(x.tab!); inside.classList.remove('go'); }, 160); }); }
   });
   inside.append(head, nav); box.append(inside); stage.replaceChildren(box); setTimeout(() => box.classList.remove('new'), 1400);

@@ -6,7 +6,10 @@ import { ordinal } from './press';
 import { ECHO, LINES, SERIOUS, STAKE, type Line, type News, type OutletId } from './outlets';
 
 type All = ReturnType<Hub['open_']>;
-export type Source = Pick<All, 'quotes' | 'calls' | 'settled' | 'rumours' | 'open' | 'moves' | 'chiefs'>;
+export type Source = Pick<All, 'quotes' | 'calls' | 'settled' | 'rumours' | 'open' | 'since' | 'past'>;
+export type Older = ReturnType<Hub['older']>;
+/** The feed with a page of old posts behind it. */
+export const withOlder = <T extends Source>(p: T, o: Older): T => ({ ...p, since: o.since, quotes: [...p.quotes, ...o.quotes], past: { settled: [...p.past.settled, ...o.past.settled], rumours: [...p.past.rumours, ...o.past.rumours], moves: [...p.past.moves, ...o.past.moves], chiefs: [...p.past.chiefs, ...o.past.chiefs] } });
 type League = 'L1' | 'L2';
 type Quote = All['quotes'][number];
 export type Show = 'drivers' | 'bosses' | 'moves' | 'calls';
@@ -14,7 +17,7 @@ export type Answered = { id: string; key: string; name: string; team?: string; t
 export type Post = {
   id: string; at: number; /** The newest thing in it, which is where it stands in the feed. */ last: number; outlet: OutletId; text: string; leagues: League[]; show: Show;
   /** The driver it is about, and who else. */ key?: string; about?: string; teams: string[];
-  body: { is: 'quote'; q: Quote } | { is: 'call'; c: All['calls'][number] } | { is: 'rumour'; r: All['rumours'][number] } | { is: 'open'; o: All['open'][number] } | { is: 'move'; m: All['moves'][number] } | { is: 'chief'; c: All['chiefs'][number] };
+  body: { is: 'quote'; q: Quote } | { is: 'call'; c: All['calls'][number] } | { is: 'rumour'; r: All['rumours'][number] } | { is: 'open'; o: All['open'][number] } | { is: 'move'; m: All['past']['moves'][number] } | { is: 'chief'; c: All['past']['chiefs'][number] };
   replies: Answered[]; echo?: { outlet: OutletId; text: string };
 };
 type Slots = Record<string, string | undefined>;
@@ -57,7 +60,7 @@ export function feed(p: Source): Post[] {
     out.push({ id, at: q.at, last: Math.max(q.at, q.broken ? Date.parse(`${q.broken}T12:00:00Z`) : 0, ...replies.map((r) => r.at ?? 0)), ...s, leagues: [q.league], show: q.boss ? 'bosses' : 'drivers', ...(q.boss ? {} : { key: q.key }), ...(q.about ? { about: q.about.key } : {}), teams: some_([q.team, ...replies.map((r) => r.team)]), body: { is: 'quote', q }, replies, ...(echo ? { echo } : {}) });
   }
   // ---------- Call-outs ----------
-  for (const c of new Map([...p.settled, ...p.calls].map((c) => [c.id, c])).values()) {
+  for (const c of new Map([...p.past.settled, ...p.settled, ...p.calls].map((c) => [c.id, c])).values()) {
     if (c.void || !c.at || (c.state !== 'on' && c.state !== 'done')) continue;
     const id = `c-${c.id}`, on = c.state === 'on', won = c.winner === c.b.key ? [c.b, c.a] : [c.a, c.b], [a, b] = on ? [c.a, c.b] : won, kind: News = on ? 'call-on' : !c.winner ? 'call-level' : c.belt === 'took' ? 'belt-took' : c.belt === 'kept' ? 'belt-kept' : 'call-won';
     const s = { a: a.name, b: b.name, track: c.track || 'the next round', league: leagueName(c.league) }, x = report(id, kind, s, [c.league], c.at), held = on && [c.a.key, c.b.key].includes(c.holds ?? '');
@@ -66,19 +69,20 @@ export function feed(p: Source): Post[] {
   }
   // ---------- Rumours, offers and moves ----------
   const next = (w?: string | boolean) => (w === 'next' || w === true ? ' for next season' : '');
-  for (const r of p.rumours) {
+  const rumours = [...new Map([...p.past.rumours, ...p.rumours].map((r) => [r.id, r])).values()];
+  for (const r of rumours) {
     const id = `r-${r.id}`, kind: News = r.state === 'done' ? 'rumour-done' : r.state === 'denied' ? (r.talked ? 'rumour-ended' : 'rumour-denied') : r.state === 'cold' ? 'rumour-cold' : r.state === 'talks' ? 'rumour-talks' : 'rumour', leagues = some_([r.league, r.home]);
     // A rumour that goes cold isn't news, so it stays where it was.
     out.push({ id, at: r.at, last: r.state === 'cold' ? r.at : Math.max(r.at, r.at2 ?? 0), ...report(id, kind, { name: r.name, team: r.team, next: next(r.when) }, leagues, r.at), leagues, show: 'moves', key: r.key, teams: some_([r.team, r.from]), body: { is: 'rumour', r }, replies: [] });
   }
   for (const o of p.open) { const id = `o-${o.key}`, leagues = some_([o.league]); out.push({ id, at: o.at, last: o.at, ...report(id, 'open', { name: o.name, next: next(o.when) }, leagues, o.at), leagues, show: 'moves', key: o.key, teams: some_([o.team]), body: { is: 'open', o }, replies: [] }); }
-  for (const m of p.moves) {
-    if (m.kind === 'in' && p.rumours.some((r) => r.state === 'done' && r.key === m.key && r.team === m.team)) continue; // the rumour tells it already
+  for (const m of p.past.moves) {
+    if (m.kind === 'in' && rumours.some((r) => r.state === 'done' && r.key === m.key && r.team === m.team)) continue; // the rumour tells it already
     const id = `m-${m.id}`, turn = Math.floor(m.at / 86_400_000) * 2 + m.turn, kind: News = m.kind === 'out' ? 'parted' : m.kind === 'stays' ? 'deal-stays' : m.next ? 'ahead' : m.old ? 'moved' : 'signed', x = report(id, kind, { name: m.name, team: m.team, old: m.old }, [m.league], m.at, turn);
     const echo = (kind === 'signed' || kind === 'moved') && turn % 3 === 0 ? second(id, 'signed', x.outlet, m.at, false, turn / 3) : undefined;
     out.push({ id, at: m.at, last: m.at, ...x, leagues: [m.league], show: 'moves', key: m.key, teams: some_([m.team, m.old]), body: { is: 'move', m }, replies: [], ...(echo ? { echo } : {}) });
   }
-  for (const c of p.chiefs) { const id = `b-${c.team.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${c.date}`; out.push({ id, at: c.at, last: c.at, ...report(id, c.back ? 'chief-back' : c.old ? 'chief-after' : 'chief', { name: c.name, team: c.team, old: c.old }, [c.league], c.at), leagues: [c.league], show: 'bosses', ...(c.key ? { key: c.key } : {}), teams: [c.team], body: { is: 'chief', c }, replies: [] }); }
+  for (const c of p.past.chiefs) { const id = `b-${c.team.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${c.date}`; out.push({ id, at: c.at, last: c.at, ...report(id, c.back ? 'chief-back' : c.old ? 'chief-after' : 'chief', { name: c.name, team: c.team, old: c.old }, [c.league], c.at), leagues: [c.league], show: 'bosses', ...(c.key ? { key: c.key } : {}), teams: [c.team], body: { is: 'chief', c }, replies: [] }); }
   return out.sort((a, b) => b.last - a.last || (a.id < b.id ? -1 : 1));
 }
 

@@ -144,8 +144,9 @@ export class HubDesk {
     if (as.startsWith('team:')) { const t = as.slice(5); return this.hub.grid.teams.some((x) => x.name === t) ? { ...me, name: t, key: undefined, teams: [t] } : me; }
     const r = this.hub.racer(as); return r ? { ...me, name: r.name, key: r.key, teams: [] } : me;
   }
-  async call(c: { op: string; session?: string; as?: unknown; action?: any }): Promise<object> {
+  async call(c: { op: string; session?: string; as?: unknown; action?: any; before?: unknown }): Promise<object> {
     if (c.op === 'public' && this.s.mode === 'open') return { ok: true, ...this.hub.open_() };
+    if (c.op === 'older' && this.s.mode === 'open') return { ok: true, ...this.hub.older(Number(c.before) || 0) };
     const w = await this.who(c.session ?? ''); if (!w.ok) return w;
     if (!this.db.get('grid:at') && !(await this.look())) return bad("I can't read the contracts right now. Please try again in a few minutes.", 503);
     const self = this.hub.person(w.me), me = this.as(self, c.as), test = this.s.mode === 'hidden';
@@ -207,7 +208,7 @@ export class HubRoom {
 // ---------- The way in ----------
 export type HubWebEnv = WebEnv & { HUB?: DurableObjectNamespace };
 export const askHub = async (env: HubWebEnv, body: object): Promise<any> => (await env.HUB!.get(env.HUB!.idFromName('hub')).fetch('https://hub/', { method: 'POST', body: JSON.stringify(body) })).json();
-const kept: { at: number; body: any } = { at: 0, body: null };
+const kept: { at: number; body: any } = { at: 0, body: null }, pages = new Map<string, { at: number; body: any }>();
 /** /hub/api/...: what the pages ask for. Signing in itself is the market's (/market/login?app=hub), because Discord only knows that one address. */
 export async function hubWeb(req: Request, url: URL, env: HubWebEnv, m: Settings['mode'] = mode): Promise<Response | null> {
   if (m === 'off' || !env.HUB || !url.pathname.startsWith('/hub/api/')) return null;
@@ -220,6 +221,12 @@ export async function hubWeb(req: Request, url: URL, env: HubWebEnv, m: Settings
     // The same for everyone and kept for a minute, so a busy site costs next to nothing.
     if (Date.now() - kept.at > MIN) { const x = await askHub(env, { op }); if (x.ok) Object.assign(kept, { at: Date.now(), body: x }); else if (!kept.body) return send(x); }
     return send(kept.body, { 'cache-control': 'public, max-age=60' });
+  }
+  if (op === 'older' && req.method === 'GET' && m === 'open') {
+    // Old posts hardly ever change, so a page is kept for five minutes. Only when one is taken down does it matter how long.
+    const before = url.searchParams.get('before') ?? ''; if (!/^\d{12,14}$/.test(before)) return send(bad('Not found.', 404));
+    let p = pages.get(before); if (!p || Date.now() - p.at > 5 * MIN) { const x = await askHub(env, { op, before }); if (!x.ok) return send(x); if (pages.size >= 30) pages.clear(); pages.set(before, (p = { at: Date.now(), body: x })); }
+    return send(p.body, { 'cache-control': 'public, max-age=300' });
   }
   if (req.method !== 'POST' || !['me', 'do', 'session', 'logout', 'public'].includes(op)) return send(bad('Not found.', 404));
   if (!/^application\/json\b/.test(req.headers.get('content-type') ?? '')) return send(bad('Send JSON.', 415));

@@ -6,6 +6,7 @@ import type { Hub } from '../lib/hub/engine';
 import { callFront } from '../lib/shadow';
 import { ordinal } from '../lib/hub/press';
 export { el };
+import type { Older } from '../lib/hub/feed';
 export type Public = ReturnType<Hub['open_']>;
 export type View = ReturnType<Hub['view']> & { say?: string; test?: { as: string; drivers: { key: string; name: string }[]; teams: string[] } };
 export type Shown = Public['calls'][number];
@@ -48,11 +49,15 @@ export async function comeBack(base: string): Promise<string | null> {
 let asked: Promise<Public | null> | null = null;
 /** Several parts of a page may ask; the bot is asked once. */
 export const everyone = (base: string, mode: string, /** Not what we had: somebody has just said something. */ fresh = false) => (asked = (!fresh && asked) || fetchAll(base, mode, fresh));
-export const NOTHING: Public = { moves: [], chiefs: [], bosses: [], looking: [], targets: [], calls: [], settled: [], quotes: [], open: [], rumours: [], moods: {}, belts: (['L1', 'L2'] as const).map((league) => ({ league, holder: null, defences: 0, since: null, past: [] })) };
+export const NOTHING: Public = { since: 0, past: { settled: [], rumours: [], moves: [], chiefs: [] }, bosses: [], looking: [], targets: [], calls: [], settled: [], quotes: [], open: [], rumours: [], moods: {}, belts: (['L1', 'L2'] as const).map((league) => ({ league, holder: null, defences: 0, since: null, past: [] })) };
 async function fetchAll(base: string, mode: string, fresh: boolean): Promise<Public | null> {
   if (mode === 'open') { try { const r = await fetch(`${base}/api/public`, { credentials: 'omit', ...(fresh ? { cache: 'reload' as const } : {}) }), x = await r.json(); return x.ok ? { ...NOTHING, ...x } : null; } catch { return null; } }
   // A preview shows what the demo holds, and starts one if nobody has yet.
   if (onSite()) return null; try { const had = session()?.getItem(DEMO); return { ...NOTHING, ...(had ? JSON.parse(had) : (await (await import('./hub-demo')).startDemo()).open_()) }; } catch { return NOTHING; }
+}
+/** The page of old posts from before that moment. Null when it can't be had. */
+export async function olderPosts(base: string, mode: string, before: number): Promise<Older | null> {
+  if (mode !== 'open') return null; try { const x = await (await fetch(`${base}/api/older?before=${before}`, { credentials: 'omit' })).json(); return x.ok ? x : null; } catch { return null; }
 }
 export const keepDemo = (p: Public) => { try { session()?.setItem(DEMO, JSON.stringify(p)); } catch { /* full or blocked */ } };
 let drawn: Promise<Art> | null = null;
