@@ -2073,6 +2073,38 @@
         "https://files.afoleague.uk/pics/d64df644-m-gS8rRQu6V0.webp"
       ],
       "drawn": "d64df644"
+    },
+    {
+      "league": "L1",
+      "team": "Maryland Simsport",
+      "number": "14",
+      "id": "maryland-simsport-14-indianapolis-special",
+      "kind": "special",
+      "label": "Indianapolis special",
+      "folder": "AFO_maryland_simsport_14_indianapolis_special",
+      "car": "rss_formula_rss_3_v6_2026",
+      "version": "fa5f64f5",
+      "size": 61729401,
+      "updated": "2026-12-27",
+      "image": "https://files.afoleague.uk/pics/fa5f64f5-Kf0dI62w7VJB.webp",
+      "ready": true,
+      "helmet": [
+        "https://files.afoleague.uk/pics/fa5f64f5-Rzos5AEwGT82.webp",
+        "https://files.afoleague.uk/pics/fa5f64f5-QdyhVpFJ7gOZ.webp",
+        "https://files.afoleague.uk/pics/fa5f64f5-7FhSwAcSfYSm.webp"
+      ],
+      "driver": "Peter Prentic",
+      "shots": [
+        "https://files.afoleague.uk/pics/fa5f64f5-OH8aWmeKRAYp.webp",
+        "https://files.afoleague.uk/pics/fa5f64f5-QhFVmf0TZbA8.webp",
+        "https://files.afoleague.uk/pics/fa5f64f5-TexMPUV4HTpC.webp",
+        "https://files.afoleague.uk/pics/fa5f64f5-vSBkhxjC8b_6.webp",
+        "https://files.afoleague.uk/pics/fa5f64f5-_AR5xGY4tyfR.webp",
+        "https://files.afoleague.uk/pics/fa5f64f5-QN3C6EdSDH96.webp",
+        "https://files.afoleague.uk/pics/fa5f64f5-ce7do25neJ7e.webp",
+        "https://files.afoleague.uk/pics/fa5f64f5-folC-1WEq55P.webp"
+      ],
+      "drawn": "fa5f64f5"
     }
   ],
   "rounds": {
@@ -2102,7 +2134,8 @@
         "url": "https://drive.google.com/file/d/1G9HFleM1TnHvHXQFbu4IJVSNmSIGbkQc/view?usp=sharing"
       },
       "specials": [
-        "maryland-simsport-95-indianapolis-special"
+        "maryland-simsport-95-indianapolis-special",
+        "maryland-simsport-14-indianapolis-special"
       ]
     }
   }
