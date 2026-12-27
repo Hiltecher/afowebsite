@@ -7,23 +7,26 @@
 // public about their team moves the bar the boss sees: how each of them gets on with it. Nothing private ever moves that bar.
 // Pure: it holds its papers in a small store and is told the time, who is asking and what the league looks like. The bot runs it inside a
 // Durable Object (contracts-bot/src/hub.ts) and the demo runs the same code in the browser. Rules only, no AI.
-import { ahead, finish, LEAGUES, type Grid, type Reign, type League, type Finish, type Racer, type RoundFacts } from './grid';
+import { ahead, finish, LEAGUES, type Grid, type Reign, type League, type Finish, type Racer, type RoundFacts, type Transfer } from './grid';
+import { teamKey } from '../market/names';
 import { BACK, backQuestion, bondLabel, bossFair, bossLabel, bossQuestions, type BossStory, type Ex, type Name } from './owners';
+import { guess, kindOf, type Kind as Sort } from './desk';
 import { ACCEPT, CHALLENGE, label, moodOf, ordinal, questions, REPLIES, tidy, type Answer, type Question, type Story, type Tone } from './press';
 
 export type Settings = { mode: 'off' | 'hidden' | 'open'; /** Off until each practice server has a spare car for them. */ trials: boolean; rumourDays: number; waitDays: number; trialLaps: number; trialDays: number; pressDays: number; duckLimit: number; answersToShow: number; quoteLength: number };
 export type When = 'now' | 'next';
 export type Offer = { id: string; key: string; /** How many deals he had made by then: a newer one is what this led to. */ deals: number; level: 'bosses' | 'everyone'; when: When; at: number; until: number; state: 'on' | 'cold' | 'done' | 'off'; to?: string };
 /** A driver's name linked with a team, in public. */
-export type Rumour = { id: string; key: string; deals: number; team: string; when: When; at: number; until: number; state: 'waiting' | 'talks' | 'denied' | 'cold' | 'done' | 'off'; ended?: number };
+export type Rumour = { id: string; key: string; deals: number; team: string; when: When; at: number; until: number; state: 'waiting' | 'talks' | 'denied' | 'cold' | 'done' | 'off'; /** When the team said something about it. */ answered?: number; ended?: number };
 /** A private conversation between a driver and a team. */
 export type Talk = { id: string; key: string; deals: number; team: string; when: When; from: 'boss' | 'driver'; at: number; until: number; state: 'asked' | 'yes' | 'no' | 'cold' | 'done' | 'off'; rumour?: string };
 export type Trial = { id: string; key: string; team: string; league: League; from: 'boss' | 'driver'; at: number; until: number; state: 'asked' | 'on' | 'done' | 'no' | 'cold' | 'closed'; track?: string; laps: number; best: number | null; /** The team's quickest driver over the same days, if one of them set a lap. */ mate?: { key: string; best: number }; quickest?: number };
-export type Call = { id: string; league: League; round: number; from: string; to: string; line: string; back?: string; at: number; state: 'asked' | 'on' | 'no' | 'cold' | 'off' | 'done'; /** Null: level, or one of them didn't start. */ winner?: string | null; void?: true; belt?: 'took' | 'kept'; /** Who lost it. */ beltFrom?: string };
+export type Call = { id: string; league: League; round: number; from: string; to: string; line: string; back?: string; at: number; state: 'asked' | 'on' | 'no' | 'cold' | 'off' | 'done'; /** Null: level, or one of them didn't start. */ winner?: string | null; void?: true; belt?: 'took' | 'kept'; /** Who lost it. */ beltFrom?: string; /** When it was accepted, and when it was settled. */ on?: number; ended?: number };
 export type Belt = { id: League; holder: string | null; since: number; defences: number; ducks: number; past: { key: string; round: number; defences: number }[] };
-export type Ask = { id: string; key: string; league: League; round: number; track: string; until: number; list: Question[]; done: number; reply?: string; /** The team he drives for. */ of?: string; /** For the boss of this team, not a driver. The key is then `team:` and its name. */ boss?: string; /** Only this boss may answer: it is about him. */ only?: string };
+export type Ask = { id: string; key: string; league: League; round: number; track: string; until: number; list: Question[]; done: number; reply?: string; /** The boss's quote this is about, if the answer stands on its own. */ from?: string; /** The team he drives for. */ of?: string; /** For the boss of this team, not a driver. The key is then `team:` and its name. */ boss?: string; /** Only this boss may answer: it is about him. */ only?: string };
 export type Quote = { id: string; key: string; league: League; round: number; track: string; q: string; text: string; tone: Tone; at: number; about?: string; reply?: { text: string; tone: Tone; at: number }; down?: true; /** The team he spoke for or drove for that day. */ team?: string;
-  /** Said by a team boss. `by`: his name, if he is a driver too. */ boss?: true; by?: string; /** A public promise that `about` keeps his seat, and the day it was broken. */ safe?: true; broken?: string; /** Is his team looking for a driver for next season? */ looking?: boolean; /** Where his team will finish, and whether it did. */ target?: number; met?: boolean };
+  /** Said by a team boss. `by`: his name, if he is a driver too. */ boss?: true; by?: string; /** A public promise that `about` keeps his seat, and the day it was broken. */ safe?: true; broken?: string; /** Is his team looking for a driver for next season? */ looking?: boolean; /** Where his team will finish, and whether it did. */ target?: number; met?: boolean;
+  /** Which question it was (questions.ts, owners.ts). */ on?: string; /** The boss's quote it answers. */ from?: string; /** An administrator wants no jokes around this one. */ plain?: true };
 /** Something public that says how a driver gets on with his team, -3 to 3. */
 export type Bond = { id: string; key: string; team: string; by: number; why: string; at: number };
 /** Who runs a team, by account, and when each was first seen there or taken off the list. 0: he was there when we started looking. */
@@ -109,6 +112,7 @@ export class Hub {
       case 'answer': return this.answer(me, id, Number(a.pick), a.text);
       case 'skip': return this.skip(me, id);
       case 'takeDown': return this.takeDown(me, id, a.part === 'reply');
+      case 'plain': return this.plain(me, id, ok);
       case 'setBelt': return this.setBelt(me, a.league === 'L2' ? 'L2' : 'L1', key);
     }
     return no("That button isn't known. Please load the page again.");
@@ -153,8 +157,8 @@ export class Hub {
     const r = this.p.rumour.get(id), now = this.out.now();
     if (!r || r.state !== 'waiting') return no('That rumour is over already.');
     if (!this.runs(me, r.team)) return no(`Only ${r.team} can answer this.`);
-    if (!ok) { this.save('rumour', { ...r, state: 'denied', ended: now }); this.tell({ key: r.key }, `${r.team} say there is nothing in it. The rumour is over.`); return yes("It now says there's nothing in it."); }
-    this.save('rumour', { ...r, state: 'talks' }); this.startTalk(r.key, r.team, r.when, 'driver', 'yes', r.id);
+    if (!ok) { this.save('rumour', { ...r, state: 'denied', answered: now, ended: now }); this.tell({ key: r.key }, `${r.team} say there is nothing in it. The rumour is over.`); return yes("It now says there's nothing in it."); }
+    this.save('rumour', { ...r, state: 'talks', answered: now }); this.startTalk(r.key, r.team, r.when, 'driver', 'yes', r.id);
     this.tell({ key: r.key }, `${r.team} want to talk. The site now says you are in talks.`);
     return yes(`You are in talks. When you agree, use /sign in Discord as usual.`);
   }
@@ -295,7 +299,7 @@ export class Hub {
     if (!ok) { this.save('call', { ...c, state: 'no' }); this.tell({ key: c.from }, `${this.nameOf(c.to)} turned your call-out down.`); this.duck(c); return yes('They have been told.'); }
     if (!line) return no('Pick what you want to say first.');
     for (const k of [c.from, c.to]) if (this.busy(c.league, c.round, k)) return no(k === me.key ? `You already have a call-out for ${track}.` : `${this.nameOf(k)} already has one for ${track}.`);
-    this.save('call', { ...c, state: 'on', back: line.text }); this.say(c.to, line.tone);
+    this.save('call', { ...c, state: 'on', back: line.text, on: this.out.now() }); this.say(c.to, line.tone);
     if (this.belt(c.league).holder === c.to) this.save('belt', { ...this.belt(c.league), ducks: 0 });
     for (const o of this.list('call', (o) => o.league === c.league && o.round === c.round && o.state === 'asked' && [o.from, o.to].some((k) => k === c.from || k === c.to))) { this.save('call', { ...o, state: 'off' }); const k = o.from === c.from || o.from === c.to ? o.to : o.from; this.tell({ key: k }, `Your call-out with ${this.nameOf(k === o.from ? o.to : o.from)} is off. They are racing somebody else for it.`, false); }
     this.tell({ key: c.from }, `${this.nameOf(c.to)} took your call-out for ${track}: "${line.text}"`);
@@ -323,7 +327,7 @@ export class Hub {
     const team = a.of ?? this.teamAt(a.key, a.league, a.round), felt = (id: string) => { if (said.bond && team) this.felt(a.key, team, said.bond, `"${text}"`, id); };
     if (was) { felt(`${was.id}:reply`); this.save('quote', { ...was, reply: { text, tone: said.tone, at: now } }); this.tell(was.boss ? { team: was.team } : { key: was.key }, `${this.nameOf(a.key)} answered what you said: "${text}"`); }
     else {
-      const quote = this.save('quote', { id: this.out.id(), key: a.key, league: a.league, round: a.round, track: a.track, q: q.text, text, tone: said.tone, at: now, ...(q.rival ? { about: q.rival } : {}), ...(team ? { team } : {}) }); felt(quote.id);
+      const quote = this.save('quote', { id: this.out.id(), key: a.key, league: a.league, round: a.round, track: a.track, q: q.text, text, tone: said.tone, at: now, on: q.id, ...(a.from ? { from: a.from } : {}), ...(q.rival ? { about: q.rival } : {}), ...(team ? { team } : {}) }); felt(quote.id);
       // Whoever was named may answer back, once.
       if (q.rival && this.racer(q.rival)?.id) { this.save('ask', { id: this.out.id(), key: q.rival, league: a.league, round: a.round, track: a.track, until: Math.max(a.until, now + 2 * DAY), done: 0, reply: quote.id, list: [{ id: 'reply', text: `${this.nameOf(a.key)} was asked about you after ${a.track}, and said: "${text}" Your answer?`, answers: REPLIES }] }); this.tell({ key: q.rival }, `${this.nameOf(a.key)} was asked about you after ${a.track}, and said: "${text}" You can answer in the press pen.`); }
     }
@@ -331,14 +335,38 @@ export class Hub {
     return yes(a.done + 1 < a.list.length ? undefined : was ? 'Your answer is out.' : "That's all from the press. Your answers are on your driver page.");
   }
   private skip(me: Person, id: string): Reply { const a = this.p.ask.get(id); if (!a || !this.mine(me, a)) return no('The press have gone home.'); this.save('ask', { ...a, done: a.done + 1 }); return yes(); }
+  /** Who said it, as in "what Hax said". */
+  private speaker = (q: Quote) => (q.boss ? q.by ?? `the boss of ${q.team}` : this.nameOf(q.key));
+  private wasSaid = (q: Quote) => (q.boss ? { team: q.team } : { key: q.key });
   /** The whole quote, or only what the rival answered. Whoever said it is told. */
   private takeDown(me: Person, id: string, reply: boolean): Reply {
     if (!me.admin) return no('Only administrators can do this.');
     const q = this.p.quote.get(id); if (!q || q.down || (reply && !q.reply)) return no("That quote isn't there any more.");
-    const boss = q.boss ? { team: q.team } : { key: q.key };
-    if (reply) { const { reply: _, ...rest } = q; this.save('quote', rest); this.drop('bond', `${id}:reply`); if (q.about) this.tell({ key: q.about }, `An administrator took down your answer to ${this.nameOf(q.key)}.`); return yes('Taken down.'); }
-    this.tell(boss, `An administrator took down what you said after ${q.track}.`);
-    this.save('quote', { ...q, down: true }); for (const b of [id, `${id}:reply`, `${id}:boss`]) this.drop('bond', b); for (const a of this.list('ask', (a) => a.reply === id)) this.drop('ask', a.id); return yes('Taken down.');
+    const done = yes('Taken down. It can take two minutes to disappear everywhere.');
+    if (reply) { const { reply: gone, ...rest } = q; this.save('quote', rest); this.drop('bond', `${id}:reply`); this.forget(gone!.text, q.about ? this.nameOf(q.about) : 'a driver'); if (q.about) this.tell({ key: q.about }, `An administrator took down your answer to ${this.speaker(q)}.`); return done; }
+    this.gone(q); this.tell(this.wasSaid(q), `An administrator took down what you said${q.track ? ` after ${q.track}` : ' to the press'}.`); return done;
+  }
+  /** Takes a quote away, and everything that hangs on it. */
+  private gone(q: Quote) {
+    this.save('quote', { ...q, down: true }); for (const b of [q.id, `${q.id}:reply`, `${q.id}:boss`]) this.drop('bond', b);
+    for (const a of this.list('ask', (a) => a.reply === q.id || a.from === q.id)) this.drop('ask', a.id);
+    if (q.reply) { this.forget(q.reply.text, q.about ? this.nameOf(q.about) : 'a driver'); if (q.about) this.lost({ key: q.about }, this.speaker(q)); }
+    this.forget(q.text, this.speaker(q), q.id);
+  }
+  private lost(to: { key?: string; team?: string }, name: string) { this.tell(to, `An administrator took down what ${name} said, so your answer to it is gone too.`); }
+  /** Words that were taken down live on in questions about them, in the answers to those, and in the news. They go there as well. */
+  private forget(words: string, name: string, id?: string) {
+    const said = `"${words}"`, has = (t: string) => words.length > 8 && t.includes(said); // "Yes." could be anybody's
+    for (const n of this.list('news', (n) => has(n.text))) this.drop('news', n.id);
+    for (const n of this.list('note', (n) => has(n.text))) this.drop('note', n.id);
+    for (const a of this.list('ask', (a) => a.list.some((q, i) => i >= a.done && has(q.text)))) { const list = a.list.filter((q, i) => i < a.done || !has(q.text)); if (list.length) this.save('ask', { ...a, list }); else this.drop('ask', a.id); }
+    for (const x of this.list('quote', (x) => !x.down && ((!!id && x.from === id) || has(x.q)))) { if (this.p.quote.get(x.id)?.down) continue; this.gone(x); this.lost(this.wasSaid(x), name); }
+  }
+  /** Leaves out the jokes around a quote, or lets them back in. The words themselves stay. */
+  private plain(me: Person, id: string, on: boolean): Reply {
+    if (!me.admin) return no('Only administrators can do this.');
+    const q = this.p.quote.get(id); if (!q || q.down) return no("That quote isn't there any more.");
+    const { plain: _, ...rest } = q; this.save('quote', on ? { ...rest, plain: true } : rest); return yes(on ? 'The feed now reports this one in plain words.' : 'Back to normal.');
   }
   // ---------- Team bosses and the press ----------
   private mine = (me: Person, a: Ask) => (a.boss ? this.runs(me, a.boss) && (!a.only || a.only === me.id || this.s.mode !== 'open') : a.key === me.key);
@@ -356,11 +384,12 @@ export class Hub {
   /** What the boss said is out. It may bind him, and his drivers are asked what they make of it. */
   private spoke(me: Person, a: Ask, q: Question, said: Answer, text: string): Reply {
     const team = a.boss!, now = this.out.now(), d = said.does, about = q.rival, hard = said.tone > 0, only = this.bossesOf(team), by = me.key ? this.nameOf(me.key) : only.length === 1 ? this.grid.racers.find((r) => r.id === only[0])?.name : undefined;
-    const quote = this.save('quote', { id: this.out.id(), key: a.key, league: a.league, round: a.round, track: a.track, q: q.text, text, tone: said.tone, at: now, team, boss: true, ...(by ? { by } : {}), ...(about ? { about } : {}), ...(d === 'safe' ? { safe: true as const } : {}), ...(d === 'look' || d === 'full' ? { looking: d === 'look' } : {}), ...(d === 'target' ? { target: said.place } : {}) });
+    const quote = this.save('quote', { id: this.out.id(), key: a.key, league: a.league, round: a.round, track: a.track, q: q.text, text, tone: said.tone, at: now, on: q.id, team, boss: true, ...(by ? { by } : {}), ...(about ? { about } : {}), ...(d === 'safe' ? { safe: true as const } : {}), ...(d === 'look' || d === 'full' ? { looking: d === 'look' } : {}), ...(d === 'target' ? { target: said.place } : {}) });
     this.save('ask', { ...a, done: a.done + 1 });
     const his = this.employed(team), him = about ? this.racer(about) : undefined, here = !!him && his.some((r) => r.key === about);
     if (him && here && !/^(took|returned)\b/.test(q.id) && (d === 'safe' || said.tone === 2)) this.felt(him.key, team, d === 'safe' ? 1 : -1, d === 'safe' ? 'You promised in public that the seat is safe' : `You said about them: "${text}"`, `${quote.id}:boss`);
-    const put = (key: string, list: Question[], reply?: string) => this.save('ask', { id: this.out.id(), key, league: a.league, round: a.round, track: a.track, until: now + this.s.pressDays * DAY, done: 0, list, of: team, ...(reply ? { reply } : {}) });
+    const put = (key: string, list: Question[], reply?: string) => // an answer to words about him goes under them; one to words about the team stands on its own
+      this.save('ask', { id: this.out.id(), key, league: a.league, round: a.round, track: a.track, until: now + this.s.pressDays * DAY, done: 0, list, of: team, ...(reply ? { reply } : { from: quote.id }) });
     if (him?.id && !(this.bossesOf(team).includes(him.id))) {
       put(him.key, [/^(took|returned)\b/.test(q.id) ? backQuestion('after', team, text, a.round + quote.id.length) : here ? backQuestion(hard ? 'pushed' : 'backed', team, text, a.round + quote.id.length) : { id: 'reply', text: `The boss of ${team} was asked about you, and said: "${text}" Your answer?`, answers: REPLIES }], quote.id);
       this.tell({ key: him.key }, `${here ? `Your team boss at ${team}` : `The boss of ${team}`} was asked about you, and said: "${text}" You can answer in the press pen.`);
@@ -484,7 +513,7 @@ export class Hub {
         const day = new Date(q.at).toISOString().slice(0, 10), out = (this.grid.moves ?? []).find((m) => m.kind === 'out' && m.by === 'team' && m.key === q.about && m.team === q.team && m.date >= day); if (!out) continue;
         this.save('quote', { ...q, broken: out.date }); const now = this.out.now(), r = this.racer(q.about);
         this.tell({ team: q.team }, `You said in public that ${this.nameOf(q.about!)}'s seat was safe. What you said is now shown next to the move on the Transfers page.`);
-        if (r?.id) { this.save('ask', { id: this.out.id(), key: r.key, league: q.league, round: q.round, track: q.track, until: now + this.s.pressDays * DAY, done: 0, list: [backQuestion('broken', q.team!, q.text, 0)] }); this.tell({ key: r.key }, `The press remember what ${q.team} said about your seat. They would like to hear from you.`); }
+        if (r?.id) { this.save('ask', { id: this.out.id(), key: r.key, league: q.league, round: q.round, track: q.track, until: now + this.s.pressDays * DAY, done: 0, from: q.id, of: q.team, list: [backQuestion('broken', q.team!, q.text, 0)] }); this.tell({ key: r.key }, `The press remember what ${q.team} said about your seat. They would like to hear from you.`); }
       }
       if (q.target && q.met === undefined) { const l = q.league, i = (this.grid.makers?.[l] ?? []).indexOf(q.team!), over = this.grid.races.length > 0 && this.grid.races.every((r) => this.rounds(l).some((x) => x.round === r.round && x.final)); if (over && i >= 0) this.save('quote', { ...q, met: i + 1 <= q.target }); }
     }
@@ -550,7 +579,7 @@ export class Hub {
     }
   }
   private settle(c: Call, w: string | null | undefined, track: string) {
-    const a = this.nameOf(c.from), b = this.nameOf(c.to), done: Call = { ...c, state: 'done', winner: w ?? null, ...(w === undefined ? { void: true as const } : {}) };
+    const a = this.nameOf(c.from), b = this.nameOf(c.to), done: Call = { ...c, state: 'done', winner: w ?? null, ended: this.out.now(), ...(w === undefined ? { void: true as const } : {}) };
     if (!w) { this.save('call', done); for (const [k, o] of [[c.from, b], [c.to, a]] as const) this.tell({ key: k }, w === undefined ? `Your call-out with ${o} is off, because one of you didn't start.` : `You and ${o} finished level at ${track}. Nobody wins that one.`); return; }
     const l = w === c.from ? c.to : c.from, belt = this.belt(c.league), inIt = belt.holder === null || belt.holder === c.from || belt.holder === c.to;
     if (inIt) {
@@ -560,6 +589,41 @@ export class Hub {
     this.save('call', done);
     const extra = done.belt === 'took' ? ` The ${leagueName(c.league)} belt is ` : done.belt === 'kept' ? ' The belt stays with ' : '';
     this.tell({ key: w }, `You beat ${this.nameOf(l)} at ${track}.${extra && `${extra}${done.belt === 'took' ? 'yours.' : 'you.'}`}`); this.tell({ key: l }, `${this.nameOf(w)} beat you at ${track}.${extra && `${extra}${done.belt === 'took' ? 'theirs.' : 'them.'}`}`);
+  }
+
+  // ---------- For the news desk ----------
+  private sorts = new Map<string, { on?: string; sort: Sort; from?: string }>();
+  /** What sort of story a quote is, and which boss's words it answers. Worked out once: older answers don't say it themselves. */
+  private sort(q: Quote) {
+    let x = this.sorts.get(q.id); if (x) return x;
+    const on = q.on ?? guess(q.q, q.boss), asks = !q.boss && !q.from && /^back-(soft|hard|broken)\b/.test(on ?? '');
+    const from = q.from ?? (asks ? newest(this.list('quote', (b) => !!b.boss && b.team === q.team && b.at < q.at && q.q.includes(`"${b.text}"`)))[0]?.id : undefined);
+    x = { on, sort: kindOf({ ...q, on }), ...(from ? { from } : {}) }; this.sorts.set(q.id, x); return x;
+  }
+  /** How many stories of the same sort his league had before this one, so that the outlets take turns and never change their mind. Those taken down still count. */
+  private turns() {
+    const n = new Map<string, number>(), out = new Map<string, number>();
+    for (const q of this.list('quote').sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1))) { const k = `${q.league}:${this.sort(q).sort}`, i = n.get(k) ?? 0; out.set(q.id, i); n.set(k, i + 1); }
+    return out;
+  }
+  /** The team did want to talk about it, however that ended. */
+  private talked = (r: Rumour) => this.list('talk', (t) => t.rumour === r.id).length > 0;
+  private noon = (date: string) => Math.min(Date.parse(`${date}T12:00:00Z`), this.out.now());
+  /** Who came, stayed or went in the last two weeks, for everybody. Never why, never who ended it, and nothing at all when there was a reason not to ask. */
+  private transfers() {
+    const now = this.out.now(), on = (m: Transfer) => Date.parse(`${m.date}T12:00:00Z`), all = (this.grid.moves ?? []).filter((m) => !m.hush && now - on(m) < 14 * DAY), team = (n: string) => this.grid.teams.find((t) => t.name === n);
+    const came = (key: string, near: Transfer) => all.find((m) => m.kind === 'in' && !m.next && !m.again && m.key === key && m.team !== near.team && Math.abs(on(m) - on(near)) < 7 * DAY);
+    return all.flatMap((m) => {
+      const t = team(m.team); if (!t || !this.racer(m.key) || on(m) - now > DAY) return [];
+      if (m.kind === 'out' && (!m.main || came(m.key, m) || this.racer(m.key)!.seats.some((s) => s.team === m.team))) return [];
+      const left = m.kind === 'in' && !m.next && !m.again ? (this.grid.moves ?? []).find((o) => o.kind === 'out' && !o.hush && o.key === m.key && o.team !== m.team && Math.abs(on(o) - on(m)) < 7 * DAY)?.team : undefined;
+      return [{ id: `${m.key}-${teamKey(m.team)}-${m.kind}-${m.date}`, kind: m.again ? 'stays' as const : m.kind, key: m.key, name: this.nameOf(m.key), team: m.team, league: t.league, ...(m.next ? { next: true as const } : {}), ...(left ? { old: left } : {}), at: this.noon(m.date) }];
+    });
+  }
+  /** Teams with somebody new in charge, from the day after. Only names: a boss is known by his account in here. */
+  private chiefs() {
+    const now = this.out.now();
+    return this.grid.teams.flatMap((t) => { const r = this.reign(t.name), at = r ? Date.parse(`${r.since}T12:00:00Z`) : 0; return r && now - at >= DAY / 2 && now - at < 14 * DAY && !r.name.startsWith('the new boss') ? [{ team: t.name, league: t.league, name: r.name, ...(r.key ? { key: r.key } : {}), ...(r.after ? { old: r.after } : {}), ...(r.back ? { back: true as const } : {}), date: r.since, at }] : []; });
   }
 
   // ---------- What people see ----------
@@ -577,10 +641,13 @@ export class Hub {
     for (const r of [...can].sort((a, b) => a.name.localeCompare(b.name))) add(r.key, '');
     return [...out].map(([k, why]) => ({ key: k, name: this.nameOf(k), team: this.racer(k)?.seats.find((s) => s.league === l)?.team, why, free: !race || !this.busy(l, race.round, k) }));
   }
-  private showCall = (c: Call) => ({ id: c.id, league: c.league, round: c.round, track: this.grid.races.find((r) => r.round === c.round)?.track ?? '', state: c.state, a: this.side(c.from, c.league, c.line), b: this.side(c.to, c.league, c.back), winner: c.winner ?? null, holds: this.belt(c.league).holder, void: !!c.void, belt: c.belt ?? null, stake: c.state === 'on' || c.state === 'asked' ? [c.from, c.to].includes(this.belt(c.league).holder ?? '') || !this.belt(c.league).holder : false });
+  private showCall = (c: Call) => ({ id: c.id, league: c.league, round: c.round, track: this.grid.races.find((r) => r.round === c.round)?.track ?? '', state: c.state, a: this.side(c.from, c.league, c.line), b: this.side(c.to, c.league, c.back), winner: c.winner ?? null, holds: this.belt(c.league).holder, void: !!c.void, at: c.state === 'done' ? c.ended ?? this.dayAfter(c) : c.on ?? c.at, belt: c.belt ?? null, stake: c.state === 'on' || c.state === 'asked' ? [c.from, c.to].includes(this.belt(c.league).holder ?? '') || !this.belt(c.league).holder : false });
+  private dayAfter = (c: Call) => { const d = this.dateOf(c.round); return d ? Date.parse(`${d}T12:00:00Z`) + DAY : c.at; };
   private side = (key: string, l: League, line?: string) => { const m = this.mood(key); return { key, name: this.nameOf(key), team: this.teamIn(key, l), line, ...(m.shown ? { mood: { v: Math.round(m.v), says: m.says } } : {}) }; };
   private teamIn = (key: string, l: League) => (this.racer(key)?.seats.find((s) => s.league === l) ?? this.racer(key)?.seats[0])?.team;
-  private showQuote = (q: Quote) => ({ id: q.id, key: q.key, name: q.boss ? q.by ?? `The ${q.team} boss` : this.nameOf(q.key), team: q.boss || !q.track ? q.team ?? this.teamAt(q.key, q.league, q.round) : this.teamAt(q.key, q.league, q.round), league: q.league, round: q.round, track: q.track, q: q.q, text: q.text, at: q.at, ...(q.about ? { about: { key: q.about, name: this.nameOf(q.about) } } : {}), ...(q.reply ? { reply: q.reply.text } : {}), ...(q.boss ? { boss: true as const } : {}), ...(q.safe ? { safe: true as const } : {}), ...(q.broken ? { broken: q.broken } : {}) });
+  private showQuote = (q: Quote, turns = this.turns()) => { const x = this.sort(q), up = x.from && this.p.quote.get(x.from); return { id: q.id, key: q.key, name: q.boss ? q.by ?? `The ${q.team} boss` : this.nameOf(q.key), team: q.boss || !q.track ? q.team ?? this.teamAt(q.key, q.league, q.round) : this.teamAt(q.key, q.league, q.round), league: q.league, round: q.round, track: q.track, q: q.q, text: q.text, at: q.at, ...(q.about ? { about: { key: q.about, name: this.nameOf(q.about) } } : {}), ...(q.reply ? { reply: q.reply.text } : {}), ...(q.boss ? { boss: true as const } : {}), ...(q.safe ? { safe: true as const } : {}), ...(q.broken ? { broken: q.broken } : {}),
+    kind: q.broken ? 'broken' as const : x.sort, turn: turns.get(q.id) ?? 0, ...(up && !up.down ? { from: up.id } : {}), ...(q.reply ? { replyAt: q.reply.at } : {}), ...(q.plain ? { plain: true as const } : {}), ...(q.target ? { target: q.target } : {}) }; };
+  private showQuotes = (l: Quote[]) => { const t = this.turns(); return l.map((q) => this.showQuote(q, t)); };
   private showBelt = (l: League) => { const b = this.belt(l); return { league: l, holder: b.holder && { key: b.holder, name: this.nameOf(b.holder), team: this.teamIn(b.holder, l) }, defences: b.defences, since: this.track(b.since), past: b.past.slice(-8).reverse().map((p) => ({ key: p.key, name: this.nameOf(p.key), team: this.teamIn(p.key, l), since: this.track(p.round), defences: p.defences })) }; };
   private track = (round: number) => this.grid.races.find((r) => r.round === round)?.track ?? null;
   /** What the whole site may show. Nothing private is in here: no approaches, no trials, no accounts. */
@@ -589,9 +656,9 @@ export class Hub {
     return {
       calls: LEAGUES.flatMap((l) => { const r = this.list('call', (c) => c.league === l && (c.state === 'on' || c.state === 'done')), last = Math.max(0, ...r.map((c) => c.round)); return r.filter((c) => c.round === last || c.state === 'on').map(this.showCall); }),
       settled: newest(this.list('call', (c) => c.state === 'done' && !c.void)).sort((a, b) => b.round - a.round).slice(0, 30).map(this.showCall),
-      belts: LEAGUES.map(this.showBelt), quotes: newest(this.list('quote', (q) => !q.down)).slice(0, 80).map(this.showQuote),
+      belts: LEAGUES.map(this.showBelt), quotes: this.showQuotes(newest(this.list('quote', (q) => !q.down)).filter((q, i) => i < 150 || !!q.broken)), moves: this.transfers(), chiefs: this.chiefs(),
       open: this.list('offer', (o) => o.state === 'on' && o.level === 'everyone').map((o) => ({ key: o.key, name: this.nameOf(o.key), team: this.homeTeam(o.key) ?? null, league: this.racer(o.key)?.seats[0]?.league ?? null, when: o.when, at: o.at, asked: this.list('talk', (t) => t.key === o.key && t.from === 'boss' && live(t)).length })),
-      rumours: newest(this.list('rumour', (r) => r.state !== 'off' && (live(r) || week(r.ended)))).map((r) => ({ id: r.id, key: r.key, name: this.nameOf(r.key), from: this.homeTeam(r.key) ?? null, team: r.team, league: this.grid.teams.find((t) => t.name === r.team)?.league ?? 'L1', when: r.when, at: r.at, state: r.state })),
+      rumours: newest(this.list('rumour', (r) => r.state !== 'off' && (live(r) || week(r.ended)))).map((r) => ({ id: r.id, key: r.key, name: this.nameOf(r.key), from: this.homeTeam(r.key) ?? null, team: r.team, league: this.grid.teams.find((t) => t.name === r.team)?.league ?? 'L1', ...(this.racer(r.key)?.seats[0] ? { home: this.racer(r.key)!.seats[0].league } : {}), when: r.when, at: r.at, state: r.state, ...(r.answered ?? r.ended ? { at2: r.ended ?? r.answered } : {}), ...(this.talked(r) ? { talked: true as const } : {}) })),
       moods: Object.fromEntries([...new Set(this.list('said').map((s) => s.key))].map((k) => [k, this.mood(k)] as const).filter(([k, m]) => m.shown && !k.startsWith('team:')).map(([k, m]) => [k, { v: Math.round(m.v), says: m.says }])),
       bosses: this.grid.teams.flatMap((t) => { const m = this.mood(`team:${t.name}`); return m.shown ? [{ team: t.name, v: Math.round(m.v), says: m.says }] : []; }),
       looking: [...this.word((q) => q.looking, 45)].filter(([, x]) => x).map(([t]) => t), targets: [...this.word((q) => (q.target ? { place: q.target, met: q.met ?? null } : undefined))].map(([team, x]) => ({ team, ...x })),
@@ -607,7 +674,7 @@ export class Hub {
     const r = this.racer(me.key), now = this.out.now();
     const talk = (t: Talk) => ({ id: t.id, key: t.key, name: this.nameOf(t.key), team: t.team, home: this.homeTeam(t.key) ?? null, when: t.when, from: t.from, state: t.state, until: t.until });
     const trial = (t: Trial) => ({ id: t.id, key: t.key, name: this.nameOf(t.key), team: t.team, home: this.homeTeam(t.key) ?? null, league: t.league, from: t.from, state: t.state, laps: t.laps, of: this.s.trialLaps, best: t.best && lapTime(t.best), says: t.best ? this.verdict(t) : null, until: t.until });
-    const rum = (x: Rumour) => ({ id: x.id, key: x.key, name: this.nameOf(x.key), team: x.team, when: x.when, state: x.state, until: x.until }), on = (t: Trial) => ['asked', 'on', 'done'].includes(t.state);
+    const rum = (x: Rumour) => ({ id: x.id, key: x.key, name: this.nameOf(x.key), team: x.team, when: x.when, state: x.state, until: x.until, talked: this.talked(x) }), on = (t: Trial) => ['asked', 'on', 'done'].includes(t.state);
     const about = (a: Ask) => Number(!a.boss && BOSS_TALK.test(a.list[a.done].id)); // what his boss said comes first: it is still warm
     const asks = (key: string) => this.list('ask', (a) => a.key === key && a.done < a.list.length && now < a.until).sort((a, b) => b.round - a.round || about(b) - about(a) || Number(!!a.reply) - Number(!!b.reply)).map((a) => ({ id: a.id, track: a.track, until: a.until, n: a.done + 1, of: a.list.length, reply: !!a.reply, back: !a.boss && BOSS_TALK.test(a.list[a.done].id), q: a.list[a.done] }));
     return {
@@ -619,17 +686,17 @@ export class Hub {
         talks: newest(this.list('talk', (t) => t.key === r.key && live(t))).map(talk), trials: newest(this.list('trial', (t) => t.key === r.key && on(t))).map(trial),
         calls: newest(this.list('call', (c) => (c.from === r.key || c.to === r.key) && ['asked', 'on', 'done', 'no'].includes(c.state))).sort((a, b) => ['asked', 'on'].indexOf(b.state) - ['asked', 'on'].indexOf(a.state)).slice(0, 8).map(this.showCall),
         press: asks(r.key),
-        quotes: newest(this.list('quote', (q) => q.key === r.key && !q.down)).slice(0, 10).map(this.showQuote),
+        quotes: this.showQuotes(newest(this.list('quote', (q) => q.key === r.key && !q.down)).slice(0, 10)),
       },
       teams: me.teams.map((name) => ({
-        name, league: this.grid.teams.find((t) => t.name === name)?.league ?? 'L1', press: asks(`team:${name}`).filter((x) => this.mine(me, this.p.ask.get(x.id)!)), mood: this.mood(`team:${name}`), quotes: newest(this.list('quote', (q) => q.key === `team:${name}` && !q.down)).slice(0, 10).map(this.showQuote),
+        name, league: this.grid.teams.find((t) => t.name === name)?.league ?? 'L1', press: asks(`team:${name}`).filter((x) => this.mine(me, this.p.ask.get(x.id)!)), mood: this.mood(`team:${name}`), quotes: this.showQuotes(newest(this.list('quote', (q) => q.key === `team:${name}` && !q.down)).slice(0, 10)),
         drivers: this.employed(name).map((x) => ({ key: x.key, name: x.name, role: x.seats.find((s) => s.team === name)!.role, ...this.bond(x.key, name) })).sort((a, b) => Number(b.role === 'main') - Number(a.role === 'main') || a.name.localeCompare(b.name)), rumours: newest(this.list('rumour', (x) => x.team === name && live(x))).map(rum), talks: newest(this.list('talk', (t) => t.team === name && live(t))).map(talk), trials: newest(this.list('trial', (t) => t.team === name && on(t))).map(trial),
         market: this.grid.racers.filter((x) => x.id && x.key !== me.key && this.reachable(x.key, name) && !this.talkWith(x.key, name)).map((x) => { const o = this.offerOf(x.key), m = this.mood(x.key); return { key: x.key, name: x.name, team: x.seats[0]?.team ?? null, league: x.seats[0]?.league ?? null, when: o?.when ?? 'now', open: !!o, public: o?.level === 'everyone', says: m.shown ? m.says : null }; }).sort((a, b) => Number(b.open) - Number(a.open) || a.name.localeCompare(b.name)),
       })),
       scout: me.teams.length ? this.grid.racers.filter((x) => x.id && x.key !== me.key).map((x) => ({ key: x.key, name: x.name, team: x.seats[0]?.team ?? null })).sort((a, b) => a.name.localeCompare(b.name)) : [],
       grid: this.grid.teams.filter((t) => t.bosses.length).map((t) => ({ name: t.name, league: t.league })),
       news: newest(this.list('news', (n) => n.to === me.key || me.teams.some((t) => n.to === `team:${t}`))).slice(0, 12).map((n) => ({ text: n.text, at: n.at })),
-      ...(me.admin ? { said: newest(this.list('quote', (q) => !q.down)).slice(0, 40).map(this.showQuote) } : {}),
+      ...(me.admin ? { said: this.showQuotes(newest(this.list('quote', (q) => !q.down)).slice(0, 150)) } : {}),
       lines: { challenge: CHALLENGE.map((a) => a.text), accept: ACCEPT.map((a) => a.text), tones: CHALLENGE.map((a) => a.tone) },
     };
   }

@@ -1,0 +1,166 @@
+// Paddock Talk: what the made-up press writes around real quotes, that it never touches the words, never says more than everybody may know, and that
+// words that were taken down are gone everywhere.
+import { beforeEach, describe, expect, it } from 'vitest';
+import hubJson from '../src/data/hub.json';
+import type { Grid, Racer, Transfer } from '../src/lib/hub/grid';
+import { gridFrom } from '../src/lib/hub/grid';
+import { guess, kindOf, type Kind } from '../src/lib/hub/desk';
+import { Hub, type Person, type Settings } from '../src/lib/hub/engine';
+import { feed, matches, type Post } from '../src/lib/hub/feed';
+import { ECHO, LINES, OUTLETS, SERIOUS, STAKE, type News } from '../src/lib/hub/outlets';
+import { BACK, BOSS_SITUATIONS } from '../src/lib/hub/owners';
+import { SITUATIONS } from '../src/lib/hub/questions';
+
+const DAY = 86_400_000, NOW = Date.parse('2027-01-11T12:00:00Z'), TRACKS = ['', 'Spa', 'Monza', 'Imola', 'Baku', 'Suzuka'];
+let time = NOW, n = 0, papers: Map<string, { kind: string; id: string; body: string }>, hub: Hub;
+const man = (key: string, team?: string, more: Partial<Racer> = {}): Racer => ({ key, name: key[0].toUpperCase() + key.slice(1), id: `id-${key}`, seats: team ? [{ team, league: team === 'Green' ? 'L2' : 'L1', role: 'main' }] : [], deals: [], ...more });
+const race = (round: number, order: string[]) => ({ league: 'L1' as const, round, track: TRACKS[round], final: true, races: [{ place: Object.fromEntries(order.map((k, i) => [k, i + 1])), team: { ann: 'Red', bob: 'Red', cas: 'Blue', dee: 'Blue' } }] });
+const grid = (more: Partial<Grid> = {}): Grid => ({
+  season: 5, racers: [man('ann', 'Red'), man('bob', 'Red'), man('cas', 'Blue'), man('dee', 'Blue', { id: 'id-blueboss' }), man('eve'), man('fay', 'Green'), man('gus', 'Green')],
+  teams: [{ name: 'Red', league: 'L1', bosses: ['id-red', 'id-red2'] }, { name: 'Blue', league: 'L1', bosses: ['id-blueboss'] }, { name: 'Green', league: 'L2', bosses: ['id-green'] }],
+  races: [1, 2, 3, 4, 5].map((round) => { const at = Date.parse('2027-01-10T19:00:00Z') + (round - 3) * 14 * DAY; return { round, track: TRACKS[round], date: new Date(at).toISOString().slice(0, 10), lock: { L1: at, L2: at } }; }) as Grid['races'],
+  rounds: [race(1, ['ann', 'cas', 'bob', 'dee']), race(2, ['cas', 'ann', 'dee', 'bob']), race(3, ['ann', 'cas', 'bob', 'dee'])], table: { L1: [], L2: [] }, moves: [], makers: { L1: ['Blue', 'Red'], L2: [] }, ...more,
+});
+const start = (g = grid()) => { papers = new Map(); hub = open(g); };
+const open = (g: Grid) => new Hub({ all: () => [...papers.values()], put: (kind, id, body) => { papers.set(kind + id, { kind, id, body }); }, drop: (kind, id) => { papers.delete(kind + id); } }, { now: () => time, id: () => `x${String(++n).padStart(4, '0')}` }, { ...hubJson, mode: 'open', trials: true } as unknown as Settings, g);
+const as = (key: string): Person => hub.person({ id: hub.racer(key)!.id!, name: key, admin: false }), boss = (id = 'id-red') => hub.person({ id, name: 'x', admin: false }), admin = (): Person => ({ id: 'id-admin', name: 'x', admin: true, teams: [] });
+const doIt = (p: Person, x: any) => { const r = hub.act(p, x); expect(r).toMatchObject({ ok: true }); return r; };
+/** Puts a question in front of somebody and has him answer it. Returns the quote's id. */
+const says = (key: string, id: string, text: string, x: { rival?: string; track?: string; does?: any; from?: string; reply?: string; q?: string } = {}) => {
+  const team = key.startsWith('team:') ? key.slice(5) : undefined, a = { id: `a${++n}`, key, ...(team ? { boss: team } : {}), league: key === 'fay' || team === 'Green' ? 'L2' : 'L1', round: 3, track: x.track ?? 'Imola', until: time + 5 * DAY, done: 0, ...(x.from ? { from: x.from } : {}), ...(x.reply ? { reply: x.reply } : {}), list: [{ id, text: x.q ?? `Question ${id}?`, ...(x.rival ? { rival: x.rival } : {}), answers: [{ text, tone: 1, bond: 1, ...(x.does ? { does: x.does, place: 3 } : {}) }] }] };
+  (hub as any).save('ask', a); doIt(team ? boss(team === 'Red' ? 'id-red' : 'id-green') : as(key), { do: 'answer', id: a.id, pick: 0 }); time += 60_000;
+  return x.reply ?? (hub as any).list('quote').sort((a: any, b: any) => b.at - a.at)[0].id as string;
+};
+const quotes = () => (hub as any).list('quote') as any[], posts = () => feed(hub.open_()), post = (id: string) => posts().find((p) => p.id === id)!;
+const move = (m: Partial<Transfer>) => { hub.grid = { ...hub.grid, moves: [...(hub.grid.moves ?? []), { key: 'ann', team: 'Red', kind: 'out', date: new Date(time).toISOString().slice(0, 10), main: true, ...m }] }; };
+beforeEach(() => { time = NOW; n = 0; start(); });
+
+describe('the outlets', () => {
+  const pools = Object.entries({ ...LINES, ...Object.fromEntries(Object.entries(ECHO).map(([k, l]) => [`echo-${k}`, l])) }), all = pools.flatMap(([k, l]) => l.map((x) => ({ k, ...x })));
+  it('every question has a kind, and every kind has something to say in both leagues', () => {
+    for (const s of SITUATIONS) expect(kindOf({ on: `${s.id}-2`, about: 1, track: 'x' }), s.id).toBe(kindOf({ on: s.id, about: 1, track: 'x' }));
+    const known = new Set([...SITUATIONS.map((s) => s.id), ...Object.keys(BACK).map((k) => `back-${k}`)]);
+    for (const id of known) { const k = kindOf({ on: id, about: 1 }); expect(k, id).not.toBe('word'); expect(LINES[k]?.length, id).toBeGreaterThan(0); }
+    for (const s of BOSS_SITUATIONS) { const k = kindOf({ on: s.id, boss: true, about: 1 }); expect(LINES[k]?.length, s.id).toBeGreaterThan(0); if (!/^(drives|even|above|below|break|style|looking|target)$/.test(s.id)) expect(k, s.id).not.toBe('boss'); }
+    for (const [k, l] of pools) expect(l.filter((x) => x.by !== 'proving').length, k).toBeGreaterThan(0);
+    for (const k of ['quiet', 'after', 'about', 'points', 'signed', 'call'] as const) expect(LINES[k].length, k).toBeGreaterThanOrEqual(8);
+  });
+  it('lines keep to the house rules', () => {
+    const long = { name: 'Maximilian van der Westhuizen', team: 'Camber Powerhouse', track: 'Circuit of the Americas', league: 'League 1', place: 'fourteenth', day: '18 December', next: ' for next season' } as Record<string, string>;
+    for (const x of all) {
+      expect(x.say.replace(/League 2/g, ''), x.say).not.toMatch(/[–—]| - |\d|!/); expect(x.say, x.say).toMatch(/^[A-Z{].*[.?]$/); expect(OUTLETS[x.by], x.say).toBeTruthy();
+      expect(x.say, x.say).not.toMatch(/\b(admit|insist|hint|hit back|slam|destroy|humiliat|furious|source|claim|blast|crash|fail|poor|bad|worst|disappoint|struggl|surpris)/i); expect(x.say, x.say).not.toMatch(/\b(he|him|his|she|her|hers)\b/i);
+      expect(x.say, `possessive: ${x.say}`).not.toMatch(/\}'s\b(?! (new|going|with))/);
+      for (const [, k] of x.say.matchAll(/\{(\w+)\}/g)) expect(['name', 'Name', 'boss', 'Boss', 'about', 'About', 'team', 'old', 'track', 'league', 'place', 'Place', 'day', 'next', 'a', 'b'], x.say).toContain(k);
+      expect(x.say.replace(/\{(\w+)\}/g, (_m, k) => long[k.toLowerCase()] ?? (k === 'old' ? long.team : long.name)).length + (x.k === 'call-on' ? STAKE.length : 0), x.say).toBeLessThan(200);
+      if (/^\{(name|about|boss|place)\}/.test(x.say)) expect(['rumour', 'rumour-talks', 'rumour-denied', 'rumour-ended', 'rumour-cold', 'rumour-done', 'open', 'signed', 'moved', 'ahead', 'deal-stays', 'parted', 'chief', 'chief-after', 'chief-back'], x.say).toContain(x.k); // there {name} is always a name
+    }
+    for (const [k, l] of pools) for (const leagues of [l, l.filter((x) => x.by !== 'proving')]) for (let i = 1; i < leagues.length; i++) expect(leagues[i].by, `${k}: twice in a row, ${leagues[i].say}`).not.toBe(leagues[i - 1].by);
+    expect(new Set(all.map((x) => x.say)).size).toBeGreaterThan(all.length - 3); // the same line in two places only where it has to be
+  });
+  it('the joker stays away from what is serious, and a second outlet only joins in for good news', () => {
+    for (const k of SERIOUS) expect(LINES[k].some((l) => l.by === 'wheelnut'), k).toBe(false); expect(Object.keys(ECHO).sort()).toEqual(['belt', 'call-on', 'signed', 'win']);
+    for (const k of ['dnf', 'drop', 'outside', 'unsigned', 'back-broken', 'mate-behind']) expect(SERIOUS).toContain(kindOf({ on: k, about: 1, track: 'x' })); for (const k of ['belt-lost', 'call-lost']) expect(SERIOUS).toContain(kindOf({ on: k, about: 1, track: 'x' }));
+  });
+  it('knows which question an older answer belongs to, by its words', () => {
+    const say = (t: string) => t.replace(/\{(\w+)\}/g, (_m, k) => ({ name: 'Ann Lee', other: 'Blue Team', team: 'KV Group', track: 'Monza', next: 'Spa', said: 'We will see. It is early.', run: '4', place: 'fifth', before: 'ninth', Place: 'Fifth', Before: 'Ninth', old: 'Red' } as any)[k] ?? 'seventh');
+    let same = 0; for (const s of SITUATIONS) for (const l of s.lines) expect(kindOf({ on: guess(say(l[0])), about: 1, track: 'x' }), l[0]).toBe(kindOf({ on: s.id, about: 1, track: 'x' }));
+    for (const s of BOSS_SITUATIONS) for (const l of s.lines) { expect(kindOf({ on: guess(say(l[0]), true), boss: true, about: 1 }), l[0]).toBe(kindOf({ on: s.id, boss: true, about: 1 })); same++; } expect(same).toBeGreaterThan(50);
+    for (const [k, b] of Object.entries(BACK)) for (const l of b.lines) expect(kindOf({ on: guess(say(l[0])) }), l[0]).toBe(kindOf({ on: `back-${k}` })); expect(guess('What is your favourite colour?')).toBeUndefined();
+  });
+});
+
+describe('the feed', () => {
+  const busy = () => {
+    const ids = [says('ann', 'win', 'It was a good night.'), says('bob', 'mate-behind', 'Ann was quicker.', { rival: 'ann' }), says('team:Red', 'style', 'We work hard.'), says('team:Red', 'safe', 'Bob stays with us.', { rival: 'bob', does: 'safe' }), says('fay', 'points', 'Happy with that.'), says('cas', 'dnf', 'We move on.')];
+    doIt(as('ann'), { do: 'answer', id: hub.view(as('ann')).driver!.press.find((p) => p.reply)!.id, pick: 0 }); doIt(as('eve'), { do: 'open', level: 'everyone', when: 'next' }); doIt(as('cas'), { do: 'rumour', team: 'Red', when: 'next' }); return ids;
+  };
+  it('the same data gives the same feed, every quote has exactly one place, and the words are never touched', () => {
+    busy(); const back = hub.view(as('ann')).driver!.press.find((p) => p.back)!; doIt(as('ann'), { do: 'answer', id: back.id, pick: 1 }); const p = hub.open_(), f = feed(p); expect(feed(JSON.parse(JSON.stringify(p)))).toEqual(f); expect(new Set(f.map((x) => x.id)).size).toBe(f.length);
+    for (const q of p.quotes) { const own = f.filter((x) => x.id === `q-${q.id}`), under = f.flatMap((x) => x.replies).filter((r) => r.id === q.id); expect(own.length + under.length, q.text).toBe(1); if (own.length) expect((own[0].body as any).q).toBe(q); else expect(under[0]).toMatchObject({ text: q.text, q: q.q }); if (q.reply) expect(f.flatMap((x) => x.replies).filter((r) => r.id === `${q.id}:reply`)).toMatchObject([{ text: q.reply, name: q.about!.name }]); }
+    expect(f.some((x) => x.body.is === 'quote' && x.body.q.boss && x.replies.some((r) => r.key === 'ann'))).toBe(true); for (const x of f) expect(x.text).not.toMatch(/[{}]|undefined/);
+    expect(f.map((x) => x.last)).toEqual([...f.map((x) => x.last)].sort((a, b) => b - a));
+  });
+  it('another quote, or one that is taken down, changes nothing about the rest', () => {
+    const ids: string[] = []; for (let i = 0; i < 12; i++) ids.push(says(i % 2 ? 'ann' : 'cas', 'points', `Answer number ${i}.`)); const look = () => Object.fromEntries(posts().map((p) => [p.id, p.outlet + p.text])), was = look();
+    says('bob', 'points', 'One more.'); expect(look()).toMatchObject(was); doIt(admin(), { do: 'takeDown', id: ids[3] }); const { [`q-${ids[3]}`]: _, ...rest } = was; expect(look()).toMatchObject(rest); expect(look()[`q-${ids[3]}`]).toBeUndefined();
+    expect(new Set(Object.values(was)).size).toBeGreaterThanOrEqual(6); // they take turns
+  });
+  it('answers from before the outlets existed are told just the same', () => {
+    const q = SITUATIONS.find((s) => s.id === 'win')!.lines[0][0].replace('{track}', 'Imola'), id = says('ann', 'win', 'It was a good night.', { q }), full = post(`q-${id}`); const old = quotes()[0]; delete old.on; (hub as any).save('quote', old); hub = open(hub.grid); expect(post(`q-${id}`)).toEqual(full); expect(full.text).toMatch(/Imola/); expect(full.outlet).toBe('sports');
+    // His boss's words, answered in a quote that doesn't say so itself.
+    const b = says('team:Red', 'style', 'We work hard, every week.'), a = says('ann', 'back-soft', 'I know.', { q: 'Your team boss said: "We work hard, every week." Do you agree?', track: '' }); const x = quotes().find((q) => q.id === a); delete x.on; (hub as any).save('quote', x); hub = open(hub.grid); expect(post(`q-${b}`).replies).toMatchObject([{ id: a, text: 'I know.' }]); expect(post(`q-${a}`)).toBeUndefined();
+  });
+  it('League 2 has an outlet of its own, which never shows up in League 1', () => { for (let i = 0; i < 20; i++) { says('ann', 'after', `One ${i}.`); says('fay', 'after', `Two ${i}.`); } const by = (l: 'L1' | 'L2') => posts().filter((p) => matches(p, { league: l })).map((p) => p.outlet); expect(by('L1')).not.toContain('proving'); expect(by('L2')).toContain('proving'); expect(new Set(by('L1')).size).toBeGreaterThanOrEqual(4); });
+  it('a promise that was broken keeps its place and its words, and says so', () => {
+    const id = says('team:Red', 'safe', 'Ann stays with us.', { rival: 'ann', does: 'safe' }); expect(post(`q-${id}`).text).toMatch(/keeps their seat/); time += 3 * DAY; says('cas', 'points', 'Fine.'); move({ by: 'team' }); hub.tick();
+    const p = post(`q-${id}`); expect(p.text).toMatch(/On 14 January, Red let them go/); expect((p.body as any).q.text).toBe('Ann stays with us.'); expect(p.last).toBe(Date.parse('2027-01-14T12:00:00Z')); const ask = hub.view(as('ann')).driver!.press.find((x) => /let go/.test(x.q.text))!; doIt(as('ann'), { do: 'answer', id: ask.id, pick: 1 }); expect(post(`q-${id}`).replies.at(-1)).toMatchObject({ name: 'Ann' }); expect(posts().filter((x) => x.body.is === 'quote')).toHaveLength(2);
+  });
+  it('a boss without a name is the team boss, and nobody writes that the team boss runs the team', () => { for (let i = 0; i < 24; i++) says('team:Red', i % 2 ? 'style' : 'took', `Word ${i}.`); for (const p of posts()) expect(p.text).not.toMatch(/The Red boss|[Tt]he team boss (is in charge|runs)|It's the team boss/); expect(posts().some((p) => /^The team boss /.test(p.text))).toBe(true); });
+  it('plain wording has no jokes, and can be undone', () => {
+    const id = says('ann', 'after', 'It is what it is.'), was = post(`q-${id}`); expect(hub.act(as('ann'), { do: 'plain', id, yes: true })).toMatchObject({ ok: false }); doIt(admin(), { do: 'plain', id, yes: true }); expect(post(`q-${id}`)).toMatchObject({ outlet: 'ccb', text: 'Ann spoke to the press after Imola.' }); expect(post(`q-${id}`).echo).toBeUndefined(); doIt(admin(), { do: 'plain', id, yes: false }); expect(post(`q-${id}`)).toEqual(was);
+    const w = says('ann', 'win', 'Great.'); expect(post(`q-${w}`).echo?.outlet).not.toBe(post(`q-${w}`).outlet); doIt(admin(), { do: 'plain', id: w, yes: true }); expect(post(`q-${w}`).echo).toBeUndefined();
+  });
+  it('call-outs: accepted, won, with a belt', () => {
+    doIt(as('ann'), { do: 'call', league: 'L1', key: 'cas', line: 1 }); expect(posts()).toEqual([]); doIt(as('cas'), { do: 'answerCall', id: hub.view(as('cas')).driver!.calls[0].id, yes: true, line: 1 }); const [on] = posts(); expect(on).toMatchObject({ show: 'calls', key: 'ann', about: 'cas', teams: ['Red', 'Blue'] }); expect(on.text).toMatch(/Ann.*Baku|Baku.*Ann/); expect(on.text).not.toMatch(/belt/);
+    hub.grid = { ...hub.grid, rounds: [...hub.grid.rounds, race(4, ['cas', 'ann'])] }; time += 20 * DAY; hub.tick(); const done = posts().find((p) => p.id === on.id)!; expect(done.text).toMatch(/Cas.*belt|belt.*Cas/s); expect(done.key).toBe('cas'); expect(done.last).toBe(time); expect(SERIOUS.includes('belt-took') && done.outlet).not.toBe('wheelnut');
+    doIt(as('ann'), { do: 'call', league: 'L1', key: 'cas', line: 1 }); doIt(as('cas'), { do: 'answerCall', id: hub.view(as('cas')).driver!.calls.find((c) => c.state === 'asked')!.id, yes: true, line: 1 }); expect(posts().find((p) => (p.body as any).c.state === 'on')!.text).toMatch(/The League 1 belt goes with it\.$/);
+  });
+  it('talks that ended are never told as a team saying no', () => {
+    doIt(as('cas'), { do: 'rumour', team: 'Red', when: 'next' }); const r = posts()[0]; expect(r).toMatchObject({ show: 'moves', key: 'cas' }); doIt(boss(), { do: 'answerRumour', id: hub.open_().rumours[0].id, yes: true }); expect(posts()[0].text).toMatch(/talk/); time += DAY; doIt(as('cas'), { do: 'endTalk', id: hub.view(as('cas')).driver!.talks[0].id }); expect(hub.open_().rumours[0]).toMatchObject({ state: 'denied', talked: true }); expect(posts()[0].text).not.toMatch(/nothing in/); expect(posts()[0].last).toBe(time);
+    start(); doIt(as('cas'), { do: 'rumour', team: 'Red', when: 'next' }); doIt(boss(), { do: 'answerRumour', id: hub.open_().rumours[0].id, yes: false }); expect(posts()[0].text).toMatch(/nothing in/);
+  });
+  it('filters by league, by what it is, by team and by driver', () => {
+    busy(); const f = posts(), ids = (x: Parameters<typeof matches>[1]) => f.filter((p) => matches(p, x)); expect(ids({ league: 'L2' }).every((p) => p.leagues.includes('L2'))).toBe(true); expect(ids({ league: 'L2' })).toHaveLength(1); expect(ids({ show: 'bosses' }).every((p) => p.body.is === 'quote' && p.body.q.boss)).toBe(true); expect(ids({ show: 'moves' })).toHaveLength(2);
+    expect(ids({ team: 'Green' }).map((p) => p.key)).toEqual(['fay']); expect(ids({ who: 'bob' }).length).toBe(2); expect(ids({}).length).toBe(f.length); expect(ids({ team: 'Blue' }).some((p) => p.body.is === 'rumour')).toBe(true);
+  });
+});
+
+describe('who came and went', () => {
+  const ids = () => hub.open_().moves.map((m) => `${m.kind}:${m.key}:${m.team}`);
+  it('leaving one team and joining another is one post, and a rumour that came true tells it alone', () => {
+    move({ key: 'ann', kind: 'out' }); move({ key: 'ann', kind: 'in', team: 'Blue' });
+    hub.grid = { ...hub.grid, racers: hub.grid.racers.map((r) => (r.key === 'ann' ? { ...r, seats: [{ team: 'Blue', league: 'L1', role: 'main' }] } : r)) }; expect(ids()).toEqual(['in:ann:Blue']); expect(posts()).toHaveLength(1); expect(posts()[0].text).toMatch(/Red/); expect(posts()[0].text).toMatch(/Blue/);
+    const p = hub.open_(); expect(feed({ ...p, rumours: [{ id: 'z', key: 'ann', name: 'Ann', from: 'Red', team: 'Blue', league: 'L1', when: 'now', at: time, state: 'done' }] } as any).map((x) => x.body.is)).toEqual(['rumour']);
+  });
+  it('never a private reason, a team that withdrew, a reserve who left, or whose idea it was', () => {
+    const gone = (key: string) => { hub.grid = { ...hub.grid, racers: hub.grid.racers.map((r) => (r.key === key ? { ...r, seats: [] } : r)) }; }; gone('ann'); gone('bob');
+    move({ hush: true }); move({ team: 'Hawk' }); move({ key: 'bob', main: undefined }); move({ date: '2026-12-01' }); expect(ids()).toEqual([]); move({ by: 'team' }); expect(ids()).toEqual(['out:ann:Red']); expect(JSON.stringify(hub.open_().moves)).not.toMatch(/by|hush|main/); expect(posts()[0].text).toMatch(/separate ways|no longer with/);
+  });
+  it('a new deal, next season, and a reserve who gets the race seat', () => {
+    move({ key: 'eve', kind: 'in', next: true }); move({ key: 'bob', kind: 'stays', next: true }); move({ key: 'cas', kind: 'in', team: 'Blue', again: true }); expect(ids()).toEqual(['in:eve:Red', 'stays:bob:Red', 'stays:cas:Blue']); const t = Object.fromEntries(posts().map((p) => [p.key, p.text])); expect(t.eve).toMatch(/next season/); expect(t.cas).toMatch(/new deal|stays|carry on/);
+    const c = (x: object) => ({ id: 'q', driver: 'Zoe Hart', team: 'KV Group', league: 'L1', role: 'main', signed: '2027-01-08', until: 5, clause: null, status: 'active', ...x }) as any;
+    const g = gridFrom({ season: 5, today: '2027-01-11', races: [], lock: () => 0, teams: [{ name: 'KV Group', league: 'L1' }], show: (t) => t, bosses: null, contracts: [c({ role: 'reserve', signed: '2026-12-01', status: 'ended', ended: '2027-01-08', id: 'r' }), c({})], aliases: {}, signups: [], sheet: null, final: () => false }); expect(g.moves!.filter((m) => m.kind === 'in')).toMatchObject([{ again: true, main: true }]);
+  });
+  it('a new boss, the day after, by name and never by account', () => {
+    hub.tick(); hub.grid = { ...hub.grid, teams: hub.grid.teams.map((t) => (t.name === 'Blue' ? { ...t, bosses: ['id-eve'] } : t)) }; time += DAY; hub.tick(); expect(hub.open_().chiefs).toEqual([]); time += DAY; hub.tick(); expect(hub.open_().chiefs).toMatchObject([{ team: 'Blue', name: 'Eve', key: 'eve', old: 'Dee' }]); expect(posts().find((p) => p.body.is === 'chief')!.text).toMatch(/Eve/); expect(JSON.stringify(hub.open_())).not.toMatch(/id-/); time += 20 * DAY; expect(hub.open_().chiefs).toEqual([]);
+  });
+});
+
+describe('taking words down', () => {
+  const everywhere = () => [...papers.values()].filter((p) => { const x = JSON.parse(p.body); return !(p.kind === 'quote' && x.down) && !(p.kind === 'ask' && x.done >= x.list.length); }).map((p) => p.body).join('\n');
+  it('a quote is gone from every question, answer, bar and message, and everybody who loses something is told', () => {
+    const words = 'We have to do a lot better than this.', b = says('team:Red', 'style', words); // both drivers are asked about it
+    for (const k of ['ann', 'bob']) { const x = hub.view(as(k)).driver!.press.find((p) => p.q.text.includes(words))!; expect(x).toBeTruthy(); if (k === 'ann') doIt(as(k), { do: 'answer', id: x.id, pick: 3 }); } expect(everywhere()).toContain(words);
+    doIt(admin(), { do: 'takeDown', id: b }); expect(everywhere()).not.toContain(words); expect(posts()).toEqual([]); expect(hub.view(as('bob')).driver!.press.some((p) => p.back)).toBe(false); expect(hub.view(as('ann')).news.map((n) => n.text)).toContain('An administrator took down what the boss of Red said, so your answer to it is gone too.'); expect(hub.view(boss()).news.some((n) => n.text === 'An administrator took down what you said after Imola.')).toBe(true);
+  });
+  it('an answer alone goes, and the quote above it stays', () => {
+    const id = says('bob', 'mate-behind', 'Ann was quicker than me today.', { rival: 'ann' }); const a = hub.view(as('ann')).driver!.press.find((p) => p.reply)!; doIt(as('ann'), { do: 'answer', id: a.id, pick: 0, text: 'He should try the other pedal.' }); expect(post(`q-${id}`).replies).toHaveLength(1);
+    doIt(admin(), { do: 'takeDown', id, part: 'reply' }); expect(everywhere()).not.toContain('other pedal'); expect(post(`q-${id}`).replies).toEqual([]); expect(post(`q-${id}`).body).toMatchObject({ q: { text: 'Ann was quicker than me today.' } });
+    const b = says('team:Red', 'keep', 'Ann can do more than this.', { rival: 'ann' }), c = hub.view(as('ann')).driver!.press[0]; doIt(as('ann'), { do: 'answer', id: c.id, pick: 0 }); doIt(admin(), { do: 'takeDown', id: b, part: 'reply' }); expect(hub.view(as('ann')).news[0].text).toBe('An administrator took down your answer to the boss of Red.');
+  });
+  it('and so does what was built on it: a driver, his boss about that, and the driver again', () => {
+    const words = 'I expected more from this team.', a = says('ann', 'back-soft', words, { track: '' }), b = says('team:Red', 'cold', 'We will talk about it inside.', { rival: 'ann', q: `Ann said: "${words}" Is there a problem at Red?` }); const c = hub.view(as('ann')).driver!.press.find((p) => p.q.text.includes('We will talk'))!; doIt(as('ann'), { do: 'answer', id: c.id, pick: 0, text: 'Good, then we talk.' }); const other = says('cas', 'points', 'Nice evening.');
+    doIt(admin(), { do: 'takeDown', id: a }); const left = everywhere(); for (const w of [words, 'We will talk about it', 'then we talk']) expect(left).not.toContain(w); expect(posts().map((p) => p.id)).toEqual([`q-${other}`]); expect(hub.act(admin(), { do: 'takeDown', id: b }).ok).toBe(false); expect(hub.view(as('ann')).news.some((n) => n.text === 'An administrator took down what you said to the press.')).toBe(true);
+  });
+  it('a question that was not answered yet disappears without the ones next to it, and short words take nothing else with them', () => {
+    const id = says('ann', 'after', 'Something I would like back.'); (hub as any).save('ask', { id: 'two', key: 'team:Red', boss: 'Red', league: 'L1', round: 3, track: 'Imola', until: time + DAY, done: 0, list: [{ id: 'cold', text: 'Ann said: "Something I would like back." And?', answers: [] }, { id: 'style', text: 'How are you?', answers: [] }] }); doIt(admin(), { do: 'takeDown', id }); expect(hub.view(boss()).teams[0].press.map((p) => p.q.text)).toEqual(['How are you?']);
+    const s = says('ann', 'after', 'Yes.'), o = says('cas', 'after', 'Fine.', { q: 'Somebody said: "Yes." And you?' }); doIt(admin(), { do: 'takeDown', id: s }); expect(posts().map((p) => p.id)).toEqual([`q-${o}`]);
+  });
+});
+
+it('nothing private changes the feed or the public data', () => {
+  says('ann', 'after', 'Good evening.'); const was = JSON.stringify(posts()), pub = JSON.stringify(hub.open_());
+  doIt(as('cas'), { do: 'open', level: 'bosses', when: 'next' }); doIt(boss(), { do: 'approach', team: 'Red', key: 'cas', when: 'next' }); doIt(as('cas'), { do: 'answerTalk', id: hub.view(as('cas')).driver!.talks[0].id, yes: true }); doIt(as('bob'), { do: 'askTrial', team: 'Blue' }); doIt(as('eve'), { do: 'open', level: 'bosses', when: 'now' });
+  expect(JSON.stringify(posts())).toBe(was); expect(JSON.stringify(hub.open_())).toBe(pub); expect(pub).not.toMatch(/id-/);
+});

@@ -46,7 +46,7 @@ export async function comeBack(base: string): Promise<string | null> {
 let asked: Promise<Public | null> | null = null;
 /** Several parts of a page may ask; the bot is asked once. */
 export const everyone = (base: string, mode: string) => (asked ??= fetchAll(base, mode));
-const NOTHING: Public = { bosses: [], looking: [], targets: [], calls: [], settled: [], quotes: [], open: [], rumours: [], moods: {}, belts: (['L1', 'L2'] as const).map((league) => ({ league, holder: null, defences: 0, since: null, past: [] })) };
+export const NOTHING: Public = { moves: [], chiefs: [], bosses: [], looking: [], targets: [], calls: [], settled: [], quotes: [], open: [], rumours: [], moods: {}, belts: (['L1', 'L2'] as const).map((league) => ({ league, holder: null, defences: 0, since: null, past: [] })) };
 async function fetchAll(base: string, mode: string): Promise<Public | null> {
   if (mode === 'open') { try { const r = await fetch(`${base}/api/public`, { credentials: 'omit' }), x = await r.json(); return x.ok ? { ...NOTHING, ...x } : null; } catch { return null; } }
   if (onSite()) return null; try { return { ...NOTHING, ...JSON.parse(session()?.getItem(DEMO) ?? '{}') }; } catch { return NOTHING; }
