@@ -21,6 +21,14 @@ The upload page (`src/pages/garage/upload.astro`) draws a car in the manager's b
 
 `tunnel/tunnel.py` renders the team pages' wind tunnel, from the spot the `right` and `empty` pictures are taken from. Run it for `l1` and `l2`, then `tunnel/plates.py` writes the picture, the masks for the team's paint and lights, and where the logos go into `src/assets/tunnel`. `src/components/WindTunnel.astro` puts a team's car, colour and logo in, so nothing here is run again when a livery or a logo changes. The people are from Microsoft Rocketbox (MIT licence, github.com/microsoft/Microsoft-Rocketbox), cloned next to `web/`. None of their files are kept here, only the pictures.
 
+## The Motorhome's rooms
+
+`motorhome/` renders the pictures a driver or a team boss sees in the Motorhome: the room (`room.py`, tall for phones and wide), the press in front of him (`press.py`) and the paddock outside (`outside.py`, also the view through the room's door, so it comes first). `motorhome/all.sh` runs them all and writes `src/assets/motorhome`: each picture, a mask of everywhere the team's paint shows, and `at.json`, which says where things are in the picture. `src/scripts/room.ts` puts in the colour, the logo, the car on the laptop, the next race on the calendar and the helmets, so nothing here is run again when any of those change.
+
+- `kit.py` has the materials, lights and people, `hands.py` poses people beyond their animations: a grip that closes round what is held, a flat thing on the fingers with the thumb over its edge, hands on the knees, heads and eyes.
+- `CROPS=1 press.py x 8 .5 <out>` (or `outside.py`) renders a close picture of every hand with something in it instead. Look at them all after moving anybody.
+- The people are from Microsoft Rocketbox (MIT licence, github.com/microsoft/Microsoft-Rocketbox), cloned into the folder the scripts are run from. None of their files are kept here, only the pictures.
+
 ## The drivers
 
 `driver/` makes the pictures at the top of the driver pages: the driver in his team's race suit, without his helmet, in seven poses (`public/drivers`). The page puts his own helmet on top (`src/components/directory/DriverStage.astro`), and `src/lib/suits.ts` picks the pose from his name.
