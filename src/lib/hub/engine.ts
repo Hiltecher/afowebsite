@@ -388,7 +388,7 @@ export class Hub {
     const now = this.out.now(), at = (d: string) => Date.parse(`${d}T12:00:00Z`), w = this.p.watch.get(team), name = (user: string) => this.grid.racers.find((r) => r.id === user), key = (n?: string) => (n ? this.grid.racers.find((r) => r.name === n)?.key : undefined);
     const seen = Object.entries(w?.here ?? {}).filter(([, t]) => t > 0).sort((a, b) => b[1] - a[1]).flatMap(([user, t]) => { const old = Object.entries(w!.gone).filter(([u, g]) => u !== user && Math.abs(g - t) < 7 * DAY).sort((a, b) => b[1] - a[1])[0], me = name(user); return old && now - t < 45 * DAY ? [{ team, user, key: me?.key, name: me?.name ?? `the new boss of ${team}`, since: new Date(t).toISOString().slice(0, 10), after: name(old[0])?.name, before: name(old[0])?.key, ...(w!.gone[user] ? { back: true } : {}) }] : []; })[0];
     if (seen) return seen;
-    const told = (this.grid.reigns ?? []).filter((r) => r.team === team && !r.until && at(r.since) <= now + DAY && now - at(r.since) < 45 * DAY).at(-1); return told && { ...told, user: this.racer(told.key)?.id, before: key(told.after) };
+    const told = (this.grid.reigns ?? []).filter((r) => r.team === team && !r.until && at(r.since) <= now + DAY && now - at(r.since) < 45 * DAY).at(-1); const only = this.bossesOf(team); return told && { ...told, user: told.key ? this.racer(told.key)?.id : only.length === 1 ? only[0] : undefined, before: key(told.after) };
   }
   /** Drivers who used to be theirs and drive for somebody else now. The one who left last comes first. */
   private exes = (team: string) => this.grid.racers.filter((r) => r.was?.includes(team) && !this.isBoss(team, r.key)).sort((a, b) => a.was!.indexOf(team) - b.was!.indexOf(team));
