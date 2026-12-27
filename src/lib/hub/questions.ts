@@ -274,6 +274,19 @@ export const SITUATIONS: Situation[] = [
     ['You have changed teams. What does {team} give you?', "A great group of people. I'm lucky to be here.", 'A fresh start. Sometimes you need one.', 'A real chance to show what I can do.', 'A team that knows what it has in me.'],
     ['How long will you need to settle in at {team}?', "They're making it easy for me. I just want to help.", "A race or two. It's mostly about details.", 'Not long. I already feel comfortable.', "I'm settled. The results will show it."],
   ] },
+  { id: 'old-ahead', topic: 'rival', label: 'Finished ahead of a team he used to drive for', big: true, when: (s) => s.old?.ahead === true, team: (s) => s.old!.team, lines: [
+    ['You finished ahead of both {team} cars at {track}. Your old team. Is that a special feeling?', "It's a strange one. I still have friends there.", 'A little, yes. Any driver would say so.', "It's a good feeling. I wanted to show them something.", "Very. I hope they were watching."],
+    ['What do you think they said at {team} when you finished ahead at {track}?', "I hope they were happy for me. I'd be happy for them.", "Probably that they'd like to be ahead next time.", 'That they remember how quick I am.', 'That they made a mistake.'],
+    ['Do you race harder against {team} than against others?', 'No. I give them the same respect as everybody.', "I try not to. But you do notice the colours.", 'Maybe a little. It means something.', "Yes. I won't pretend otherwise."],
+  ] },
+  { id: 'old-behind', topic: 'rival', label: 'Finished behind a team he used to drive for', when: (s) => s.old?.ahead === false, team: (s) => s.old!.team, lines: [
+    ['Both {team} cars finished ahead of you at {track}. Your old team. Does that sting?', 'No. They did well, and they deserve it.', "A bit. You'd rather see it the other way round.", "It does, and I'll use it.", "It stings. I know I'm quicker than that."],
+    ['Do you ever regret leaving {team}?', "No, but I'll always be thankful to them.", "You think about it sometimes. Then you get back to work.", "No. I know where I'm going.", "No. Look again at the end of the season."],
+  ] },
+  { id: 'settling', topic: 'career', label: 'Two to four races into a new team', when: (s) => (s.since ?? 0) >= 2 && (s.since ?? 0) <= 4, team: (s) => s.team, lines: [
+    ['You have done a few races for {team} now. Is it what you expected?', 'Better. They have been wonderful to me.', "Mostly. We're still finding our way with each other.", "Yes. I came here to move forward, and I am.", "I expected to be quick here, and I am."],
+    ['How are you getting on with everyone at {team}?', 'Very well. It already feels like home.', 'Well. You need some time to know who does what.', 'Well. They see that I want to win.', "Fine. I'm not here to make friends, but it helps."],
+  ] },
   { id: 'back', topic: 'career', label: 'Back after missing a round', when: (s) => (s.missed ?? 0) >= 1, lines: [
     ["You're back after missing out last time. Did you miss it?", "Very much. I'm thankful the seat was still there.", "I did. Watching isn't the same.", 'Yes, and I came back with a point to prove.', 'I think the race missed me more.'],
     ['How did it feel to be back in the car at {track}?', 'Like coming home. Everyone was very kind.', 'A little rusty at first, then fine.', 'Good. I picked it up again straight away.', 'Like I had never been away. The others noticed, I think.'],
@@ -352,5 +365,5 @@ function num(x: number | 'DNF') { return x === 'DNF' ? 24 : x; }
 /** What an ordinary press question does to how a driver gets on with his team. Only questions that are about the team or his place in it. */
 export const BONDS: Record<string, [number, number, number, number]> = {
   'one-two': [2, 1, 1, 0], 'mate-double': [2, 1, 0, -1], 'mate-ahead': [1, 1, 0, -1], 'mate-behind': [1, 1, 0, -1], 'mate-score-up': [1, 1, 0, -1], 'mate-score-down': [1, 1, 0, -1],
-  'new-team': [2, 1, 1, 0], rumour: [2, 1, -1, -2], signed: [2, 1, 1, 0], unsigned: [1, 1, 0, -1], reserve: [1, 1, 0, 0],
+  'new-team': [2, 1, 1, 0], settling: [2, 1, 1, 0], 'old-ahead': [0, 0, 1, 1], 'old-behind': [0, 0, 1, 1], rumour: [2, 1, -1, -2], signed: [2, 1, 1, 0], unsigned: [1, 1, 0, -1], reserve: [1, 1, 0, 0],
 };

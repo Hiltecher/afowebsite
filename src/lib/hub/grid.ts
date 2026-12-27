@@ -5,23 +5,27 @@ import { findKey, isIn, keyOf, LEAGUES, type League, type SheetData } from '../m
 export { LEAGUES, type League };
 
 export type Seat = { team: string; league: League; role: Role };
-export type Racer = { key: string; name: string; /** His Discord account. Without one he can't sign in. */ id?: string; seats: Seat[]; /** Every deal made this season, so a rumour can be seen to come true. In the order they were recorded. */ deals: { team: string }[]; /** Where he is under contract for next season, if anywhere. */ next?: string };
+export type Racer = { key: string; name: string; /** His Discord account. Without one he can't sign in. */ id?: string; seats: Seat[]; /** Every deal made this season, so a rumour can be seen to come true. In the order they were recorded. */ deals: { team: string }[]; /** Where he is under contract for next season, if anywhere. */ next?: string; /** Teams he left, this season or after the last one, the newest first. */ was?: string[]; /** The day he joined his team, if that was after the season began. */ since?: string };
 export type Finish = number | 'DNF';
 export type RoundFacts = { league: League; round: number; track: string; races: { place: Record<string, Finish>; team: Record<string, string> }[]; /** Stewards' decisions are in and nothing should change any more. */ final: boolean };
 /** A driver who came to a team, stayed or went. `next`: it is about next season. `team`: the team let him go, he didn't ask for it. */
-export type Transfer = { key: string; team: string; kind: 'in' | 'stays' | 'out'; date: string; next?: true; by?: 'team' };
+export type Transfer = { key: string; team: string; kind: 'in' | 'stays' | 'out'; date: string; next?: true; by?: 'team'; /** For a reason nobody should be asked about. */ hush?: true };
+/** Somebody who took over a team. `key`: him as a driver, if he is one. */
+export type Reign = { team: string; key?: string; name: string; since: string; until?: string; after?: string; back?: boolean };
 export type Grid = {
   season: number; racers: Racer[]; teams: { name: string; league: League; bosses: string[] }[]; races: (Race & { lock: Record<League, number> })[];
   rounds: RoundFacts[]; table: Record<League, { key: string; pts: number }[]>;
-  /** The last weeks' transfers, and the constructors' championship. */ moves?: Transfer[]; makers?: Record<League, string[]>;
+  /** The last weeks' transfers, and the constructors' championship. */ moves?: Transfer[]; reigns?: Reign[]; makers?: Record<League, string[]>;
 };
 export type GridInput = {
   season: number; today: string; races: Race[]; lock: (r: Race, l: League) => number; teams: { name: string; league: League }[]; show: (team: string) => string; bosses: Record<string, string[]> | null;
-  contracts: Contract[]; aliases: Record<string, string[]>; signups: { name: string; discordId: string }[]; sheet: SheetData | null; final: (r: Race) => boolean;
+  contracts: Contract[]; aliases: Record<string, string[]>; signups: { name: string; discordId: string }[]; sheet: SheetData | null; final: (r: Race) => boolean; /** src/data/bosses.json, and what teams were called before. */ changes?: Omit<Reign, 'key'>[]; oldNames?: Record<string, string[]>;
 };
 const ORDER: Record<Role, number> = { main: 0, loan: 1, reserve: 2, 'one-off': 3 };
 
+const HUSH = /medical|health|personal|left (the )?server|withdr/i;
 export function gridFrom(x: GridInput): Grid {
+  const left: { r: Racer; team: string; date: string }[] = [];
   const known = new Map<string, string>();
   for (const l of x.sheet ? LEAGUES : []) { for (const d of x.sheet![l].drivers) known.set(d.key, d.name); for (const r of x.sheet![l].rounds) for (const y of r.races) for (const c of y.cars) known.set(c.key, c.name); }
   const racers = new Map<string, Racer>(), who = (name: string, id?: string) => {
@@ -38,12 +42,21 @@ export function gridFrom(x: GridInput): Grid {
     if (whole.includes(c)) {
       const next = (c.fromSeason ?? x.season) > x.season, same = whole.filter((o) => o !== c && o.status === 'active' && o.team === c.team && samePerson(o, c, x.aliases));
       if (c.status === 'active' && recent(c.signed)) moves.push({ key: r.key, team, kind: next && same.length ? 'stays' : 'in', date: c.signed, ...(next ? { next: true as const } : {}) });
-      if (c.status === 'ended' && recent(c.ended) && !same.length) moves.push({ key: r.key, team, kind: 'out', date: c.ended!, ...(endedBy(c) === 'team' ? { by: 'team' as const } : {}) });
+      if (c.status === 'ended' && recent(c.ended) && !same.length) moves.push({ key: r.key, team, kind: 'out', date: c.ended!, ...(endedBy(c) === 'team' ? { by: 'team' as const } : {}), ...(HUSH.test(c.endReason ?? '') ? { hush: true as const } : {}) });
+      if (c.status === 'ended' && c.ended && c.ended > (x.races[0]?.date ?? '') && !same.length) left.push({ r, team, date: c.ended });
     }
     if (heldIn(c, x.season + 1, x.season)) r.next = team;
+    if (inForce(c, x.today, x.races, x.season) && c.role === 'main' && c.signed > (x.races[0]?.date ?? '')) r.since = c.signed;
     if (inForce(c, x.today, x.races, x.season)) r.seats.push({ team, league: c.league, role: roleOn(c, x.today) });
   }
   for (const s of x.signups) who(s.name, s.discordId);
+  // Where they came from: whoever they left this season, and before that the team they finished last season with.
+  const now = new Map<string, string>(); for (const t of x.teams) for (const n of [t.name, x.show(t.name), ...(x.oldNames?.[x.show(t.name)] ?? [])]) now.set(n.toLowerCase().trim(), x.show(t.name));
+  for (const r of racers.values()) {
+    const old = x.sheet?.before?.[r.key], all = [...left.filter((l) => l.r === r).sort((a, b) => b.date.localeCompare(a.date)).map((l) => l.team), ...(old && now.has(old.toLowerCase().trim()) ? [now.get(old.toLowerCase().trim())!] : [])];
+    const was = [...new Set(all)].filter((t) => now.has(t.toLowerCase()) && !r.seats.some((s) => s.team === t)); if (was.length) r.was = was;
+  }
+  const reigns = (x.changes ?? []).map((c): Reign => { const r = [...racers.values()].find((r) => samePerson({ driver: r.name }, { driver: c.name }, x.aliases)); return { ...c, team: x.show(c.team), ...(r ? { key: r.key } : {}) }; });
   for (const r of racers.values()) r.seats.sort((a, b) => ORDER[a.role] - ORDER[b.role] || a.league.localeCompare(b.league));
   return {
     season: x.season, racers: [...racers.values()], teams: x.teams.map((t) => ({ name: x.show(t.name), league: t.league, bosses: x.bosses?.[t.name] ?? [] })),
@@ -51,7 +64,7 @@ export function gridFrom(x: GridInput): Grid {
     rounds: x.sheet ? LEAGUES.flatMap((l) => x.sheet![l].rounds.filter((r) => r.races.length && r.races.every(isIn)).map((r) => ({
       league: l, round: r.round, track: r.track, final: x.races.some((y) => y.round === r.round && x.final(y)),
       races: r.races.map((y) => ({ place: Object.fromEntries(y.cars.map((c) => [c.key, c.place])), team: Object.fromEntries(y.cars.map((c) => [c.key, x.show(c.team)])) })) }))) : [],
-    moves, makers: { L1: x.sheet?.L1.teams.map((t) => x.show(t.name)) ?? [], L2: x.sheet?.L2.teams.map((t) => x.show(t.name)) ?? [] },
+    moves, reigns, makers: { L1: x.sheet?.L1.teams.map((t) => x.show(t.name)) ?? [], L2: x.sheet?.L2.teams.map((t) => x.show(t.name)) ?? [] },
     table: { L1: x.sheet?.L1.drivers.map((d) => ({ key: d.key, pts: d.pts })) ?? [], L2: x.sheet?.L2.drivers.map((d) => ({ key: d.key, pts: d.pts })) ?? [] },
   };
 }

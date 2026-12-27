@@ -4,6 +4,7 @@
 // It shares nothing with the Paddock Market but the way in: signing in with Discord (market-web.ts). The switch is in src/data/hub.json.
 import settingsJson from '../../src/data/hub.json';
 import season from '../../src/data/season5.json';
+import bossChanges from '../../src/data/bosses.json';
 import sync from '../../src/data/server-sync.json';
 import { races as calendar, rules, teamName, type ContractsDoc, type Deps } from './bot';
 import { emperorLogin } from './emperor';
@@ -61,7 +62,7 @@ export class HubDesk {
     const due = this.races.some((r) => Date.parse(`${r.date}T18:00:00Z`) < now && LEAGUES.some((l) => !had.some((x) => x.league === l && x.round === r.round && x.final)));
     if (kept && now - at < (due ? 30 * MIN : 12 * HOUR)) return JSON.parse(kept);
     const csv: Partial<Record<Tab, string>> = {};
-    await Promise.all(NOW_TABS.map(async (t) => { const x = await this.out.text(tabUrl(t)); if (x) csv[t] = x; }));
+    await Promise.all([...NOW_TABS, 's4Drivers' as const].map(async (t) => { const x = await this.out.text(tabUrl(t)); if (x) csv[t] = x; }));
     const data = readSheet(csv, false);
     // A retry in half an hour is soon enough either way. Until then, what we had still stands.
     this.db.set('sheet:at', String(data ? now : now - 12 * HOUR + 30 * MIN));
@@ -76,7 +77,7 @@ export class HubDesk {
     const sheet = await this.sheet(now), lock = new Map<string, number>();
     for (const r of this.races) for (const l of LEAGUES) lock.set(`${r.round}${l}`, (r.date >= new Date(now - DAY).toISOString().slice(0, 10) && Date.parse(r.date) - now < 8 * DAY ? await startOf({ kv: this.out.kv } as Deps, r, l).catch(() => londonTime(r.date, DEFAULT_START[l])) : londonTime(r.date, DEFAULT_START[l])).getTime());
     this.aliases = contracts.aliases;
-    const grid = gridFrom({ season: this.season_.season, today: new Date(now).toISOString().slice(0, 10), races: this.races, lock: (r, l) => lock.get(`${r.round}${l}`)!, teams: rules.teams.filter((t) => !withdrawn(teamName(t.name))), show: teamName, bosses: bosses ? JSON.parse(bosses) : null, contracts: contracts.contracts, aliases: contracts.aliases, signups: drivers.drivers, sheet, final: this.final });
+    const grid = gridFrom({ season: this.season_.season, today: new Date(now).toISOString().slice(0, 10), races: this.races, lock: (r, l) => lock.get(`${r.round}${l}`)!, teams: rules.teams.filter((t) => !withdrawn(teamName(t.name))), show: teamName, bosses: bosses ? JSON.parse(bosses) : null, contracts: contracts.contracts, aliases: contracts.aliases, signups: drivers.drivers, sheet, final: this.final, changes: bossChanges.changes, oldNames: (season as any).teamAliases });
     const text = JSON.stringify(grid); this.hub.grid = grid;
     if (text !== this.db.get('grid')) { this.db.set('grid', text); this.db.set('aliases', JSON.stringify(contracts.aliases)); }
     this.db.set('grid:at', String(now));

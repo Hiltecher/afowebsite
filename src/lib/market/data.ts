@@ -1,7 +1,7 @@
 // What the market knows, read from the workbook's tabs (CSV text in, plain data out). Pure: whoever calls it does the fetching.
 import { canon, type EloRace } from '../elo';
 import { samePerson } from '../contract-rules';
-import { archiveRaces, ranked, resultTable, scaleFrom, tabRows, withdrawn, type Tab } from '../sheet';
+import { archiveRaces, archiveTeamResults, perTeam, ranked, resultTable, scaleFrom, tabRows, withdrawn, type Tab } from '../sheet';
 import type { Scale } from './titles';
 
 export type League = 'L1' | 'L2';
@@ -10,7 +10,7 @@ export type Car = { key: string; name: string; team: string; place: number | 'DN
 export type SeasonRace = { kind: 'feature' | 'sprint'; cars: Car[] };
 export type SeasonRound = { round: number; track: string; races: SeasonRace[] };
 export type LeagueData = { rounds: SeasonRound[]; drivers: { key: string; name: string; team: string; pts: number }[]; teams: { name: string; pts: number }[] };
-export type SheetData = { history: EloRace[]; scale: Scale } & Record<League, LeagueData>;
+export type SheetData = { history: EloRace[]; scale: Scale; /** The last team each driver raced for in Season 4, under the name it had then. */ before?: Record<string, string> } & Record<League, LeagueData>;
 
 const ARCHIVE: Tab[] = ['s1Drivers', 's2Drivers', 's3Drivers', 's4Drivers'];
 /** Every tab the market needs. The archives of past seasons don't change, so they are asked for once a day at most. */
@@ -63,7 +63,8 @@ export function readSheet(csv: Partial<Record<Tab, string>>, past = true): Sheet
   // In the order the ELO goes: round by round, League 1 first.
   for (const round of [...new Set([...L1.rounds, ...L2.rounds].map((r) => r.round))].sort((a, b) => a - b)) for (const [league, l] of [['L1', L1], ['L2', L2]] as const)
     for (const r of l.rounds.find((x) => x.round === round)?.races ?? []) if (r.cars.length) history.push({ round, league, results: Object.fromEntries(r.cars.map((c) => [canon(c.name), c.place])) });
-  return { history, scale, L1, L2 };
+  const before: Record<string, string> = {}; if (csv.s4Drivers) for (const r of archiveTeamResults(perTeam(rows('s4Drivers')) ?? [], 4)) for (const [k, d] of Object.entries(r.drivers)) before[k.replace(/ /g, '-')] = d.team;
+  return { history, scale, L1, L2, ...(Object.keys(before).length ? { before } : {}) };
 }
 
 /** Letters to change to turn one word into the other, up to 3. */

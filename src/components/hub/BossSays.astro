@@ -15,7 +15,7 @@ const { team, principal } = Astro.props as { team: string; principal?: string };
   if (s && (s.dataset.mode === 'open' || !onSite())) (async () => {
     const [p, a] = await Promise.all([everyone(s.dataset.api!, s.dataset.mode!), art().catch(() => null)]), team = s.dataset.bossOf!; if (!p || !a) return;
     const said = p.quotes.filter((q) => q.boss && q.team === team), m = p.bosses.find((x) => x.team === team), t = p.targets.find((x) => x.team === team); if (!said.length) return;
-    const who = s.dataset.principal ?? said.find((q) => !q.name.startsWith('The '))?.name;
+    const who = said.find((q) => !q.name.startsWith('The '))?.name ?? s.dataset.principal; // the list of principals is sometimes behind
     s.firstElementChild!.replaceChildren(el('h2', 'display', 'The boss'), el('div', 'bs-top', figure(a, team, true), el('div', '', who && el('p', 'bf-name', who), m && bar(m.v, m.says, undefined, undefined, figure(a, team)), t && aim(t))), el('div', 'ms-list', ...said.slice(0, 4).map((q) => quote(a, q)))); s.hidden = false;
   })();
 </script>

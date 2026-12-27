@@ -9,7 +9,7 @@ import { BONDS, SITUATIONS, type Situation, type Topic } from './questions';
 
 export type Tone = -2 | -1 | 0 | 1 | 2;
 export type Answer = { text: string; tone: Tone; /** What it does to how he gets on with his team, -2 to 2. */ bond?: number; /** A boss's answer that has a consequence of its own (owners.ts), and the place he is aiming for. */ does?: 'safe' | 'look' | 'full' | 'target'; place?: number };
-export type Question = { id: string; text: string; /** The driver the question is about, by key. He gets a chance to reply. */ rival?: string; answers: Answer[] };
+export type Question = { id: string; text: string; /** The driver the question is about, by key. He gets a chance to reply. */ rival?: string; answers: Answer[]; /** For the boss it is about, not for others who run the team. */ own?: true };
 const four = (a: string, b: string, c: string, d: string): Answer[] => [{ text: a, tone: -2 }, { text: b, tone: -1 }, { text: c, tone: 1 }, { text: d, tone: 2 }];
 
 /** What the results say about one driver's round. */
@@ -25,6 +25,7 @@ export type Story = {
   /** Next to him at the flag, and not for the first time this season. ahead: he was in front. */ near?: { key: string; name: string; ahead: boolean };
   /** Holds the belt. */ belt?: boolean; /** Rounds he sat out just before this one. */ missed?: number; /** Raced as a reserve or a one-off. */ reserve?: boolean; /** Raced in the other league that night too. */ both?: boolean;
   /** The team he is linked with in public. */ rumour?: string; /** His team for next season. */ future?: string; /** Nothing signed for next season. */ free?: boolean; /** Days until the next round. */ wait?: number;
+  /** A team he left that raced that night too: did he finish ahead of both its cars, or behind both? */ old?: { team: string; ahead: boolean }; /** Races he has done for a team he joined this season. */ since?: number;
   /** Where he started. Nothing fills this in yet: the workbook has no grid. */ start?: number;
 };
 const ORD = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth', 'thirteenth', 'fourteenth', 'fifteenth', 'sixteenth', 'seventeenth', 'eighteenth', 'nineteenth', 'twentieth'];

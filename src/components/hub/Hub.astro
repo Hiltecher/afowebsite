@@ -141,7 +141,7 @@ const styles = !!DriverStage;
     // ---------- The tabs ----------
     function today(): Node[] {
       const d = v!.driver, all = [...(d ? toDo(d) : []), ...v!.teams.flatMap(teamToDo)], out: Node[] = [];
-      if (d?.press.length) all.push(item(null, d.press[0].back ? 'Your team boss has been talking to the press.' : `The press want a word about ${d.press[0].track}.`, `They leave in ${left(d.press[0].until)}. Your answers go on your driver page.`, row(button('Go to the press pen', () => show('press')))));
+      if (d?.press.length) all.push(item(null, d.press[0].back ? 'The press have a question about your team boss.' : d.press[0].track ? `The press want a word about ${d.press[0].track}.` : 'The press want a word.', `They leave in ${left(d.press[0].until)}. Your answers go on your driver page.`, row(button('Go to the press pen', () => show('press')))));
       for (const t of v!.teams) if (t.press.length) all.push(item(t.name, `The press want a word with the boss of ${t.name}.`, `They leave in ${left(t.press[0].until)}. What you say goes on the team's page.`, row(button('Talk to them', () => show(`team:${t.name}`)))));
       if (all.length) out.push(sec('Waiting for you', '', list(all, 'two')));
       const ideas: Node[] = []; if (d) {

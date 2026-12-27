@@ -76,8 +76,43 @@ describe('what his drivers make of it', () => {
 });
 
 it('every question a boss or his drivers can get reads well', () => {
-  const who = { key: 'x', name: 'Sam X' }, all: BossStory = { team: 'Red', track: 'Spa', next: 'Baku', left: 3, wait: 14, signed: who, ahead: who, stays: who, released: who, gone: who, linked: { ...who, other: 'Blue' }, openTo: who, cold: { ...who, said: 'No.' }, warm: { ...who, said: 'Yes.' }, win: who, podium: who, double: true, out: true, dry: 4, behind: { ...who, other: 'Kim' }, seats: 2, unsigned: who, pos: 6, above: 'Blue', below: 'Green' };
-  const seen = new Set([all, { ...all, win: undefined }, { ...all, win: undefined, podium: undefined, double: false, out: false }].flatMap((s) => bossFair(s).map((x) => { for (const q of x.asks) { expect(q.answers).toHaveLength(4); for (const t of [q.text, ...q.answers.map((a) => a.text)]) { expect(t).not.toMatch(/[{}]|undefined| {2}|[—–]/); expect(t).toMatch(/[.?!"]$/); expect(t.length).toBeLessThan(200); } } return x.of.id; })));
+  const who = { key: 'x', name: 'Sam X' }, all: BossStory = { team: 'Red', track: 'Spa', next: 'Baku', left: 3, wait: 14, signed: who, ahead: who, stays: who, released: who, gone: who, linked: { ...who, other: 'Blue' }, openTo: who, cold: { ...who, said: 'No.' }, warm: { ...who, said: 'Yes.' }, win: who, podium: who, double: true, out: true, dry: 4, behind: { ...who, other: 'Kim' }, seats: 2, unsigned: who, pos: 6, above: 'Blue', below: 'Green', took: { ...who, other: 'Kim' }, first: true, drives: true, exGood: { ...who, other: 'Blue', place: 'second' }, exBad: { ...who, other: 'Blue', result: "didn't finish" }, exHigh: { ...who, other: 'Blue', place: 'third' }, exLow: { ...who, other: 'Blue', place: 'eighteenth' } };
+  const seen = new Set([all, { ...all, back: true }, { ...all, win: undefined }, { ...all, win: undefined, podium: undefined, double: false, out: false }].flatMap((s) => bossFair(s).map((x) => { for (const q of x.asks) { expect(q.answers).toHaveLength(4); for (const t of [q.text, ...q.answers.map((a) => a.text)]) { expect(t).not.toMatch(/[{}]|undefined| {2}|[—–]/); expect(t).toMatch(/[.?!"]$/); expect(t.length).toBeLessThan(200); } } return x.of.id; })));
   expect([...seen].sort()).toEqual(BOSS_SITUATIONS.map((x) => x.id).sort());
-  for (const k of Object.keys(BACK) as (keyof typeof BACK)[]) BACK[k].lines.forEach((_, i) => { const q = backQuestion(k, 'Red', 'Hello.', i); for (const t of [q.text, ...q.answers.map((a) => a.text)]) expect(t).not.toMatch(/[{}]|undefined/); });
+  for (const k of Object.keys(BACK) as (keyof typeof BACK)[]) BACK[k].lines.forEach((_, i) => { const q = backQuestion(k, 'Red', 'Hello.', i, { name: 'Kim', old: 'Blue' }); for (const t of [q.text, ...q.answers.map((a) => a.text)]) { expect(t).not.toMatch(/[{}]|undefined| {2}|[—–]/); expect(t).toMatch(/[.?!"]$/); } });
+});
+
+describe('changes at the top', () => {
+  const swap = (bosses: string[]) => { hub.grid = { ...hub.grid, teams: hub.grid.teams.map((t) => (t.name === 'Red' ? { ...t, bosses } : t)) }; hub.tick(); };
+  const ask = (key: string) => hub.view(as(key)).driver!.press.map((p) => p.q.text).join(' ');
+  it('notices a new boss by itself, asks only him about it, and tells his drivers', () => {
+    hub.tick(); notes(); time += 30 * DAY; swap(['b-red2', 'd-eve']); const s = hub.bossStory('Red')!; expect(s.took).toEqual({}); // nobody knows who b-red was
+    expect(ask('ann')).toMatch(/Eve/); expect(ask('bob')).toMatch(/Eve/);
+    const eve = boss('Red', 'd-eve'), p = hub.view(eve).teams[0].press.find((x) => /took over|this job|your team/.test(x.q.text))!; expect(p).toBeTruthy(); expect(hub.view(boss('Red', 'b-red2')).teams[0].press).toEqual([]); expect(hub.act(boss('Red', 'b-red2'), { do: 'answer', id: p.id, pick: 0 })).toMatchObject({ ok: false }); doIt(eve, { do: 'answer', id: p.id, pick: 0 }); expect(hub.open_().quotes[0].name).toBe('Eve');
+  });
+  it('the old boss may answer when he is talked about, and nobody is asked about words that were not about him', () => {
+    const story = { took: { key: 'cas', other: 'Cas' } }, all = bossFair({ team: 'Red', track: 'Imola', left: 2, seats: 0, ...story }).find((x) => x.of.id === 'took')!.asks; for (const q of all) expect(!!q.rival).toBe(JSON.stringify(q).includes('Cas'));
+    doIt(boss('Red'), { do: 'answer', id: put('took', story), pick: 3 }); expect(ask('cas')).toMatch(/following you|taking over from you/); expect(mine().drivers.every((d) => d.v === 0)).toBe(true);
+  });
+  it('somebody added next to the old boss, or a list that is loaded for the first time, is not a change', () => { hub.tick(); swap(['b-red', 'b-red2', 'd-eve']); expect(hub.bossStory('Red')!.took).toBeUndefined(); expect(ask('ann')).not.toMatch(/Eve/); });
+  it('names the one who went, who may look back on it himself; and knows when somebody returns', () => {
+    start(grid({ teams: [{ name: 'Red', league: 'L1', bosses: ['d-eve'] }, { name: 'Blue', league: 'L1', bosses: ['b-blue'] }] })); hub.tick(); swap(['b-new']); expect(hub.bossStory('Red')!.took).toEqual({ key: 'eve', other: 'Eve' }); expect(ask('eve')).toMatch(/handed Red over|runs Red now/); time += 20 * DAY; swap(['d-eve']); expect(hub.bossStory('Red')).toMatchObject({ back: true });
+  });
+  it('what happened before it was watching comes from a list, and a short spell is asked about once', () => {
+    start(grid({ teams: [{ name: 'Red', league: 'L1', bosses: ['d-ann'] }], reigns: [{ team: 'Red', key: 'cas', name: 'Cas', since: '2026-12-10', until: '2026-12-20' }, { team: 'Red', key: 'ann', name: 'Ann', since: '2027-01-08', after: 'Cas' }] })); hub.tick(); expect(ask('cas')).toMatch(/in charge of Red|ran Red|running Red/); expect(ask('bob')).toMatch(/Ann/); const n1 = papers.size; hub.tick(); expect(papers.size).toBe(n1); time += DAY; expect(hub.bossStory('Red')).toMatchObject({ took: { key: 'cas', other: 'Cas' }, drives: true, first: true });
+  });
+});
+
+describe('drivers who move', () => {
+  const now = (key: string) => hub.view(as(key)).driver!.press.map((p) => p.q.text).join(' ');
+  it('an old driver who does well or badly is a story for his old boss, but not within one family', () => {
+    const g = grid(); g.racers.find((r) => r.key === 'cas')!.was = ['Red']; g.rounds.at(-1)!.races[0].place = { cas: 2, ann: 5, bob: 9, dee: 'DNF' }; g.table.L1 = ['x', 'y', 'cas'].map((key) => ({ key, pts: 9 })); start(g); hub.tick(); time += DAY;
+    expect(hub.bossStory('Red')).toMatchObject({ exGood: { key: 'cas', other: 'Blue', place: 'second' }, exHigh: { place: 'third' } }); g.rounds.at(-1)!.races[0].place.cas = 'DNF'; expect(hub.bossStory('Red')!.exBad).toMatchObject({ result: "didn't finish" }); expect(hub.bossStory('Red')!.exGood).toBeUndefined();
+    g.teams[1].bosses.push('b-red'); expect(hub.bossStory('Red')!.exBad).toBeUndefined();
+  });
+  it('is asked about a move, a first contract, a new deal and being let go, once each, and never when the reason is private', () => {
+    hub.grid.racers.find((r) => r.key === 'cas')!.was = ['Red']; hub.grid.racers.push(man('fin', 'Blue'), man('gus')); move({ key: 'cas', team: 'Blue', kind: 'in' }); move({ key: 'fin', team: 'Blue', kind: 'in' }); move({ key: 'ann', kind: 'stays' }); move({ key: 'gus', kind: 'out', by: 'team' }); move({ key: 'eve', kind: 'out', by: 'team', hush: true }); hub.tick();
+    expect(now('cas')).toMatch(/Red/); expect(now('fin')).toMatch(/first contract|new here|first race/); expect(now('ann')).toMatch(/staying|next season/); expect(now('gus')).toMatch(/let you go|What is next/); expect(now('eve')).toBe(''); expect(JSON.stringify(hub.bossStory('Red'))).not.toContain('Eve'); const n1 = papers.size; hub.tick(); expect(papers.size).toBe(n1);
+  });
+  it('racing against an old team is a story of its own', () => { const g = grid(); g.racers.find((r) => r.key === 'cas')!.was = ['Red']; g.rounds.at(-1)!.races[0].place = { cas: 1, ann: 5, bob: 9, dee: 4 }; start(g); expect((hub as any).story(g.rounds.at(-1), 'cas').old).toEqual({ team: 'Red', ahead: true }); g.rounds.at(-1)!.races[0].place.cas = 7; expect((hub as any).story(g.rounds.at(-1), 'cas').old).toBeUndefined(); });
 });
