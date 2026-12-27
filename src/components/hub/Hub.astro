@@ -56,6 +56,7 @@ const styles = !!DriverStage;
   .mh-three { display: grid; gap: 4px; margin-top: 1.25rem; } @media (min-width: 760px) { .mh-three { grid-template-columns: repeat(3, 1fr); } } .mh-three button { padding: 1rem 1.1rem; background: #161616; text-align: left; border-top: 6px solid #444; line-height: 1.35; } .mh-three button b { display: block; font-family: var(--font-display); font-weight: 900; font-size: 1.75rem; line-height: 1; margin-bottom: .35rem; } .mh-three button[aria-pressed=true] { background: #fff; color: #000; border-top-color: #ff0000; } .mh-three button:hover:not([aria-pressed=true]) { background: #2b2b2b; }
   /* The press pen */
   .mh-pen { position: relative; isolation: isolate; margin-top: 1.25rem; padding-top: 148px; border-top: 6px solid #ff0000; } .mh-pen .mw { z-index: -1; } .mh-desk { max-width: 46rem; margin-inline: auto; padding: 1.35rem 0 1.4rem; background: #000; border-top: 6px solid var(--team, #ff0000); } @media (min-width: 700px) { .mh-pen { padding: 148px 2rem 74px; } .mh-desk { padding: 1.75rem 1.75rem 2rem; } }
+  .mh-line { display: block; } .mh-pick .mh-line > span:first-child { display: block; font-size: 1.0625rem; font-weight: 600; } .mh-pick .mh-line .mb-tag { font-size: .9375rem; font-weight: 700; }
   .mh-pick.sport { border-left-color: #2f9bff; } .mh-pick.show { border-left-color: #ff2a2a; } .mh-pick.mild { border-left-width: 6px; } .mh-pick.sport.mild { border-left-color: #7fb4e0; } .mh-pick.show.mild { border-left-color: #e08a8a; }
   .mh-pen h3 { font-family: var(--font-display); font-weight: 900; font-size: clamp(2.1rem, 8vw, 3rem); line-height: .98; margin-top: .4rem; text-wrap: balance; } .mh-pen .mb { margin-top: 1.75rem; } .mh-turn { margin-top: .5rem; text-align: center; font-size: 1rem; font-weight: 600; }
   .mh-gauge { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; margin-top: .8rem; } .mh-gauge i { height: 12px; background: #3a3a3a; } .mh-gauge i.on { background: #fff; }
@@ -64,7 +65,7 @@ const styles = !!DriverStage;
 </style>
 
 <script>
-  import { art, ask, badge, bar, belt, colour, comeBack, el, everyone, forget, keepDemo, lean, link, onSite, poster, quote, rumour, RUMOUR, signedIn, signIn, wall, type Art, type Public, type View } from '../../scripts/hub';
+  import { art, ask, badge, bar, belt, colour, comeBack, el, everyone, forget, keepDemo, lean, link, onSite, poster, quote, rumour, RUMOUR, signedIn, signIn, tag, wall, type Art, type Public, type View } from '../../scripts/hub';
   import { shift, label, type Tone } from '../../lib/hub/press';
   import type { Hub, Person } from '../../lib/hub/engine';
 
@@ -116,7 +117,7 @@ const styles = !!DriverStage;
     const pick = (on: boolean, f: () => void, off: boolean, ...k: (Node | string | false | null | undefined)[]) => { const b = el('button', 'mh-pick', ...k); b.type = 'button'; b.disabled = off; b.setAttribute('aria-pressed', String(on)); b.addEventListener('click', f); return b; };
     const words = (b: string, s?: string | null) => el('span', '', el('b', '', b), s && el('span', '', s));
     /** Something to say. Its edge is blue or red for the way it moves him, paler when it is only a little. */
-    const toned = (b: HTMLElement, t: number) => { b.classList.add(lean(t) || 'none'); if (Math.abs(t) < 2) b.classList.add('mild'); return b; };
+    const toned = (b: HTMLElement, t: number) => { b.classList.add(lean(t) || 'none'); if (Math.abs(t) < 2) b.classList.add('mild'); b.replaceChildren(el('span', 'mh-line', el('span', '', b.textContent!), tag(t))); return b; };
     const lines = (all: string[]) => el('div', 'mh-picks one', ...all.map((t, i) => toned(pick(line === i, () => { line = i; panel(); }, false, `"${t}"`), v!.lines.tones[i]))), face = () => a.drivers[v!.driver!.key]?.face;
     const choose = (text: string, options: [string, string][], now: string, f: (v: string) => void, first?: string) => { const s = el('select'); if (first) s.append(new Option(first, '')); for (const [k, t] of options) s.append(new Option(t, k, false, k === now)); s.value = now; s.addEventListener('change', () => f(s.value)); return el('label', 'mh-lab', text, s); };
     const spoken = (x: string, i: Node | string) => { const f = document.createDocumentFragment(); f.append(i, x); return f; };

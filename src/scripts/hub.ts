@@ -68,6 +68,8 @@ export function poster(a: Art, c: Pick<Shown, 'a' | 'b'> & Partial<Shown>, big =
 /** Which side of the bar a tone or a value is on. */
 export const lean = (n: number) => (n < 0 ? 'sport' : n > 0 ? 'show' : '');
 const END = { sport: '<path d="M4 21h5V10H4zM11 21h8.2c1 0 1.8-.7 2-1.6l1.4-6.6c.2-1.2-.7-2.3-1.9-2.3h-5l.8-4.6c.2-1.3-.7-2.4-2-2.4-.6 0-1.1.3-1.4.8L11 10z"/>', show: '<path d="m13 2.5 3.2 6.9 7.5.9-5.5 5.2 1.4 7.4-6.6-3.7-6.6 3.7 1.4-7.4-5.5-5.2 7.5-.9z"/>' };
+/** What saying this makes him look like. */
+export function tag(tone: number) { const k = lean(tone) || 'sport', name = k === 'sport' ? 'sportsman' : 'showman', t = el('span', `mb-tag ${k}`), i = el('i', ''); i.innerHTML = `<svg viewBox="0 0 26 26" aria-hidden="true">${END[k]}</svg>`; t.append(i, Math.abs(tone) < 2 ? `Leans ${name}` : name[0].toUpperCase() + name.slice(1)); return t; }
 /**
  * From sportsman to showman. His own helmet stands where he is on the bar, blue on one side and red on the other.
  * `from`: where he was, while he is still choosing what to say.
