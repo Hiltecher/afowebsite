@@ -98,7 +98,7 @@ export class Hub {
       case 'dropCall': return this.dropCall(me, id);
       case 'answer': return this.answer(me, id, Number(a.pick), a.text);
       case 'skip': return this.skip(me, id);
-      case 'takeDown': return this.takeDown(me, id);
+      case 'takeDown': return this.takeDown(me, id, a.part === 'reply');
       case 'setBelt': return this.setBelt(me, a.league === 'L2' ? 'L2' : 'L1', key);
     }
     return no("That button isn't known. Please load the page again.");
@@ -288,7 +288,7 @@ export class Hub {
     if (this.belt(c.league).holder === c.to) this.save('belt', { ...this.belt(c.league), ducks: 0 });
     for (const o of this.list('call', (o) => o.league === c.league && o.round === c.round && o.state === 'asked' && [o.from, o.to].some((k) => k === c.from || k === c.to))) { this.save('call', { ...o, state: 'off' }); const k = o.from === c.from || o.from === c.to ? o.to : o.from; this.tell({ key: k }, `Your call-out with ${this.nameOf(k === o.from ? o.to : o.from)} is off. They are racing somebody else for it.`, false); }
     this.tell({ key: c.from }, `${this.nameOf(c.to)} took your call-out for ${track}: "${line.text}"`);
-    return yes("It's on. It shows in the Race Centre, and people can bet on it in the Paddock Market.");
+    return yes("It's on. Everyone can see it in the Race Centre.");
   }
   private dropCall(me: Person, id: string): Reply { const c = this.p.call.get(id); if (!c || c.from !== me.key || c.state !== 'asked') return no('Too late to take that one back.'); this.save('call', { ...c, state: 'off' }); this.tell({ key: c.to }, `${this.nameOf(c.from)} took the call-out back.`, false); return yes('Taken back.'); }
   /** The holder can't hide: turning down or ignoring two in a row costs him the belt. */
@@ -318,9 +318,12 @@ export class Hub {
     return yes(a.done + 1 < a.list.length ? undefined : was ? 'Your answer is out.' : "That's all from the press. Your answers are on your driver page.");
   }
   private skip(me: Person, id: string): Reply { const a = this.p.ask.get(id); if (!a || a.key !== me.key) return no('The press have gone home.'); this.save('ask', { ...a, done: a.done + 1 }); return yes(); }
-  private takeDown(me: Person, id: string): Reply {
+  /** The whole quote, or only what the rival answered. Whoever said it is told. */
+  private takeDown(me: Person, id: string, reply: boolean): Reply {
     if (!me.admin) return no('Only administrators can do this.');
-    const q = this.p.quote.get(id); if (!q) return no("That quote isn't there any more.");
+    const q = this.p.quote.get(id); if (!q || q.down || (reply && !q.reply)) return no("That quote isn't there any more.");
+    if (reply) { const { reply: _, ...rest } = q; this.save('quote', rest); if (q.about) this.tell({ key: q.about }, `An administrator took down your answer to ${this.nameOf(q.key)}.`); return yes('Taken down.'); }
+    this.tell({ key: q.key }, `An administrator took down what you said after ${q.track}.`);
     this.save('quote', { ...q, down: true }); for (const a of this.list('ask', (a) => a.reply === id)) this.drop('ask', a.id); return yes('Taken down.');
   }
   mood(key: string): { v: number; says: string; n: number; shown: boolean } { const t = this.list('said', (s) => s.key === key).sort((a, b) => a.at - b.at).map((s) => s.tone), v = moodOf(t); return { v, says: label(v), n: t.length, shown: t.length >= this.s.answersToShow }; }
@@ -436,11 +439,12 @@ export class Hub {
       },
       teams: me.teams.map((name) => ({
         name, league: this.grid.teams.find((t) => t.name === name)?.league ?? 'L1', rumours: newest(this.list('rumour', (x) => x.team === name && live(x))).map(rum), talks: newest(this.list('talk', (t) => t.team === name && live(t))).map(talk), trials: newest(this.list('trial', (t) => t.team === name && on(t))).map(trial),
-        market: this.grid.racers.filter((x) => x.id && this.reachable(x.key, name) && !this.talkWith(x.key, name)).map((x) => { const o = this.offerOf(x.key), m = this.mood(x.key); return { key: x.key, name: x.name, team: x.seats[0]?.team ?? null, league: x.seats[0]?.league ?? null, when: o?.when ?? 'now', open: !!o, public: o?.level === 'everyone', says: m.shown ? m.says : null }; }).sort((a, b) => Number(b.open) - Number(a.open) || a.name.localeCompare(b.name)),
+        market: this.grid.racers.filter((x) => x.id && x.key !== me.key && this.reachable(x.key, name) && !this.talkWith(x.key, name)).map((x) => { const o = this.offerOf(x.key), m = this.mood(x.key); return { key: x.key, name: x.name, team: x.seats[0]?.team ?? null, league: x.seats[0]?.league ?? null, when: o?.when ?? 'now', open: !!o, public: o?.level === 'everyone', says: m.shown ? m.says : null }; }).sort((a, b) => Number(b.open) - Number(a.open) || a.name.localeCompare(b.name)),
       })),
-      scout: me.teams.length ? this.grid.racers.filter((x) => x.id).map((x) => ({ key: x.key, name: x.name, team: x.seats[0]?.team ?? null })).sort((a, b) => a.name.localeCompare(b.name)) : [],
+      scout: me.teams.length ? this.grid.racers.filter((x) => x.id && x.key !== me.key).map((x) => ({ key: x.key, name: x.name, team: x.seats[0]?.team ?? null })).sort((a, b) => a.name.localeCompare(b.name)) : [],
       grid: this.grid.teams.filter((t) => t.bosses.length).map((t) => ({ name: t.name, league: t.league })),
       news: newest(this.list('news', (n) => n.to === me.key || me.teams.some((t) => n.to === `team:${t}`))).slice(0, 12).map((n) => ({ text: n.text, at: n.at })),
+      ...(me.admin ? { said: newest(this.list('quote', (q) => !q.down)).slice(0, 40).map(this.showQuote) } : {}),
       lines: { challenge: CHALLENGE.map((a) => a.text), accept: ACCEPT.map((a) => a.text), tones: CHALLENGE.map((a) => a.tone) },
     };
   }

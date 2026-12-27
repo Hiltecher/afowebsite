@@ -22,7 +22,7 @@ import { Hub, type Lap, type Person, type Settings, type Store } from '../../src
 export type HubSettings = Settings;
 export const settings = settingsJson as unknown as HubSettings;
 export const mode = settings.mode;
-const MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR, SESSION = 12 * HOUR;
+const MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR, SESSION = 14 * DAY;
 const bad = (error: string, status = 400) => ({ ok: false as const, error, status });
 type Bad = ReturnType<typeof bad>;
 

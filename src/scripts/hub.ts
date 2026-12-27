@@ -13,8 +13,10 @@ export type Art = { teams: Record<string, { bg: string; filter: string; logo?: s
 
 const TOKEN = 'afo-hub', SECRET = 'afo-hub-secret', DEMO = 'afo-hub-demo';
 const session = () => { try { return sessionStorage; } catch { return null; } };
-const read = (): { token: string; exp: number } | null => { try { const x = JSON.parse(session()?.getItem(TOKEN) ?? 'null'); return x && x.exp > Date.now() ? x : null; } catch { return null; } };
-export const signedIn = () => !!read(), forget = () => session()?.removeItem(TOKEN);
+/** Being signed in is kept for every tab: the links in private messages always open a new one. */
+const kept = () => { try { return localStorage; } catch { return session(); } };
+const read = (): { token: string; exp: number } | null => { try { const old = session()?.getItem(TOKEN); if (old) { session()!.removeItem(TOKEN); if (!kept()?.getItem(TOKEN)) kept()?.setItem(TOKEN, old); } const x = JSON.parse(kept()?.getItem(TOKEN) ?? 'null'); return x && x.exp > Date.now() ? x : null; } catch { return null; } };
+export const signedIn = () => !!read(), forget = () => kept()?.removeItem(TOKEN);
 /** The demo runs anywhere but on the real site. */
 export const onSite = () => /(^|\.)afoleague\.uk$/.test(location.hostname);
 
@@ -37,7 +39,7 @@ export async function comeBack(base: string): Promise<string | null> {
   history.replaceState(null, '', location.pathname); const secret = session()?.getItem(SECRET); session()?.removeItem(SECRET);
   if (problem) return problem.slice(0, 200); if (!secret) return 'Please sign in from this tab.';
   const r = await ask<{ ok: true; token: string; exp: number }>(base, 'session', { code, secret }); if (!r.ok) return r.error;
-  sessionStorage.setItem(TOKEN, JSON.stringify({ token: r.token, exp: r.exp })); return null;
+  try { kept()!.setItem(TOKEN, JSON.stringify({ token: r.token, exp: r.exp })); } catch { return 'Your browser is blocking what signing in needs. Try a normal window, not a private one.'; } return null;
 }
 /** What everyone may see. Before it opens there is nothing, except what somebody has just done in the demo. */
 let asked: Promise<Public | null> | null = null;
@@ -66,7 +68,7 @@ export function poster(a: Art, c: Pick<Shown, 'a' | 'b'> & Partial<Shown>, o: { 
   const f = el('article', `mf${c.league === 'L2' ? ' lg2' : ' lg1'}`), man = (x: Shown['a'], at: 'front' | 'back') => { const d = a.drivers[x.key]; return el('div', `mf-man ${at}${d?.aside ? ' aside' : ''}`, d && img(d[at][0]), d && img(d[at][1], 'mf-lid')); };
   f.style.setProperty('--a', colour(a, p.team)); f.style.setProperty('--b', colour(a, q.team)); f.style.setProperty('--lit', String(done && c.winner ? 0 : (o.lit ?? .75)));
   const who = (x: Shown['a']) => { const s = el('div', 'mf-who', done && c.winner === x.key && el('b', 'mf-won', 'Winner'), link(a, x.key, x.name), x.team && el('span', '', x.team), x.mood && mood(x.mood.v, x.mood.says)); s.style.setProperty('--long', String(longest(x.name))); return s; };
-  const top = [c.track && `${c.track}`, c.stake && 'for the belt', c.belt === 'took' && 'the belt changed hands', c.belt === 'kept' && 'the belt stayed put'].filter(Boolean).join(', ');
+  const top = [c.track && `${c.track}`, c.stake && 'for the belt', c.belt === 'took' && 'and the winner took the belt', c.belt === 'kept' && 'the belt stayed put'].filter(Boolean).join(', ');
   if (top) f.append(el('p', 'mf-top', top));
   f.append(el('div', 'mf-scene', el('i', 'mf-night'), man(q, 'back'), el('i', 'mf-shade'), man(p, 'front'), el('div', 'mf-foot', !(done && c.winner) && el('span', `mf-vs${o.score ? ' score' : ''}`, o.score ? `${o.score[first === 'a' ? 0 : 1]}–${o.score[first === 'a' ? 1 : 0]}` : 'VS'), who(p), who(q))));
   if (p.line || q.line) f.append(el('div', 'mf-lines', el('q', '', p.line ?? ''), el('q', '', q.line ?? '')));
