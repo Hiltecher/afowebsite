@@ -197,6 +197,9 @@ export class Engine {
     const doc: RoundDoc = old?.doc ?? { track: race.track ?? `Round ${race.round}`, date: race.date, markets: [], ids: [], field: [], made: '', races: shape.length, opened: this.out.now(), version: 0 };
     const input = { league, races: [...shape], field, weights, outs: outsRate(cars.map((x) => ({ results: Object.fromEntries(x.cars.map((c) => [c.key, c.place])) }))), table: L.drivers.map((d) => d.key), winners, seed: this.season_.season * 1000 + race.round * 10 + (league === 'L1' ? 1 : 2), settings: this.s,
       title: { racers, teams: Object.fromEntries(L.teams.map((t) => [t.name, t.pts])), teamWins: Object.fromEntries(teamWins(L).team), later, scale: sheet.scale, names: Object.fromEntries(people) } };
+    // Call-outs from the Motorhome (hub.ts). Without any, the question of who may bet on what is the same as before.
+    const duels = JSON.parse((await this.out.kv.get(`hub:pairs:${this.s.mode}`).catch(() => null)) || 'null') as { round: number; pairs: Record<League, [string, string][]> } | null;
+    if (duels?.round === race.round && duels.pairs[league]?.length) Object.assign(input, { called: duels.pairs[league] });
     const made = hash(JSON.stringify(input));
     this.blobIf('crews', JSON.stringify(crews));
     if (made === doc.made) return;
@@ -433,7 +436,7 @@ export class Engine {
     const rows = this.current(), shown = (o: Option) => ({ id: o.id, label: o.label, short: o.short, q: Math.round(clamp(o.q, this.s) * 1000) / 10, odds: oddsOf(o.q, this.s), n: this.numberOf(o.id, rows), driver: o.driver, team: o.team });
     const next = raceOnOrAfter(new Date(this.out.now()).toISOString().slice(0, 10), this.races);
     return { ...(this.trial ? { trial: true } : {}), round: rows[0]?.round ?? null, track: rows[0]?.doc.track ?? null, limits: this.limits(), next: next ? { round: next.round, track: next.track, opens: this.opensAt(next) } : null, results: this.results(rows),
-      leagues: rows.map((r) => ({ league: r.league, state: this.isOpen(r) ? 'open' : r.state === 'open' ? 'locked' : r.state, lock: r.lock, due: this.dueAt(r), markets: this.isOpen(r) || r.state !== 'cancelled' ? r.doc.markets.map((m) => ({ id: m.id, kind: m.kind, title: m.title, options: m.options.map(shown) })) : [] })) };
+      leagues: rows.map((r) => ({ league: r.league, state: this.isOpen(r) ? 'open' : r.state === 'open' ? 'locked' : r.state, lock: r.lock, due: this.dueAt(r), markets: this.isOpen(r) || r.state !== 'cancelled' ? r.doc.markets.map((m) => ({ id: m.id, kind: m.kind, title: m.title, options: m.options.map(shown), ...(m.called ? { called: true } : {}) })) : [] })) };
   }
   /**
    * The newest results that have been paid on: the facts the bets were settled by, so what people read is what they were paid by, corrections included.

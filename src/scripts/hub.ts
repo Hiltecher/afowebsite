@@ -1,0 +1,84 @@
+// Shared by everything the Motorhome shows: asking the bot, signing in with Discord, and drawing posters, belts, quotes and the personality bar.
+// Names and words come from other people, so they are only ever put in as text.
+import { el } from './market';
+import { teamKey } from '../lib/market/names';
+import type { Hub } from '../lib/hub/engine';
+export { el };
+export type Public = ReturnType<Hub['open_']>;
+export type View = ReturnType<Hub['view']> & { say?: string; test?: { as: string; drivers: { key: string; name: string }[]; teams: string[] } };
+export type Shown = Public['calls'][number];
+type Bad = { ok: false; error: string; status: number };
+export type Art = { teams: Record<string, { bg: string; filter: string; logo?: string }>; drivers: Record<string, { page: string; no: string; r: [string, string]; l: [string, string]; face: string }> };
+
+const TOKEN = 'afo-hub', SECRET = 'afo-hub-secret', DEMO = 'afo-hub-demo';
+const session = () => { try { return sessionStorage; } catch { return null; } };
+const read = (): { token: string; exp: number } | null => { try { const x = JSON.parse(session()?.getItem(TOKEN) ?? 'null'); return x && x.exp > Date.now() ? x : null; } catch { return null; } };
+export const signedIn = () => !!read(), forget = () => session()?.removeItem(TOKEN);
+/** The demo runs anywhere but on the real site. */
+export const onSite = () => /(^|\.)afoleague\.uk$/.test(location.hostname);
+
+export async function ask<T>(base: string, op: string, body: object = {}): Promise<T | Bad> {
+  const t = read(), ctl = new AbortController(), stop = setTimeout(() => ctl.abort(), 20_000);
+  try {
+    const r = await fetch(`${base}/api/${op}`, { method: 'POST', signal: ctl.signal, credentials: 'omit', referrerPolicy: 'no-referrer', headers: { 'content-type': 'application/json', ...(t ? { authorization: `Bearer ${t.token}` } : {}) }, body: JSON.stringify(body) });
+    const x = await r.json(); if (r.status === 401) forget(); return x.ok ? x : { ...x, status: r.status };
+  } catch { return { ok: false, status: 0, error: "Can't reach the Motorhome right now. Check your connection and try again." }; } finally { clearTimeout(stop); }
+}
+const b64 = (b: Uint8Array) => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+/** Off to Discord. The secret stays here; only its fingerprint goes with the browser. */
+export async function signIn(door: string) {
+  const secret = b64(crypto.getRandomValues(new Uint8Array(32))); sessionStorage.setItem(SECRET, secret);
+  location.href = `${door}/login?${new URLSearchParams({ app: 'hub', c: b64(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(secret)))), from: location.origin })}`;
+}
+/** Back from Discord: swap the one-time code for a session, and clear it from the address first. Returns what went wrong, if anything. */
+export async function comeBack(base: string): Promise<string | null> {
+  const h = new URLSearchParams(location.hash.slice(1)), code = h.get('code'), problem = h.get('problem'); if (!code && !problem) return null;
+  history.replaceState(null, '', location.pathname); const secret = session()?.getItem(SECRET); session()?.removeItem(SECRET);
+  if (problem) return problem.slice(0, 200); if (!secret) return 'Please sign in from this tab.';
+  const r = await ask<{ ok: true; token: string; exp: number }>(base, 'session', { code, secret }); if (!r.ok) return r.error;
+  sessionStorage.setItem(TOKEN, JSON.stringify({ token: r.token, exp: r.exp })); return null;
+}
+/** What everyone may see. Before it opens there is nothing, except what somebody has just done in the demo. */
+export async function everyone(base: string, mode: string): Promise<Public | null> {
+  if (mode === 'open') { try { const r = await fetch(`${base}/api/public`, { credentials: 'omit' }), x = await r.json(); return x.ok ? x : null; } catch { return null; } }
+  if (onSite()) return null; try { return JSON.parse(session()?.getItem(DEMO) ?? 'null'); } catch { return null; }
+}
+export const keepDemo = (p: Public) => { try { session()?.setItem(DEMO, JSON.stringify(p)); } catch { /* full or blocked */ } };
+let drawn: Promise<Art> | null = null;
+export const art = () => (drawn ??= fetch('/motorhome/art.json').then((r) => r.json()));
+
+// ---------- Drawing ----------
+const img = (src: string, cls = '') => { const i = el('img', cls); i.src = src; i.alt = ''; i.decoding = 'async'; return i; };
+export const colour = (a: Art, team?: string | null) => a.teams[teamKey(team ?? '')]?.bg ?? '#ff0000';
+export function badge(a: Art, team?: string | null) { const t = a.teams[teamKey(team ?? '')], b = el('span', 'mh-badge'); b.style.background = t?.bg ?? '#444'; if (t?.logo) { const i = img(t.logo); i.style.filter = t.filter; b.append(i); } b.setAttribute('aria-hidden', 'true'); return b; }
+/** A driver's name, as a link to his page if he has one. */
+export function link(a: Art, key: string, name: string) { const p = a.drivers[key]?.page; if (!p) return el('b', '', name); const x = el('a', 'mh-name', name); x.href = p; return x; }
+const POSE = { r: { tilt: 2 }, l: { tilt: -3 } }; // as in src/lib/suits.ts: "relaxed" looks right, "hips" looks left
+function him(a: Art, key: string, side: 'l' | 'r') { const d = a.drivers[key], h = el('div', 'mf-him'); if (d) { h.append(img(d[side][0])); const lid = img(d[side][1], 'mf-lid'); lid.style.rotate = `${POSE[side].tilt}deg`; h.append(lid); } return h; }
+/** Two drivers face to face. */
+export function poster(a: Art, c: Pick<Shown, 'a' | 'b'> & Partial<Shown>, big = false) {
+  const f = el('article', `mf${big ? ' big' : ''}${c.league === 'L2' ? ' lg2' : ' lg1'}`), side = (p: Shown['a'], i: 'a' | 'b') => {
+    const won = c.winner ? c.winner === p.key : null, s = el('div', `mf-side ${i}${won === false ? ' lost' : ''}`, el('div', 'mf-pic', him(a, p.key, i === 'a' ? 'r' : 'l')), el('div', 'mf-who', link(a, p.key, p.name), p.team && el('span', '', p.team))); s.style.setProperty('--team', colour(a, p.team)); s.style.setProperty('--long', String(Math.max(6, ...p.name.split(/\s+/).map((w) => w.length))));
+    if (won) s.querySelector('.mf-pic')!.append(el('span', 'mf-won', 'Winner')); if (p.line) s.append(el('q', '', p.line)); return s;
+  };
+  const top = [c.track && `${c.track}`, c.stake && 'for the belt', c.belt === 'took' && 'the belt changed hands', c.belt === 'kept' && 'the belt stayed put'].filter(Boolean).join(', ');
+  if (top) f.append(el('p', 'mf-top', top)); f.append(side(c.a, 'a'), el('span', 'mf-vs', 'VS'), side(c.b, 'b'));
+  if (c.state === 'done' && !c.winner) f.append(el('p', 'mf-top', c.void ? "Off: one of them didn't start" : 'Level')); return f;
+}
+/** From sportsman to showman. The more he plays to the crowd, the more of it turns red. */
+export function bar(v: number, says: string) {
+  const b = el('div', 'mb', el('div', 'mb-ends', el('span', '', 'Sportsman'), el('b', '', says), el('span', '', 'Showman')), el('div', 'mb-bar', el('i'))); (b.querySelector('i') as HTMLElement).style.width = `${(v + 100) / 2}%`;
+  b.setAttribute('role', 'img'); b.setAttribute('aria-label', `Personality, from sportsman to showman: ${says}`); return b;
+}
+export function belt(a: Art, b: Public['belts'][number]) {
+  const strap = el('div', `mt-belt ${b.league === 'L2' ? 'lg2' : 'lg1'}`, el('span', 'mt-plate', img('/afologo.png'))), n = b.defences;
+  return el('div', 'mt', strap, el('div', '', el('span', 'mt-what', `The ${b.league === 'L2' ? 'League 2' : 'League 1'} belt`), b.holder ? link(a, b.holder.key, b.holder.name) : el('b', '', 'Nobody holds it'), el('small', '', b.holder ? (n ? `Kept it ${n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`} since ${b.since}` : `Won it at ${b.since}`) : 'It goes to the next driver who wins a call-out.')));
+}
+export function quote(a: Art, q: Public['quotes'][number], who = true) {
+  const x = el('figure', 'mq'); x.style.setProperty('--team', colour(a, q.team)); const face = a.drivers[q.key]?.face;
+  if (who && face) x.append(img(face, 'mq-face'));
+  x.append(el('div', '', el('p', 'mq-q', q.q), el('blockquote', '', q.text), el('figcaption', '', who ? link(a, q.key, q.name) : '', el('span', '', `${who ? ' after ' : 'After '}${q.track}`)), q.reply && q.about && el('p', 'mq-back', link(a, q.about.key, q.about.name), ` answered: "${q.reply}"`)));
+  return x;
+}
+export const RUMOUR: Record<string, [string, string]> = { waiting: ['No answer yet', ''], talks: ['In talks', 'hot'], denied: ["Team says there's nothing in it", 'off'], cold: ['Went cold', 'off'], done: ['Done deal', 'done'] };
+export function rumour(a: Art, r: Public['rumours'][number]) { const [says, cls] = RUMOUR[r.state] ?? ['', ''], x = el('article', `mr ${cls}`, badge(a, r.team), el('div', '', el('p', '', link(a, r.key, r.name), r.state === 'done' ? ' has joined ' : ' linked with ', el('b', '', r.team), r.when === 'next' ? ' for next season' : ''), el('span', 'mr-tag', says))); return x; }

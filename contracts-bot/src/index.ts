@@ -24,6 +24,8 @@ import { marketTick } from './market-tick';
 import { ask, marketWeb, mode as marketMode } from './market-web';
 import { marketCommands } from './market-discord';
 export { MarketHub } from './market';
+import { hubTick, hubWeb } from './hub';
+export { HubRoom } from './hub';
 import sync from '../../src/data/server-sync.json';
 import commands from '../commands.json';
 
@@ -48,6 +50,7 @@ export interface Env {
   SERVER_PASSWORD?: string;
   MARKET?: DurableObjectNamespace; // Paddock Market (market.ts)
   DISCORD_CLIENT_SECRET?: string; // signing in to it on the website (market-web.ts)
+  HUB?: DurableObjectNamespace; // the Motorhome, the drivers' own area (hub.ts)
   LIVE?: DurableObjectNamespace; // the Race Centre's live hub (live.ts)
   VERSION?: { id: string }; // which build this is, so the hub knows when a newer one is out
   LIVERIES?: R2Bucket; // skins for the Garage page (wrangler.toml)
@@ -308,6 +311,7 @@ export default {
     const d = deps(env, ctx, { manager: [], admin: [] });
     if (event.cron === LEAGUE2_CRON) {
       if (d.market) ctx.waitUntil(marketTick(d).then((log) => log.length && console.log(log.join('\n'))).catch((e) => console.error('market failed', e)));
+      ctx.waitUntil(hubTick(d, env).then((log) => log.length && console.log(log.join('\n'))).catch((e) => console.error('motorhome failed', e)));
       ctx.waitUntil(serverTick(d, ['L2']).then((log) => log.length && console.log(log.join('\n'))).catch((e) => console.error('League 2 server failed', e)));
       return;
     }
@@ -345,8 +349,8 @@ export default {
         return Response.json({ error: 'Something went wrong on our side. Please try again.' }, { status: 500, headers: { 'access-control-allow-origin': '*' } });
       });
     }
-    const market = await marketWeb(req, url, env);
-    if (market) return market;
+    const page = (await marketWeb(req, url, env)) ?? (await hubWeb(req, url, env));
+    if (page) return page;
     if (req.method !== 'POST') return new Response('Joao Contracts is running.', { status: 200 });
     const body = await req.text();
     if (!(await verify(req, body, env.DISCORD_PUBLIC_KEY))) return new Response('Bad signature', { status: 401 });

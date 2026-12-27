@@ -1,6 +1,7 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import PageHeader from '../../components/PageHeader.astro';
+import Seen from '../../components/hub/Seen.astro';
 import TeamLogo from '../../components/TeamLogo.astro';
 import RivalryBar from '../../components/RivalryBar.astro';
 import FormChips from '../../components/FormChips.astro';
@@ -15,6 +16,7 @@ const groups = TIERS.map((t) => ({ ...t, items: (rivalries ?? []).filter((r) => 
 
 <Layout title="Rivalries" description="The great team rivalries of Assetto Formula Open, and who leads each one.">
   <PageHeader photo={photos.istanbul} intro="The pairings that matter most, and who is winning them." title="Rivalries" tone="black" />
+  <Seen kind="belts" />
 
   <section class="bg-white text-ink">
     <div class="max-w-6xl mx-auto px-5 py-14 md:py-20 space-y-20">

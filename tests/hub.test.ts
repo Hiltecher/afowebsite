@@ -1,0 +1,143 @@
+// The Motorhome: every offer, trial, call-out and quote, played through from start to finish on a made-up season, and everything that must be refused.
+import { beforeEach, describe, expect, it } from 'vitest';
+import contractsDoc from '../src/data/contracts.json';
+import driversDoc from '../src/data/drivers.json';
+import season from '../src/data/season5.json';
+import hubJson from '../src/data/hub.json';
+import { rules, teamName, races } from '../contracts-bot/src/bot';
+import type { Contract } from '../src/lib/contract-rules';
+import { londonTime } from '../src/lib/lineup-rules';
+import { readSheet } from '../src/lib/market/data';
+import { ahead, finish, gridFrom, type Grid, type League } from '../src/lib/hub/grid';
+import { Hub, type Person, type Settings } from '../src/lib/hub/engine';
+import { label, moodOf, questions, tidy, type Story } from '../src/lib/hub/press';
+import { workbook } from './fixtures/workbook.mjs';
+
+const DAY = 86_400_000, NOW = Date.parse('2027-01-04T12:00:00Z');
+const settings = { ...hubJson, mode: 'open' } as unknown as Settings;
+let time = NOW, n = 0, hub: Hub, papers: Map<string, { kind: string; id: string; body: string }>, grid: Grid;
+const contracts = contractsDoc.contracts as Contract[];
+const build = (rounds = 6, extra: Contract[] = []) => gridFrom({ season: 5, today: '2027-01-04', races, lock: (r, l) => londonTime(r.date, l === 'L1' ? '18:00' : '19:30').getTime(), teams: rules.teams.filter((t) => t.name !== 'Hawk GP'), show: teamName, bosses: Object.fromEntries(rules.teams.map((t) => [t.name, [`boss-${teamName(t.name)}`]])), contracts: [...contracts, ...extra], aliases: contractsDoc.aliases, signups: driversDoc.drivers, sheet: readSheet(workbook({ rounds }) as any, false), final: (r) => time > Date.parse(`${r.date}T20:00:00Z`) + 1.2 * DAY });
+const store = () => ({ all: () => [...papers.values()], put: (kind: string, id: string, body: string) => { papers.set(`${kind}:${id}`, { kind, id, body }); }, drop: (kind: string, id: string) => { papers.delete(`${kind}:${id}`); } });
+const open = (g = grid) => new Hub(store(), { now: () => time, id: () => `x${++n}` }, settings, g);
+const as = (key: string): Person => ({ id: grid.racers.find((r) => r.key === key)!.id!, name: key, admin: false, key, teams: [] }), boss = (team: string): Person => ({ id: `boss-${team}`, name: team, admin: false, teams: [team] });
+const mains = (l: League) => grid.racers.filter((r) => r.id && r.seats.some((s) => s.league === l && s.role === 'main')).map((r) => r.key);
+const doIt = (p: Person, x: any) => { const r = hub.act(p, x); expect(r).toMatchObject({ ok: true }); return r; };
+const refused = (p: Person, x: any, why: RegExp) => { const r = hub.act(p, x); expect(r.ok).toBe(false); expect((r as any).error).toMatch(why); };
+/** The next round, with the given drivers in this order. */
+const race = (l: League, order: string[], final = true, outs: string[] = []) => { hub.grid = { ...hub.grid, rounds: [...hub.grid.rounds, { league: l, round: 7, track: 'Indianapolis', final, races: [{ place: Object.fromEntries([...order.map((k, i) => [k, i + 1]), ...outs.map((k) => [k, 'DNF'])]), team: Object.fromEntries([...order, ...outs].map((k) => [k, grid.racers.find((r) => r.key === k)?.seats[0]?.team ?? 'X'])) }] }] }; time = Date.parse('2027-01-11T02:00:00Z'); hub.tick(); };
+const notes = () => { const out: { user: string; text: string }[] = []; for (;;) { const x = hub.takeNotes(50); if (!x.length) return out; out.push(...x); } };
+
+beforeEach(() => { time = NOW; n = 0; papers = new Map(); grid = build(); hub = open(); });
+
+describe('who is who', () => {
+  it('knows drivers by their Discord account only, and bosses by the managers list', () => {
+    const d = grid.racers.find((r) => r.id && r.seats.length)!;
+    expect(hub.person({ id: d.id!, name: 'whatever', admin: false }).key).toBe(d.key);
+    expect(hub.person({ id: 'stranger', name: d.name, admin: false }).key).toBeUndefined(); // calling yourself somebody else gets you nothing
+    expect(hub.person({ id: 'boss-KV Group', name: 'x', admin: false }).teams).toEqual(['KV Group']);
+  });
+  it('lists nobody twice, and gives drivers their seats', () => { expect(new Set(grid.racers.map((r) => r.key)).size).toBe(grid.racers.length); const ids = grid.racers.flatMap((r) => r.id ?? []); expect(new Set(ids).size).toBe(ids.length); expect(mains('L1').length).toBeGreaterThan(10); expect(mains('L2').length).toBeGreaterThan(10); });
+  it('strangers and spectators can do nothing', () => { for (const x of ['open', 'rumour', 'call', 'answer']) refused({ id: 'z', name: 'z', admin: false, teams: [] }, { do: x }, /Only drivers/); refused(as(mains('L1')[0]), { do: 'drop table' }, /isn't known/); });
+});
+
+describe('offers and rumours', () => {
+  const me = () => mains('L1').find((k) => grid.racers.find((r) => r.key === k)!.seats[0].team !== 'KV Group')!;
+  it('private: other bosses see him, his own does not, and the public never does', () => {
+    const k = me(), own = grid.racers.find((r) => r.key === k)!.seats[0].team; doIt(as(k), { do: 'open', level: 'bosses', when: 'next' });
+    expect(hub.view(boss('KV Group')).teams[0].market.find((x) => x.key === k)).toMatchObject({ open: true, public: false });
+    expect(hub.view(boss(own)).teams[0].market.some((x) => x.key === k)).toBe(false); expect(hub.open_().open).toEqual([]); expect(notes()).toEqual([]);
+    expect(JSON.stringify(hub.open_())).not.toContain(grid.racers.find((r) => r.key === k)!.id!);
+  });
+  it('a boss approaches, the driver says yes, a signing closes it', () => {
+    const k = me(); refused(boss('KV Group'), { do: 'approach', team: 'KV Group', key: k }, /isn't open to offers/);
+    doIt(as(k), { do: 'open', level: 'everyone', when: 'next' }); notes(); refused(boss('KV Group'), { do: 'approach', team: 'Manthex', key: k }, /Only Manthex/);
+    doIt(boss('KV Group'), { do: 'approach', team: 'KV Group', key: k }); refused(boss('KV Group'), { do: 'approach', team: 'KV Group', key: k }, /already asked/);
+    expect(notes()).toEqual([{ user: grid.racers.find((r) => r.key === k)!.id, text: 'KV Group would like to talk to you about a seat for next season.' }]); expect(hub.open_().open[0]).toMatchObject({ key: k, asked: 1 }); expect(JSON.stringify(hub.open_())).not.toContain('KV Group'); // who asked stays private
+    const t = hub.view(as(k)).driver!.talks[0]; refused(boss('KV Group'), { do: 'answerTalk', id: t.id, yes: true }, /Only drivers/); refused(as(mains('L2')[0]), { do: 'answerTalk', id: t.id, yes: true }, /over already/); doIt(as(k), { do: 'answerTalk', id: t.id, yes: true });
+    hub.grid = build(6, [{ id: 'new', driver: grid.racers.find((r) => r.key === k)!.name, discordId: grid.racers.find((r) => r.key === k)!.id, team: 'KV Group', league: 'L1', role: 'main', signed: '2027-01-04', fromSeason: 6, until: 6, clause: null, status: 'active' }]); hub.tick();
+    const v = hub.view(as(k)).driver!; expect(v.talks).toEqual([]); expect(v.offer).toBeNull(); expect(v.next).toBe('KV Group'); expect(hub.open_().open).toEqual([]);
+  });
+  it('a rumour is public, the team answers it, and a signing makes it come true', () => {
+    const k = me(); doIt(as(k), { do: 'rumour', team: 'KV Group', when: 'next' }); expect(hub.open_().rumours).toMatchObject([{ key: k, team: 'KV Group', state: 'waiting' }]);
+    expect(notes().map((x) => x.user)).toContain('boss-KV Group'); refused(as(k), { do: 'rumour', team: 'Manthex' }, /already have a rumour/);
+    const r = hub.view(boss('KV Group')).teams[0].rumours[0]; refused(boss('Manthex'), { do: 'answerRumour', id: r.id, yes: true }, /Only KV Group/); doIt(boss('KV Group'), { do: 'answerRumour', id: r.id, yes: true });
+    expect(hub.open_().rumours[0].state).toBe('talks'); expect(hub.view(as(k)).driver!.talks[0]).toMatchObject({ team: 'KV Group', state: 'yes' });
+    hub.grid = build(6, [{ id: 'new', driver: grid.racers.find((x) => x.key === k)!.name, team: 'KV Group', league: 'L1', role: 'main', signed: '2027-01-04', fromSeason: 6, until: 6, clause: null, status: 'active' }]); hub.tick(); expect(hub.open_().rumours[0].state).toBe('done'); expect(hub.view(as(k)).driver!.wait).toBeNull();
+  });
+  it('denied, gone cold or taken back: over, and there is a wait before the next', () => {
+    const k = me(); doIt(as(k), { do: 'rumour', team: 'KV Group' }); doIt(boss('KV Group'), { do: 'answerRumour', id: hub.view(boss('KV Group')).teams[0].rumours[0].id, yes: false });
+    expect(hub.open_().rumours[0].state).toBe('denied'); refused(as(k), { do: 'rumour', team: 'Manthex' }, /again in 7 days/); doIt(as(k), { do: 'open', level: 'everyone' }); doIt(as(k), { do: 'open', level: 'bosses' }); refused(as(k), { do: 'open', level: 'everyone' }, /told everyone not long ago/);
+    time += 8 * DAY; doIt(as(k), { do: 'rumour', team: 'Manthex' }); time += 15 * DAY; hub.tick(); expect(hub.open_().rumours.map((r) => r.state)).toEqual(['cold']); expect(hub.view(as(k)).driver!.offer).toBeNull(); time += 8 * DAY; expect(hub.open_().rumours).toEqual([]);
+  });
+  it('nobody can link himself with his own team, or a team that nobody runs', () => { const k = me(), own = grid.racers.find((r) => r.key === k)!.seats[0].team; refused(as(k), { do: 'rumour', team: own }, /already drive for/); refused(as(k), { do: 'rumour', team: 'Ferrari' }, /Pick a team/); hub.grid = { ...grid, teams: grid.teams.map((t) => ({ ...t, bosses: [] })) }; refused(as(k), { do: 'rumour', team: 'KV Group' }, /nobody listed/); });
+});
+
+describe('trials', () => {
+  const start = () => { const k = mains('L2')[0]; doIt(as(k), { do: 'askTrial', team: 'KV Group' }); const t = hub.view(boss('KV Group')).teams[0].trials[0]; doIt(boss('KV Group'), { do: 'answerTrial', id: t.id, yes: true }); return k; };
+  const find = (x: string) => x, look = (cars: { name: string; best: number | null; laps: number }[], key = 's1', track = 'Indianapolis', practice = true) => hub.laps('L1', { key, track, practice }, cars, find);
+  it('counts laps across sessions, compares him with the team, and leads to talks', () => {
+    expect(hub.watching()).toEqual([]); const k = start(), mate = grid.racers.find((r) => r.seats.some((s) => s.team === 'KV Group' && s.league === 'L1'))!.key; expect(hub.watching()).toEqual(['L1']);
+    look([{ name: k, best: 95_000, laps: 4 }]); expect(hub.view(as(k)).driver!.trials[0].laps).toBe(0); // laps from before we looked don't count
+    look([{ name: k, best: 94_000, laps: 8 }, { name: mate, best: 93_700, laps: 3 }]); look([{ name: k, best: 96_000, laps: 99 }], 's1', 'Indianapolis', false); look([{ name: k, best: null, laps: 2 }], 's2'); expect(hub.view(as(k)).driver!.trials[0]).toMatchObject({ laps: 6, best: '1:34.000' });
+    look([{ name: k, best: 93_200, laps: 6 }], 's2'); const t = hub.view(boss('KV Group')).teams[0].trials[0]; expect(t).toMatchObject({ state: 'done', laps: 10 }); expect(t.says).toMatch(/^Best lap 1:33\.200 at Indianapolis\. 0\.5 seconds quicker than .+, the team's best in practice\.$/); expect(hub.watching()).toEqual([]);
+    doIt(boss('KV Group'), { do: 'afterTrial', id: t.id, yes: true }); expect(hub.view(as(k)).driver!.talks[0]).toMatchObject({ team: 'KV Group', state: 'yes' }); expect(JSON.stringify(hub.open_())).not.toContain('KV Group');
+  });
+  it('a boss can ask, the driver can say no, and one trial at a time', () => {
+    const k = mains('L2')[0]; doIt(boss('KV Group'), { do: 'askTrial', team: 'KV Group', key: k }); const t = hub.view(as(k)).driver!.trials[0]; refused(boss('KV Group'), { do: 'answerTrial', id: t.id, yes: true }, /isn't yours/); doIt(as(k), { do: 'answerTrial', id: t.id, yes: false });
+    expect(hub.view(as(k)).driver!.trials).toEqual([]); doIt(as(k), { do: 'askTrial', team: 'KV Group' }); refused(as(k), { do: 'askTrial', team: 'Manthex' }, /One at a time/);
+  });
+  it('runs out at the next qualifying, with a result only if there are enough laps', () => { const k = start(); time = Date.parse('2027-01-09T18:00:00Z'); hub.tick(); expect(hub.view(as(k)).driver!.trials).toEqual([]); expect(notes().some((x) => /ran out/.test(x.text))).toBe(true); });
+});
+
+describe('call-outs and the belt', () => {
+  const [a, b, c, d] = [0, 1, 2, 3].map((i) => () => mains('L1')[i]);
+  const agree = (x: string, y: string) => { doIt(as(x), { do: 'call', league: 'L1', key: y, line: 2 }); doIt(as(y), { do: 'answerCall', id: hub.view(as(y)).driver!.calls[0].id, yes: true, line: 1 }); };
+  it('asked, taken, settled by the final result, and the winner gets the empty belt', () => {
+    agree(a(), b()); expect(hub.pairs()).toEqual({ round: 7, pairs: { L1: [[a(), b()]], L2: [] } }); expect(hub.open_().calls[0]).toMatchObject({ state: 'on', track: 'Indianapolis', stake: true });
+    race('L1', [b(), c(), a()], false); expect(hub.open_().calls[0].state).toBe('on'); // not until the stewards are done
+    hub.grid = { ...hub.grid, rounds: hub.grid.rounds.map((r) => ({ ...r, final: true })) }; hub.tick(); expect(hub.open_().calls[0]).toMatchObject({ state: 'done', winner: b(), belt: 'took' }); expect(hub.open_().belts[0]).toMatchObject({ holder: { key: b() }, defences: 0 }); expect(hub.pairs()).toBeNull();
+    const before = JSON.stringify(hub.open_()); notes(); hub.tick(); hub.tick(); expect(JSON.stringify(hub.open_())).toBe(before); expect(notes()).toEqual([]); // looking again changes nothing
+  });
+  it('a holder keeps it by winning, loses it by losing, and only his own call-outs decide it', () => {
+    hub.act({ ...as(a()), admin: true }, { do: 'setBelt', league: 'L1', key: a() }); agree(b(), a()); agree(c(), d()); race('L1', [c(), a(), b(), d()]); expect(hub.belt('L1')).toMatchObject({ holder: a(), defences: 1 }); expect(hub.open_().calls.find((x) => x.a.key === c())!.belt).toBeNull();
+    papers.clear(); hub = open(build()); time = NOW; hub.act({ ...as(a()), admin: true }, { do: 'setBelt', league: 'L1', key: a() }); agree(b(), a()); race('L1', [b(), a()]); expect(hub.belt('L1')).toMatchObject({ holder: b(), defences: 0, past: [{ key: a() }] });
+    const ask = hub.view(as(a())).driver!.press[0]; expect(ask.q.text).toMatch(/The belt has gone to/);
+  });
+  it('level or not started: nobody wins, and the belt stays put', () => { agree(a(), b()); race('L1', [c()], true, [a(), b()]); expect(hub.open_().calls[0]).toMatchObject({ winner: null, void: false }); expect(hub.belt('L1').holder).toBeNull(); papers.clear(); time = NOW; hub = open(build()); agree(a(), b()); race('L1', [a(), c()]); expect(hub.open_().calls[0]).toMatchObject({ winner: null, void: true }); });
+  it('ducking twice in a row costs the belt; taking one wipes the slate', () => {
+    hub.act({ ...as(a()), admin: true }, { do: 'setBelt', league: 'L1', key: a() }); const turn = (x: string) => { doIt(as(x), { do: 'call', league: 'L1', key: a(), line: 0 }); doIt(as(a()), { do: 'answerCall', id: hub.view(as(a())).driver!.calls.find((q) => q.state === 'asked')!.id, yes: false }); };
+    turn(b()); expect(hub.belt('L1')).toMatchObject({ holder: a(), ducks: 1 }); turn(c()); expect(hub.belt('L1')).toMatchObject({ holder: null, ducks: 0 }); expect(notes().some((x) => /up for grabs/.test(x.text))).toBe(true);
+  });
+  it('one each per round, and only before qualifying', () => {
+    refused(as(a()), { do: 'call', league: 'L1', key: a(), line: 0 }, /yourself/); refused(as(a()), { do: 'call', league: 'L1', key: b(), line: 9 }, /what you want to say/); refused(as(a()), { do: 'call', league: 'L1', key: 'nobody', line: 0 }, /no League 1 seat/); expect(hub.act(as(mains('L2').find((k) => !mains('L1').includes(k) && !grid.racers.find((r) => r.key === k)!.seats.some((s) => s.league === 'L1'))!), { do: 'call', league: 'L1', key: a(), line: 0 }).ok).toBe(false);
+    doIt(as(c()), { do: 'call', league: 'L1', key: a(), line: 0 }); agree(a(), b()); expect(hub.view(as(c())).driver!.calls).toEqual([]); // the one left waiting is called off
+    refused(as(c()), { do: 'call', league: 'L1', key: b(), line: 0 }, /already taken/); refused(as(a()), { do: 'call', league: 'L1', key: d(), line: 0 }, /already have/);
+    doIt(as(c()), { do: 'call', league: 'L1', key: d(), line: 0 }); const id = hub.view(as(d())).driver!.calls[0].id; time = Date.parse('2027-01-09T18:00:00Z'); refused(as(d()), { do: 'answerCall', id, yes: true, line: 0 }, /Too late/); hub.tick(); expect(hub.view(as(d())).driver!.calls).toEqual([]);
+  });
+  it('suggests rivals with a reason, and never the driver himself', () => { const r = hub.rivals(hub.grid.table.L1[3].key, 'L1'); expect(r.some((x) => x.why === 'Right ahead of you in the championship') || r.some((x) => /this season/.test(x.why))).toBe(true); expect(r.some((x) => x.key === hub.grid.table.L1[3].key)).toBe(false); });
+});
+
+describe('the press pen', () => {
+  it('two questions once the round is final, answers become quotes, and a named rival may answer once', () => {
+    const [a, b, c] = mains('L1'); doIt(as(a), { do: 'call', league: 'L1', key: b, line: 3 }); doIt(as(b), { do: 'answerCall', id: hub.view(as(b)).driver!.calls[0].id, yes: true, line: 0 }); race('L1', [a, b, c]);
+    const p = hub.view(as(a)).driver!.press[0]; expect(p).toMatchObject({ n: 1, of: 2, track: 'Indianapolis' }); expect(p.q.text).toContain('took the belt'); refused(as(c), { do: 'answer', id: p.id, pick: 0 }, /gone home/); refused(as(a), { do: 'answer', id: p.id, pick: 7 }, /Pick an answer/);
+    doIt(as(a), { do: 'answer', id: p.id, pick: 3, text: 'Told <@123> you so! https://evil.example  See discord.gg/x' }); const q = hub.open_().quotes[0]; expect(q).toMatchObject({ key: a, text: 'Told 123 you so! See', about: { key: b } });
+    const back = hub.view(as(b)).driver!.press.find((x) => x.reply)!; doIt(as(b), { do: 'answer', id: back.id, pick: 0 }); expect(hub.open_().quotes.find((x) => x.id === q.id)!.reply).toMatch(/^Kind words/); expect(hub.view(as(b)).driver!.press.some((x) => x.reply)).toBe(false);
+    refused(as(a), { do: 'takeDown', id: q.id }, /administrators/); doIt({ ...as(c), admin: true }, { do: 'takeDown', id: q.id }); expect(hub.open_().quotes.some((x) => x.id === q.id)).toBe(false);
+  });
+  it('the bar shows after three answers and follows what he says', () => { const [a, b, c] = mains('L1'); race('L1', [a, b, c]); const id = hub.view(as(a)).driver!.press[0].id; doIt(as(a), { do: 'answer', id, pick: 3 }); expect(hub.open_().moods[a]).toBeUndefined(); doIt(as(a), { do: 'answer', id, pick: 3 }); expect(hub.mood(a)).toMatchObject({ n: 2, shown: false }); expect(hub.view(as(a)).driver!.press).toEqual([]); });
+  it('a round from long before it was switched on brings no questions, and they leave after six days', () => { time = Date.parse('2027-01-20T12:00:00Z'); hub.grid = build(6); hub.tick(); expect(papers.size).toBeLessThan(20); expect([...papers.values()].some((x) => x.kind === 'ask')).toBe(false); time = NOW; papers.clear(); hub = open(build()); const [a, b] = mains('L1'); race('L1', [a, b]); time += 7 * DAY; expect(hub.view(as(a)).driver!.press).toEqual([]); });
+  it('every question has four answers in order of tone, says nothing twice, and never leaves a gap', () => {
+    const base: Story = { track: 'Spa', next: 'Suzuka', place: 5, wins: 0, podiums: 0, run: 0, points: 0, rounds: 5, left: 3 }, who = { key: 'x', name: 'Sam X' }, seen = new Set<string>();
+    const many: Story[] = [base, { ...base, place: 1, wins: 1 }, { ...base, place: 1, wins: 2 }, { ...base, place: 2, podiums: 1 }, { ...base, place: 3, podiums: 4 }, { ...base, place: 'DNF' }, { ...base, place: 18 }, { ...base, before: 15 }, { ...base, place: 15, before: 2 }, { ...base, leads: true }, { ...base, above: { ...who, gap: 4 } }, { ...base, run: 6 }, { ...base, mate: { ...who, ahead: true } }, { ...base, mate: { ...who, ahead: false } }, ...(['took', 'kept', 'lost', undefined] as const).flatMap((belt) => [true, false, null].map((won) => ({ ...base, call: { ...who, won, belt } })))];
+    for (const s of many) for (const q of questions(s, [], 9)) { seen.add(q.id); expect(q.answers.map((x) => x.tone)).toEqual([-2, -1, 1, 2]); for (const t of [q.text, ...q.answers.map((x) => x.text)]) { expect(t).not.toMatch(/undefined|null|NaN|\bhe\b|\bshe\b|\bhim\b/); expect(t.length).toBeLessThan(170); } expect(new Set(q.answers.map((x) => x.text)).size).toBe(4); }
+    expect(seen.size).toBeGreaterThan(19); const first = questions(base), again = questions(base, first.map((q) => q.id)); expect(first).toHaveLength(2); expect(again.some((q) => first.some((f) => f.id === q.id))).toBe(false);
+  });
+  it('names the bar in plain words, and cleans what people write', () => { expect([-100, -30, 0, 30, 100].map(label)).toEqual(['True sportsman', 'Sportsman', 'Straight talker', 'Showman', 'Full showman']); expect(moodOf([2, 2, 2])).toBeGreaterThan(45); expect(moodOf([2, 2, 2, -2, -2, -2, -2])).toBeLessThan(0); expect(tidy('  a\u202e\n**b** `c` www.x.com ', 50)).toBe('a b c'); expect(tidy('x'.repeat(500), 200)).toHaveLength(200); });
+});
+
+describe('results', () => {
+  const r = (...p: Record<string, number | 'DNF'>[]) => ({ races: p.map((place) => ({ place, team: {} })) });
+  it('decides who finished ahead over one race or two', () => { expect(ahead(r({ a: 1, b: 2 }), 'a', 'b')).toBe('a'); expect(ahead(r({ a: 'DNF', b: 20 }), 'a', 'b')).toBe('b'); expect(ahead(r({ a: 'DNF', b: 'DNF' }), 'a', 'b')).toBeNull(); expect(ahead(r({ a: 1 }), 'a', 'b')).toBeUndefined(); expect(ahead(r({ a: 1, b: 5 }, { a: 9, b: 8 }), 'a', 'b')).toBe('a'); expect(ahead(r({ a: 3, b: 5 }, { a: 5, b: 3 }), 'a', 'b')).toBeNull(); expect(finish(r({ a: 'DNF' }, { a: 4 }), 'a')).toBe(4); });
+});

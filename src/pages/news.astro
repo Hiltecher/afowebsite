@@ -1,6 +1,7 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import Art from '../components/Art.astro';
+import Seen from '../components/hub/Seen.astro';
 import { getNews, type Post } from '../lib/news';
 import { frontPage, isTall } from '../lib/newsdesk';
 
@@ -51,6 +52,8 @@ const hasArt = !!(lead?.art.image || lead?.art.photo);
       </a>
     )}
   </section>
+
+  <Seen kind="press" />
 
   {posts.length > 0 && (
     <section class="bg-white text-ink">
@@ -110,4 +113,4 @@ const hasArt = !!(lead?.art.image || lead?.art.photo);
     </section>
   )}
 </Layout>
-<style>.masthead { font-size: min(calc((100vw - 2.5rem) / 4.13), 16.75rem); line-height: .8; letter-spacing: -.01em; white-space: nowrap; }</style>
+<style>.masthead { font-size: min(calc((100vw - 2.5rem) / 4.4), 16.75rem); line-height: .8; letter-spacing: -.01em; white-space: nowrap; }</style>

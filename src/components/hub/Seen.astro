@@ -1,0 +1,37 @@
+---
+// What everyone sees of the Motorhome, on the page where it matters. Drawn in the browser, and not there at all when there is nothing to show.
+//   driver  his personality, the belt, a rumour about him and what he has said       moves  who is open to offers, and rumours (Transfers)
+//   press   the newest quotes (The Pit Wall)       calls  the next round's call-outs (Race Centre)       belts  both belts (Rivalries)
+import Look from './Look.astro';
+import { hubApi, hubMode } from '../../lib/hub/art';
+import { keyOf } from '../../lib/market/data';
+const { kind, driver } = Astro.props as { kind: 'driver' | 'moves' | 'press' | 'calls' | 'belts'; driver?: string };
+---
+{hubMode !== 'off' && <Fragment><Look /><section class="ms" data-seen={kind} data-key={driver && keyOf(driver)} data-api={hubApi} data-mode={hubMode} hidden><div class="max-w-6xl mx-auto px-5 py-14 md:py-20"></div></section></Fragment>}
+<style is:global>
+  .ms { background: #000; color: #fff; } .ms h2 { font-size: clamp(3rem, 9vw, 4.5rem); } .ms-hint { margin-top: .7rem; font-size: 1.1875rem; font-weight: 500; max-width: 56ch; } .ms-list { display: grid; gap: 2rem 2.5rem; margin-top: 1.75rem; } @media (min-width: 900px) { .ms-list { grid-template-columns: 1fr 1fr; align-items: start; } } .ms-group + .ms-group { margin-top: 3.5rem; }
+  .ms-bar { max-width: 40rem; margin-top: 1.5rem; } .ms-more { display: inline-block; margin-top: 2rem; min-height: 44px; font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; } .ms-row { display: flex; align-items: center; gap: .9rem; font-size: 1.125rem; font-weight: 600; line-height: 1.3; } .ms-row small { display: block; font-size: 1rem; font-weight: 500; margin-top: .15rem; }
+</style>
+<script>
+  import { art, badge, bar, belt, el, everyone, link, poster, quote, rumour } from '../../scripts/hub';
+  const all = [...document.querySelectorAll<HTMLElement>('[data-seen]')];
+  if (all.length) (async () => {
+    const p = await everyone(all[0].dataset.api!, all[0].dataset.mode!); if (!p) return; const a = await art().catch(() => null); if (!a) return;
+    const group = (title: string, hint: string, k: Node[], ...more: Node[]) => el('div', 'ms-group', el('h2', 'display', title), hint && el('p', 'ms-hint', hint), k.length ? el('div', 'ms-list', ...k) : null, ...more), more = (href: string, t: string) => { const x = el('a', 'ms-more', t); x.href = href; return x; };
+    for (const s of all) {
+      const out: Node[] = [], key = s.dataset.key ?? '', on = p.calls.filter((c) => c.state === 'on');
+      if (s.dataset.seen === 'driver') {
+        const m = p.moods[key], held = p.belts.filter((b) => b.holder && (b.holder as any).key === key), said = p.quotes.filter((q) => q.key === key).slice(0, 4), about = [...p.rumours.filter((r) => r.key === key && r.state !== 'cold').slice(0, 1).map((r) => rumour(a, r)), ...p.open.filter((o) => o.key === key).map((o) => el('p', 'ms-row', `Open to offers${o.when === 'next' ? ' for next season' : ''}`))], duel = p.calls.filter((c) => c.a.key === key || c.b.key === key).slice(0, 1);
+        if (duel.length || held.length) out.push(group(duel[0]?.state === 'on' ? `Called out for ${duel[0].track}` : duel.length ? 'Last call-out' : 'The belt', '', [...duel.map((c) => poster(a, c)), ...held.map((b) => belt(a, b))]));
+        if (m || said.length) { const b = el('div', 'ms-bar'); if (m) b.append(bar(m.v, m.says)); out.push(group('In the press pen', '', said.map((q) => quote(a, q, false)))); if (m) (out.at(-1) as HTMLElement).querySelector('h2')!.after(b); }
+        if (about.length) out.push(group('On the grapevine', '', about));
+      } else if (s.dataset.seen === 'moves') {
+        if (p.open.length) out.push(group('Open to offers', 'These drivers have told everyone they are listening.', p.open.map((o) => el('div', 'ms-row', badge(a, o.team), el('div', '', link(a, o.key, o.name), el('small', '', `${o.team ?? 'No team'}, looking for ${o.when === 'next' ? 'next season' : 'a seat now'}${o.asked ? `. ${o.asked === 1 ? 'One team has' : `${o.asked} teams have`} asked` : ''}`))))));
+        if (p.rumours.length) out.push(group('Linked with a move', "Started by the driver, and answered by the team. Nothing counts until it's signed.", p.rumours.map((r) => rumour(a, r))));
+      } else if (s.dataset.seen === 'press') { if (p.quotes.length) out.push(group('From the press pen', '', p.quotes.slice(0, 8).map((q) => quote(a, q)))); }
+      else if (s.dataset.seen === 'calls') { if (on.length) out.push(group(`Called out for ${on[0].track}`, 'Whoever finishes ahead wins.', on.map((c) => poster(a, c)))); }
+      else if (p.belts.some((b) => b.holder)) out.push(group('The belts', 'Beat the holder in a call-out and it is yours.', p.belts.map((b) => belt(a, b))));
+      if (!out.length) continue; if (s.dataset.seen !== 'driver' && s.dataset.mode === 'open') out.push(more('/motorhome/', 'Open the Motorhome')); s.firstElementChild!.replaceChildren(...out); s.hidden = false;
+    }
+  })();
+</script>

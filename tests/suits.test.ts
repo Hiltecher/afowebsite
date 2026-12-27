@@ -26,3 +26,9 @@ describe('the driver in his race suit', () => {
     expect(suitOf({ name: 'Mason Clark', team: 'KV Group', league: 'L1' }, 'hips')).toBe('/drivers/team-kv-group-hips.webp');
   });
 });
+describe('a pose that suits him', () => {
+  it('follows what he is like in the press pen, and never asks for a helmet picture that is not there', () => {
+    const names = Array.from({ length: 80 }, (_, i) => `Driver ${i}`), set = (front: boolean, mood: number) => [...new Set(names.map((n) => poseOf(n, front, mood)))].sort();
+    expect(set(true, 40)).toEqual(['crossed', 'fist', 'hips', 'one']); expect(set(false, 40)).toEqual(['hips']); expect(set(true, -40)).toEqual(['gloves', 'relaxed', 'thumb']); expect(names.every((n) => poseOf(n, true, 10) === poseOf(n))).toBe(true);
+  });
+});

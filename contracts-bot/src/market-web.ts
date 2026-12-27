@@ -6,9 +6,10 @@
 //   4. The page swaps the code and its secret for a session. A code is no use without the secret, and works once, for two minutes.
 // The session lives in the page for 12 hours at most. It is signed, so a made-up one is turned away here, and it can be ended from our side at any time.
 import settingsJson from '../../src/data/market.json';
+import hubJson from '../../src/data/hub.json';
 import { displayName, type Mode } from './market';
 
-export type WebEnv = { MARKET?: DurableObjectNamespace; DISCORD_APP_ID: string; DISCORD_BOT_TOKEN: string; DISCORD_CLIENT_SECRET?: string; GUILD_ID: string; SITE_URL: string; /** Local testing only: one extra address the page may be on. Never set this in Cloudflare. */ MARKET_DEV_ORIGIN?: string };
+export type WebEnv = { MARKET?: DurableObjectNamespace; HUB?: DurableObjectNamespace; DISCORD_APP_ID: string; DISCORD_BOT_TOKEN: string; DISCORD_CLIENT_SECRET?: string; GUILD_ID: string; SITE_URL: string; /** Local testing only: one extra address the page may be on. Never set this in Cloudflare. */ MARKET_DEV_ORIGIN?: string };
 export const mode = settingsJson.mode as Mode;
 const LOGIN = 10 * 60_000, SESSION = 12 * 3600_000, BODY = 4000, FRESH = 60_000;
 
@@ -42,11 +43,19 @@ export const ask = async (env: WebEnv, body: object): Promise<any> => (await env
 const kept = new Map<string, { at: number; body: any }>();
 const COOKIE = '__Host-afo-market';
 
+/** The Motorhome (hub.ts) signs people in through here too, because /market/callback is the address Discord knows. Each keeps its own sessions. */
+const APPS = { market: { page: 'market', at: 'MARKET', name: 'market' }, hub: { page: 'motorhome', at: 'HUB', name: 'hub' } } as const;
+type App = keyof typeof APPS;
+const modeOf = (a: App, m: Mode): Mode => (a === 'hub' ? (hubJson.mode as Mode) : m);
+const askApp = async (a: App, env: WebEnv, body: object): Promise<any> => { const at = env[APPS[a].at]!; return (await at.get(at.idFromName(APPS[a].name)).fetch(`https://${a}/`, { method: 'POST', body: JSON.stringify(body) })).json(); };
+const running = (a: App, env: WebEnv, m: Mode) => modeOf(a, m) !== 'off' && !!env[APPS[a].at];
+
 export async function marketWeb(req: Request, url: URL, env: WebEnv, m: Mode = mode): Promise<Response | null> {
-  if (m === 'off' || !env.MARKET || !url.pathname.startsWith('/market/')) return null;
+  if (!url.pathname.startsWith('/market/')) return null;
   const path = url.pathname.slice(8), origin = req.headers.get('origin');
-  if (path === 'login' && req.method === 'GET') return login(url, env, m);
-  if (path === 'callback' && req.method === 'GET') return callback(req, url, env, m);
+  if (path === 'login' && req.method === 'GET') { const app: App = url.searchParams.get('app') === 'hub' ? 'hub' : 'market'; return running(app, env, m) ? login(url, env, m, app) : null; }
+  if (path === 'callback' && req.method === 'GET') return running('market', env, m) || running('hub', env, m) ? callback(req, url, env, m) : null;
+  if (m === 'off' || !env.MARKET) return null;
   if (!path.startsWith('api/')) return new Response('Not found.', { status: 404 });
 
   // Everything below is for the page only. The Origin header can't be set by another site's page.
@@ -80,26 +89,26 @@ export async function marketWeb(req: Request, url: URL, env: WebEnv, m: Mode = m
   return send(await ask(env, { op, session: await sha(token.id), legs, stake, odds, key: once, action }));
 }
 
-type State = { c: string; back: string; bind: string; v: string; exp: number };
+type State = { c: string; back: string; bind: string; v: string; exp: number; app?: App };
 const page = (text: string, status: number, headers: Record<string, string> = {}) => new Response(text, { status, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', ...headers } });
 /** Discord's own PKCE secret, worked out from the sign-in's nonce so that it never has to be stored or shown. */
 const pkce = async (env: WebEnv, v: string) => b64(await crypto.subtle.sign('HMAC', await key(env, 'pkce'), te.encode(v)));
 
-async function login(url: URL, env: WebEnv, m: Mode) {
+async function login(url: URL, env: WebEnv, m: Mode, app: App) {
   const c = url.searchParams.get('c') ?? '', back = url.searchParams.get('from') ?? env.SITE_URL;
-  if (!/^[\w-]{43}$/.test(c) || !siteOrigin(back, env, m)) return page('That sign-in link is not right. Go back to the website and try again.', 400);
+  if (!/^[\w-]{43}$/.test(c) || !siteOrigin(back, env, modeOf(app, m))) return page('That sign-in link is not right. Go back to the website and try again.', 400);
   if (!env.DISCORD_CLIENT_SECRET) return page('Signing in is not set up yet.', 503);
-  const bind = secret(), v = secret(), state = await seal(env, 'login', { c, back, bind: await sha(bind), v, exp: Date.now() + LOGIN } satisfies State);
+  const bind = secret(), v = secret(), state = await seal(env, 'login', { c, back, bind: await sha(bind), v, exp: Date.now() + LOGIN, app } satisfies State);
   const to = new URL('https://discord.com/oauth2/authorize');
   to.search = new URLSearchParams({ client_id: env.DISCORD_APP_ID, response_type: 'code', scope: 'identify', redirect_uri: `${url.origin}/market/callback`, state, code_challenge: await sha(await pkce(env, v)), code_challenge_method: 'S256', prompt: 'none' }).toString();
   return page('', 302, { location: to.href, 'set-cookie': `${COOKIE}=${bind}; Path=/; Max-Age=600; Secure; HttpOnly; SameSite=Lax` });
 }
 
 async function callback(req: Request, url: URL, env: WebEnv, m: Mode) {
-  const s = await unseal<State>(env, 'login', url.searchParams.get('state')), bind = /(?:^|;\s*)__Host-afo-market=([\w-]+)/.exec(req.headers.get('cookie') ?? '')?.[1];
+  const s = await unseal<State>(env, 'login', url.searchParams.get('state')), bind = /(?:^|;\s*)__Host-afo-market=([\w-]+)/.exec(req.headers.get('cookie') ?? '')?.[1], app: App = s?.app === 'hub' ? 'hub' : 'market';
   // The state must be ours, recent, and from this very browser.
-  if (!s || !bind || (await sha(bind)) !== s.bind || !siteOrigin(s.back, env, m)) return page('That sign-in has expired. Go back to the website and try again.', 400);
-  const home = (what: Record<string, string>) => page('', 302, { location: `${s.back}/market/#${new URLSearchParams(what)}`, 'set-cookie': `${COOKIE}=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax` });
+  if (!s || !bind || (await sha(bind)) !== s.bind || !siteOrigin(s.back, env, modeOf(app, m)) || !running(app, env, m)) return page('That sign-in has expired. Go back to the website and try again.', 400);
+  const home = (what: Record<string, string>) => page('', 302, { location: `${s.back}/${APPS[app].page}/#${new URLSearchParams(what)}`, 'set-cookie': `${COOKIE}=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax` });
   const code = url.searchParams.get('code');
   if (!code) return home({ problem: 'Sign-in was cancelled.' });
   try {
@@ -116,7 +125,7 @@ async function callback(req: Request, url: URL, env: WebEnv, m: Mode) {
     if (!g.ok) await g.body?.cancel();
     if (!g.ok && g.status !== 404) throw new Error(`member ${g.status}`);
     const mem = g.ok ? ((await g.json()) as any) : null, once = secret();
-    const r = await ask(env, { op: 'code', id: await sha(once), challenge: s.c, person: mem && { id: user.id, name: displayName(mem), roles: mem.roles } });
+    const r = await askApp(app, env, { op: 'code', id: await sha(once), challenge: s.c, person: mem && { id: user.id, name: displayName(mem), roles: mem.roles } });
     return home(r.ok ? { code: once } : { problem: r.error });
   } catch (e: any) {
     console.error('market sign-in failed', String(e?.message ?? e));

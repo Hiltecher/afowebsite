@@ -1,7 +1,7 @@
 // Shared by the market's pages: talking to the bot, and signing in with Discord. The session stays in this tab (sessionStorage), never in an address.
 import type { Over } from '../lib/market/words';
 export type Option = { id: string; label: string; short: string; q: number; odds: number; driver?: string; team?: string };
-export type Market = { id: string; kind: 'win' | 'pod' | 'h2h' | 'yn' | 'title'; title: string; options: Option[] };
+export type Market = { id: string; kind: 'win' | 'pod' | 'h2h' | 'yn' | 'title'; title: string; options: Option[]; called?: true };
 export type Race = { top: { place: number; name: string; team: string }[]; out: string[]; away: string[] };
 export type Results = { round: number; track: string; leagues: { league: 'L1' | 'L2'; races: Race[] }[] };
 export type Board = { ok: true; trial?: boolean; round: number | null; track: string | null; limits: { minStake: number; maxStake: number; maxPicks: number; roundCoins: number }; next: { round: number; track: string; opens: number } | null; leagues: { league: 'L1' | 'L2'; state: string; lock: number; due?: number | null; markets: Market[] }[]; results?: Results | null };

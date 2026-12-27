@@ -3,6 +3,7 @@
 // Data: src/data/contracts.json, written by the Joao Contracts bot once the board approves a move.
 import Layout from '../layouts/Layout.astro';
 import PageHeader from '../components/PageHeader.astro';
+import Seen from '../components/hub/Seen.astro';
 import TeamLogo from '../components/TeamLogo.astro';
 import LogoMark from '../components/LogoMark.astro';
 import { textOn } from '../lib/profiles';
@@ -115,6 +116,8 @@ const line = (c: Contract) => [roleLabel(c.role), termLabel(c), c.clause ? `Rele
       </div>
     </section>
   )}
+
+  <Seen kind="moves" />
 
   <section class="plane bg-chalk text-ink">
     <div class="max-w-6xl mx-auto px-5 py-14 md:py-20">

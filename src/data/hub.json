@@ -1,0 +1,12 @@
+{
+  "_readme": "The Motorhome, the drivers' own area. \"mode\" is the one switch for the website and the bot: \"off\" (nothing exists), \"hidden\" (administrators only, in a test book that never counts and never messages anyone else) or \"open\". See README \"The Motorhome\".",
+  "mode": "hidden",
+  "rumourDays": 14,
+  "waitDays": 7,
+  "trialLaps": 10,
+  "trialDays": 7,
+  "pressDays": 6,
+  "duckLimit": 2,
+  "answersToShow": 3,
+  "quoteLength": 200
+}

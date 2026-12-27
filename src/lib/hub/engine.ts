@@ -1,0 +1,466 @@
+// The Motorhome: the drivers' own area. Four things live here, and every one of them ends somewhere else in the league:
+//   Offers     a driver opens himself to offers or links himself with a team; a boss answers; talks lead to the usual /sign, which marks the rumour as done
+//   Trials     a driver sets laps in practice, the boss sees them against his own drivers', and says yes or no
+//   Call-outs  one driver against another in the next round, settled by the confirmed results; a belt in each league goes with it
+//   Press pen  two questions after a round; the answers are quoted on the site and move him along the bar from sportsman to showman
+// Pure: it holds its papers in a small store and is told the time, who is asking and what the league looks like. The bot runs it inside a
+// Durable Object (contracts-bot/src/hub.ts) and the demo runs the same code in the browser. Rules only, no AI.
+import { ahead, finish, LEAGUES, type Grid, type League, type Racer, type RoundFacts } from './grid';
+import { ACCEPT, CHALLENGE, label, moodOf, questions, REPLIES, tidy, type Answer, type Question, type Story, type Tone } from './press';
+
+export type Settings = { mode: 'off' | 'hidden' | 'open'; rumourDays: number; waitDays: number; trialLaps: number; trialDays: number; pressDays: number; duckLimit: number; answersToShow: number; quoteLength: number };
+export type When = 'now' | 'next';
+export type Offer = { id: string; key: string; /** How many deals he had made by then: a newer one is what this led to. */ deals: number; level: 'bosses' | 'everyone'; when: When; at: number; until: number; state: 'on' | 'cold' | 'done' | 'off'; to?: string };
+/** A driver's name linked with a team, in public. */
+export type Rumour = { id: string; key: string; deals: number; team: string; when: When; at: number; until: number; state: 'waiting' | 'talks' | 'denied' | 'cold' | 'done' | 'off'; ended?: number };
+/** A private conversation between a driver and a team. */
+export type Talk = { id: string; key: string; deals: number; team: string; when: When; from: 'boss' | 'driver'; at: number; until: number; state: 'asked' | 'yes' | 'no' | 'cold' | 'done' | 'off'; rumour?: string };
+export type Trial = { id: string; key: string; team: string; league: League; from: 'boss' | 'driver'; at: number; until: number; state: 'asked' | 'on' | 'done' | 'no' | 'cold' | 'closed'; track?: string; laps: number; best: number | null; /** The team's quickest driver over the same days, if one of them set a lap. */ mate?: { key: string; best: number }; quickest?: number };
+export type Call = { id: string; league: League; round: number; from: string; to: string; line: string; back?: string; at: number; state: 'asked' | 'on' | 'no' | 'cold' | 'off' | 'done'; /** Null: level, or one of them didn't start. */ winner?: string | null; void?: true; belt?: 'took' | 'kept'; /** Who lost it. */ beltFrom?: string };
+export type Belt = { id: League; holder: string | null; since: number; defences: number; ducks: number; past: { key: string; round: number; defences: number }[] };
+export type Ask = { id: string; key: string; league: League; round: number; track: string; until: number; list: Question[]; done: number; reply?: string };
+export type Quote = { id: string; key: string; league: League; round: number; track: string; q: string; text: string; tone: Tone; at: number; about?: string; reply?: { text: string; tone: Tone; at: number }; down?: true };
+type Said = { id: string; key: string; tone: Tone; at: number };
+type News = { id: string; to: string; text: string; at: number };
+type Note = { id: string; user: string; text: string; at: number };
+type Mark = { id: string; at: number };
+type Pace = { id: string; session: string; track: string; laps: number; best: number | null };
+type Papers = { offer: Offer; rumour: Rumour; talk: Talk; trial: Trial; call: Call; belt: Belt; ask: Ask; quote: Quote; said: Said; news: News; note: Note; mark: Mark; pace: Pace; fake: RoundFacts & { id: string } };
+type Kind = keyof Papers;
+const KINDS: Kind[] = ['offer', 'rumour', 'talk', 'trial', 'call', 'belt', 'ask', 'quote', 'said', 'news', 'note', 'mark', 'pace', 'fake'];
+export type Store = { all(): { kind: string; id: string; body: string }[]; put(kind: string, id: string, body: string): void; drop(kind: string, id: string): void };
+export type Out = { now(): number; id(): string };
+/** Who is asking. `key`: the driver he is. `teams`: the teams he runs. */
+export type Person = { id: string; name: string; admin: boolean; key?: string; teams: string[] };
+export type Reply = { ok: true; say?: string } | { ok: false; error: string };
+export type Lap = { name: string; best: number | null; laps: number };
+
+const MIN = 60_000, DAY = 24 * 60 * MIN;
+const no = (error: string): Reply => ({ ok: false, error }), yes = (say?: string): Reply => ({ ok: true, ...(say ? { say } : {}) });
+const live = (s: { state: string }) => ['on', 'waiting', 'talks', 'asked', 'yes'].includes(s.state);
+export const leagueName = (l: League) => (l === 'L1' ? 'League 1' : 'League 2');
+export const lapTime = (ms: number) => `${Math.floor(ms / 60_000)}:${((ms % 60_000) / 1000).toFixed(3).padStart(6, '0')}`;
+const gapOf = (ms: number) => `${(Math.abs(ms) / 1000).toFixed(ms % 100 ? 2 : 1)} seconds`;
+const newest = <T extends { at: number }>(l: T[]) => l.sort((a, b) => b.at - a.at);
+
+export class Hub {
+  private p = Object.fromEntries(KINDS.map((k) => [k, new Map()])) as { [K in Kind]: Map<string, Papers[K]> };
+  constructor(private store: Store, private out: Out, readonly s: Settings, public grid: Grid) {
+    for (const r of store.all()) this.p[r.kind as Kind]?.set(r.id, JSON.parse(r.body));
+  }
+  private save<K extends Kind>(kind: K, x: Papers[K]) { (this.p[kind] as Map<string, Papers[K]>).set(x.id, x); this.store.put(kind, x.id, JSON.stringify(x)); return x; }
+  private drop(kind: Kind, id: string) { this.p[kind].delete(id); this.store.drop(kind, id); }
+  private list<K extends Kind>(kind: K, f: (x: Papers[K]) => boolean = () => true) { return ([...this.p[kind].values()] as Papers[K][]).filter(f); }
+
+  // ---------- Who and when ----------
+  racer(key?: string): Racer | undefined { return key ? this.grid.racers.find((r) => r.key === key) : undefined; }
+  private nameOf(key: string) { return this.racer(key)?.name ?? key.replace(/-/g, ' ').replace(/\b[a-z]/g, (c) => c.toUpperCase()); }
+  /** Whoever signs in, by Discord account only: a display name can be changed to anybody's. */
+  person(u: { id: string; name: string; admin: boolean }): Person { return { ...u, key: this.grid.racers.find((r) => r.id === u.id)?.key, teams: this.grid.teams.filter((t) => t.bosses.includes(u.id)).map((t) => t.name) }; }
+  private rounds(l?: League) { const fake = this.list('fake'); return [...this.grid.rounds.filter((r) => !fake.some((f) => f.league === r.league && f.round === r.round)), ...fake].filter((r) => !l || r.league === l).sort((a, b) => a.round - b.round); }
+  private raced = (l: League, round: number) => this.rounds(l).some((r) => r.round === round);
+  /** The next round of a league that hasn't started and has no results. */
+  next(l: League) { const now = this.out.now(); return this.grid.races.find((r) => r.lock[l] > now && !this.raced(l, r.round)); }
+  private made = (key: string) => this.racer(key)?.deals.length ?? 0;
+  private homeTeam = (key: string) => this.racer(key)?.seats[0]?.team;
+  /** Leagues a driver can call somebody out in. */
+  private leagues = (key: string) => [...new Set((this.racer(key)?.seats ?? []).map((s) => s.league))];
+
+  /** Something happened that is about him or his team. It shows in his Motorhome, and `ping` sends it to his Discord as well. */
+  private tell(to: { key?: string; team?: string }, text: string, ping = true) {
+    const now = this.out.now(), at = to.key ?? `team:${to.team}`;
+    this.save('news', { id: this.out.id(), to: at, text, at: now });
+    for (const old of newest(this.list('news', (n) => n.to === at)).slice(25)) this.drop('news', old.id);
+    if (ping) for (const user of to.key ? [this.racer(to.key)?.id] : this.grid.teams.find((t) => t.name === to.team)?.bosses ?? []) if (user) this.save('note', { id: this.out.id(), user, text, at: now });
+  }
+  /** Private messages waiting to go out. Each is handed over once. */
+  takeNotes(n = 5): { user: string; text: string }[] { const l = this.list('note').sort((a, b) => a.at - b.at).slice(0, n); for (const x of l) this.drop('note', x.id); return l.map(({ user, text }) => ({ user, text })); }
+
+  // ---------- What people do ----------
+  act(me: Person, a: { do: string; [k: string]: unknown }): Reply {
+    const id = String(a.id ?? ''), key = String(a.key ?? ''), team = String(a.team ?? ''), ok = a.yes === true, when: When = a.when === 'now' ? 'now' : 'next';
+    const driver = ['open', 'close', 'rumour', 'dropRumour', 'answerTalk', 'call', 'answerCall', 'dropCall', 'answer', 'skip'].includes(a.do);
+    if (driver && !me.key) return no('Only drivers can do this.');
+    switch (a.do) {
+      case 'open': return this.open(me, a.level === 'everyone' ? 'everyone' : 'bosses', when);
+      case 'close': return this.close(me);
+      case 'rumour': return this.rumour(me, team, when);
+      case 'dropRumour': return this.dropRumour(me, id);
+      case 'answerRumour': return this.answerRumour(me, id, ok);
+      case 'approach': return this.approach(me, team, key, when);
+      case 'answerTalk': return this.answerTalk(me, id, ok);
+      case 'endTalk': return this.endTalk(me, id);
+      case 'askTrial': return this.askTrial(me, team, key, a.league === 'L2' ? 'L2' : 'L1');
+      case 'answerTrial': return this.answerTrial(me, id, ok);
+      case 'afterTrial': return this.afterTrial(me, id, ok);
+      case 'call': return this.call(me, a.league === 'L2' ? 'L2' : 'L1', key, CHALLENGE[Number(a.line)]);
+      case 'answerCall': return this.answerCall(me, id, ok, ACCEPT[Number(a.line)]);
+      case 'dropCall': return this.dropCall(me, id);
+      case 'answer': return this.answer(me, id, Number(a.pick), a.text);
+      case 'skip': return this.skip(me, id);
+      case 'takeDown': return this.takeDown(me, id);
+      case 'setBelt': return this.setBelt(me, a.league === 'L2' ? 'L2' : 'L1', key);
+    }
+    return no("That button isn't known. Please load the page again.");
+  }
+  private runs = (me: Person, team: string) => me.teams.includes(team);
+
+  // ---------- Offers ----------
+  private offerOf = (key: string) => this.list('offer', (o) => o.key === key && o.state === 'on')[0];
+  private rumourOf = (key: string) => this.list('rumour', (r) => r.key === key && live(r))[0];
+  private open(me: Person, level: Offer['level'], when: When): Reply {
+    const now = this.out.now(), old = this.offerOf(me.key!), name = this.nameOf(me.key!);
+    if (old && old.level === level && old.when === when) return yes();
+    if (level === 'everyone' && old?.level !== 'everyone') { const w = this.wait(me.key!, 'offer'); if (w) return no(w); }
+    if (old) this.save('offer', { ...old, state: 'off' });
+    this.save('offer', { id: this.out.id(), key: me.key!, deals: this.made(me.key!), level, when, at: now, until: now + this.s.rumourDays * DAY, state: 'on' });
+    // The boss he drives for hears it only when everybody does.
+    if (level === 'everyone') for (const t of new Set(this.racer(me.key)?.seats.map((s) => s.team))) this.tell({ team: t }, `${name} has told everyone they are open to offers${when === 'next' ? ' for next season' : ''}.`);
+    return yes(level === 'everyone' ? "It's on the Transfers page now. Team bosses can approach you." : "Team bosses can see it. Your own team can't.");
+  }
+  private close(me: Person): Reply { const o = this.offerOf(me.key!); if (o) this.save('offer', { ...o, state: 'off' }); return yes('You are off the market.'); }
+  /** Going public again and again would wear the rumour mill out, so each starts a clock of its own. Deals that came off don't count. */
+  private wait(key: string, what: 'rumour' | 'offer'): string | null {
+    const last = Math.max(0, ...(what === 'rumour' ? this.list('rumour', (r) => r.key === key && r.state !== 'done') : this.list('offer', (o) => o.key === key && o.level === 'everyone' && o.state !== 'done')).map((x) => x.at)), left = last + this.s.waitDays * DAY - this.out.now();
+    const d = Math.ceil(left / DAY); return last && left > 0 ? `${what === 'rumour' ? 'You had a rumour going' : 'You told everyone'} not long ago. You can do it again in ${d === 1 ? 'a day' : `${d} days`}.` : null;
+  }
+  private rumour(me: Person, team: string, when: When): Reply {
+    const key = me.key!, t = this.grid.teams.find((x) => x.name === team), now = this.out.now(), name = this.nameOf(key);
+    if (!t) return no('Pick a team first.');
+    if (this.racer(key)?.seats.some((s) => s.team === team)) return no(`You already drive for ${team}.`);
+    if (this.runs(me, team)) return no(`You run ${team}, so there is nobody to ask.`);
+    if (this.rumourOf(key)) return no('You already have a rumour going. See that one through first.');
+    if (this.talkWith(key, team)) return no(`You are already talking to ${team}.`);
+    const w = this.wait(key, 'rumour'); if (w) return no(w);
+    if (!t.bosses.length) return no(`${team} has nobody listed as boss yet, so nobody could answer. An administrator can add one with /manager.`);
+    this.save('rumour', { id: this.out.id(), key, deals: this.made(key), team, when, at: now, until: now + this.s.rumourDays * DAY, state: 'waiting' });
+    this.tell({ team }, `${name} has been linked with ${team}${when === 'next' ? ' for next season' : ''}. Everyone can see it, so answer it.`);
+    for (const s of new Set(this.racer(key)?.seats.map((x) => x.team))) this.tell({ team: s }, `${name} has been linked with ${team}.`);
+    return yes(`It's out. ${team} have ${this.s.rumourDays} days to answer.`);
+  }
+  private dropRumour(me: Person, id: string): Reply { const r = this.p.rumour.get(id); if (!r || r.key !== me.key || !live(r)) return no('That rumour is over already.'); this.save('rumour', { ...r, state: 'off', ended: this.out.now() }); return yes('Gone. You can start another one in a few days.'); }
+  private answerRumour(me: Person, id: string, ok: boolean): Reply {
+    const r = this.p.rumour.get(id), now = this.out.now();
+    if (!r || r.state !== 'waiting') return no('That rumour is over already.');
+    if (!this.runs(me, r.team)) return no(`Only ${r.team} can answer this.`);
+    if (!ok) { this.save('rumour', { ...r, state: 'denied', ended: now }); this.tell({ key: r.key }, `${r.team} say there is nothing in it. The rumour is over.`); return yes("It now says there's nothing in it."); }
+    this.save('rumour', { ...r, state: 'talks' }); this.startTalk(r.key, r.team, r.when, 'driver', 'yes', r.id);
+    this.tell({ key: r.key }, `${r.team} want to talk. The site now says you are in talks.`);
+    return yes(`You are in talks. When you agree, use /sign in Discord as usual.`);
+  }
+  private talkWith = (key: string, team: string) => this.list('talk', (t) => t.key === key && t.team === team && live(t))[0];
+  private startTalk(key: string, team: string, when: When, from: Talk['from'], state: 'asked' | 'yes', rumour?: string) { const now = this.out.now(); return this.save('talk', { id: this.out.id(), key, deals: this.made(key), team, when, from, at: now, until: now + this.s.rumourDays * DAY, state, ...(rumour ? { rumour } : {}) }); }
+  /** A boss may approach a driver who has said he is listening, or one with no team at all. Nobody else is bothered. */
+  private reachable(key: string, team: string): boolean {
+    const r = this.racer(key); if (!r || r.seats.some((s) => s.team === team)) return false;
+    return !!this.offerOf(key) || !r.seats.length;
+  }
+  private approach(me: Person, team: string, key: string, when: When): Reply {
+    if (!this.runs(me, team)) return no(`Only ${team || 'that team'} can do this.`);
+    if (!this.reachable(key, team)) return no(`${this.nameOf(key)} isn't open to offers.`);
+    if (this.talkWith(key, team)) return no('You have already asked.');
+    const said = this.list('talk', (t) => t.key === key && t.team === team && t.state === 'no' && this.out.now() - t.at < this.s.waitDays * DAY); if (said.length) return no(`${this.nameOf(key)} turned you down this week. Give it a few days.`);
+    if (!this.racer(key)?.id) return no(`${this.nameOf(key)} has no Discord account on record, so I can't reach them.`);
+    this.startTalk(key, team, this.offerOf(key)?.when ?? when, 'boss', 'asked');
+    this.tell({ key }, `${team} would like to talk to you about a seat${(this.offerOf(key)?.when ?? when) === 'next' ? ' for next season' : ''}.`);
+    return yes(`Asked. ${this.nameOf(key)} will see it in the Motorhome and on Discord.`);
+  }
+  private answerTalk(me: Person, id: string, ok: boolean): Reply {
+    const t = this.p.talk.get(id);
+    if (!t || t.key !== me.key || t.state !== 'asked') return no('That approach is over already.');
+    this.save('talk', { ...t, state: ok ? 'yes' : 'no' });
+    this.tell({ team: t.team }, ok ? `${this.nameOf(t.key)} wants to talk. When you agree, use /sign in Discord as usual.` : `${this.nameOf(t.key)} has said no for now.`);
+    return yes(ok ? `${t.team} know you're interested. If you agree a deal, they send it with /sign and you press Accept.` : `${t.team} have been told. Politely.`);
+  }
+  private endTalk(me: Person, id: string): Reply {
+    const t = this.p.talk.get(id), boss = !!t && this.runs(me, t.team);
+    if (!t || !live(t) || !(boss || t.key === me.key)) return no('Those talks are over already.');
+    this.save('talk', { ...t, state: 'off' });
+    const r = t.rumour ? this.p.rumour.get(t.rumour) : undefined; if (r && live(r)) this.save('rumour', { ...r, state: 'denied', ended: this.out.now() });
+    if (t.key !== me.key) this.tell({ key: t.key }, `${t.team} have ended the talks.`); else this.tell({ team: t.team }, `${this.nameOf(t.key)} has ended the talks.`);
+    return yes('Talks are over. The other side has been told.');
+  }
+
+  // ---------- Trials ----------
+  private trialsOf = (f: (t: Trial) => boolean) => this.list('trial', (t) => (t.state === 'asked' || t.state === 'on') && f(t));
+  private askTrial(me: Person, team: string, key: string, league: League): Reply {
+    const boss = this.runs(me, team) && key && key !== me.key, who = boss ? key : me.key, t = this.grid.teams.find((x) => x.name === team);
+    if (!who) return no('Only drivers can do this.');
+    if (!t) return no('Pick a team first.');
+    if (this.racer(who)?.seats.some((s) => s.team === team)) return no(boss ? `${this.nameOf(who)} already drives for you.` : `You already drive for ${team}.`);
+    if (!boss && this.runs(me, team)) return no(`You run ${team}. You can drive its car whenever you like.`);
+    if (this.trialsOf((x) => x.key === who && x.team === team).length) return no('There is already a trial between you.');
+    if (this.trialsOf((x) => x.key === who && (boss ? x.from === 'boss' && x.state === 'on' : x.from === 'driver')).length) return no(boss ? `${this.nameOf(who)} is already on a trial. Try again in a few days.` : 'You have already asked a team. One at a time.');
+    if (!boss && !t.bosses.length) return no(`${team} has nobody listed as boss yet, so nobody could answer.`);
+    if (boss && !this.racer(who)?.id) return no(`${this.nameOf(who)} has no Discord account on record, so I can't reach them.`);
+    if (!this.next(t.league)) return no('There are no rounds left to practise for this season.');
+    const now = this.out.now();
+    this.save('trial', { id: this.out.id(), key: who, team, league: t.league ?? league, from: boss ? 'boss' : 'driver', at: now, until: now + this.s.trialDays * DAY, state: 'asked', laps: 0, best: null });
+    boss ? this.tell({ key: who }, `${team} want to see what you can do. They have offered you a trial.`) : this.tell({ team }, `${this.nameOf(who)} has asked you for a trial.`);
+    return yes(boss ? `Offered. ${this.nameOf(who)} will see it here and on Discord.` : `Asked. ${team} will see it here and on Discord.`);
+  }
+  private answerTrial(me: Person, id: string, ok: boolean): Reply {
+    const t = this.p.trial.get(id), now = this.out.now();
+    if (!t || t.state !== 'asked') return no('That trial is over already.');
+    if (t.from === 'boss' ? t.key !== me.key : !this.runs(me, t.team)) return no("This one isn't yours to answer.");
+    const other = t.from === 'boss' ? { team: t.team } : { key: t.key }, by = t.from === 'boss' ? this.nameOf(t.key) : t.team;
+    if (!ok) { this.save('trial', { ...t, state: 'no' }); this.tell(other, `${by} said no to the trial for now.`); return yes('They have been told.'); }
+    const lock = this.next(t.league); if (!lock) return no('There are no rounds left to practise for this season.');
+    // Practice changes track after each round, so a trial ends when the next qualifying starts.
+    this.save('trial', { ...t, state: 'on', at: now, until: Math.min(now + this.s.trialDays * DAY, lock.lock[t.league]) });
+    if (this.trialsOf((x) => x.state === 'on' && x.league === t.league).length < 2) for (const p of this.list('pace', (p) => p.id.startsWith(`${t.league}:`))) this.drop('pace', p.id);
+    this.tell(other, `${by} said yes. The trial is on: ${this.s.trialLaps} laps on the ${leagueName(t.league)} practice server.`);
+    return yes(t.from === 'boss' ? `You're on. Set ${this.s.trialLaps} laps on the ${leagueName(t.league)} practice server and I'll send ${t.team} your best one.` : `It's on. I'll tell you when ${this.nameOf(t.key)} has done ${this.s.trialLaps} laps.`);
+  }
+  /** Which leagues' practice servers are worth a look right now. */
+  watching(): League[] { return LEAGUES.filter((l) => this.trialsOf((t) => t.league === l && t.state === 'on').length); }
+  /**
+   * The practice times as the server has them now. Laps are counted from one look to the next. A best lap counts if it was set in a session that
+   * was still running during the trial: the server doesn't say when a lap was driven.
+   */
+  laps(league: League, s: { key: string; track: string; practice: boolean }, cars: Lap[], find: (name: string) => string | undefined) {
+    const on = this.trialsOf((t) => t.league === league && t.state === 'on'); if (!on.length || !s.practice) return;
+    const grown = new Map<string, number>();
+    for (const c of cars) {
+      const key = find(c.name); if (!key) continue;
+      const id = `${league}:${key}`, was = this.p.pace.get(id), same = was?.session === s.key && c.laps >= was.laps, more = was ? (same ? c.laps - was.laps : c.laps) : 0;
+      const best = was && was.track === s.track ? Math.min(was.best ?? Infinity, c.best ?? Infinity) : c.best ?? Infinity;
+      if (!was || more || was.track !== s.track || !same || best < (was.best ?? Infinity)) this.save('pace', { id, session: s.key, track: s.track, laps: c.laps, best: Number.isFinite(best) ? best : null });
+      grown.set(key, more);
+    }
+    for (const t of on) {
+      const mine = this.p.pace.get(`${league}:${t.key}`), laps = t.laps + (grown.get(t.key) ?? 0), others = this.list('pace', (p) => p.id.startsWith(`${league}:`) && p.track === s.track && p.best !== null && p.id !== `${league}:${t.key}`);
+      const mates = others.filter((p) => this.racer(p.id.slice(3))?.seats.some((x) => x.team === t.team)).sort((a, b) => a.best! - b.best!)[0], quick = Math.min(...others.map((p) => p.best!), mine?.best ?? Infinity);
+      const next: Trial = { ...t, laps, best: mine?.best ?? t.best, track: s.track, ...(mates ? { mate: { key: mates.id.slice(3), best: mates.best! } } : {}), ...(Number.isFinite(quick) ? { quickest: quick } : {}) };
+      if (laps >= this.s.trialLaps && next.best) this.endTrial(next); else if (JSON.stringify(next) !== JSON.stringify(t)) this.save('trial', next);
+    }
+  }
+  /** How a trial went, in words. */
+  verdict(t: Trial): string {
+    if (!t.best) return 'No lap time was set.';
+    const best = `${lapTime(t.best)}${t.track ? ` at ${t.track}` : ''}`; if (!t.mate) return `Best lap ${best}.${t.quickest === t.best ? ' Nobody has gone quicker in practice.' : ''}`;
+    const d = t.best - t.mate.best; return `Best lap ${best}. ${d === 0 ? `Level with ${this.nameOf(t.mate.key)}` : `${gapOf(d)} ${d < 0 ? 'quicker' : 'slower'} than ${this.nameOf(t.mate.key)}`}, the team's best in practice.`;
+  }
+  private endTrial(t: Trial) {
+    this.save('trial', { ...t, state: 'done', until: this.out.now() + this.s.rumourDays * DAY });
+    this.tell({ team: t.team }, `${this.nameOf(t.key)}'s trial is done. ${this.verdict(t)}`); this.tell({ key: t.key }, `Your trial for ${t.team} is done. ${this.verdict(t)} They have it now.`);
+  }
+  private afterTrial(me: Person, id: string, ok: boolean): Reply {
+    const t = this.p.trial.get(id); if (!t || t.state !== 'done') return no('That trial is closed already.');
+    if (!this.runs(me, t.team)) return no(`Only ${t.team} can answer this.`);
+    this.save('trial', { ...t, state: 'closed' });
+    if (!ok) { this.tell({ key: t.key }, `${t.team} thank you for the trial, but it's a no for now.`); return yes('They have been told.'); }
+    if (!this.talkWith(t.key, t.team)) this.startTalk(t.key, t.team, 'next', t.from, t.from === 'driver' ? 'yes' : 'asked');
+    this.tell({ key: t.key }, `${t.team} liked what they saw. They want to talk about a seat.`);
+    return yes(t.from === 'driver' ? 'You are in talks. When you agree, use /sign in Discord as usual.' : `Asked. ${this.nameOf(t.key)} can now say yes to talks.`);
+  }
+
+  // ---------- Call-outs and the belt ----------
+  belt(l: League): Belt { return this.p.belt.get(l) ?? { id: l, holder: null, since: 0, defences: 0, ducks: 0, past: [] }; }
+  private busy = (l: League, round: number, key: string) => this.list('call', (c) => c.league === l && c.round === round && c.state === 'on' && (c.from === key || c.to === key))[0];
+  private say(key: string, tone: Tone) { this.save('said', { id: this.out.id(), key, tone, at: this.out.now() }); for (const x of newest(this.list('said', (s) => s.key === key)).slice(40)) this.drop('said', x.id); }
+  private call(me: Person, l: League, to: string, line?: Answer): Reply {
+    const from = me.key!, race = this.next(l), rival = this.nameOf(to);
+    if (!race) return no(`There are no ${leagueName(l)} rounds left this season.`);
+    if (!line) return no('Pick what you want to say first.');
+    if (from === to) return no("You can't call yourself out.");
+    if (!this.leagues(from).includes(l)) return no(`You have no ${leagueName(l)} seat.`);
+    if (!this.racer(to) || !this.leagues(to).includes(l)) return no(`${rival} has no ${leagueName(l)} seat.`);
+    if (!this.racer(to)!.id) return no(`${rival} has no Discord account on record, so they could never answer.`);
+    if (this.busy(l, race.round, from)) return no(`You already have a call-out for ${race.track}.`);
+    if (this.busy(l, race.round, to)) return no(`${rival} is already taken for ${race.track}. Get in earlier next time.`);
+    const open = this.list('call', (c) => c.league === l && c.round === race.round && c.state === 'asked');
+    if (open.some((c) => c.from === to && c.to === from)) return no(`${rival} has already called you out. Answer that one.`);
+    if (open.some((c) => c.from === from)) return no('You are still waiting for an answer to your last one. Take it back first.');
+    if (this.list('call', (c) => c.league === l && c.round === race.round && c.from === from && c.to === to && c.state === 'no').length) return no(`${rival} has already said no for ${race.track}.`);
+    this.save('call', { id: this.out.id(), league: l, round: race.round, from, to, line: line.text, at: this.out.now(), state: 'asked' }); this.say(from, line.tone);
+    this.tell({ key: to }, `${this.nameOf(from)} has called you out for ${race.track}${this.belt(l).holder === to ? ', with the belt on the line' : ''}: "${line.text}"`);
+    return yes(`${rival} has until qualifying to answer.`);
+  }
+  private answerCall(me: Person, id: string, ok: boolean, line?: Answer): Reply {
+    const c = this.p.call.get(id), track = c && this.grid.races.find((r) => r.round === c.round)?.track;
+    if (!c || c.to !== me.key || c.state !== 'asked') return no('That call-out is over already.');
+    if (this.next(c.league)?.round !== c.round) return no('Too late. Qualifying has started.');
+    if (!ok) { this.save('call', { ...c, state: 'no' }); this.tell({ key: c.from }, `${this.nameOf(c.to)} turned your call-out down.`); this.duck(c); return yes('They have been told.'); }
+    if (!line) return no('Pick what you want to say first.');
+    for (const k of [c.from, c.to]) if (this.busy(c.league, c.round, k)) return no(k === me.key ? `You already have a call-out for ${track}.` : `${this.nameOf(k)} already has one for ${track}.`);
+    this.save('call', { ...c, state: 'on', back: line.text }); this.say(c.to, line.tone);
+    if (this.belt(c.league).holder === c.to) this.save('belt', { ...this.belt(c.league), ducks: 0 });
+    for (const o of this.list('call', (o) => o.league === c.league && o.round === c.round && o.state === 'asked' && [o.from, o.to].some((k) => k === c.from || k === c.to))) { this.save('call', { ...o, state: 'off' }); const k = o.from === c.from || o.from === c.to ? o.to : o.from; this.tell({ key: k }, `Your call-out with ${this.nameOf(k === o.from ? o.to : o.from)} is off. They are racing somebody else for it.`, false); }
+    this.tell({ key: c.from }, `${this.nameOf(c.to)} took your call-out for ${track}: "${line.text}"`);
+    return yes("It's on. It shows in the Race Centre, and people can bet on it in the Paddock Market.");
+  }
+  private dropCall(me: Person, id: string): Reply { const c = this.p.call.get(id); if (!c || c.from !== me.key || c.state !== 'asked') return no('Too late to take that one back.'); this.save('call', { ...c, state: 'off' }); this.tell({ key: c.to }, `${this.nameOf(c.from)} took the call-out back.`, false); return yes('Taken back.'); }
+  /** The holder can't hide: turning down or ignoring two in a row costs him the belt. */
+  private duck(c: Call) {
+    const b = this.belt(c.league); if (b.holder !== c.to) return;
+    if (b.ducks + 1 < this.s.duckLimit) { this.save('belt', { ...b, ducks: b.ducks + 1 }); this.tell({ key: c.to }, 'Careful. Turn down one more in a row and the belt goes.'); return; }
+    this.save('belt', { ...b, holder: null, since: c.round, defences: 0, ducks: 0, past: [...b.past, { key: b.holder!, round: b.since, defences: b.defences }] });
+    this.tell({ key: c.to }, `You turned down ${this.s.duckLimit} call-outs in a row, so the ${leagueName(c.league)} belt is up for grabs.`);
+  }
+  private setBelt(me: Person, l: League, key: string): Reply { if (!me.admin) return no('Only administrators can do this.'); if (key && !this.racer(key)) return no('Pick a driver.'); const b = this.belt(l); this.save('belt', { ...b, holder: key || null, since: this.rounds(l).at(-1)?.round ?? 0, defences: 0, ducks: 0, past: b.holder ? [...b.past, { key: b.holder, round: b.since, defences: b.defences }] : b.past }); return yes('Done.'); }
+
+  // ---------- Press pen ----------
+  private answer(me: Person, id: string, pick: number, own: unknown): Reply {
+    const a = this.p.ask.get(id), now = this.out.now(), q = a?.list[a.done], said = q?.answers[pick];
+    if (!a || a.key !== me.key || !q || now >= a.until) return no('The press have gone home. They will be back after the next round.');
+    if (!said) return no('Pick an answer first.');
+    const text = own === undefined || own === null ? said.text : tidy(own, this.s.quoteLength); if (text.length < 2) return no('Write a few words, or use the answer as it is.');
+    this.say(a.key, said.tone);
+    const was = a.reply ? this.p.quote.get(a.reply) : undefined;
+    if (was) { this.save('quote', { ...was, reply: { text, tone: said.tone, at: now } }); this.tell({ key: was.key }, `${this.nameOf(a.key)} answered what you said: "${text}"`); }
+    else {
+      const quote = this.save('quote', { id: this.out.id(), key: a.key, league: a.league, round: a.round, track: a.track, q: q.text, text, tone: said.tone, at: now, ...(q.rival ? { about: q.rival } : {}) });
+      // Whoever was named may answer back, once.
+      if (q.rival && this.racer(q.rival)?.id) { this.save('ask', { id: this.out.id(), key: q.rival, league: a.league, round: a.round, track: a.track, until: Math.max(a.until, now + 2 * DAY), done: 0, reply: quote.id, list: [{ id: 'reply', text: `${this.nameOf(a.key)} was asked about you after ${a.track}, and said: "${text}" Your answer?`, answers: REPLIES }] }); this.tell({ key: q.rival }, `${this.nameOf(a.key)} was asked about you after ${a.track}, and said: "${text}" You can answer in the press pen.`); }
+    }
+    this.save('ask', { ...a, done: a.done + 1 });
+    return yes(a.done + 1 < a.list.length ? undefined : was ? 'Your answer is out.' : "That's all from the press. Your answers are on your driver page.");
+  }
+  private skip(me: Person, id: string): Reply { const a = this.p.ask.get(id); if (!a || a.key !== me.key) return no('The press have gone home.'); this.save('ask', { ...a, done: a.done + 1 }); return yes(); }
+  private takeDown(me: Person, id: string): Reply {
+    if (!me.admin) return no('Only administrators can do this.');
+    const q = this.p.quote.get(id); if (!q) return no("That quote isn't there any more.");
+    this.save('quote', { ...q, down: true }); for (const a of this.list('ask', (a) => a.reply === id)) this.drop('ask', a.id); return yes('Taken down.');
+  }
+  mood(key: string): { v: number; says: string; n: number; shown: boolean } { const t = this.list('said', (s) => s.key === key).sort((a, b) => a.at - b.at).map((s) => s.tone), v = moodOf(t); return { v, says: label(v), n: t.length, shown: t.length >= this.s.answersToShow }; }
+  private story(r: RoundFacts, key: string): Story {
+    const all = this.rounds(r.league).filter((x) => x.round <= r.round), last = all.filter((x) => x.round < r.round).at(-1), best = all.map((x) => finish(x, key)), nums = best.filter((p): p is number => typeof p === 'number');
+    const every = all.flatMap((x) => x.races.map((y) => y.place[key])).filter((p): p is number => typeof p === 'number'); let run = 0; for (const p of [...best].reverse()) { if (typeof p === 'number' && p <= 10) run++; else break; }
+    const team = r.races.map((x) => x.team[key]).find(Boolean), mate = team ? [...new Set(r.races.flatMap((x) => Object.keys(x.team).filter((k) => k !== key && x.team[k] === team)))][0] : undefined, front = mate ? ahead(r, key, mate) : null;
+    const t = this.grid.table[r.league], i = t.findIndex((x) => x.key === key), c = this.list('call', (c) => c.league === r.league && c.round === r.round && c.state === 'done' && !c.void && (c.from === key || c.to === key))[0], other = c && (c.from === key ? c.to : c.from);
+    const later = this.grid.races.filter((x) => x.round > r.round);
+    return {
+      track: r.track, next: later[0]?.track, place: finish(r, key)!, before: last && finish(last, key), wins: every.filter((p) => p === 1).length, podiums: every.filter((p) => p <= 3).length, run, points: t[i]?.pts ?? (nums.some((p) => p <= 10) ? 1 : 0), rounds: best.filter((p) => p !== undefined).length, left: later.length,
+      ...(mate && front ? { mate: { key: mate, name: this.nameOf(mate), ahead: front === key } } : {}), ...(i === 0 ? { leads: true } : i > 0 ? { above: { key: t[i - 1].key, name: this.nameOf(t[i - 1].key), gap: t[i - 1].pts - t[i].pts } } : {}),
+      ...(c && other ? { call: { key: other, name: this.nameOf(other), won: c.winner == null ? null : c.winner === key, ...(c.belt ? { belt: c.belt === 'took' ? (c.winner === key ? 'took' as const : c.beltFrom === key ? 'lost' as const : undefined) : c.winner === key ? 'kept' as const : undefined } : {}) } } : {}),
+    };
+  }
+
+  // ---------- The clock ----------
+  /** Moves everything on: things nobody answered, deals that were signed, results that are final. Safe to call as often as you like. */
+  tick() {
+    const now = this.out.now();
+    // A signing in the contracts since the rumour, the offer or the talks began means it came true.
+    const signed = (x: { key: string; deals: number }, team?: string) => this.racer(x.key)?.deals.slice(x.deals).find((d) => !team || d.team === team)?.team;
+    for (const r of this.list('rumour', live)) { if (signed(r, r.team)) this.save('rumour', { ...r, state: 'done', ended: now }); else if (now >= r.until) { this.save('rumour', { ...r, state: 'cold', ended: now }); this.tell({ key: r.key }, `The rumour about you and ${r.team} has gone cold.`); } }
+    for (const o of this.list('offer', live)) { const t = signed(o); if (t) this.save('offer', { ...o, state: 'done', to: t }); else if (now >= o.until) { this.save('offer', { ...o, state: 'cold' }); this.tell({ key: o.key }, 'Two weeks and no deal, so you are off the market. You can open up again any time.'); } }
+    for (const t of this.list('talk', live)) { if (signed(t, t.team)) this.save('talk', { ...t, state: 'done' }); else if (now >= t.until) { this.save('talk', { ...t, state: 'cold' }); if (t.state === 'yes') this.tell({ key: t.key }, `Nothing came of the talks with ${t.team}.`, false); } }
+    for (const t of this.list('trial', (t) => now >= t.until)) { if (t.state === 'on') { if (t.best && t.laps >= 3) this.endTrial(t); else { this.save('trial', { ...t, state: 'cold' }); this.tell({ key: t.key }, `Your trial for ${t.team} ran out before you set enough laps.`); this.tell({ team: t.team }, `${this.nameOf(t.key)}'s trial ran out before they set enough laps.`, false); } } else if (t.state === 'asked' || t.state === 'done') this.save('trial', { ...t, state: 'cold' }); }
+    for (const c of this.list('call', (c) => c.state === 'asked')) { const race = this.grid.races.find((r) => r.round === c.round); if (!race || now >= race.lock[c.league] || this.raced(c.league, c.round)) { this.save('call', { ...c, state: 'cold' }); this.tell({ key: c.from }, `${this.nameOf(c.to)} never answered your call-out.`, false); this.duck(c); } }
+    for (const r of this.rounds().filter((r) => r.final)) this.finished(r, now);
+  }
+  private finished(r: RoundFacts, now: number) {
+    const id = `${r.league}:${r.round}`, date = this.grid.races.find((x) => x.round === r.round)?.date;
+    const calls = this.list('call', (c) => c.league === r.league && c.round === r.round && c.state === 'on').map((c) => ({ c, w: ahead(r, c.from, c.to) }));
+    // The best finish among the winners goes first, so an empty belt goes to the biggest win of the day.
+    for (const { c, w } of calls.sort((a, b) => { const p = (x?: string | null) => { const f = x ? finish(r, x) : undefined; return typeof f === 'number' ? f : 99; }; return p(a.w) - p(b.w); })) this.settle(c, w, r.track);
+    if (this.p.mark.has(id)) return;
+    this.save('mark', { id, at: now });
+    if (!date || now - Date.parse(`${date}T20:00:00Z`) > (this.s.pressDays + 2) * DAY) return; // switched on long after that round: the press have gone home
+    for (const key of new Set(r.races.flatMap((x) => Object.keys(x.place)))) {
+      if (!this.racer(key)?.id) continue;
+      const lately = newest(this.list('mark', (m) => m.id.startsWith(`asked:${key}:`))).slice(0, 3).map((m) => m.id.split(':')[2]), list = questions(this.story(r, key), lately);
+      for (const q of list) this.save('mark', { id: `asked:${key}:${q.id}`, at: now });
+      this.save('ask', { id: this.out.id(), key, league: r.league, round: r.round, track: r.track, until: now + this.s.pressDays * DAY, list, done: 0 });
+      this.tell({ key }, `The press want a word about ${r.track}. Two questions, and your answers go on your driver page.`);
+    }
+  }
+  private settle(c: Call, w: string | null | undefined, track: string) {
+    const a = this.nameOf(c.from), b = this.nameOf(c.to), done: Call = { ...c, state: 'done', winner: w ?? null, ...(w === undefined ? { void: true as const } : {}) };
+    if (!w) { this.save('call', done); for (const [k, o] of [[c.from, b], [c.to, a]] as const) this.tell({ key: k }, w === undefined ? `Your call-out with ${o} is off, because one of you didn't start.` : `You and ${o} finished level at ${track}. Nobody wins that one.`); return; }
+    const l = w === c.from ? c.to : c.from, belt = this.belt(c.league), inIt = belt.holder === null || belt.holder === c.from || belt.holder === c.to;
+    if (inIt) {
+      if (belt.holder === w) { done.belt = 'kept'; this.save('belt', { ...belt, defences: belt.defences + 1, ducks: 0 }); }
+      else { done.belt = 'took'; if (belt.holder) done.beltFrom = belt.holder; this.save('belt', { ...belt, holder: w, since: c.round, defences: 0, ducks: 0, past: belt.holder ? [...belt.past, { key: belt.holder, round: belt.since, defences: belt.defences }] : belt.past }); }
+    }
+    this.save('call', done);
+    const extra = done.belt === 'took' ? ` The ${leagueName(c.league)} belt is ` : done.belt === 'kept' ? ' The belt stays with ' : '';
+    this.tell({ key: w }, `You beat ${this.nameOf(l)} at ${track}.${extra && `${extra}${done.belt === 'took' ? 'yours.' : 'you.'}`}`); this.tell({ key: l }, `${this.nameOf(w)} beat you at ${track}.${extra && `${extra}${done.belt === 'took' ? 'theirs.' : 'them.'}`}`);
+  }
+
+  // ---------- What people see ----------
+  /** Who is worth calling out, and why. */
+  rivals(key: string, l: League): { key: string; name: string; team?: string; why: string; free: boolean }[] {
+    const race = this.next(l), can = this.grid.racers.filter((r) => r.key !== key && r.id && r.seats.some((s) => s.league === l && s.role !== 'one-off')), t = this.grid.table[l], i = t.findIndex((x) => x.key === key), raced = this.rounds(l), out = new Map<string, string>();
+    const met = (k: string) => { let me = 0, them = 0; for (const r of raced) { const w = ahead(r, key, k); if (w === key) me++; else if (w === k) them++; } return { me, them }; }, mate = (k: string) => { const a = this.racer(key)?.seats.find((s) => s.league === l)?.team; return this.racer(k)?.seats.some((s) => s.team === a && s.league === l); };
+    const add = (k: string | undefined, why: string) => { if (k && k !== key && !out.has(k) && can.some((r) => r.key === k)) out.set(k, why); };
+    const h = this.belt(l).holder; if (h) add(h, 'Holds the belt');
+    if (i > 0) add(t[i - 1]?.key, 'Right ahead of you in the championship'); if (i >= 0) add(t[i + 1]?.key, 'Right behind you in the championship');
+    const close = can.map((r) => ({ r, ...met(r.key) })).filter((x) => x.me + x.them >= 3);
+    const even = [...close].sort((a, b) => Math.abs(a.me - a.them) - Math.abs(b.me - b.them) || b.me + b.them - a.me - a.them)[0]; if (even) add(even.r.key, even.me === even.them ? `Level this season, ${even.me} each` : `${Math.max(even.me, even.them)}-${Math.min(even.me, even.them)} to ${even.me > even.them ? 'you' : 'them'} this season`);
+    const bogey = [...close].sort((a, b) => b.them - b.me - (a.them - a.me))[0]; if (bogey && bogey.them > bogey.me) add(bogey.r.key, `Has beaten you ${bogey.them} times this season`);
+    add(can.find((r) => mate(r.key))?.key, 'Your team-mate');
+    for (const r of [...can].sort((a, b) => a.name.localeCompare(b.name))) add(r.key, '');
+    return [...out].map(([k, why]) => ({ key: k, name: this.nameOf(k), team: this.racer(k)?.seats.find((s) => s.league === l)?.team, why, free: !race || !this.busy(l, race.round, k) }));
+  }
+  private showCall = (c: Call) => ({ id: c.id, league: c.league, round: c.round, track: this.grid.races.find((r) => r.round === c.round)?.track ?? '', state: c.state, a: { key: c.from, name: this.nameOf(c.from), team: this.teamIn(c.from, c.league), line: c.line }, b: { key: c.to, name: this.nameOf(c.to), team: this.teamIn(c.to, c.league), line: c.back }, winner: c.winner ?? null, void: !!c.void, belt: c.belt ?? null, stake: c.state === 'on' || c.state === 'asked' ? [c.from, c.to].includes(this.belt(c.league).holder ?? '') || !this.belt(c.league).holder : false });
+  private teamIn = (key: string, l: League) => (this.racer(key)?.seats.find((s) => s.league === l) ?? this.racer(key)?.seats[0])?.team;
+  private showQuote = (q: Quote) => ({ id: q.id, key: q.key, name: this.nameOf(q.key), team: this.teamIn(q.key, q.league), league: q.league, round: q.round, track: q.track, q: q.q, text: q.text, at: q.at, ...(q.about ? { about: { key: q.about, name: this.nameOf(q.about) } } : {}), ...(q.reply ? { reply: q.reply.text } : {}) });
+  private showBelt = (l: League) => { const b = this.belt(l); return { league: l, holder: b.holder && { key: b.holder, name: this.nameOf(b.holder), team: this.teamIn(b.holder, l) }, defences: b.defences, since: this.grid.races.find((r) => r.round === b.since)?.track ?? null }; };
+  /** What the whole site may show. Nothing private is in here: no approaches, no trials, no accounts. */
+  open_() {
+    const now = this.out.now(), week = (t?: number) => !!t && now - t < 7 * DAY;
+    return {
+      calls: LEAGUES.flatMap((l) => { const r = this.list('call', (c) => c.league === l && (c.state === 'on' || c.state === 'done')), last = Math.max(0, ...r.map((c) => c.round)); return r.filter((c) => c.round === last || c.state === 'on').map(this.showCall); }),
+      belts: LEAGUES.map(this.showBelt), quotes: newest(this.list('quote', (q) => !q.down)).slice(0, 80).map(this.showQuote),
+      open: this.list('offer', (o) => o.state === 'on' && o.level === 'everyone').map((o) => ({ key: o.key, name: this.nameOf(o.key), team: this.homeTeam(o.key) ?? null, league: this.racer(o.key)?.seats[0]?.league ?? null, when: o.when, at: o.at, asked: this.list('talk', (t) => t.key === o.key && t.from === 'boss' && live(t)).length })),
+      rumours: newest(this.list('rumour', (r) => r.state !== 'off' && (live(r) || week(r.ended)))).map((r) => ({ id: r.id, key: r.key, name: this.nameOf(r.key), from: this.homeTeam(r.key) ?? null, team: r.team, league: this.grid.teams.find((t) => t.name === r.team)?.league ?? 'L1', when: r.when, at: r.at, state: r.state })),
+      moods: Object.fromEntries([...new Set(this.list('said').map((s) => s.key))].map((k) => [k, this.mood(k)] as const).filter(([, m]) => m.shown).map(([k, m]) => [k, { v: Math.round(m.v), says: m.says }])),
+    };
+  }
+  /** Accepted call-outs for the next round, for the Paddock Market's head to heads. */
+  pairs(): { round: number; pairs: Record<League, [string, string][]> } | null {
+    const on = this.list('call', (c) => c.state === 'on'); if (!on.length) return null; const round = Math.min(...on.map((c) => c.round));
+    return { round, pairs: Object.fromEntries(LEAGUES.map((l) => [l, on.filter((c) => c.league === l && c.round === round).map((c) => [c.from, c.to])])) as Record<League, [string, string][]> };
+  }
+  /** Everything one person's Motorhome needs. */
+  view(me: Person) {
+    const r = this.racer(me.key), now = this.out.now();
+    const talk = (t: Talk) => ({ id: t.id, key: t.key, name: this.nameOf(t.key), team: t.team, home: this.homeTeam(t.key) ?? null, when: t.when, from: t.from, state: t.state, until: t.until });
+    const trial = (t: Trial) => ({ id: t.id, key: t.key, name: this.nameOf(t.key), team: t.team, home: this.homeTeam(t.key) ?? null, league: t.league, from: t.from, state: t.state, laps: t.laps, of: this.s.trialLaps, best: t.best && lapTime(t.best), says: t.best ? this.verdict(t) : null, until: t.until });
+    const rum = (x: Rumour) => ({ id: x.id, key: x.key, name: this.nameOf(x.key), team: x.team, when: x.when, state: x.state, until: x.until }), on = (t: Trial) => ['asked', 'on', 'done'].includes(t.state);
+    return {
+      ok: true as const, name: me.name, admin: me.admin, now,
+      driver: r && {
+        key: r.key, name: r.name, seats: r.seats, next: r.next ?? null, mood: this.mood(r.key), wait: this.rumourOf(r.key) ? null : this.wait(r.key, 'rumour'),
+        leagues: this.leagues(r.key).map((l) => { const n = this.next(l), t = this.grid.table[l], i = t.findIndex((x) => x.key === r.key); return { league: l, next: n ? { round: n.round, track: n.track ?? '', lock: n.lock[l] } : null, place: i < 0 ? null : i + 1, belt: this.showBelt(l), rivals: n ? this.rivals(r.key, l) : [] }; }),
+        offer: this.offerOf(r.key) ?? null, rumour: (() => { const x = this.rumourOf(r.key) ?? newest(this.list('rumour', (x) => x.key === r.key && x.state !== 'off' && now - (x.ended ?? 0) < 7 * DAY))[0]; return x ? rum(x) : null; })(),
+        talks: newest(this.list('talk', (t) => t.key === r.key && live(t))).map(talk), trials: newest(this.list('trial', (t) => t.key === r.key && on(t))).map(trial),
+        calls: newest(this.list('call', (c) => (c.from === r.key || c.to === r.key) && ['asked', 'on', 'done', 'no'].includes(c.state))).sort((a, b) => ['asked', 'on'].indexOf(b.state) - ['asked', 'on'].indexOf(a.state)).slice(0, 8).map(this.showCall),
+        press: this.list('ask', (a) => a.key === r.key && a.done < a.list.length && now < a.until).sort((a, b) => b.round - a.round || Number(!!a.reply) - Number(!!b.reply)).map((a) => ({ id: a.id, track: a.track, until: a.until, n: a.done + 1, of: a.list.length, reply: !!a.reply, q: a.list[a.done] })),
+        quotes: newest(this.list('quote', (q) => q.key === r.key && !q.down)).slice(0, 10).map(this.showQuote),
+      },
+      teams: me.teams.map((name) => ({
+        name, league: this.grid.teams.find((t) => t.name === name)?.league ?? 'L1', rumours: newest(this.list('rumour', (x) => x.team === name && live(x))).map(rum), talks: newest(this.list('talk', (t) => t.team === name && live(t))).map(talk), trials: newest(this.list('trial', (t) => t.team === name && on(t))).map(trial),
+        market: this.grid.racers.filter((x) => x.id && this.reachable(x.key, name) && !this.talkWith(x.key, name)).map((x) => { const o = this.offerOf(x.key), m = this.mood(x.key); return { key: x.key, name: x.name, team: x.seats[0]?.team ?? null, league: x.seats[0]?.league ?? null, when: o?.when ?? 'now', open: !!o, public: o?.level === 'everyone', says: m.shown ? m.says : null }; }).sort((a, b) => Number(b.open) - Number(a.open) || a.name.localeCompare(b.name)),
+      })),
+      scout: me.teams.length ? this.grid.racers.filter((x) => x.id).map((x) => ({ key: x.key, name: x.name, team: x.seats[0]?.team ?? null })).sort((a, b) => a.name.localeCompare(b.name)) : [],
+      grid: this.grid.teams.filter((t) => t.bosses.length).map((t) => ({ name: t.name, league: t.league })),
+      news: newest(this.list('news', (n) => n.to === me.key || me.teams.some((t) => n.to === `team:${t}`))).slice(0, 12).map((n) => ({ text: n.text, at: n.at })),
+      lines: { challenge: CHALLENGE.map((a) => a.text), accept: ACCEPT.map((a) => a.text), tones: CHALLENGE.map((a) => a.tone) },
+    };
+  }
+
+  // ---------- Trying it out (hidden mode and the demo only) ----------
+  /** Makes up a result for the next round, so call-outs and the press pen can be seen working. */
+  madeUp(l: League): Reply {
+    if (this.s.mode === 'open') return no('Test rounds are only for hidden mode.');
+    const race = this.next(l); if (!race) return no('There is no round left to run.');
+    const field = this.grid.racers.flatMap((r) => { const s = r.seats.find((x) => x.league === l && x.role === 'main'); return s ? [{ key: r.key, team: s.team }] : []; });
+    for (const c of this.list('call', (c) => c.league === l && c.round === race.round && c.state === 'on')) for (const k of [c.from, c.to]) if (!field.some((f) => f.key === k)) field.push({ key: k, team: this.teamIn(k, l) ?? '' });
+    const pace = new Map(this.grid.table[l].map((t, i) => [t.key, i])), order = field.map((f) => ({ ...f, at: (pace.get(f.key) ?? 14) + Math.random() * 12 })).sort((a, b) => a.at - b.at), outs = 1 + Math.floor(Math.random() * 2);
+    this.save('fake', { id: `${l}:${race.round}`, league: l, round: race.round, track: race.track ?? '', final: true, races: [{ place: Object.fromEntries(order.map((o, i) => [o.key, i >= order.length - outs ? 'DNF' : i + 1])), team: Object.fromEntries(order.map((o) => [o.key, o.team])) }] });
+    // The press come straight away, whatever the date says.
+    this.drop('mark', `${l}:${race.round}`); const was = this.grid.races; this.grid = { ...this.grid, races: was.map((r) => (r.round === race.round ? { ...r, date: new Date(this.out.now()).toISOString().slice(0, 10) } : r)) };
+    this.tick(); this.grid = { ...this.grid, races: was };
+    return yes(`${race.track} is done. The result is made up.`);
+  }
+  /** Sets laps for whoever is on a trial. */
+  madeLaps(): Reply {
+    const on = this.trialsOf((t) => t.state === 'on'); if (!on.length) return no('Nobody is on a trial right now.');
+    for (const t of on) { const base = 92_000 + Math.random() * 6000, mate = this.grid.racers.find((r) => r.seats.some((s) => s.team === t.team)); this.endTrial({ ...t, laps: this.s.trialLaps, best: Math.round(base + (Math.random() - 0.4) * 900), track: this.next(t.league)?.track, ...(mate ? { mate: { key: mate.key, best: Math.round(base) } } : {}) }); }
+    return yes('Laps set.');
+  }
+  wipe() { for (const k of KINDS) for (const id of [...this.p[k].keys()]) this.drop(k, id); }
+}

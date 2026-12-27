@@ -20,12 +20,14 @@ export const HELMET_SIZE = 0.4259;
 /** Suits with the driver's own name on them, and the team they are for. */
 const OWN: Record<string, string> = { 'frederick-nicholls': 'SKY CLAN eSPORTS', 'mason-clark': 'SKY CLAN eSPORTS' };
 /** A driver keeps one pose, picked by his name, so his page doesn't change with every build. A helmet nobody has drawn from the front gets a pose that looks away. */
-export function poseOf(name: string, front = true): string {
+export function poseOf(name: string, front = true, mood = 0): string {
   let h = 2166136261;
   for (const c of canon(name)) h = Math.imul(h ^ c.codePointAt(0)!, 16777619);
   h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13;
   // Most drivers wear a helmet that hasn't been drawn from the front, so those who can look at the camera do so more often.
-  const can = Object.keys(POSES).flatMap((p) => (POSES[p].head !== 'front' ? [p] : front ? [p, p, p] : []));
+  // Once a driver has shown what he is like in the press pen (src/lib/hub), his pose says so too.
+  const all = Math.abs(mood) < 15 ? Object.keys(POSES) : mood > 0 ? ['one', 'crossed', 'fist', 'hips'] : ['thumb', 'relaxed', 'gloves'];
+  const can = all.flatMap((p) => (POSES[p].head !== 'front' ? [p] : front ? [p, p, p] : []));
   return can[(h >>> 0) % can.length];
 }
 export function suitOf(d: { name: string; team: string; league: string }, pose: string, has = (f: string) => existsSync(join(process.cwd(), 'public', f))): string {

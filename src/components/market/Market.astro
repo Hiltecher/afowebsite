@@ -92,6 +92,7 @@ const dress = await teamDress(), steps = [50, 100, 250].filter((x) => x <= setti
   .pm-vs + .pm-pick { grid-template-columns: minmax(0, 1fr) auto; text-align: right; } .pm-vs + .pm-pick .pm-badge { order: 1; } .pm-vs + .pm-pick > b { text-align: left; } .pm-vs + .pm-pick .pm-name { order: 2; }
   .pm-duel .pm-pick[aria-pressed='true'] { border-top-color: #ff0000; } .pm-duel .pm-pick[aria-pressed='true'] .pm-name span { color: #000; font-weight: 700; } .pm-duel .pm-pick[aria-pressed='true'] .pm-team-tag { display: none; } .pm-duel .pm-pick[aria-pressed='true'] .pm-mine-tag { display: block; }
   .pm-duel:has([aria-pressed='true']) .pm-pick[aria-pressed='false'] { background: #161616; color: #a6a6a6; }
+  .pm-called { grid-column: 1 / -1; justify-self: center; padding: .2rem .9rem; background: #ff0000; color: #000; font-weight: 700; }
   .pm-yn { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; padding: .625rem 0; border-bottom: 1px solid #2b2b2b; } .pm-yn > p { flex: 1 1 240px; font-weight: 700; font-size: 1.125rem; line-height: 1.25; } .pm-yn > div { display: flex; gap: 6px; } .pm-yn .pm-pick { min-width: 108px; }
   .pm-more { margin-top: .75rem; min-height: 48px; font-weight: 700; text-decoration: underline; text-underline-offset: 5px; } .pm-more:hover { color: #ff0000; }
   .pm-slip { flex: 0 0 340px; background: #fff; color: #000; position: sticky; top: 5rem; max-height: calc(100vh - 6rem); overflow-y: auto; } .pm-slip-in { padding: 1.375rem; } .pm-slip h2 { font-size: 2.75rem; font-weight: 900; line-height: 1; } .pm-grab { display: none; } .pm-empty { margin-top: .9rem; font-weight: 600; }
@@ -157,7 +158,7 @@ const dress = await teamDress(), steps = [50, 100, 250].filter((x) => x <= setti
         const x = button(o, badge(o.team), big(side(m, i)), el('div', 'pm-name', el('b', '', o.short), el('span', 'pm-team-tag', o.team ?? ''), el('span', 'pm-mine-tag', 'Your pick'), el('span', '', `Pays ${times(o.odds)}`)));
         x.style.setProperty('--team', dress[teamKey(o.team ?? '')]?.bg ?? '#444'); return x;
       });
-      const vs = el('span', 'pm-vs', 'VS'), d = el('div', 'pm-duel', a, vs, b); vs.setAttribute('aria-hidden', 'true'); d.setAttribute('role', 'group'); d.setAttribute('aria-label', `${m.options[0].short} against ${m.options[1].short}`); return d;
+      const vs = el('span', 'pm-vs', 'VS'), d = el('div', 'pm-duel', m.called && el('p', 'pm-called', 'Call-out'), a, vs, b); vs.setAttribute('aria-hidden', 'true'); d.setAttribute('role', 'group'); d.setAttribute('aria-label', `${m.options[0].short} against ${m.options[1].short}`); return d;
     }
     function versus(title: string, race: string, duels: Market[]) {
       const id = `${race}:h2h`, few = 6, all = whole.has(id) || duels.length <= few + 2, cards = el('div', 'pm-duels', ...(all ? duels : duels.filter((m, i) => i < few || m.options.some((o) => picks.some((p) => p.id === o.id)))).map(duel));

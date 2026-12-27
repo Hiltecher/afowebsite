@@ -52,12 +52,12 @@ function leagueFrom(results: string[][], standings: string[][], teams: string[][
     teams: C.body.map((r) => ({ name: r[1].trim(), pts: num(r[C.total]) })).filter((t) => !withdrawn(t.name)),
   };
 }
-/** Everything, or null if a tab is missing or no longer looks as expected. */
-export function readSheet(csv: Partial<Record<Tab, string>>): SheetData | null {
+/** Everything, or null if a tab is missing or no longer looks as expected. `past` false: this season only, for whoever has no use for the archives. */
+export function readSheet(csv: Partial<Record<Tab, string>>, past = true): SheetData | null {
   const rows = (t: Tab) => tabRows(csv[t] ?? '');
-  if ([...ARCHIVE, ...NOW_TABS].some((t) => !csv[t])) return null;
+  if ([...(past ? ARCHIVE : []), ...NOW_TABS].some((t) => !csv[t])) return null;
   const L1 = leagueFrom(rows('l1Results'), rows('l1Standings'), rows('l1Constructors')), L2 = leagueFrom(rows('l2Results'), rows('l2Standings'), rows('l2Constructors'));
-  const scale = scaleFrom(rows('points')), old = ARCHIVE.map((t) => archiveRaces(rows(t)));
+  const scale = scaleFrom(rows('points')), old = past ? ARCHIVE.map((t) => archiveRaces(rows(t))) : [];
   if (!L1 || !L2 || !scale || old.some((o) => !o.length)) return null;
   const history = old.flat();
   // In the order the ELO goes: round by round, League 1 first.

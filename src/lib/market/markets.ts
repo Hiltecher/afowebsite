@@ -19,7 +19,7 @@ export type Settings = { minPrice: number; maxPrice: number; maxPicks: number };
 export type Entrant = { key: string; name: string; team: string; score: number; /** In a declared lineup. The rest are there only so that prices allow for them. */ sure: boolean };
 export type Option = { id: string; label: string; short: string; /** Chance, before the limits. */ q: number; driver?: string; team?: string };
 export type Kind = 'win' | 'pod' | 'h2h' | 'yn' | 'title';
-export type Market = { id: string; kind: Kind; title: string; options: Option[] };
+export type Market = { id: string; kind: Kind; title: string; options: Option[]; /** The two have called each other out (the Motorhome). */ called?: true };
 /** What a race was drawn from, needed to price picks together. */
 export type Sims = { n: number; races: Record<string, Runs>; seasons: Partial<Record<League, SeasonRuns>>; /** This season's winners before the round, by race. */ before: Record<string, string[]> };
 
@@ -103,6 +103,7 @@ export type BoardInput = {
   field: Entrant[]; weights: Weights; outs: Outs; /** Drivers in championship order, for "neighbours". */ table: string[];
   /** Winners so far this season in this league. */ winners: string[];
   title?: { racers: Racer[]; teams: Record<string, number>; teamWins: Record<string, number>; later: ('feature' | 'sprint')[]; scale: Scale; names: Record<string, string> };
+  /** Drivers who have called each other out for this round: always on offer. */ called?: [string, string][];
   seed: number; settings: Settings; /** The board as it was, so that questions already asked stay. */ old?: Market[]; runs?: number;
 };
 const near = (q: number) => Math.abs(q - 0.5);
@@ -130,8 +131,10 @@ export function makeBoard(x: BoardInput): { markets: Market[]; sims: Sims } {
     // Head to heads: the ones already up, then team-mates, neighbours in the championship and the closest pairs.
     const pairs = new Map<string, [Entrant, Entrant]>(), add = (a?: Entrant, b?: Entrant) => { if (!a || !b || a === b) return false; const k = [a.key, b.key].sort().join(':'); if (pairs.has(k)) return false; pairs.set(k, [a, b]); return true; };
     const find = (k: string) => sure.find((d) => d.key === k), gap = ([a, b]: [Entrant, Entrant]) => Math.abs(a.score - b.score);
+    for (const [a, b] of x.called ?? []) add(find(a), find(b));
+    const called = new Set(pairs.keys());
     kept('h2h').forEach((l) => add(find(l.who[0]), find(l.who[1])));
-    const room = MATES + NEIGHBOURS + CLOSE - pairs.size, order = x.table.map(find).filter((d): d is Entrant => !!d), rank = [...sure].sort((a, b) => b.score - a.score);
+    const room = MATES + NEIGHBOURS + CLOSE - pairs.size + called.size, order = x.table.map(find).filter((d): d is Entrant => !!d), rank = [...sure].sort((a, b) => b.score - a.score);
     const mates = sure.flatMap((a, i) => sure.slice(i + 1).filter((b) => b.team === a.team).map((b) => [a, b] as [Entrant, Entrant])).sort((a, b) => gap(a) - gap(b));
     const next = order.slice(1).map((b, i) => [order[i], b] as [Entrant, Entrant]), close = rank.slice(1).map((b, i) => [rank[i], b] as [Entrant, Entrant]).sort((a, b) => gap(a) - gap(b));
     let left = room;
@@ -139,7 +142,7 @@ export function makeBoard(x: BoardInput): { markets: Market[]; sims: Sims } {
     for (const [a, b] of pairs.values()) {
       const [f, s] = aheadChance(a.score, b.score) >= 0.5 ? [a, b] : [b, a], ahead = q(`${race}:h2h:${f.key}:${s.key}`);
       const side = (p: Entrant, o: Entrant, v: number): Option => ({ id: `${race}:h2h:${p.key}:${o.key}`, label: `${p.name} beats ${o.name}${inIt}`, short: p.name, q: v, driver: p.name, team: p.team });
-      out.push({ id: `${race}:h2h:${[a.key, b.key].sort().join(':')}`, kind: 'h2h', title: nth ? `Who finishes ahead in race${nth}?` : 'Who finishes ahead?', options: [side(f, s, ahead), side(s, f, 1 - ahead)] });
+      out.push({ id: `${race}:h2h:${[a.key, b.key].sort().join(':')}`, kind: 'h2h', title: nth ? `Who finishes ahead in race${nth}?` : 'Who finishes ahead?', options: [side(f, s, ahead), side(s, f, 1 - ahead)], ...(called.has([a.key, b.key].sort().join(':')) ? { called: true as const } : {}) });
     }
 
     // Yes or no. Each question is the one closest to a coin toss, and stays the same once asked.

@@ -89,6 +89,21 @@ The bot needs View Channel and Read Message History on the news channel, and the
 - `liveUrl` in `src/data/season5.json` is the hub's address. Empty it to take the Race Centre out of the menu. The menu link turns red from half an hour before League 1 qualifying until League 2's race is over.
 - Emperor's live feed isn't a documented API, so an update on their side could change it. Results and points still come from the Sheet.
 
+## The Motorhome
+
+The drivers' own area at `/motorhome`, and the team bosses'. The switch is `mode` in `src/data/hub.json`: `off` (nothing exists), `hidden` (administrators only, in a test book that never counts, and nobody else gets a message) or `open` (in the menu, for every member). Going from hidden to open starts with an empty book.
+
+Four things live there, and each one ends somewhere else in the league. The rules are in `src/lib/hub/engine.ts` (no AI anywhere), the written questions and answers in `src/lib/hub/press.ts`.
+
+- **Moves.** A driver tells team bosses, or everyone, that he is open to offers, or links himself with a team. The team's boss answers. Talks lead to the usual `/sign`; once that contract is in `contracts.json` the rumour shows as a done deal. Two weeks without an answer and it goes cold. Public ones show on `/transfers` and the driver's page. Who approached whom stays private.
+- **Trials.** A driver or a boss asks for one. While it is on, the bot reads that league's practice times every five minutes from the server's official web API. After ten laps the boss gets his best lap next to the team's own drivers'. The server doesn't say when a lap was driven, so his best time in that practice session counts even if it was set just before the trial.
+- **Call-outs.** One per driver, league and round, until that league's qualifying. They show in the Race Centre and are always on offer as a head to head in Paddock Market. They are settled once results are final: an hour after reports close, and never while the round is `provisionalRound`. Two sprints: more races ahead, then the better finish. Each league has a belt that goes to whoever beats the holder; turning down two in a row costs the holder the belt.
+- **Press pen.** Two questions after each round, picked by what the results show, for six days. Every answer has a tone, which moves the driver along the bar from sportsman to showman. The bar shows after three answers, and his pose on his driver page follows it at the next build. A driver can put an answer in his own words; administrators can take a quote down. A driver who is named may answer back once.
+
+Who is who goes by Discord account only, never by name: drivers from the contracts and signups, bosses from `/manager`. A driver with no account on record can't take part. Everything is kept in a Durable Object (`contracts-bot/src/hub.ts`), nothing in this repo. The public address (`/hub/api/public`) holds names, teams and quotes, and no accounts.
+
+**To try it:** on any preview, `/motorhome/?demo` runs the same rules in the browser with the real grid and invented accounts. What you do there shows on that preview's other pages in the same tab. It doesn't run on afoleague.uk.
+
 ## Contracts and transfers
 
 `/transfers` lists every signing, release and role change this season, the rumour mill (moves the board hasn't ruled on), and every team's contracts. Team and driver pages show the same contracts. It all comes from **`src/data/contracts.json`**. The rules that both the site and the bot use are in `src/lib/contract-rules.ts`, and the numbers you can change (seat limits, Sparks Law settings, the team list) are in `src/data/contract-rules.json`.

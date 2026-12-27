@@ -1,0 +1,7 @@
+---
+// /motorhome. Not under src/pages for the same reason as Paddock Market: while the switch in src/data/hub.json is "off" nothing of it may be built.
+import Layout from '../../layouts/Layout.astro';
+import Hub from './Hub.astro';
+import { hubMode } from '../../lib/hub/art';
+---
+<Layout title="The Motorhome" description="Your own place in the AFO paddock: call out a rival, look for a seat, and face the press." noindex={hubMode !== 'open'}><Hub /></Layout>

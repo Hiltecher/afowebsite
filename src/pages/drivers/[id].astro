@@ -2,6 +2,7 @@
 import Layout from '../../layouts/Layout.astro';
 import BigStats from '../../components/BigStats.astro';
 import Facts from '../../components/Facts.astro';
+import Seen from '../../components/hub/Seen.astro';
 import MarkKey from '../../components/MarkKey.astro';
 import DriverCard from '../../components/directory/DriverCard.astro';
 import DriverStage from '../../components/directory/DriverStage.astro';
@@ -62,6 +63,7 @@ const h2h = mates.flatMap((m) => {
     <DriverStage driver={driver} />
     <Facts items={facts} />
   </section>
+  <Seen kind="driver" driver={driver.name} />
 
   <section class="bg-white text-black">
     <div class="max-w-6xl mx-auto px-5 py-14 md:py-[72px] space-y-16 md:space-y-[84px]">
