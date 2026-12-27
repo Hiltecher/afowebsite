@@ -27,8 +27,18 @@ The upload page (`src/pages/garage/upload.astro`) draws a car in the manager's b
 
 1. `plates.py 1120 64` (Blender, `POSE=hips` and so on) reads the game's driver model, poses him (`scene.py`), gives him a HANS device (`hans.py`) and renders layers: light, shine, rim light, and which dot of the suit's paint file shows where.
 2. `atlas.py` finds where the paint file sits on the body, and `suitpaint.py` paints a suit in a team's colours for teams whose skins have none.
-3. `teams.py public/drivers hips` dresses him for every team. A new team, colour or logo only needs this step.
-4. `fronts.py` draws helmets facing the camera (`-f.webp` in `public/helmets`).
+3. `teams.py public/drivers hips` dresses him for every team.
+4. `kit.py <this folder> afo-driver-suits.bin <gloves .dds> <stock suit .dds>...` packs those layers for the upload page (4 MB). Send it once: `/garage` with "Upload my skins folders" in Discord, then choose or drop the file on that page. The bot keeps it privately (KV `driver:suits`). Only needed again if the poses or the model change. Never commit it.
+5. `fronts.py` draws helmets facing the camera (`-f.webp` in `public/helmets`).
+
+### New suits draw themselves
+
+When a livery is uploaded, `src/scripts/suit.ts` dresses the driver in the skin's suit (`2016_Suit_DIFF.dds`, and `2016_Gloves_DIFF.dds` if there is one) in the manager's browser. Once approved, the pictures are kept with the car (`suit` in `src/data/garage.json`) and `suitOf` in `src/lib/suits.ts` prefers them to `public/drivers`.
+
+- **No suit in the skin, a plain one, or one that comes with the game or the cars:** the pictures stay as they are. A team that has none yet gets a suit in its colour, with its name, and its logo if the site has it.
+- **Who wears it:** the driver named in the skin, and otherwise everyone at the team, going by its newest season car. SKY CLAN's suits have the drivers' names on them (`OWN` in `suits.ts`), so there only the named driver changes.
+- **A one-off livery** never changes the suit.
+- **A browser that can't draw it:** the livery still goes in, and "Draw them now" on the skins page draws the suit later.
 
 5. **Rivals:** `lead`, `shadow` and `aside` are the poses on the posters of two rivals (`TOP=1.50 BOT=.42 AR=.95 POSE=lead plates.py 1000 56`, then `teams.py` as above). `helmets.py` draws every helmet from the front (`-f`) and from behind (`-b`), `plains.py` paints the team-colour ones, and `night.py` makes the haze behind them. `src/lib/shadow.ts` says who stands in front. `aside` is for helmets with no picture from behind.
 

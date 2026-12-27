@@ -42,8 +42,20 @@ body { font-family: var(--font-sans); font-size: 1.0625rem; line-height: 1.55; }
 .tower .sub { display: block; font-size: 0.875rem; font-weight: 500; opacity: 0.68; }
 .tower .gap { text-align: right; font-size: 0.9375rem; opacity: 0.68; white-space: nowrap; }
 .tower .pts { text-align: right; font-family: var(--font-display); font-weight: 800; font-size: 1.625rem; line-height: 1; }
+.tower .pts small { display: none; font-family: var(--font-sans); font-size: 0.875rem; font-weight: 500; opacity: 0.68; margin-top: 0.2rem; white-space: nowrap; }
 .tower .tab { display: inline-block; width: 0.3125rem; height: 1.15rem; margin-right: 0.6rem; vertical-align: -0.2rem; }
 .tower a { text-decoration: none; }
+/* Standings: a full name keeps to one line. On a phone the gap sits under the points, as the team sits under the driver. */
+@media (min-width: 1280px) { .tower-fit:has(.team) :is(th, td) { padding-inline: 0.45rem; } .tower-fit:has(.team) .pos { width: 3rem; } .tower-fit .name.team { font-size: 1rem; letter-spacing: -0.01em; } .tower-fit .team .tab { margin-right: 0.35rem; } }
+@media (max-width: 560px) {
+  .tower-fit th, .tower-fit td { padding: 0.55rem 0.3rem; } .tower-fit :is(.gap, th.g) { display: none; } .tower-fit .pts small { display: block; } .tower-fit .pts small:empty { display: none; }
+  .tower-fit .pos { width: 2.35rem; padding-left: 0.5rem; font-size: 1.5rem; } .tower-fit .pts { width: 3.25rem; padding-right: 0; } .tower-fit .name { font-size: clamp(0.9375rem, 4.6vw, 1.0625rem); text-wrap: balance; }
+}
+@media (max-width: 400px) { .tower-fit .team .tab { display: none; } }
+@media (max-width: 375px) { .tower-fit .name.team { font-size: 0.9375rem; padding-inline: 0.25rem 0; } }
+@media (max-width: 345px) {
+  .tower-fit .name .items-center > .inline-grid { width: 1.5rem; height: 1.5rem; padding: 0.2rem; margin-right: 0.4rem; } .tower-fit .name.team { font-size: 0.84375rem; letter-spacing: -0.015em; } .tower-fit .sub { font-size: 0.8125rem; }
+}
 .tower a:hover { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 2px; }
 
 /* ---- Start gantry (hero) ---- */

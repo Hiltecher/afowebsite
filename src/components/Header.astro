@@ -27,7 +27,7 @@ const groups: Group[] = [
   ] },
   { label: 'Records', items: [
     { href: '/history', label: 'History', note: 'Every season so far' },
-    { href: '/rivalries', label: 'Rivalries', note: 'Belts, call-outs and old scores' },
+    { href: '/rivalries', label: 'Rivalries', note: (hub.mode as string) === 'open' ? 'Belts, call-outs and old scores' : 'Who has the upper hand' },
     { href: '/trophy-room', label: 'Trophy Room', note: 'Champions and honours' },
     { href: '/elo', label: 'ELO', note: 'All-time driver rating' },
   ] },

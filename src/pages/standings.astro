@@ -34,7 +34,7 @@ const gap = (rows: any[], r: any) => (r.pos === rows[0]?.pos ? '' : `−${rows[0
       {leagues.length === 0 && <p class="text-xl font-semibold">Standings are not available right now. Check back after the next race.</p>}
 
       {leagues.length > 1 && (
-        <div class="flex gap-x-8 border-b-2 border-black" role="tablist" aria-label="League">
+        <div class="flex gap-x-6 min-[360px]:gap-x-8 border-b-2 border-black" role="tablist" aria-label="League">
           {leagues.map((l, i) => <button type="button" role="tab" data-league={l.id} aria-selected={i === 0 ? 'true' : 'false'} class="lg-tab display" style={`--e:${l.edge}`}>{l.title}</button>)}
         </div>
       )}
@@ -58,15 +58,15 @@ const gap = (rows: any[], r: any) => (r.pos === rows[0]?.pos ? '' : `−${rows[0
             <div class="xl:col-span-3">
               <h3 class="text-3xl font-bold mb-2">Drivers</h3>
               <div class="overflow-x-auto">
-                <table class="tower tower-light">
-                  <thead><tr><th>Pos</th><th>Driver</th><th class="r">Gap</th><th class="r">Points</th></tr></thead>
+                <table class="tower tower-light tower-fit">
+                  <thead><tr><th>Pos</th><th>Driver</th><th class="r g">Gap</th><th class="r">Points</th></tr></thead>
                   <tbody>
                     {shown.map((d) => (
                       <tr>
                         <td class="pos">{d.pos}</td>
                         <td class="name"><span class="tab" style={`background:${d.color}`}></span>{has(d.name) ? <a href={`/drivers/${slug(d.name)}`}>{d.name}</a> : d.name}<span class="sub ml-[0.9rem]">{d.team}</span></td>
                         <td class="gap">{gap(data!.drivers, d)}</td>
-                        <td class="pts">{d.pts}</td>
+                        <td class="pts">{d.pts}<small>{gap(data!.drivers, d)}</small></td>
                       </tr>
                     ))}
                   </tbody>
@@ -85,8 +85,8 @@ const gap = (rows: any[], r: any) => (r.pos === rows[0]?.pos ? '' : `−${rows[0
             <div class="xl:col-span-2">
               <h3 class="text-3xl font-bold mb-2">Constructors</h3>
               <div class="overflow-x-auto">
-                <table class="tower tower-light">
-                  <thead><tr><th>Pos</th><th>Team</th><th class="r">Gap</th><th class="r">Points</th></tr></thead>
+                <table class="tower tower-light tower-fit">
+                  <thead><tr><th>Pos</th><th>Team</th><th class="r g">Gap</th><th class="r">Points</th></tr></thead>
                   <tbody>
                     {data!.teams.map((t, i) => {
                       const drop = title === 'League 1' && i >= data!.teams.length - 2;
@@ -94,9 +94,9 @@ const gap = (rows: any[], r: any) => (r.pos === rows[0]?.pos ? '' : `−${rows[0
                       return (
                         <tr class:list={[drop && 'relegated', up && 'promoted']}>
                           <td class="pos">{t.pos}</td>
-                          <td class="name"><span class="tab" style={`background:${t.color}`}></span><TeamLogo team={t.name} size="xs" alt="" class="mr-2" /><a href={teamPage(t.name)}>{t.name}</a></td>
+                          <td class="name team"><span class="flex items-center"><span class="tab shrink-0" style={`background:${t.color}`}></span><TeamLogo team={t.name} size="xs" alt="" class="mr-2" /><a href={teamPage(t.name)}>{t.name}</a></span></td>
                           <td class="gap">{gap(data!.teams, t)}</td>
-                          <td class="pts">{t.pts}</td>
+                          <td class="pts">{t.pts}<small>{gap(data!.teams, t)}</small></td>
                         </tr>
                       );
                     })}
@@ -121,8 +121,9 @@ const gap = (rows: any[], r: any) => (r.pos === rows[0]?.pos ? '' : `−${rows[0
 </Layout>
 
 <style>
-  .lg-tab { font-size: clamp(2.5rem, 7vw, 4.5rem); padding: 0 0 .55rem; border-bottom: 8px solid transparent; margin-bottom: -2px; color: rgb(0 0 0 / .5); cursor: pointer; }
+  .lg-tab { font-size: clamp(2.5rem, 7vw, 4.5rem); white-space: nowrap; padding: 0 0 .55rem; border-bottom: 8px solid transparent; margin-bottom: -2px; color: rgb(0 0 0 / .5); cursor: pointer; }
   .lg-tab[aria-selected="true"] { color: #000; border-color: var(--e); } .lg-tab:hover { color: #000; }
+  @media (max-width: 359px) { .lg-tab { font-size: 2.2rem; } }
   .tab-dot { display: inline-block; width: 5px; height: 1.1rem; margin-right: .6rem; vertical-align: -.2rem; }
 </style>
 <script>

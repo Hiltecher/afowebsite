@@ -25,7 +25,7 @@ const top = duels[0]?.list[0], order = (t: string) => TIERS.findIndex((x) => x.k
 const teams = [...(rivalries ?? [])].sort((x, y) => order(x.tier) - order(y.tier) || (x.best ?? 99) - (y.best ?? 99)), now = teams.filter((r) => r.status === 'active' && r.tier !== 'paper'), rest = teams.filter((r) => !now.includes(r));
 ---
 
-<Layout title="Rivalries" description="Who is fighting whom in Assetto Formula Open: the belts, the call-outs, the closest drivers and the great team rivalries.">
+<Layout title="Rivalries" description={`Who is fighting whom in Assetto Formula Open: ${hubMode === 'open' ? 'the belts, the call-outs, ' : ''}the closest drivers and the great team rivalries.`}>
   <PageHeader photo={photos.istanbul} intro="Who is fighting whom, and who has the upper hand." title="Rivalries" tone="black" />
   <Look />
   <Seen kind="belts" />

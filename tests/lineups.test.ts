@@ -94,7 +94,7 @@ describe('/lineup', () => {
   });
   it('retries when two managers write at once, and keeps the lineup if Discord refuses the post', async () => {
     race409 = 2; broken = true;
-    expect(await kv({ driver1: '1' })).toMatch(/✅[\s\S]*saved, but I couldn't update the post/);
+    expect(await kv({ driver1: '1' })).toMatch(/✅[\s\S]*saved, but I couldn't update the lineup post/);
     expect(doc.rounds[7].L1!.teams['KV Group'].drivers[0].name).toBe('Ann One');
   });
   it('offers only drivers who can race that round', async () => {

@@ -231,7 +231,7 @@ describe('safety', () => {
     expect(await cmd({}, who('adm'), deps(undefined, emperor(fake, servers, 'bot', 'no')))).toMatch(/didn't accept the bot's username or password/);
     expect(await cmd({}, who('adm'), deps(undefined, emperor(fake, servers)))).toMatch(/isn't switched on yet/);
     expect(await serverStatus(deps())).toBe('League 1 server: not switched on (needs SERVER_USERNAME and SERVER_PASSWORD).\nLeague 2 server (BOT TEST copy): logged in, 7 cars, practice is on, 0 drivers on.');
-    site.down = true; expect(await cmd()).toMatch(/Nothing was changed: The race server answered 502/);
+    site.down = true; expect(await cmd()).toMatch(/nothing was changed: The race server answered 502/);
     site.down = false; site.text = '<html>'; expect(await cmd()).toMatch(/may not have permission/);
     expect(await cmd({ league: 'L1' })).toMatch(/League 1's server isn't switched on/);
   });

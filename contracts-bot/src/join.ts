@@ -1,17 +1,17 @@
 // Joining AFO: the Verify button in #non-verified, and the driver signup form in #driver-signup.
 // Public details go to src/data/drivers.json. Steam IDs stay in KV ("steam:<discord id>"), because the repo is public.
 import { isAdmin, isBoard, opts, reply, type Deps, type Interaction } from './bot';
+import { commitTo, Half, later, plainly, trouble } from './answer';
 import { recheckDriver } from './server';
 import { cleanName, norm } from '../../src/lib/contract-rules';
 import { flagOf, parseNation, parseSteam, type DriversDoc, type DriverRecord } from '../../src/lib/driver-rules';
 
-const EPHEMERAL = 64, RED = 0xe2001a, DAY = 86_400_000;
+const RED = 0xe2001a, DAY = 86_400_000;
 /** Discord accounts younger than this wait for an admin. */
 export const NEW_ACCOUNT_DAYS = 7;
 export const JOIN_COMMANDS = ['join-setup', 'driver'];
 export const JOIN_BUTTONS = ['vf', 'vfa', 'vfr', 'su'];
 const VERIFY_CHANNEL = 'non-verified', SIGNUP_CHANNEL = 'driver-signup';
-const message = (e: any) => String(e?.message ?? e).slice(0, 300);
 const created = (id: string) => Number((BigInt(id) >> 22n) + 1420070400000n);
 const button = (custom_id: string, label: string, style = 3) => ({ type: 2, style, label, custom_id });
 const row = (...components: unknown[]) => [{ type: 1, components }];
@@ -24,26 +24,19 @@ async function memberRole(d: Deps) {
   if (!r) throw new Error(`There is no role named "${d.config.memberRoleName ?? 'Member'}".`);
   return r.id;
 }
-/** Answer privately at once, then fill it in when the work is done. */
-function later(i: Interaction, d: Deps, work: Promise<unknown>) {
-  d.defer(work.catch((e) => { console.error(e); return `Something went wrong: ${message(e)}`; })
-    .then((x) => d.editOriginal(i.token, typeof x === 'string' ? { content: x.slice(0, 1990), allowed_mentions: { parse: [] } } : x)));
-  return { type: 5, data: { flags: EPHEMERAL } };
-}
-
 // ---------- Commands ----------
 export async function joinCommand(i: Interaction, d: Deps) {
   if (!d.discord || !d.drivers) return reply('Joining is not set up on this Worker.');
   const name = i.data!.name, o = opts(i);
   if (!isAdmin(i.member, d)) return reply('Only administrators can use this command.');
-  if (name === 'driver') return later(i, d, edit(d, o));
-  return later(i, d, (async () => {
+  if (name === 'driver') return later(i, d, () => edit(d, o), { check: 'their details on the website\'s drivers page' });
+  return later(i, d, async () => {
     const verify = o.panel === 'verify', where = verify ? VERIFY_CHANNEL : SIGNUP_CHANNEL;
     await d.discord!.post(where, verify
       ? { embeds: [{ title: 'Welcome to Assetto Formula Open', color: RED, description: `Press **Verify** to see the rest of the server.\n\nWant to race? Once you're in, fill in the signup form in ${await channel(d, SIGNUP_CHANNEL)}.` }], components: row(button('vf', 'Verify')) }
       : { embeds: [{ title: 'Sign up to race', color: RED, description: "Press the button and fill in the form. You'll need your Steam profile link or friend code.\n\nOnce you're signed up, team managers can sign you. Your car number comes from your team. Press the button again any time to change your details." }], components: row(button('su', 'Sign up to race')) });
     return `Posted in ${await channel(d, where)}. Pin it there so it stays easy to find.`;
-  })());
+  }, { check: 'the channel' });
 }
 
 /** Admin: add or fix someone's details. Anything left out stays as it is. */
@@ -62,7 +55,7 @@ export async function joinButton(i: Interaction, d: Deps, action: string, id: st
   if (!d.discord || !d.drivers) return reply('Joining is not set up on this Worker.');
   const me = i.member!.user.id;
   if (action === 'su') return form(d, me);
-  if (action === 'vf') return later(i, d, verify(i, d));
+  if (action === 'vf') return later(i, d, () => verify(i, d), { check: 'whether you can see the rest of the server', again: 'Press Verify again in a minute. If it keeps happening, message an administrator.' });
 
   if (!isBoard(i.member, d)) return reply('Only admins can let people in.');
   const who = i.member!.user.username;
@@ -70,12 +63,11 @@ export async function joinButton(i: Interaction, d: Deps, action: string, id: st
     await d.kv.put(`vf:${id}`, 'no', { expirationTtl: 60 * 60 * 24 * 30 });
     return { type: 7, data: { content: `<@${id}> was not let in (${who}).`, embeds: [], components: [], allowed_mentions: { parse: [] } } };
   }
-  d.defer((async () => {
+  return later(i, d, async () => {
     await d.discord!.addRole(id, await memberRole(d), `Verified by ${who}`);
-    await d.kv.delete(`vf:${id}`);
-    await d.editOriginal(i.token, { content: `✅ <@${id}> was let in by ${who}.`, embeds: [], components: [], allowed_mentions: { parse: [] } });
-  })().catch((e) => d.editOriginal(i.token, { content: `Couldn't let <@${id}> in: ${message(e)}`, allowed_mentions: { parse: [] } })));
-  return { type: 6 };
+    await d.kv.delete(`vf:${id}`).catch((e) => console.error('could not clear the wait', e)); // it runs out by itself
+    return { content: `✅ <@${id}> was let in by ${who}.`, embeds: [], components: [], allowed_mentions: { parse: [] } };
+  }, { update: true, check: 'their roles', failed: (why) => ({ content: `Couldn't let <@${id}> in: ${why}`, allowed_mentions: { parse: [] } }) });
 }
 
 async function verify(i: Interaction, d: Deps): Promise<string> {
@@ -100,7 +92,9 @@ async function verify(i: Interaction, d: Deps): Promise<string> {
 type Answers = { name: string; steam: string; nation: string };
 async function form(d: Deps, me: string) {
   // Bring back what they typed if the last try was refused, or their current details.
-  const [draft, { doc }, steam] = await Promise.all([d.kv.get(`sud:${me}`), d.drivers!.read(), d.kv.get(`steam:${me}`)]);
+  // A form can't wait: if this takes too long or fails, it opens empty.
+  const [draft, { doc }, steam] = await Promise.race([Promise.all([d.kv.get(`sud:${me}`), d.drivers!.read(), d.kv.get(`steam:${me}`)]), new Promise<[null, { doc: { drivers: DriverRecord[] } }, null]>((r) => setTimeout(() => r([null, { doc: { drivers: [] } }, null]), 1300))])
+    .catch((e) => { console.error('could not fill in the form', e); return [null, { doc: { drivers: [] as DriverRecord[] } }, null] as const; });
   const old = doc.drivers.find((x) => x.discordId === me);
   const v: Partial<Answers> = draft ? JSON.parse(draft) : old ? { name: old.name, steam: steam ?? '', nation: flagOf(old.nation) } : {};
   const input = (custom_id: keyof Answers, label: string, placeholder: string, max_length: number) =>
@@ -116,21 +110,22 @@ export async function joinModal(i: Interaction, d: Deps) {
   if (i.data?.custom_id !== 'su' || !d.discord || !d.drivers) return reply('Unknown form.');
   const me = i.member!.user.id, a = {} as Answers;
   for (const r of ((i.data as any).components ?? []) as { components: { custom_id: keyof Answers; value: string }[] }[]) for (const c of r.components) a[c.custom_id] = String(c.value ?? '').trim();
-  return later(i, d, (async () => {
-    const r = await save(d, me, a);
+  const keep = () => d.kv.put(`sud:${me}`, JSON.stringify(a), { expirationTtl: 60 * 60 });
+  return later(i, d, async () => {
+    const r = await save(d, me, a).catch(async (e) => { await keep().catch(() => {}); throw e; });
     if ('error' in r) {
-      await d.kv.put(`sud:${me}`, JSON.stringify(a), { expirationTtl: 60 * 60 });
+      await keep();
       return { content: `Not saved yet. ${r.error}\nPress the button to fix it; your answers are kept.`, components: row(button('su', 'Try again', 1)), allowed_mentions: { parse: [] } };
     }
-    await d.kv.delete(`sud:${me}`);
+    await d.kv.delete(`sud:${me}`).catch(() => {}); // it runs out by itself
     let note = '';
     if (r.isNew) {
       // The button is on every card, so the form is always at the bottom of the channel.
       await d.discord!.post(SIGNUP_CHANNEL, { content: `✅ <@${me}> is ready to race: ${line(r.driver)}\nTeam managers can sign them with \`/sign\`.`, components: row(button('su', 'Sign up to race', 2)), allowed_mentions: { parse: [] } })
-        .catch((e) => { note = "\n(I couldn't post it in the signup channel, but you're saved.)"; console.error('signup card failed', e); });
+        .catch((e) => { note = "\n(I couldn't post it in the signup channel, but you're saved.)"; console.error('signup card failed', e); return trouble(d, i, `<@${me}> is signed up, but the card isn't in #${SIGNUP_CHANNEL}. ${plainly(e)}`); });
     }
     return `${r.isNew ? "You're signed up" : 'Your details are updated'}: ${line(r.driver)}\nSteam: ${r.steamName ? `**${r.steamName}** (${r.steam})` : r.steam}. If that isn't your account, press the button again and correct it.${note}`;
-  })());
+  }, { check: 'your name on the website\'s drivers page', again: 'Press the button again in a few minutes. Your answers are kept.' });
 }
 const line = (x: DriverRecord) => `**${x.name}** ${flagOf(x.nation)}`;
 
@@ -152,33 +147,24 @@ async function save(d: Deps, id: string, a: Answers): Promise<Saved | { error: s
   if (owner && owner !== id) return { error: 'That Steam account is already signed up by someone else. If it is yours, ask an admin.' };
 
   let driver!: DriverRecord, isNew = false;
-  await commit(d, (doc) => {
+  await commitTo(d.drivers!, (doc) => {
     const k = doc.drivers.findIndex((x) => x.discordId === id);
     isNew = k < 0;
     driver = { discordId: id, name, nation, since: k < 0 ? d.now().toISOString().slice(0, 10) : doc.drivers[k].since };
     if (k >= 0 && JSON.stringify(doc.drivers[k]) === JSON.stringify(driver)) return null;
     if (isNew) doc.drivers.push(driver); else doc.drivers[k] = driver;
     return `Drivers: ${name} ${isNew ? 'signed up' : 'updated'}`;
-  });
-  const before = await d.kv.get(`steam:${id}`);
-  if (before && before !== steam) await d.kv.delete(`steamof:${before}`);
-  await d.kv.put(`steam:${id}`, steam);
-  await d.kv.put(`steamof:${steam}`, id);
+  }, "the website's drivers page");
+  let before: string | null = null;
+  try {
+    before = await d.kv.get(`steam:${id}`);
+    if (before && before !== steam) await d.kv.delete(`steamof:${before}`);
+    await d.kv.put(`steam:${id}`, steam);
+    await d.kv.put(`steamof:${steam}`, id);
+  } catch (e) { console.error(e); throw new Half(`The name and nationality are saved, but the Steam ID isn't: ${plainly(e)} Please send it again in a few minutes.`); }
   // He may be in a lineup that is waiting for this.
   if (before !== steam) await recheckDriver(d, id, name).catch((e) => console.error('could not queue the server check', e));
   return { driver, steam, steamName: found?.name, isNew };
-}
-
-/** Read, change and write drivers.json, retrying if two people sign up at once. */
-async function commit(d: Deps, change: (doc: DriversDoc) => string | null) {
-  for (let attempt = 0; ; attempt++) {
-    const { doc, sha } = await d.drivers!.read(), msg = change(doc);
-    if (msg === null) return;
-    try { await d.drivers!.write(doc, sha, msg); return; } catch (e: any) {
-      if (attempt < 4 && /409|conflict|does not match/i.test(String(e?.message))) continue;
-      throw e;
-    }
-  }
 }
 
 /** Look a Steam account up on its public profile page: its ID and name, "none" if there is no such profile, null if unsure. */

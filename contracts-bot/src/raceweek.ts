@@ -4,6 +4,7 @@
 // That posts attendance, opens the lineup posts, and schedules the rest: lineup reminder, lock notice, briefing pings,
 // stream links and the report window. The plan lives in KV ("rw:7"), not in the public repo, because it holds the server password.
 import { isAdmin, isBoard, newId, opts, races, reply, rules, teamName, today, type Deps, type Interaction } from './bot';
+import { Half, later, plainly, trouble } from './answer';
 import { openBoards } from './lineups';
 import { queueCheck } from './server';
 import { reminder } from './liveries';
@@ -54,7 +55,6 @@ export type Plan = {
 type Draft = { plan: Plan; by: string };
 
 const stamp = (t: Date | string, f = 'F') => `<t:${Math.floor(new Date(t).getTime() / 1000)}:${f}>`;
-const message = (e: any) => String(e?.message ?? e).slice(0, 300);
 const raceOf = (round: number) => races.find((r) => r.round === round)!;
 export const loadPlan = async (d: Deps, round: number): Promise<Plan | null> => { const s = await d.kv.get(`rw:${round}`); return s ? JSON.parse(s) : null; };
 const savePlan = (d: Deps, p: Plan) => d.kv.put(`rw:${p.round}`, JSON.stringify(p), { expirationTtl: 60 * 60 * 24 * 60 });
@@ -194,7 +194,7 @@ export async function tick(d: Deps): Promise<string[]> {
         log.push(`R${p.round} ${key}: done`);
       } catch (e) {
         if (p.done[key]) { delete p.done[key]; await savePlan(d, p); }
-        log.push(`R${p.round} ${key}: failed, will retry (${message(e)})`);
+        log.push(`R${p.round} ${key}: failed, will retry (${plainly(e)})`);
       }
     }
   }
@@ -211,7 +211,7 @@ async function askForPlan(d: Deps, race: Race, now: number, log: string[]) {
   try {
     await d.discord!.post('admins', { content: `It's race week: Round ${race.round}, ${race.track}. Nobody has set it up yet. Run \`/raceweek\` to post attendance, open lineups and schedule the pings.`, allowed_mentions: { parse: [] } });
     log.push(`R${race.round}: asked for /raceweek`);
-  } catch (e) { await d.kv.delete(key); log.push(`R${race.round}: could not ask for /raceweek (${message(e)})`); }
+  } catch (e) { await d.kv.delete(key); log.push(`R${race.round}: could not ask for /raceweek (${plainly(e)})`); }
 }
 
 // ---------- Commands ----------
@@ -221,9 +221,7 @@ export async function raceweekCommand(i: Interaction, d: Deps) {
   if (name === 'raceweek') return isAdmin(i.member, d) ? preview(i, d, o) : reply('Only administrators can set up a race week.');
   if (!isBoard(i.member, d)) return reply('Only the board can use this command.');
   const race = races.find((r) => r.date === today(d));
-  const work = name === 'delay' ? delay(d, race, o) : live(d, race, o);
-  d.defer(work.catch((e) => `That didn't work: ${message(e)}`).then((content) => d.editOriginal(i.token, { content })));
-  return { type: 5, data: { flags: EPHEMERAL } };
+  return name === 'delay' ? later(i, d, () => delay(i, d, race, o), { check: '#server-status' }) : later(i, d, () => live(d, race, o), { check: '#live' });
 }
 
 const hhmm = (s: unknown) => { const m = String(s).trim().match(/^([01]?\d|2[0-3])[:.]([0-5]\d)$/); return m ? `${m[1].padStart(2, '0')}:${m[2]}` : null; };
@@ -265,7 +263,7 @@ async function preview(i: Interaction, d: Deps, o: Record<string, any>) {
   return {
     type: 4, data: {
       flags: EPHEMERAL, allowed_mentions: { parse: [] },
-      content: `${old?.attendance ? '**Update** (the attendance post is edited, nobody is pinged again)' : '**Preview.** Nothing is posted yet'}:\n\n${attendanceText(plan, '@Driver @Reserve')}`.slice(0, 1990),
+      content: `${old?.attendance ? '**Update** (the attendance post is edited, nobody is pinged again)' : '**Preview.** Nothing is posted yet'}:\n\n${attendanceText(plan, '@Driver @Reserve')}`,
       embeds: [{ title: 'Then, automatically', color: 0xe2001a, description: schedule(d, plan), ...(notes.length ? { fields: [{ name: 'Check', value: notes.map((n) => `⚠️ ${n}`).join('\n').slice(0, 1024) }] } : {}) }],
       components: [{ type: 1, components: [{ type: 2, style: 3, label: old?.attendance ? 'Update' : 'Post and schedule', custom_id: `rwgo:${id}` }, { type: 2, style: 2, label: 'Cancel', custom_id: `rwno:${id}` }] }],
     },
@@ -277,9 +275,9 @@ export async function raceweekButton(i: Interaction, d: Deps, action: string, id
   const s = await d.kv.get(`rwd:${id}`);
   if (!s) return { type: 7, data: { content: 'This preview has expired. Run /raceweek again.', embeds: [], components: [] } };
   if (!isAdmin(i.member, d)) return reply('Only administrators can set up a race week.');
-  await d.kv.delete(`rwd:${id}`);
+  await d.kv.delete(`rwd:${id}`); // a second press finds nothing to do
   if (action === 'rwno') return { type: 7, data: { content: 'Cancelled. Nothing was posted.', embeds: [], components: [] } };
-  d.defer((async () => {
+  return later(i, d, async () => {
     const { plan: p } = JSON.parse(s) as Draft, out: string[] = [], race = raceOf(p.round);
     const now = await loadPlan(d, p.round); // jobs may have run since the preview
     if (now) { p.done = now.done; p.attendance = now.attendance; p.reports = now.reports; }
@@ -289,32 +287,39 @@ export async function raceweekButton(i: Interaction, d: Deps, action: string, id
       if (p.attendance) await d.discord!.edit(p.attendance.channel, p.attendance.message, body);
       else {
         p.attendance = await d.discord!.open('attendance', '', body);
-        for (const e of ['🟢', '🔵', '❌', '🟡']) await d.discord!.react(p.attendance.channel, p.attendance.message, e);
+        const at = p.attendance;
+        out.push(`✅ Attendance: <#${at.channel}>`);
+        try { for (const e of ['🟢', '🔵', '❌', '🟡']) await d.discord!.react(at.channel, at.message, e); }
+        catch (e) { await trouble(d, i, `the attendance post is up, but not all of its reactions. ${plainly(e)}`); out.push(`⚠️ I couldn't add all four reactions to it, so please add them by hand: 🟢 🔵 ❌ 🟡. ${plainly(e)}`); }
       }
-      out.push(`✅ Attendance: <#${p.attendance.channel}>`);
-    } catch (e) { out.push(`❌ Attendance: ${message(e)}`); }
+      if (!out.length) out.push(`✅ Attendance: <#${p.attendance.channel}>`);
+    } catch (e) { out.push(`❌ Attendance: ${plainly(e)}`); await trouble(d, i, `attendance: ${plainly(e)}`); }
     // Without an attendance post there is nothing to run the week from: leave it unscheduled so it can simply be tried again.
-    if (!p.attendance) { await d.editOriginal(i.token, { content: `${out.join('\n')}\nNothing was scheduled. Fix this and run /raceweek again.`, embeds: [], components: [] }); return; }
-    await savePlan(d, p);
-    await d.kv.put('rw:last', JSON.stringify({ password: p.password, timing: p.timing }));
-    out.push(await openBoards(d, race).catch((e) => `❌ Lineups: ${message(e)}`));
-    await d.editOriginal(i.token, { content: `**Round ${p.round} is set up.**\n${out.join('\n')}`, embeds: [{ title: 'Scheduled', color: 0xe2001a, description: schedule(d, p) }], components: [] });
-  })().catch((e) => d.editOriginal(i.token, { content: `Something went wrong: ${message(e)}`, embeds: [], components: [] })));
-  return { type: 6 };
+    if (!p.attendance) return { content: `${out.join('\n')}\nNothing was scheduled. Fix this and run /raceweek again.`, embeds: [], components: [] };
+    // Saving the plan is what schedules the week, and what stops a second attendance post.
+    await savePlan(d, p).catch(() => savePlan(d, p)).catch((e) => { throw new Half(`The attendance post is up in <#${p.attendance!.channel}>, but the round isn't scheduled: ${plainly(e)} Delete that post and run /raceweek again.`); });
+    await d.kv.put('rw:last', JSON.stringify({ password: p.password, timing: p.timing })).catch((e) => console.error('could not remember the settings', e));
+    out.push(await openBoards(d, race).catch(async (e) => { await trouble(d, i, `lineups: ${plainly(e)}`); return `❌ Lineups: ${plainly(e)} Run \`/lineups-open\` to try again.`; }));
+    return { content: `**Round ${p.round} is set up.**\n${out.join('\n')}`, embeds: [{ title: 'Scheduled', color: 0xe2001a, description: schedule(d, p) }], components: [] };
+  }, { update: true, check: '#attendance', failed: (why, half) => ({ content: half ? `⚠️ ${why}` : `Something went wrong, so nothing was posted: ${why} Run /raceweek again.`, embeds: [], components: [] }) });
 }
 
 /** Race day: push a league (or both) back. Moves the pings still to come, updates attendance and tells the drivers. */
-async function delay(d: Deps, race: Race | undefined, o: Record<string, any>): Promise<string> {
+async function delay(i: Interaction, d: Deps, race: Race | undefined, o: Record<string, any>): Promise<string> {
   const p = race && (await loadPlan(d, race.round));
   if (!p) return "There is no race set up for today, so there's nothing to delay.";
   const which = o.league === 'both' ? LEAGUES : [o.league as League], mins = Number(o.minutes);
   for (const l of which) p.start[l] = new Date(new Date(p.start[l]).getTime() + mins * MIN).toISOString();
   await savePlan(d, p);
-  const who = await ping(d, which.map((l) => roleName[l]));
+  const now = which.map((l) => `${leagueName(l)} now starts ${stamp(p.start[l], 't')}`).join(', ');
+  const who = await ping(d, which.map((l) => roleName[l])).catch(() => ({ text: which.map((l) => `@${roleName[l]}`).join(' '), allowed: { parse: [] as string[], roles: [] as string[] } }));
   const title = which.length === 2 ? 'BOTH LEAGUES' : leagueName(which[0]).toUpperCase();
-  await d.discord!.post('server-status', { content: `${who.text}\n**${title} DELAYED BY ${mins} MINUTES**\n${which.map((l) => `${leagueName(l)} now starts ${stamp(p.start[l], 't')}.`).join('\n')}${o.reason ? `\n${String(o.reason).slice(0, 200)}` : ''}`, allowed_mentions: who.allowed });
-  if (p.attendance) await d.discord!.edit(p.attendance.channel, p.attendance.message, { content: attendanceText(p, (await ping(d, [roleName.main, roleName.reserve])).text), allowed_mentions: { parse: [] } }).catch((e) => console.error('attendance edit failed', e));
-  return `Done. ${which.map((l) => `${leagueName(l)} now starts ${stamp(p.start[l], 't')}`).join(', ')}.`;
+  await d.discord!.post('server-status', { content: `${who.text}\n**${title} DELAYED BY ${mins} MINUTES**\n${which.map((l) => `${leagueName(l)} now starts ${stamp(p.start[l], 't')}.`).join('\n')}${o.reason ? `\n${String(o.reason).slice(0, 200)}` : ''}`, allowed_mentions: who.allowed })
+    .catch((e) => { throw new Half(`The new times are saved (${now}) and the bot's pings follow them, but I couldn't tell the drivers in #server-status: ${plainly(e)} Please post it there yourself. Don't run /delay again, or the time moves twice.`); });
+  let note = '';
+  try { if (p.attendance) await d.discord!.edit(p.attendance.channel, p.attendance.message, { content: attendanceText(p, (await ping(d, [roleName.main, roleName.reserve])).text), allowed_mentions: { parse: [] } }); }
+  catch (e) { console.error('attendance edit failed', e); note = `\n⚠️ The attendance post still shows the old time: ${plainly(e)}`; await trouble(d, i, `the delay is announced, but the attendance post still shows the old time. ${plainly(e)}`); }
+  return `Done. ${now}.${note}`;
 }
 
 /** Post a stream by hand, if the bot hasn't found it. */
@@ -324,7 +329,10 @@ async function live(d: Deps, race: Race | undefined, o: Record<string, any>): Pr
   const p = race && (await loadPlan(d, race.round));
   if (p?.done[`live:${l}`]) return `The ${leagueName(l)} stream has already been posted.`;
   if (p) { p.done[`live:${l}`] = d.now().toISOString(); await savePlan(d, p); }
-  await postStream(d, u);
+  try { await postStream(d, u); } catch (e) {
+    if (p) { delete p.done[`live:${l}`]; await savePlan(d, p).catch(() => {}); } // so it can be posted again
+    throw e;
+  }
   return 'Posted in #live.';
 }
 

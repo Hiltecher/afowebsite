@@ -65,13 +65,13 @@ describe('/livery always gets an answer', () => {
   it('when GitHub is down', async () => {
     github = async () => new Response('', { status: 503 });
     await run({ team: 'KV Group', number: '7', type: 'season' }); await settle();
-    expect(answers).toHaveLength(1); expect(answers[0].body.content).toMatch(/nothing was changed: GitHub read failed \(503\)\. Try/); expect(logs[0].content).toMatch(/GitHub read failed/);
+    expect(answers).toHaveLength(1); expect(answers[0].body.content).toMatch(/nothing was changed: GitHub, .*, isn't working properly \(503\)\. Try/); expect(logs[0].content).toMatch(/GitHub.*\(503\)/);
   });
   it('when GitHub never replies, before Cloudflare stops the work', async () => {
     github = () => new Promise(() => {});
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    await run({ team: 'KV Group', number: '7', type: 'season' }); await vi.advanceTimersByTimeAsync(16_000); await settle();
-    expect(answers).toHaveLength(1); expect(answers[0].body.content).toMatch(/it took too long\. Try/); expect(logs).toHaveLength(1);
+    await run({ team: 'KV Group', number: '7', type: 'season' }); await vi.advanceTimersByTimeAsync(30_000); await settle();
+    expect(answers).toHaveLength(1); expect(answers[0].body.content).toMatch(/taking too long.* Try/); expect(logs).toHaveLength(1);
   });
   it('after a dropped connection or a rate limit', async () => {
     let n = 0; refuse = () => { if (n++ === 0) throw new TypeError('network'); return n === 2 ? Response.json({ retry_after: 0.01 }, { status: 429 }) : null; };

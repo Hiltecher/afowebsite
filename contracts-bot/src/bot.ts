@@ -3,6 +3,7 @@
 //
 // Flow for every move:  Manager proposes (/sign, /release, /move)  ->  driver accepts (signings only)  ->  board approves
 //   -> the bot re-checks the rules against the latest contracts.json, commits it to GitHub, and Cloudflare Pages rebuilds afoleague.uk.
+import { commitTo, fitReply, guard, Half, inTime, later, options, pages, plainly, Say, trouble, forOne } from './answer';
 import { check, cleanName, formatContract, inForce, inLeagueTwo, isOldNews, leagueOneRounds, norm, raceOnOrAfter, roleOn, samePerson, type Contract, type EndedBy, type Proposal, type Race, type Role, type Rules, type Start } from '../../src/lib/contract-rules';
 import rulesJson from '../../src/data/contract-rules.json';
 import { candidates, displayNames, earned, keptLeagues, plan, roleIds, withManaged, ROLE_LABEL, type GuildMember, type RoleIds, type RoleKey } from './roles';
@@ -62,6 +63,8 @@ export type Deps = {
   roster?: () => Promise<RosterEntry[] | null>;
   /** Fill in the answer to a command. Gives back Discord's reason if it turns it down. */
   editOriginal(token: string, body: unknown): Promise<string | void>;
+  /** A line in #logs about the command being answered. Not there for timed jobs. */
+  note?(why: string): Promise<void>;
   defer(work: Promise<unknown>): void;
   now(): Date;
   /** managerRoleIds: roles allowed to propose moves. boardRoleIds: extra board roles; members with Administrator or Manage Server are always board. */
@@ -170,9 +173,12 @@ function findContract(doc: ContractsDoc, team: string, who: { driver: string; di
 }
 
 // ---------- entry point ----------
-export async function handle(i: Interaction, d: Deps): Promise<unknown> {
+export async function handle(i: Interaction, bare: Deps): Promise<unknown> {
   if (i.type === 1) return { type: 1 }; // PING
-  if (i.type === 4) return autocomplete(i, d);
+  const d = i.type === 4 ? guard(bare) : forOne(i, guard(bare));
+  return fitReply(await (i.type === 4 ? options(() => autocomplete(i, d)) : inTime(i, d, () => route(i, d))));
+}
+async function route(i: Interaction, d: Deps): Promise<unknown> {
   if (i.type === 2) return command(i, d);
   if (i.type === 3) return button(i, d);
   if (i.type === 5) { const [a, id] = String(i.data?.custom_id ?? '').split(':'); return a === 'lvr' ? liveryModal(i, d, id) : joinModal(i, d); }
@@ -309,7 +315,7 @@ async function command(i: Interaction, d: Deps) {
     const p: Pending = { id: newId(), proposal: contract, by, driverId, stage: 'driver', created: date, summary: formatContract(contract.contract, doc.season) };
     await save(d, p);
     // The site's rumour mill shows it until it is settled. Done after replying: Discord allows 3 seconds.
-    d.defer(addRumour(d, p).catch((e) => console.error('could not add the rumour', e)));
+    d.defer(addRumour(d, p).catch((e) => { console.error('could not add the rumour', e); return trouble(d, i, `the proposal is up, but its rumour isn't on the website. It is tried again tonight. ${plainly(e)}`); }));
     return {
       type: 4, data: {
         content: `<@${driverId}>, ${teamName(team)} want to ${extension ? 'extend your contract' : c0.fromSeason ? `sign you for Season ${c0.fromSeason}` : 'sign you'}. Press **Accept** to agree. Your acceptance is your proof of consent (9.1) and sets the signing date.`,
@@ -345,17 +351,16 @@ async function command(i: Interaction, d: Deps) {
 
   if (name === 'roles') {
     if (!isBoard(i.member, d)) return reply('Only the board can run role housekeeping.');
-    d.defer(rolesCommand(i, d, String(o.action ?? 'check')).catch((e) => d.editOriginal(i.token, { content: `Role check failed: ${String(e?.message ?? e).slice(0, 500)}` })));
-    return { type: 5, data: { flags: EPHEMERAL } };
+    const action = String(o.action ?? 'check');
+    return later(i, d, () => rolesCommand(i, d, action), { check: '`/roles check`', harmless: action === 'check' });
   }
 
   if (name === 'eligibility') {
     if (!isBoard(i.member, d)) return reply('Only the board can run the eligibility check.');
-    d.defer((async () => {
+    return later(i, d, async () => {
       const [{ doc }, starts] = await Promise.all([d.github.read(), loadStarts(d, 5000)]);
-      await d.editOriginal(i.token, { content: eligibilityLines(doc, date, starts).join('\n').slice(0, 1990) });
-    })().catch((e) => d.editOriginal(i.token, { content: `Eligibility check failed: ${String(e?.message ?? e).slice(0, 300)}` })));
-    return { type: 5, data: { flags: EPHEMERAL } };
+      return eligibilityLines(doc, date, starts).join('\n');
+    }, { harmless: true });
   }
 
   if (name === 'roundup') {
@@ -363,21 +368,20 @@ async function command(i: Interaction, d: Deps) {
     const day = String(o.date ?? date);
     if (o.action !== 'post') {
       const msgs = roundupMessages(movesTo((await d.github.read()).doc, day), day, d.config.siteUrl);
-      return reply(msgs.length ? `Preview (not posted):\n\n${msgs[0]}`.slice(0, 1990) : `No moves in the week to ${day}, so there is nothing to post.`);
+      return reply(msgs.length ? `Preview (not posted):\n\n${msgs[0]}` : `No moves in the week to ${day}, so there is nothing to post.`);
     }
-    d.defer(postRoundup(d, day).then((r) => d.editOriginal(i.token, { content: r })).catch((e) => d.editOriginal(i.token, { content: `Round-up failed: ${String(e?.message ?? e).slice(0, 300)}` })));
-    return { type: 5, data: { flags: EPHEMERAL } };
+    return later(i, d, () => postRoundup(d, day), { check: `#${d.config.newsChannel ?? 'news'}` });
   }
 
   if (name === 'ruling') {
     if (!isAdmin(i.member, d)) return reply('Only administrators can make rulings.');
     const id = String(o.contract_id ?? '');
     const decision = String(o.decision);
-    d.defer((async () => {
+    return later(i, d, async () => {
       const msg = await commit(d, `Contracts: board ruling on ${id} (${decision})`, (doc) => {
         const c = doc.contracts.find((x) => x.id === id);
-        if (!c) throw new Error(`No contract ${id}.`);
-        if (c.proposal) throw new Error(`${c.driver} / ${teamName(c.team)} is an open proposal. Settle it with the buttons on its post in #signings.`);
+        if (!c) throw new Say(`There is no contract ${id}, so nothing was changed.`);
+        if (c.proposal) throw new Say(`${c.driver} / ${teamName(c.team)} is an open proposal, so nothing was changed. Settle it with the buttons on its post in #signings.`);
         if (decision === 'confirm') { c.status = 'active'; delete c.note; }
         else { c.status = 'ended'; c.ended = date; c.endReason = String(o.note ?? 'Voided by the board'); delete c.note; }
         c.approvedBy = i.member!.user.username;
@@ -388,10 +392,9 @@ async function command(i: Interaction, d: Deps) {
         const { doc } = await d.github.read();
         const c = doc.contracts.find((x) => x.id === id);
         if (c) note = await syncContract(d, doc, c, undefined, `Board ruling on ${id}`);
-      } catch (e: any) { note = `Couldn't update roles: ${String(e?.message ?? e).slice(0, 200)}`; }
-      await d.editOriginal(i.token, { content: note ? `${msg}\nDiscord roles: ${note}` : msg });
-    })());
-    return { type: 5, data: { flags: EPHEMERAL } };
+      } catch (e) { note = await rolesLater(d, i, e); }
+      return note ? `${msg}\nDiscord roles: ${note}` : msg;
+    }, { check: '`/contract`' });
   }
 
   return reply('Unknown command.');
@@ -413,7 +416,7 @@ async function button(i: Interaction, d: Deps) {
   if (action === 'wd') {
     if (user !== p.by && !isBoard(i.member, d)) return reply('Only the manager who proposed this (or the board) can withdraw it.');
     await d.kv.delete(`p:${pid}`);
-    endRumour(d, p);
+    endRumour(d, p, i);
     return { type: 7, data: { embeds: [card(p, 'Withdrawn', `Withdrawn by ${i.member?.user.username}`)], components: [] } };
   }
 
@@ -421,7 +424,7 @@ async function button(i: Interaction, d: Deps) {
     if (p.stage !== 'driver' || user !== p.driverId) return reply('Only the driver being signed can answer this.');
     if (action === 'dec') {
       await d.kv.delete(`p:${pid}`);
-      endRumour(d, p);
+      endRumour(d, p, i);
       return { type: 7, data: { content: '', embeds: [card(p, 'Declined', 'The driver declined')], components: [] } };
     }
     if (p.proposal.kind === 'sign') p.proposal.contract.signed = today(d); // consent date (3.7.3)
@@ -437,17 +440,16 @@ async function button(i: Interaction, d: Deps) {
     if (action === 'app' && (user === p.by || user === p.driverId)) return reply("This is your own deal, so another administrator has to approve it.");
     if (action === 'rej') {
       await d.kv.delete(`p:${pid}`);
-      endRumour(d, p);
+      endRumour(d, p, i);
       return { type: 7, data: { embeds: [card(p, 'Rejected by the board', `Rejected by ${i.member?.user.username}`)], components: [] } };
     }
     const approver = i.member!.user.username;
-    d.defer((async () => {
-      try {
+    return later(i, d, async () => {
         let leave: number[] | undefined;
         const starts = p.proposal.kind === 'sign' ? await loadStarts(d, 5000) : undefined;
         await commit(d, '', (doc) => {
           const v = check(p.proposal, doc.contracts, rules, races, doc.season, doc.aliases, starts);
-          if (!v.ok) throw new Error(verdictLines(v));
+          if (!v.ok) throw new Say(verdictLines(v));
           if (p.proposal.kind === 'sign') {
             const signing = p.proposal.contract;
             // The deal is done, so its rumour (and any older rumour of the same move) goes. The contract keeps the rumour's id.
@@ -471,16 +473,17 @@ async function button(i: Interaction, d: Deps) {
           c.moves = [...(c.moves ?? []), { date: p.proposal.date, role: p.proposal.role }];
           return `Contracts: ${teamName(c.team)} move ${c.driver} to ${p.proposal.role}, approved by ${approver}`;
         });
-        await d.kv.delete(`p:${pid}`);
+        // It is official now. Whatever goes wrong from here is a note on the card, not a reason to approve it twice.
         const extra = leave ? [{ name: 'Sparks Law', value: `Gardening leave: must sit out Round ${leave.join(', ')}.` }] : [];
-        const roleNote = await syncAfter(d, p).catch((e) => `Couldn't update roles: ${String(e?.message ?? e).slice(0, 200)}`);
+        await d.kv.delete(`p:${pid}`).catch((e) => trouble(d, i, `it is approved, but the proposal is still open in the bot's store. Don't approve it again. ${plainly(e)}`));
+        const roleNote = await syncAfter(d, p).catch((e) => rolesLater(d, i, e));
         if (roleNote) extra.push({ name: 'Discord roles', value: roleNote });
-        await d.editOriginal(i.token, { embeds: [card(p, '✅ Official', `Approved by ${approver}. On ${d.config.siteUrl.replace(/^https?:\/\//, '')}/transfers within a few minutes.`, extra)], components: [] });
-      } catch (e: any) {
-        await d.editOriginal(i.token, { embeds: [card(p, 'Blocked when approving', 'Nothing was recorded. Fix the problem and propose again.', [{ name: 'Why', value: String(e?.message ?? e).slice(0, 1000) }])], components: buttons(pid, 'board') });
-      }
-    })());
-    return { type: 6 }; // deferred update: the message is edited when GitHub has the change
+        return { embeds: [card(p, '✅ Official', `Approved by ${approver}. On ${d.config.siteUrl.replace(/^https?:\/\//, '')}/transfers within a few minutes.`, extra)], components: [] };
+    }, {
+      update: true, check: 'the contract with `/contract`',
+      failed: (why, half) => (half ? { embeds: [card(p, 'Not sure it was saved', 'Check the contract with /contract before approving again.', [{ name: 'Why', value: why }])], components: buttons(pid, 'board') }
+        : { embeds: [card(p, 'Blocked when approving', 'Nothing was recorded. Fix the problem and propose again.', [{ name: 'Why', value: why }])], components: buttons(pid, 'board') }),
+    });
   }
   return reply('Unknown button.');
 }
@@ -504,7 +507,7 @@ async function addRumour(d: Deps, p: Pending) {
   await commit(d, `Contracts: rumour, ${c.driver} linked with ${teamName(c.team)}`, (doc) => (putRumour(doc, p) ? '' : null));
 }
 /** The deal fell through: take its rumour down. */
-function endRumour(d: Deps, p: Pending) {
+function endRumour(d: Deps, p: Pending, i: Interaction) {
   if (p.proposal.kind !== 'sign') return;
   const c = p.proposal.contract;
   d.defer(commit(d, `Contracts: rumour over, ${c.driver} and ${teamName(c.team)}`, (doc) => {
@@ -512,7 +515,7 @@ function endRumour(d: Deps, p: Pending) {
     if (left.length === doc.contracts.length) return null;
     doc.contracts = left;
     return '';
-  }).catch((e) => console.error('could not remove the rumour', e)));
+  }).catch((e) => { console.error('could not remove the rumour', e); return trouble(d, i, `it is settled, but its rumour is still on the website. It comes down tonight. ${plainly(e)}`); }));
 }
 /** Match the rumour mill to the open proposals: adds missing ones, drops those settled or expired. Runs daily and on /setup. */
 export async function syncRumours(d: Deps): Promise<string> {
@@ -530,21 +533,17 @@ export async function syncRumours(d: Deps): Promise<string> {
   return `Rumours: ${open.length} open signings, ${added} added, ${dropped} dropped.`;
 }
 
-/** Read contracts.json, apply a change, write it back. Retries once if someone else wrote in between. */
+/** Read contracts.json, apply a change, write it back. */
 async function commit(d: Deps, message: string, change: (doc: ContractsDoc) => string | null): Promise<string> {
-  for (let attempt = 0; ; attempt++) {
-    const { doc, sha } = await d.github.read();
-    const msg = change(doc);
-    if (msg === null) return ''; // nothing to change, nothing to write
-    doc.updated = today(d);
-    try {
-      await d.github.write(doc, sha, message || msg);
-      return msg;
-    } catch (e: any) {
-      if (attempt === 0 && /409|conflict|does not match/i.test(String(e?.message))) continue;
-      throw e;
-    }
-  }
+  let said: string | null = null;
+  await commitTo(d.github, (doc) => { said = change(doc); if (said === null) return null; doc.updated = today(d); return message || said; }, 'the contract with `/contract`');
+  return said ?? ''; // nothing to change, nothing to write
+}
+/** The contract is saved, but the driver's Discord roles aren't right yet. */
+async function rolesLater(d: Deps, i: Interaction, e: unknown): Promise<string> {
+  console.error('roles not updated', e);
+  await trouble(d, i, `the contract is saved, but the driver's roles aren't changed. ${plainly(e)}`);
+  return `Not changed yet. ${plainly(e)} An administrator can put them right with \`/roles fix\` and \`/roles tidy\`.`;
 }
 
 // ---------- Discord roles ----------
@@ -604,6 +603,13 @@ function chunks(title: string, lines: string[]) {
   return out;
 }
 
+/** Give everyone on the list their roles, one by one. If it stops halfway, it says how far it got. */
+async function each<T>(todo: T[], go: (x: T) => Promise<void>, line: (x: T) => string) {
+  const done: string[] = [];
+  for (const x of todo) { try { await go(x); done.push(`• ${line(x)}`); } catch (e) { console.error(e); return { done, stopped: plainly(e) }; } }
+  return { done, stopped: '' };
+}
+
 async function rolesCommand(i: Interaction, d: Deps, action: string) {
   if (!d.discord) throw new Error('Role housekeeping is not set up on this Worker.');
   const date = today(d);
@@ -635,9 +641,10 @@ async function rolesCommand(i: Interaction, d: Deps, action: string) {
       ...chunks(`Contracts with no member found (${pl.missing.length})`, pl.missing.map((x) => `• \`${x.id}\` ${x.driver}, ${teamName(x.team)}`)),
       ...chunks(`Contracts matching several members (${pl.ambiguous.length})`, pl.ambiguous.map((x) => `• ${x.driver}, ${teamName(x.team)}: ${x.members.join(' / ')}`)),
     ];
-    await d.editOriginal(i.token, { embeds: embeds.slice(0, 10), allowed_mentions: { parse: [] } });
-    for (let k = 10; k < embeds.length; k += 10) await d.discord.followup(i.token, { embeds: embeds.slice(k, k + 10), flags: EPHEMERAL, allowed_mentions: { parse: [] } });
-    return;
+    // Discord takes 6,000 characters of cards in one message, so a long list goes out in several.
+    const [first, ...more] = pages(embeds);
+    if (more.length) d.defer((async () => { for (const embeds of more) await d.discord!.followup(i.token, { embeds, flags: EPHEMERAL, allowed_mentions: { parse: [] } }); })().catch((e) => trouble(d, i, `not all of the list could be shown. ${plainly(e)}`)));
+    return { embeds: first, allowed_mentions: { parse: [] } };
   }
 
   if (action === 'fix') {
@@ -653,18 +660,16 @@ async function rolesCommand(i: Interaction, d: Deps, action: string) {
       });
     }
     const todo = needAdd.slice(0, MAX_CHANGES);
-    const done: string[] = [];
-    for (const x of todo) {
+    const { done, stopped } = await each(todo, async (x) => {
       const keep = (Object.keys(ids) as RoleKey[]).filter((k) => x.member.roles.includes(ids[k]!));
-      await d.discord.setRoles(x.member.user.id, withManaged(x.member, ids, [...new Set([...keep, ...x.want])]), 'Contract role sync (/roles fix)');
-      done.push(`• ${who(x.member)}: added ${labels(x.add)}`);
-    }
-    const left = needAdd.length - todo.length;
-    await d.editOriginal(i.token, {
-      content: `Added roles for **${todo.length}** drivers${links.length ? ` and linked ${links.length} Discord accounts to their contracts` : ''}.${left ? ` **${left}** still to do: run \`/roles fix\` again.` : ' Everyone under contract now has their roles.'}`,
-      embeds: chunks('Done', done).slice(0, 9), allowed_mentions: { parse: [] },
-    });
-    return;
+      await d.discord!.setRoles(x.member.user.id, withManaged(x.member, ids, [...new Set([...keep, ...x.want])]), 'Contract role sync (/roles fix)');
+    }, (x) => `${who(x.member)}: added ${labels(x.add)}`);
+    const left = needAdd.length - done.length;
+    if (stopped) await trouble(d, i, `stopped after ${done.length} of ${needAdd.length} drivers. ${stopped}`);
+    return {
+      content: `Added roles for **${done.length}** drivers${links.length ? ` and linked ${links.length} Discord accounts to their contracts` : ''}.${stopped ? ` ⚠️ Then it stopped: ${stopped}` : ''}${left ? ` **${left}** still to do: run \`/roles fix\` again.` : ' Everyone under contract now has their roles.'}`,
+      embeds: chunks('Done', done), allowed_mentions: { parse: [] },
+    };
   }
 
   if (action === 'tidy') {
@@ -673,16 +678,16 @@ async function rolesCommand(i: Interaction, d: Deps, action: string) {
       ...pl.uncontracted.map((x) => ({ m: x.member, want: [] as RoleKey[], line: `${who(x.member)}: removed ${labels(x.roles)}` })),
     ];
     const todo = jobs.slice(0, MAX_CHANGES);
-    for (const j of todo) {
+    const { done, stopped } = await each(todo, async (j) => {
       const keep = [...j.want.filter((k) => j.m.roles.includes(ids[k]!)), ...keptLeagues(j.m, ids, d.config.managerRoleIds)];
-      await d.discord.setRoles(j.m.user.id, withManaged(j.m, ids, keep), 'No contract backs this role (/roles tidy)');
-    }
-    const left = jobs.length - todo.length;
-    await d.editOriginal(i.token, {
-      content: `Removed unbacked roles from **${todo.length}** members.${left ? ` **${left}** still to do: run \`/roles tidy\` again.` : ' All done.'}`,
-      embeds: chunks('Done', todo.map((j) => `• ${j.line}`)).slice(0, 9), allowed_mentions: { parse: [] },
-    });
-    return;
+      await d.discord!.setRoles(j.m.user.id, withManaged(j.m, ids, keep), 'No contract backs this role (/roles tidy)');
+    }, (j) => j.line);
+    const left = jobs.length - done.length;
+    if (stopped) await trouble(d, i, `stopped after ${done.length} of ${jobs.length} members. ${stopped}`);
+    return {
+      content: `Removed unbacked roles from **${done.length}** members.${stopped ? ` ⚠️ Then it stopped: ${stopped}` : ''}${left ? ` **${left}** still to do: run \`/roles tidy\` again.` : ' All done.'}`,
+      embeds: chunks('Done', done), allowed_mentions: { parse: [] },
+    };
   }
   throw new Error(`Unknown action "${action}".`);
 }
@@ -778,10 +783,14 @@ export function roundupMessages(moves: DayMoves[], end: string, siteUrl: string)
 
 const POSTED = 'roundup:posted';
 async function sendRoundup(d: Deps, moves: DayMoves[], end: string): Promise<string> {
-  for (const content of roundupMessages(moves, end, d.config.siteUrl)) await d.discord!.post(d.config.newsChannel ?? 'news', { content, allowed_mentions: { parse: [] }, flags: 4 /* no link previews */ });
-  const old = JSON.parse((await d.kv.get(POSTED)) ?? '[]') as string[], keep = shift(end, -30);
-  const now = moves.flatMap((m) => m.lines.map((l) => `${m.day}|${l}`));
-  await d.kv.put(POSTED, JSON.stringify([...new Set([...old.filter((x) => x.slice(0, 10) >= keep), ...now])]));
+  const messages = roundupMessages(moves, end, d.config.siteUrl);
+  for (const [k, content] of messages.entries()) await d.discord!.post(d.config.newsChannel ?? 'news', { content, allowed_mentions: { parse: [] }, flags: 4 /* no link previews */ })
+    .catch((e) => { throw k ? new Half(`Part ${k} of ${messages.length} of the round-up is in #${d.config.newsChannel ?? 'news'}, but the rest isn't. ${plainly(e)}`) : e; });
+  const now = moves.flatMap((m) => m.lines.map((l) => `${m.day}|${l}`)), keep = shift(end, -30);
+  try {
+    const old = JSON.parse((await d.kv.get(POSTED)) ?? '[]') as string[];
+    await d.kv.put(POSTED, JSON.stringify([...new Set([...old.filter((x) => x.slice(0, 10) >= keep), ...now])]));
+  } catch (e) { throw new Half(`The round-up is posted, but the bot couldn't make a note of it, so Sunday's may repeat these moves. ${plainly(e)} Don't post it again.`); }
   return `Posted the round-up for the week to ${end} in #${d.config.newsChannel ?? 'news'} (${now.length} moves).`;
 }
 

@@ -49,29 +49,29 @@ const gap = (rows: any[], r: any) => (!rows[0] || r.pts === rows[0].pts ? '' : `
                 {promo.length > 0 && (
                   <>
                     <p class="bg-l2 text-ink font-bold px-3.5 py-2">Promotion zone: the top two teams move up to League 1</p>
-                    <table class="tower tower-light">
+                    <table class="tower tower-light tower-fit">
                       <tbody>
                         {promo.map((r) => (
                           <tr class:list={[r.pos === rows[0].pos && afterRound > 0 && 'first']}>
                             <td class="pos">{r.pos}</td>
-                            <td class="name"><span class="flex items-center"><TeamLogo team={r.name} size="xs" alt="" class="mr-2.5" /><span class="min-w-0">{r.name}</span></span></td>
+                            <td class="name team"><span class="flex items-center"><TeamLogo team={r.name} size="xs" alt="" class="mr-2.5" /><span class="min-w-0">{r.name}</span></span></td>
                             <td class="gap">{gap(rows, r)}</td>
-                            <td class="pts">{r.pts}</td>
+                            <td class="pts">{r.pts}<small>{gap(rows, r)}</small></td>
                           </tr>
                         ))}
                       </tbody>
                     </table>
                   </>
                 )}
-                <table class="tower tower-light">
+                <table class="tower tower-light tower-fit">
                   <thead class="sr-only"><tr><th>Position</th><th>{view === 'drivers' ? 'Driver' : 'Team'}</th><th>Gap to leader</th><th>Points</th></tr></thead>
                   <tbody>
                     {rest.map((r) => (
                       <tr class:list={[r.pos === rows[0].pos && afterRound > 0 && 'first']}>
                         <td class="pos">{r.pos}</td>
-                        <td class="name"><span class="flex items-center"><TeamLogo team={view === 'teams' ? r.name : r.team ?? ''} size="xs" alt="" class="mr-2.5" /><span class="min-w-0">{r.name}{view === 'drivers' && <span class="sub">{r.team}</span>}</span></span></td>
+                        <td class:list={['name', view === 'teams' && 'team']}><span class="flex items-center"><TeamLogo team={view === 'teams' ? r.name : r.team ?? ''} size="xs" alt="" class="mr-2.5" /><span class="min-w-0">{r.name}{view === 'drivers' && <span class="sub">{r.team}</span>}</span></span></td>
                         <td class="gap">{gap(rows, r)}</td>
-                        <td class="pts">{r.pts}</td>
+                        <td class="pts">{r.pts}<small>{gap(rows, r)}</small></td>
                       </tr>
                     ))}
                   </tbody>
@@ -80,14 +80,14 @@ const gap = (rows: any[], r: any) => (!rows[0] || r.pts === rows[0].pts ? '' : `
                 {bottom && bottom.length > 0 && (
                   <div class="pt-2 pb-3">
                     <p class="bg-flag-red text-ink font-bold px-3.5 py-2">Relegation zone: the bottom two teams drop to League 2</p>
-                    <table class="tower tower-light">
+                    <table class="tower tower-light tower-fit">
                       <tbody>
                         {bottom.map((r) => (
                           <tr>
                             <td class="pos">{r.pos}</td>
-                            <td class="name"><span class="flex items-center"><TeamLogo team={r.name} size="xs" alt="" class="mr-2.5" /><span class="min-w-0">{r.name}</span></span></td>
+                            <td class="name team"><span class="flex items-center"><TeamLogo team={r.name} size="xs" alt="" class="mr-2.5" /><span class="min-w-0">{r.name}</span></span></td>
                             <td class="gap">{gap(rows, r)}</td>
-                            <td class="pts">{r.pts}</td>
+                            <td class="pts">{r.pts}<small>{gap(rows, r)}</small></td>
                           </tr>
                         ))}
                       </tbody>
@@ -109,8 +109,7 @@ const gap = (rows: any[], r: any) => (!rows[0] || r.pts === rows[0].pts ? '' : `
   .first { background: #000; color: #fff; } .first td { background: none !important; border-top-color: #000; }
   .first + tr td { border-top: 0; }
   .first .pos, .first .pts { font-size: 2.25rem; } .first .name { font-size: 1.25rem; } .first .sub { opacity: .85; font-size: .9375rem; }
-  @media (max-width: 345px) { [data-league] :global(.tower .gap) { display: none; } }
-  @media (max-width: 480px) { [data-league] :global(.tower td) { padding: .5rem .55rem; } [data-league] :global(.tower .pos) { width: 2.6rem; } [data-league] :global(.tower .gap) { padding-left: 0; } .first .name { font-size: 1.125rem; } }
+  @media (max-width: 480px) { .first .name { font-size: clamp(.9375rem, 4.7vw, 1.125rem); } }
 </style>
 
 <script>
