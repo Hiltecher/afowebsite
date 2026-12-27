@@ -1,7 +1,7 @@
 // What a headline can say about an answer. The bot works this out, because it knows every question and every answer; the browser only prints it.
 import { heard } from './desk';
 import { saysOf } from './says';
-import { th } from './wire';
+import { th } from './words';
 
 /** What somebody spoke about, for when they used their own words. By question, without its number. */
 export const TOPIC: Record<string, string> = Object.fromEntries(`

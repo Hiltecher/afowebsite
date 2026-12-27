@@ -8,8 +8,10 @@ import { guess, kindOf } from '../src/lib/hub/desk';
 import { Hub, type Person, type Settings } from '../src/lib/hub/engine';
 import { feed, matches, withOlder } from '../src/lib/hub/feed';
 import type { DriverFacts, TeamFacts } from '../src/lib/hub/facts';
+import { foul } from '../src/lib/hub/clean';
 import { headline } from '../src/lib/hub/headline';
-import { BEAT, ECHO, OUTLETS } from '../src/lib/hub/outlets';
+import { BEAT, OUTLETS } from '../src/lib/hub/outlets';
+import { bossTake, callTake, chiefTake, driverTake, moveTake, openTake, rumourTake } from '../src/lib/hub/wheelnut';
 import { spoke } from '../src/lib/hub/wire';
 import { BACK, BOSS_SITUATIONS } from '../src/lib/hub/owners';
 import { SITUATIONS } from '../src/lib/hub/questions';
@@ -46,7 +48,7 @@ describe('the outlets', () => {
   const asks = [...SITUATIONS.flatMap((s) => s.lines.map((l, i) => ({ on: i ? `${s.id}-${i + 1}` : s.id, l, boss: false }))), ...Object.entries(BACK).flatMap(([k, b]) => b.lines.map((l, i) => ({ on: i ? `back-${k}-${i + 1}` : `back-${k}`, l, boss: false }))), ...BOSS_SITUATIONS.flatMap((s) => s.lines.map((l, i) => ({ on: i ? `${s.id}-${i + 1}` : s.id, l, boss: true })))];
   const told = asks.flatMap(({ on, l, boss }, n) => [...l.slice(1).map(say), 'Something of my own.'].map((text, pick) => {
     const q = say(l[0]), rival = l.some((x) => x.includes('{name}')), kind = kindOf({ on, boss, about: rival || undefined, track: 'Monza' }), h = headline({ on, q, text, boss, name: 'Bob Hill', team: 'Red', track: 'Monza', ...(/^target/.test(on) ? { target: 3 } : {}) });
-    return { on, kind, pick, h, q, text, own: pick === 4, ...spoke({ id: `${on}${pick}`, key: 'k', name: boss ? (n % 2 ? 'The Red boss' : 'Joy') : 'Ann Lee', league: n % 3 ? 'L1' : 'L2', track: 'Monza', q, text, at: NOW, kind, turn: n + pick, on, ...h, ...(rival ? { about: { name: 'Bob Hill' } } : {}), team: 'Red', boss, f: boss ? { team: crew(), about: drv({ name: 'Bob Hill' }) } : { driver: drv(kind === 'quiet' ? { place: 'DNF', wins: 0, pods: 0 } : {}) } }) };
+    return { on, kind, pick, h, q, text, own: pick === 4, ...spoke({ ...(pick < 4 ? { tone: [-2, -1, 1, 2][pick] } : { tone: 2 }),  id: `${on}${pick}`, key: 'k', name: boss ? (n % 2 ? 'The Red boss' : 'Joy') : 'Ann Lee', league: n % 3 ? 'L1' : 'L2', track: 'Monza', q, text, at: NOW, kind, turn: n + pick, on, ...h, ...(rival ? { about: { name: 'Bob Hill' } } : {}), team: 'Red', boss, f: boss ? { team: crew(), about: drv({ name: 'Bob Hill' }) } : { driver: drv(kind === 'quiet' ? { place: 'DNF', wins: 0, pods: 0 } : {}) } }) };
   }));
   it('every question has a kind, and every ready-made answer a headline of its own', () => {
     for (const s of SITUATIONS) expect(kindOf({ on: `${s.id}-2`, about: 1, track: 'x' }), s.id).toBe(kindOf({ on: s.id, about: 1, track: 'x' }));
@@ -69,9 +71,18 @@ describe('the outlets', () => {
     expect(one('quiet', 0, { f: { driver: drv({ place: 14, before: 2 }) } }).text).not.toMatch(/second|behind/); expect(one('win', 0, { f: undefined }).text).toBe('Red driver Ann Lee says they are happy.');
     expect(one('win', 2).text).toMatch(/^📊 \| Ann Lee's season after Monza:\n\n🏆 1 win\n🍾 3 podiums\n/); expect(one('win', 2, { f: undefined }).outlet).not.toBe('purple');
   });
-  it('the joker stays away from what is serious, and a second outlet only joins in for good news', () => {
-    for (const x of told) if (x.outlet === 'wheelnut') { expect(['win', 'podium', 'points', 'after', 'call', 'belt', 'about', 'next']).toContain(x.kind); expect(x.boss, x.on).toBeFalsy(); } expect(told.some((x) => x.outlet === 'wheelnut')).toBe(true); expect(Object.keys(ECHO).sort()).toEqual(['belt', 'call-on', 'signed', 'win']);
-    for (const k of ['quiet', 'beaten', 'left', 'broken', 'promise', 'parted', 'belt-took', 'rumour'] as const) expect(BEAT[k], k).not.toContain('wheelnut'); for (const k of ['dnf', 'drop', 'outside', 'unsigned', 'back-broken', 'mate-behind']) expect(kindOf({ on: k, about: 1, track: 'x' })).toBe('quiet'); for (const k of ['belt-lost', 'call-lost']) expect(kindOf({ on: k, about: 1, track: 'x' })).toBe('beaten');
+  it('Loose Wheelnut has an opinion with a number under it, goes for the front of the field and leaves the rest alone', () => {
+    const kinds = Object.keys(BEAT), o = { name: 'Ann Lee', about: 'Bob Hill', track: 'Monza' }, all = (f: (n: number) => string | undefined) => [...new Set([...Array(60).keys()].map(f))].filter((x): x is string => !!x), drivers = (d: DriverFacts, tone?: number) => kinds.flatMap((k) => all((n) => driverTake(k, d, { ...o, tone }, n)));
+    const front = [drv(), drv({ pos: 1, lead: ['Dee Fox', 31], place: 1, wins: 4 }), drv({ pos: 1, lead: ['Dee Fox', 9], place: 2, wins: 0 }), drv({ place: 9, until: 6, future: 'Blue' }), drv({ future: 'Red' })], back = drv({ pos: 13, place: 14, pts: 6, duel: [1, 5], mate: ['Bob Hill', 2], wins: 0, pods: 0 });
+    const pair = { is: 'pair' as const, season: 5, a: drv(), b: drv({ name: 'Bob Hill', pos: 9, pts: 40 }), duel: [5, 1] as [number, number] }, news = [...['call-on', 'call-won', 'belt-took', 'belt-kept'].flatMap((k) => [true, false].flatMap((held) => all((n) => callTake(k, pair, { a: 'Ann Lee', b: 'Bob Hill', track: 'Monza', league: 'League 1', held }, n)))), ...['open', 'talks', 'done'].flatMap((k) => all((n) => rumourTake(k, drv(), crew(), { name: 'Ann Lee', team: 'Blue', next: true }, n))), ...['signed', 'moved', 'ahead', 'deal-stays'].flatMap((k) => all((n) => moveTake(k, drv(), crew(), { name: 'Ann Lee', team: 'Blue', old: 'Red' }, n))), ...all((n) => openTake(drv(), 'Ann Lee', n)), chiefTake(crew(), 0)!];
+    const bosses = kinds.flatMap((k) => [-2, 0, 2].flatMap((tone) => [2, 3, 1].flatMap((aim) => [1, 3, 9].flatMap((pos) => all((n) => bossTake(k, crew({ pos }), { team: 'Red', tone, aim }, n))))));
+    const takes = [...front.flatMap((d) => [undefined, -2, 0, 2].flatMap((t) => drivers(d, t))), ...drivers(back), ...news, ...bosses]; expect(new Set(takes).size).toBeGreaterThan(60);
+    for (const t of takes) { expect(t.split('|'), t).toHaveLength(2); expect(t, t).not.toMatch(/undefined|NaN|  | ,|[–—{}]|\b(he|him|his|she|her|hers)\b/i); expect(t, t).toMatch(/^[A-Z]/); expect(t.length, t).toBeLessThan(330); expect(foul(t), t).toBeUndefined(); expect(t, t).not.toMatch(/\b(idiot|stupid driver|useless|rubbish|pathetic|embarrassment|clown|bottle)/i); }
+    for (const t of drivers(back)) expect(t, t).not.toMatch(/not good enough|act like it|Points don't win|Talk is cheap|number two/); expect(drivers(back, 0).some((t) => /better driver than 13th/.test(t))).toBe(true);
+    for (const d of [...front, back]) expect(driverTake('quiet', { ...d, place: 'DNF' }, o, 0)).toBeUndefined(); // nothing about why a race ended early
+    for (const k of ['left', 'broken', 'promise', 'parted', 'boss-left']) { expect(BEAT[k as 'left'], k).not.toContain('wheelnut'); expect(driverTake(k, drv(), o, 0) ?? bossTake(k, crew(), { team: 'Red' }, 0) ?? moveTake(k, drv(), crew(), { name: 'Ann Lee', team: 'Red' }, 0), k).toBeUndefined(); }
+    for (const x of told) if (x.own) expect(`${x.text} ${x.take ?? ''}`, x.on).not.toMatch(/arrogant|press release|Too nice|too polite|bit of bite/); // somebody's own words aren't judged
+    for (const k of ['dnf', 'drop', 'outside', 'unsigned', 'back-broken', 'mate-behind']) expect(kindOf({ on: k, about: 1, track: 'x' })).toBe('quiet'); for (const k of ['belt-lost', 'call-lost']) expect(kindOf({ on: k, about: 1, track: 'x' })).toBe('beaten');
   });
   it('knows which question an older answer belongs to, by its words', () => {
     const say = (t: string) => t.replace(/\{(\w+)\}/g, (_m, k) => ({ name: 'Ann Lee', other: 'Blue Team', team: 'KV Group', track: 'Monza', next: 'Spa', said: 'We will see. It is early.', run: '4', place: 'fifth', before: 'ninth', Place: 'Fifth', Before: 'Ninth', old: 'Red' } as any)[k] ?? 'seventh');
@@ -103,7 +114,7 @@ describe('the feed', () => {
     // His boss's words, answered in a quote that doesn't say so itself.
     const b = says('team:Red', 'style', 'We work hard, every week.'), a = says('ann', 'back-soft', 'I know.', { q: 'Your team boss said: "We work hard, every week." Do you agree?', track: '' }); const x = quotes().find((q) => q.id === a); delete x.on; (hub as any).save('quote', x); hub = open(hub.grid); expect(post(`q-${b}`).replies).toMatchObject([{ id: a, text: 'I know.' }]); expect(post(`q-${a}`)).toBeUndefined();
   });
-  it('League 2 has an outlet of its own, which never shows up in League 1', () => { for (let i = 0; i < 20; i++) { says('ann', 'after', `One ${i}.`); says('fay', 'after', `Two ${i}.`); } const by = (l: 'L1' | 'L2') => posts().filter((p) => matches(p, { league: l })).map((p) => p.outlet); expect(by('L1')).not.toContain('proving'); expect(by('L2')).toContain('proving'); expect(new Set(by('L1')).size).toBeGreaterThanOrEqual(3); });
+  it('League 2 has an outlet of its own, which never shows up in League 1', () => { for (let i = 0; i < 20; i++) { says('ann', 'after', `One ${i}.`); says('fay', 'after', `Two ${i}.`); } const by = (l: 'L1' | 'L2') => posts().filter((p) => matches(p, { league: l })).map((p) => p.outlet); expect(by('L1')).not.toContain('proving'); expect(by('L2')).toContain('proving'); expect(new Set(by('L1')).size).toBeGreaterThanOrEqual(2); });
   it('a promise that was broken keeps its place and its words, and says so', () => {
     const id = says('team:Red', 'safe', 'Ann stays with us.', { rival: 'ann', does: 'safe' }); expect(post(`q-${id}`).text).toMatch(/the future of Ann|Ann stays/); time += 3 * DAY; says('cas', 'points', 'Fine.'); move({ by: 'team' }); hub.tick();
     const p = post(`q-${id}`); expect(p.outlet).toBe('ccb'); expect(p.text).toMatch(/^Red have let Ann go\. The team boss had spoken about Ann's future on 11 January\.\n\nThe change was confirmed on 14 January\.$/); expect((p.body as any).q.text).toBe('Ann stays with us.'); expect(p.last).toBe(Date.parse('2027-01-14T12:00:00Z')); const ask = hub.view(as('ann')).driver!.press.find((x) => /let go/.test(x.q.text))!; doIt(as('ann'), { do: 'answer', id: ask.id, pick: 1 }); expect(post(`q-${id}`).replies.at(-1)).toMatchObject({ name: 'Ann' }); expect(posts().filter((x) => x.body.is === 'quote')).toHaveLength(2);
