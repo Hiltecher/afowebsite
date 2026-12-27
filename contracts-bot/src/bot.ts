@@ -87,6 +87,8 @@ export type Deps = {
     /** Delete a forum post this bot has just opened by mistake. */
     remove(channel: string): Promise<void>;
     addRole(userId: string, roleId: string, reason: string): Promise<void>;
+    /** Change what somebody is called on the server. */
+    nick(userId: string, name: string, reason: string): Promise<void>;
     channelId(name: string): Promise<string | null>;
     /** The server's own emojis. */
     emojis?(): Promise<{ id: string; name: string; animated?: boolean; available?: boolean }[]>;

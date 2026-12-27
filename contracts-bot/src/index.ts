@@ -198,6 +198,10 @@ function discordDeps(env: Env): NonNullable<Deps['discord']> {
       const res = await discordRetry(env, `${g}/members/${userId}/roles/${roleId}`, { method: 'PUT', headers: { 'x-audit-log-reason': encodeURIComponent(reason) } });
       if (!res.ok) throw new Error(res.status === 404 ? 'they have left the server.' : `Discord refused the role (${res.status}).`);
     },
+    async nick(userId, name, reason) {
+      const res = await discordRetry(env, `${g}/members/${userId}`, { method: 'PATCH', headers: { 'x-audit-log-reason': encodeURIComponent(reason) }, body: JSON.stringify({ nick: name }) });
+      if (!res.ok) throw new Error(res.status === 404 ? 'they have left the server.' : res.status === 403 ? "Discord won't let me rename them. I need the Manage Nicknames permission, and nobody can rename the server's owner or someone whose role is above mine." : `Discord refused the name (${res.status}).`);
+    },
     async channelId(name) {
       const res = await discordRetry(env, `${g}/channels`);
       return res.ok ? ((await res.json()) as ChannelInfo[]).find((c) => [0, 5, 15].includes(c.type) && norm(c.name) === norm(name))?.id ?? null : null;
@@ -311,6 +315,7 @@ async function checkAccess(env: Env): Promise<string> {
   const member = roles.find((r: any) => r.name.trim().toLowerCase() === (env.MEMBER_ROLE_NAME || 'Member').toLowerCase());
   if (!member) bad.push(`no role named "${env.MEMBER_ROLE_NAME || 'Member'}" for the Verify button`);
   else if (!(all & ((1n << 28n) | (1n << 3n))) || member.position >= top) bad.push(`can't give the ${member.name} role (needs Manage Roles, and the bot's role above it)`);
+  if (!(all & ((1n << 27n) | (1n << 3n)))) bad.push("can't give new drivers their name (needs Manage Nicknames)");
   return bad.length ? `Channel access to fix: ${bad.join('; ')}.` : 'Channel access: all good.';
 }
 

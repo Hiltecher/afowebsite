@@ -189,11 +189,11 @@ The bot's routine posts go in #logs: lineups going onto the servers (and ones th
 ### Joining and driver signup
 
 - **Verify:** the button in #non-verified gives the Member role at once. Discord accounts under 7 days old (`NEW_ACCOUNT_DAYS` in `join.ts`) wait for a click from an admin in #admins.
-- **Signup:** the button in #driver-signup opens a form for name, Steam and nationality. Steam accepts a profile link, friend code or ID and is checked against the profile page; one Steam account per person. Pressing it again edits the details.
+- **Signup:** the button in #driver-signup opens a form for name, Steam and nationality. Steam accepts a profile link, friend code or ID and is checked against the profile page; one Steam account per person. Pressing it again edits the details. The name has to be a first and last name (`properName` in `src/lib/driver-rules.ts`), and the bot gives it to them as their nickname on the server.
 - **Car numbers** aren't part of signup. They belong to a team's two cars for the season, whoever drives, and come from the entry list.
 - **Admins:** `/join-setup` posts either button in its channel, `/driver` adds or corrects someone's details.
 - **Data:** name and nationality are in `src/data/drivers.json`, which fills in missing flags on the driver pages. Steam IDs stay in KV (`steam:<discord id>`), because this repo is public. `/sign` uses the signed-up name and `/entrylist` the signed-up Steam ID.
-- The bot needs Manage Roles, with its own role above Member (`/setup` checks this).
+- The bot needs Manage Roles, with its own role above Member, and Manage Nicknames (`/setup` checks this). Discord lets nobody rename the server's owner, or someone whose role is above the bot's: then #logs says so.
 
 ### The Garage
 

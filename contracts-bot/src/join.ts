@@ -3,8 +3,8 @@
 import { isAdmin, isBoard, opts, reply, type Deps, type Interaction } from './bot';
 import { commitTo, Half, later, plainly, trouble } from './answer';
 import { recheckDriver } from './server';
-import { cleanName, norm } from '../../src/lib/contract-rules';
-import { flagOf, parseNation, parseSteam, type DriversDoc, type DriverRecord } from '../../src/lib/driver-rules';
+import { cleanName, norm, samePerson } from '../../src/lib/contract-rules';
+import { flagOf, NAME_LENGTH, parseNation, parseSteam, properName, type DriversDoc, type DriverRecord } from '../../src/lib/driver-rules';
 
 const RED = 0xe2001a, DAY = 86_400_000;
 /** Discord accounts younger than this wait for an admin. */
@@ -46,8 +46,10 @@ async function edit(d: Deps, o: Record<string, any>) {
   const r = await save(d, id, {
     name: o.name ?? old!.name,
     steam: o.steam ?? (await d.kv.get(`steam:${id}`)) ?? '', nation: o.nationality ?? old!.nation,
-  });
-  return 'error' in r ? r.error : `Saved: ${line(r.driver)}`;
+  }, true);
+  if ('error' in r) return r.error;
+  const call = r.renamed || !!o.name, why = call ? await rename(d, id, r.driver.name) : null;
+  return `Saved: ${line(r.driver)}${!call ? '' : why ? `\nI couldn't change their name on the server: ${why}` : '\nTheir name on the server is changed too.'}`;
 }
 
 // ---------- Buttons ----------
@@ -100,7 +102,7 @@ async function form(d: Deps, me: string) {
   const input = (custom_id: keyof Answers, label: string, placeholder: string, max_length: number) =>
     ({ type: 1, components: [{ type: 4, style: 1, custom_id, label, placeholder, required: true, max_length, ...(v[custom_id] ? { value: v[custom_id]!.slice(0, max_length) } : {}) }] });
   return { type: 9, data: { custom_id: 'su', title: old ? 'Change your details' : 'Sign up to race', components: [
-    input('name', 'Driver name', 'First and last name, as it should show in results', 40),
+    input('name', 'Driver name', 'First and last name, for results and this server', 32),
     input('steam', 'Steam profile link or friend code', 'Steam > your name > Profile, then copy the link', 150),
     input('nation', 'Nationality', 'e.g. Italy', 40),
   ] } };
@@ -119,20 +121,33 @@ export async function joinModal(i: Interaction, d: Deps) {
     }
     await d.kv.delete(`sud:${me}`).catch(() => {}); // it runs out by itself
     let note = '';
+    // New here, a new name, or still called something else: from now on he goes by his driver name.
+    const { nick, user } = i.member!, called = nick || user.global_name || user.username;
+    if (r.renamed || !samePerson({ driver: called }, { driver: r.driver.name })) {
+      const why = await rename(d, me, r.driver.name);
+      if (!why) note = `\nYour name on this server is now **${r.driver.name}**.`;
+      else await trouble(d, i, `<@${me}> signed up as ${r.driver.name}, but still has their old name on the server. ${why}`).catch(() => {});
+    }
     if (r.isNew) {
       // The button is on every card, so the form is always at the bottom of the channel.
       await d.discord!.post(SIGNUP_CHANNEL, { content: `✅ <@${me}> is ready to race: ${line(r.driver)}\nTeam managers can sign them with \`/sign\`.`, components: row(button('su', 'Sign up to race', 2)), allowed_mentions: { parse: [] } })
-        .catch((e) => { note = "\n(I couldn't post it in the signup channel, but you're saved.)"; console.error('signup card failed', e); return trouble(d, i, `<@${me}> is signed up, but the card isn't in #${SIGNUP_CHANNEL}. ${plainly(e)}`); });
+        .catch((e) => { note += "\n(I couldn't post it in the signup channel, but you're saved.)"; console.error('signup card failed', e); return trouble(d, i, `<@${me}> is signed up, but the card isn't in #${SIGNUP_CHANNEL}. ${plainly(e)}`); });
     }
     return `${r.isNew ? "You're signed up" : 'Your details are updated'}: ${line(r.driver)}\nSteam: ${r.steamName ? `**${r.steamName}** (${r.steam})` : r.steam}. If that isn't your account, press the button again and correct it.${note}`;
   }, { check: 'your name on the website\'s drivers page', again: 'Press the button again in a few minutes. Your answers are kept.' });
 }
 const line = (x: DriverRecord) => `**${x.name}** ${flagOf(x.nation)}`;
 
-type Saved = { driver: DriverRecord; steam: string; steamName?: string; isNew: boolean };
-async function save(d: Deps, id: string, a: Answers): Promise<Saved | { error: string }> {
-  const name = cleanName(a.name).replace(/[@#`*_~|<>\\]/g, '').trim();
-  if (norm(name).length < 3 || !/\p{L}/u.test(name)) return { error: 'Please give your driver name, first and last.' };
+/** Calls them by their driver name on the server. Returns why not, if it can't: being signed up matters more. */
+async function rename(d: Deps, id: string, name: string): Promise<string | null> {
+  try { await d.discord!.nick(id, name.slice(0, NAME_LENGTH), 'Their driver name from the signup'); return null; } catch (e) { console.error('could not rename', e); return plainly(e); }
+}
+/** renamed: they are new, or the name isn't what it was. */
+type Saved = { driver: DriverRecord; steam: string; steamName?: string; isNew: boolean; renamed: boolean };
+async function save(d: Deps, id: string, a: Answers, byAdmin = false): Promise<Saved | { error: string }> {
+  // Everyone gets a first and last name. An administrator can still keep somebody known by one name.
+  const name = properName(cleanName(a.name)) ?? (byAdmin ? cleanName(a.name).replace(/[@#`*_~|<>\\]/g, '').trim() : '');
+  if (norm(name).length < 3 || !/\p{L}/u.test(name)) return { error: `Please give a first and last name, like Alex Morgan: letters only, no numbers or gamer tags, and no longer than ${NAME_LENGTH} characters. It's your name in results and on this server.` };
   const nation = parseNation(a.nation) ?? (/^[a-z]{2}(-[a-z]{3})?$/.test(a.nation) ? a.nation : null);
   if (!nation) return { error: `I don't know the nationality "${a.nation.slice(0, 40)}". Use the country's name, like Italy.` };
 
@@ -146,10 +161,10 @@ async function save(d: Deps, id: string, a: Answers): Promise<Saved | { error: s
   const owner = await d.kv.get(`steamof:${steam}`);
   if (owner && owner !== id) return { error: 'That Steam account is already signed up by someone else. If it is yours, ask an admin.' };
 
-  let driver!: DriverRecord, isNew = false;
+  let driver!: DriverRecord, isNew = false, renamed = true;
   await commitTo(d.drivers!, (doc) => {
     const k = doc.drivers.findIndex((x) => x.discordId === id);
-    isNew = k < 0;
+    isNew = k < 0; renamed = isNew || doc.drivers[k].name !== name;
     driver = { discordId: id, name, nation, since: k < 0 ? d.now().toISOString().slice(0, 10) : doc.drivers[k].since };
     if (k >= 0 && JSON.stringify(doc.drivers[k]) === JSON.stringify(driver)) return null;
     if (isNew) doc.drivers.push(driver); else doc.drivers[k] = driver;
@@ -164,7 +179,7 @@ async function save(d: Deps, id: string, a: Answers): Promise<Saved | { error: s
   } catch (e) { console.error(e); throw new Half(`The name and nationality are saved, but the Steam ID isn't: ${plainly(e)} Please send it again in a few minutes.`); }
   // He may be in a lineup that is waiting for this.
   if (before !== steam) await recheckDriver(d, id, name).catch((e) => console.error('could not queue the server check', e));
-  return { driver, steam, steamName: found?.name, isNew };
+  return { driver, steam, steamName: found?.name, isNew, renamed };
 }
 
 /** Look a Steam account up on its public profile page: its ID and name, "none" if there is no such profile, null if unsure. */

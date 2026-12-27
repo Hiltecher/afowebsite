@@ -61,3 +61,18 @@ export function flagOf(nation: string): string {
   if (nation.startsWith('gb-')) return `\u{1F3F4}${[...`gb${nation.slice(3)}`].map((c) => String.fromCodePoint(0xe0000 + c.charCodeAt(0))).join('')}\u{E007F}`;
   return /^[a-z]{2}$/.test(nation) ? [...nation].map((c) => String.fromCodePoint(0x1f1e6 + c.charCodeAt(0) - 97)).join('') : '';
 }
+
+/** Discord allows no more than this in a nickname. */
+export const NAME_LENGTH = 32;
+const SMALL = new Set(['van', 'von', 'de', 'der', 'den', 'di', 'da', 'del', 'la', 'le', 'dos', 'du', 'bin', 'al']);
+/**
+ * A driver's name as it should show everywhere: first and last name, letters only. null if it isn't one ("Tabon_208", "Speedy").
+ * Typed all in small letters or all in capitals, it gets its capitals back. Otherwise the driver knows best how it is written.
+ */
+export function properName(typed: string): string | null {
+  const name = typed.normalize('NFC').replace(/[’`´]/g, "'").replace(/\s+/g, ' ').trim(), words = name.split(' ');
+  if (name.length > NAME_LENGTH || !words.every((w) => /^['\p{L}][\p{L}\p{M}'.-]*$/u.test(w))) return null;
+  if (words.filter((w) => (w.match(/\p{L}/gu) ?? []).length >= 2).length < 2) return null;
+  if (name !== name.toLowerCase() && name !== name.toUpperCase()) return name;
+  return words.map((w, i) => { const l = w.toLowerCase(); return i > 0 && i < words.length - 1 && (SMALL.has(l) || l === "'t") ? l : l.replace(/(^|[-'])(\p{L})/gu, (_m, a, b) => a + b.toUpperCase()); }).join(' ');
+}
