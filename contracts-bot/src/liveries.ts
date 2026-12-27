@@ -9,6 +9,7 @@ import { managesAny, notTheirs } from './managers';
 import { entries } from '../../src/lib/pack';
 import { kit, teamCars, VIEWS, type Car, type GarageDoc } from '../../src/lib/garage';
 import { norm, raceOnOrAfter } from '../../src/lib/contract-rules';
+import { POSE_NAMES } from '../../src/lib/poses';
 import { CARS, MAX_PICTURE, MAX_STORED, MAX_ZIP, problem, slug, versionOf } from '../../src/lib/skin';
 
 const EPHEMERAL = 64, RED = 0xe2001a, GREEN = 0x1a9b4b, DAY = 86_400_000;
@@ -19,7 +20,7 @@ const MAX_LINK = 512;
 const PATIENCE = 15_000;
 export const LIVERY_COMMANDS = ['livery', 'track', 'garage'];
 export const LIVERY_BUTTONS = ['lva', 'lvr'];
-const CONTENT_CHANNEL = 'content', POST_KEY = 'garage:post', SHAPES_KEY = 'helmet:shapes', MAX_SHAPES = 8e6, MAX_CAR_PART = 4e6;
+const CONTENT_CHANNEL = 'content', POST_KEY = 'garage:post', SHAPES_KEY = 'helmet:shapes', MAX_SHAPES = 8e6, MAX_CAR_PART = 4e6, SUITS_KEY = 'driver:suits', MAX_SUITS = 12e6;
 const partKey = (car: string, build: string, n: number) => `car:${car}:${build}:${n}`;
 const message = (e: any) => String(e?.message ?? e).slice(0, 300);
 const button = (custom_id: string, label: string, style: number) => ({ type: 2, style, label, custom_id });
@@ -30,7 +31,7 @@ type LinkCar = Omit<Car, 'version' | 'size' | 'updated'>;
 export type Target = { id: string; by: string; exp: number; /** Sent by an administrator, who may go past the deadline. */ admin?: true } & (
   | { mode: 'livery'; car: LinkCar; replaces?: string; round?: number }
   | { mode: 'drop'; /** Their username, for the save's message. */ name: string });
-type Pending = { target: Extract<Target, { mode: 'livery' }>; version: string; size: number; image: string; sent: string; helmet?: string[] | null; driver?: string; /** The car drawn from the skin, one picture per view. */ shots?: string[];
+type Pending = { target: Extract<Target, { mode: 'livery' }>; version: string; size: number; image: string; sent: string; helmet?: string[] | null; driver?: string; /** The car drawn from the skin, one picture per view. */ shots?: string[]; /** The driver in its race suit, one per pose. Null: it has no suit of its own. */ suit?: string[] | null;
   /** Too late for this round (3.8), so it goes in once the round has been run. ok: who has approved it already. */ after?: number; ok?: string };
 type Ticket = { key: string; upload: string; size: number; version: string; exp: number };
 
@@ -217,6 +218,8 @@ const wear = (h: string[] | null | undefined, driver?: string) => (h === undefin
 const nameIn = (x: unknown) => (typeof x === 'string' && x.replace(/[@#`*_~|<>\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40)) || undefined;
 /** The pictures drawn from the skin. If this one couldn't be drawn, the old ones stay up until an administrator draws it (they no longer count as this version). */
 const paintjob = (shots: string[] | undefined, version: string, old?: Car): Pick<Car, 'shots' | 'drawn'> => (shots ? { shots, drawn: version } : old?.shots ? { shots: old.shots, drawn: old.drawn } : {});
+/** The race suit that came with a skin. None of its own, or not drawn: the car keeps the pictures it had, and `suited` says whether anyone has looked. */
+const dressed = (suit: string[] | null | undefined, version: string, old?: Car): Pick<Car, 'suit' | 'suited'> => ({ ...(suit ?? old?.suit ? { suit: suit ?? old?.suit } : {}), ...(suit !== undefined ? { suited: version } : old?.suited ? { suited: old.suited } : {}) });
 function drop(doc: GarageDoc, id: string) {
   doc.cars = doc.cars.filter((c) => c.id !== id);
   for (const r of Object.values(doc.rounds)) if (r.specials) r.specials = r.specials.filter((x) => x !== id);
@@ -237,7 +240,7 @@ function card(p: Pending, state?: { text: string; ok: boolean }) {
       title: title(car), color: state ? (state.ok ? GREEN : 0x777777) : RED, url: CARD_LINK, image: { url: p.shots?.[0] ?? p.image },
       description: [round ? `For Round ${round}.` : '', p.after ? `**Late for Round ${p.after} (3.8):** once approved, it goes in after that round.` : '', `Sent by <@${p.target.by}>, ${Math.max(1, Math.round(p.size / 1e6))} MB.`, p.shots ? '' : "The car couldn't be drawn in their browser, so this is their own picture. Once it's approved, use `/garage` (Upload my skins folders) and press Draw them now."].filter(Boolean).join(' '),
       ...(state ? { footer: { text: state.text } } : {}),
-    }, ...(p.shots ? [4, 5].map((n) => ({ url: CARD_LINK, image: { url: p.shots![n] } })) : []), ...(p.helmet ? [{ description: p.driver ? `The helmet for ${p.driver}'s page.` : "The helmet for the driver's page.", image: { url: p.helmet[0] } }] : [])],
+    }, ...(p.shots ? [4, 5].map((n) => ({ url: CARD_LINK, image: { url: p.shots![n] } })) : []), ...(p.suit ? [{ description: "The race suit for the team's driver pages.", image: { url: p.suit[0] } }] : []), ...(p.helmet ? [{ description: p.driver ? `The helmet for ${p.driver}'s page.` : "The helmet for the driver's page.", image: { url: p.helmet[0] } }] : [])],
     components: state ? [] : [{ type: 1, components: [button(`lva:${p.target.id}`, 'Approve', 3), button(`lvr:${p.target.id}`, 'Reject', 4)] }],
     allowed_mentions: { parse: [] },
   };
@@ -250,7 +253,7 @@ async function publish(d: Deps, id: string, p: Pending, who: string): Promise<st
   await commit(d, (doc) => {
     const old = doc.cars.find((c) => c.id === (replaces ?? car.id));
     if (replaces) drop(doc, replaces);
-    const next: Car = { ...car, version: p.version, size: p.size, updated: today(d), image: p.image, ready: true, ...(p.helmet === undefined && car.kind !== 'special' ? { helmet: old?.helmet, driver: old?.driver } : wear(p.helmet, p.driver)), ...paintjob(p.shots, p.version, old) }, k = doc.cars.findIndex((c) => c.id === car.id);
+    const next: Car = { ...car, version: p.version, size: p.size, updated: today(d), image: p.image, ready: true, ...(p.helmet === undefined && car.kind !== 'special' ? { helmet: old?.helmet, driver: old?.driver } : wear(p.helmet, p.driver)), ...paintjob(p.shots, p.version, old), ...(car.kind === 'special' ? {} : dressed(p.suit, p.version, old)) }, k = doc.cars.findIndex((c) => c.id === car.id);
     if (k >= 0) doc.cars[k] = next; else doc.cars.push(next);
     if (round) { const r = (doc.rounds[round] ??= {}); r.specials = [...new Set([...(r.specials ?? []), car.id])]; }
     return `Garage: ${title(car)}${round ? ` for Round ${round}` : ''}, approved by ${who}`;
@@ -327,6 +330,9 @@ const helmetOf = async (b: Bucket, files: string, version: string, h: unknown) =
 // One short is an upload page from before the last view was added. The website makes do with the others until the car is drawn again.
 const shotsOf = (b: Bucket, files: string, version: string, x: unknown) => picsOf(b, files, version, x, Array.isArray(x) && x.length === VIEWS.length - 1 ? x.length : VIEWS.length);
 
+/** One picture per pose, null for a skin with no suit of its own, undefined if it wasn't drawn. */
+const suitOf = async (b: Bucket, files: string, version: string, x: unknown) => (x === null ? null : picsOf(b, files, version, x, POSE_NAMES.length));
+
 export async function uploads(req: Request, url: URL, d: Deps): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
   if (!d.garage || !d.bucket || !d.discord || !d.secret) return no('Uploads are not set up yet.', 503);
@@ -344,7 +350,7 @@ export async function uploads(req: Request, url: URL, d: Deps): Promise<Response
 
   if (step === 'info' && req.method === 'GET') {
     if (t.mode === 'livery') return json({ mode: t.mode, car: t.car, round: t.round, title: title(t.car), sent: !!(await b.head(pendingKey(t.id))) });
-    return json({ mode: t.mode, cars: (await d.garage.read()).doc.cars });
+    return json({ mode: t.mode, cars: (await d.garage.read()).doc.cars, suits: !!(await d.kv.getBytes?.(SUITS_KEY)) });
   }
   if (step === 'picture' && req.method === 'PUT') {
     const v = url.searchParams.get('v') ?? '', body = new Uint8Array(await req.arrayBuffer());
@@ -366,6 +372,19 @@ export async function uploads(req: Request, url: URL, d: Deps): Promise<Response
     if (!n || s.length > MAX_SHAPES) return no("That isn't the helmet shapes file.");
     await d.kv.put(SHAPES_KEY, s);
     return json({ helmets: n });
+  }
+  // What the driver is dressed with (scripts/cars/driver/kit.py). Same rule.
+  if (step === 'suits' && req.method === 'GET') {
+    const s = await d.kv.getBytes?.(SUITS_KEY);
+    return s ? new Response(s, { headers: { ...CORS, 'content-type': 'application/octet-stream', 'cache-control': 'private, max-age=3600' } }) : no('No race suits yet.', 404);
+  }
+  if (step === 'suits' && req.method === 'PUT' && t.mode === 'drop') {
+    const s = await req.arrayBuffer();
+    let ok = false;
+    try { const n = new DataView(s).getUint32(0, true), x = JSON.parse(new TextDecoder().decode(new Uint8Array(s, 4, n))); ok = x.v === 1 && POSE_NAMES.every((p) => x.poses[p]); } catch { /* not the file */ }
+    if (!ok || s.byteLength > MAX_SUITS || !d.kv.putBytes) return no("That isn't the race suits file.");
+    await d.kv.putBytes(SUITS_KEY, s);
+    return json({ poses: POSE_NAMES.length });
   }
   // The cars' shapes, for drawing a livery. Same rule: private, and only for upload links. Kept in pieces, because one store entry can't hold a whole car.
   if (step === 'car' && req.method === 'GET') {
@@ -430,17 +449,18 @@ export async function uploads(req: Request, url: URL, d: Deps): Promise<Response
     if (h !== undefined && (t.car.kind !== 'special' || (h && driver))) { p.helmet = h; if (h) p.driver = driver; }
     const shots = await shotsOf(b, files, p.version, x.shots);
     if (shots) p.shots = shots;
+    if (t.car.kind !== 'special') { const suit = await suitOf(b, files, p.version, x.suit); if (suit !== undefined) p.suit = suit; }
     await b.put(pendingKey(t.id), JSON.stringify(p));
     try { await d.discord.post('logs', card(p)); } catch (e) { await b.delete(pendingKey(t.id)); throw e; }
     return json({ ok: true });
   }
   if (step === 'drop' && t.mode === 'drop') {
-    const got = new Map<string, { size: number; version: string; image?: string; helmet?: string[]; driver?: string; shots?: string[]; drawn?: string }>(), { doc: now } = await d.garage.read(), bad: string[] = [];
+    const got = new Map<string, { size: number; version: string; image?: string; helmet?: string[]; driver?: string; shots?: string[]; drawn?: string; suit?: string[]; suited?: string }>(), { doc: now } = await d.garage.read(), bad: string[] = [];
     for (const c of (Array.isArray(x.cars) ? x.cars : []).slice(0, 40)) {
       const car = now.cars.find((y) => y.id === c.id), seen = car && (await inspect(d, String(c.version), car, false));
       if (!car || !seen || 'error' in seen) { bad.push(String(c.id)); continue; }
       const pic = String(c.image ?? ''), ok = pic.startsWith(`${now.files}/pics/${c.version}-`) && (await b.head(pic.slice(now.files.length + 1)));
-      got.set(car.id, { size: seen.size, version: String(c.version), ...(ok ? { image: pic } : {}), ...paintjob(await shotsOf(b, now.files, String(c.version), c.shots), String(c.version)), ...(car.kind === 'special' && !nameIn(c.driver) ? {} : wear(await helmetOf(b, now.files, String(c.version), c.helmet), nameIn(c.driver))) });
+      got.set(car.id, { size: seen.size, version: String(c.version), ...(ok ? { image: pic } : {}), ...paintjob(await shotsOf(b, now.files, String(c.version), c.shots), String(c.version)), ...(car.kind === 'special' ? {} : dressed(await suitOf(b, now.files, String(c.version), c.suit), String(c.version))), ...(car.kind === 'special' && !nameIn(c.driver) ? {} : wear(await helmetOf(b, now.files, String(c.version), c.helmet), nameIn(c.driver))) });
     }
     if (got.size) await commit(d, (doc) => {
       for (const c of doc.cars) { const n = got.get(c.id); if (n) Object.assign(c, n, { ready: true }, c.ready && n.version !== c.version ? { updated: today(d) } : {}); }
@@ -456,17 +476,19 @@ export async function uploads(req: Request, url: URL, d: Deps): Promise<Response
     await d.kv.put(`car:${l}`, JSON.stringify({ build, of }));
     return json({ ok: true });
   }
-  // Pictures drawn afterwards, for cars that had none of their latest livery.
+  // Pictures drawn afterwards, for cars that had none of their latest livery or its race suit.
   if (step === 'drawn' && t.mode === 'drop') {
-    const { doc: now } = await d.garage.read(), got = new Map<string, { version: string; shots: string[] }>();
+    const { doc: now } = await d.garage.read(), got = new Map<string, { version: string; more: Partial<Car> }>();
     for (const c of (Array.isArray(x.cars) ? x.cars : []).slice(0, 40)) {
-      const car = now.cars.find((y) => y.id === c.id && y.version === c.version), shots = car && (await shotsOf(b, now.files, car.version, c.shots));
-      if (shots) got.set(car.id, { version: car.version, shots });
+      const car = now.cars.find((y) => y.id === c.id && y.version === c.version);
+      if (!car) continue;
+      const shots = await shotsOf(b, now.files, car.version, c.shots), suit = car.kind === 'special' ? undefined : await suitOf(b, now.files, car.version, c.suit);
+      if (shots || suit !== undefined) got.set(car.id, { version: car.version, more: { ...(shots ? { shots, drawn: car.version } : {}), ...(suit !== undefined ? dressed(suit, car.version) : {}) } });
     }
     const saved: string[] = [];
     if (got.size) await commit(d, (doc) => {
       saved.length = 0;
-      for (const c of doc.cars) { const n = got.get(c.id); if (n && n.version === c.version) { Object.assign(c, { shots: n.shots, drawn: n.version }); saved.push(c.id); } }
+      for (const c of doc.cars) { const n = got.get(c.id); if (n && n.version === c.version) { Object.assign(c, n.more); saved.push(c.id); } }
       return `Garage: ${got.size} car${got.size === 1 ? '' : 's'} drawn by ${t.name}`;
     });
     return json({ saved });
@@ -495,11 +517,11 @@ export async function sweep(d: Deps): Promise<string> {
   const { doc } = await d.garage.read(), now = d.now().getTime(), all: { key: string; uploaded: Date }[] = [];
   let cursor: string | undefined;
   do { const r = await d.bucket.list({ cursor }); all.push(...r.objects); cursor = r.truncated ? r.cursor : undefined; } while (cursor);
-  const used = new Set(doc.cars.flatMap((c) => [zipKey(c.version), ...[c.image ?? '', ...(c.helmet ?? []), ...(c.shots ?? [])].map((x) => x.replace(`${doc.files}/`, ''))])), dead: string[] = [];
+  const used = new Set(doc.cars.flatMap((c) => [zipKey(c.version), ...[c.image ?? '', ...(c.helmet ?? []), ...(c.shots ?? []), ...(c.suit ?? [])].map((x) => x.replace(`${doc.files}/`, ''))])), dead: string[] = [];
   for (const o of all.filter((x) => x.key.startsWith('pending/'))) {
     if (now - o.uploaded.getTime() > 21 * DAY) { dead.push(o.key); continue; }
     const p = await load(d, o.key.slice(8, -5));
-    if (p) { used.add(zipKey(p.version)); for (const x of [p.image, ...(p.helmet ?? []), ...(p.shots ?? [])]) used.add(x.replace(`${doc.files}/`, '')); }
+    if (p) { used.add(zipKey(p.version)); for (const x of [p.image, ...(p.helmet ?? []), ...(p.shots ?? []), ...(p.suit ?? [])]) used.add(x.replace(`${doc.files}/`, '')); }
   }
   dead.push(...all.filter((x) => /^(skins|pics)\/./.test(x.key) && !used.has(x.key) && now - x.uploaded.getTime() > KEEP_DAYS * DAY).map((x) => x.key));
   for (let k = 0; k < dead.length; k += 900) await d.bucket.delete(dead.slice(k, k + 900));

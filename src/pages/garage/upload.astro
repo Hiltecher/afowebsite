@@ -1,10 +1,18 @@
 ---
+import { readdirSync } from 'node:fs';
 import Layout from '../../layouts/Layout.astro';
+import logos from '../../data/logos.json';
+import { slug } from '../../lib/skin';
+
+// Teams that already have the driver in their suit (public/drivers). The others get one painted in their colour, with their logo if the site has it.
+const suits = readdirSync('public/drivers').filter((f) => /^team-.+-hips\.webp$/.test(f)).map((f) => f.slice(5, -10));
+const files = import.meta.glob<{ default: ImageMetadata }>('../../assets/logos/*.{png,jpg,jpeg,webp}', { eager: true });
+const marks = Object.fromEntries(Object.entries(logos as Record<string, { file: string; colour?: boolean }>).filter(([t]) => !suits.includes(slug(t))).map(([t, l]) => [slug(t), { logo: files[`../../assets/logos/${l.file}`]?.default.src, keep: !!l.colour }]));
 ---
 
 <Layout title="Upload a livery" description="Send a skin to the AFO Garage." noindex>
   <section class="bg-paper text-ink">
-    <div class="max-w-3xl mx-auto px-5 py-14 md:py-20" data-upload>
+    <div class="max-w-3xl mx-auto px-5 py-14 md:py-20" data-upload data-suits={JSON.stringify(suits)} data-marks={JSON.stringify(marks)}>
       <h1 class="display text-6xl md:text-7xl" data-title>Upload a livery</h1>
       <p class="mt-4 text-xl font-medium max-w-[52ch]" data-intro>Checking your link.</p>
       <noscript><p class="mt-4 font-bold">This page needs JavaScript switched on.</p></noscript>
@@ -28,6 +36,7 @@ import Layout from '../../layouts/Layout.astro';
       <div class="hidden mt-10" data-review>
         <img class="w-full bg-[#242424]" width="960" height="540" alt="The livery you are sending" data-picture />
         <figure class="hidden mt-5 flex items-center gap-6 bg-chalk p-5" data-lid><img class="h-44 w-auto" width="385" height="430" alt="The driver's helmet" data-lid-picture /><figcaption class="text-[17px] font-medium" data-lid-text></figcaption></figure>
+        <figure class="hidden mt-5 flex flex-col sm:flex-row sm:items-center gap-x-6 gap-y-3 bg-chalk p-5" data-dress><img class="h-44 w-auto self-start" width="1424" height="1120" alt="The driver in the team's race suit" data-dress-picture /><figcaption class="text-[17px] font-medium">The race suit for the team's driver pages, worn under each driver's own helmet.</figcaption></figure>
         <ul class="mt-5 space-y-1 text-[17px] font-medium" data-notes></ul>
         <div class="mt-6 flex flex-wrap items-center gap-5">
           <button type="button" class="btn btn-red cursor-pointer" data-send>Send for approval</button>
@@ -57,8 +66,8 @@ import Layout from '../../layouts/Layout.astro';
 
 <script>
   import { findSkins, packSkin, readDrop, readPicked, readZip, type Item, type Packed, type Skin } from '../../scripts/skin-files';
-  import { problem } from '../../lib/skin';
-  import { garage, isDrawn, shot, type Car } from '../../lib/garage';
+  import { problem, slug } from '../../lib/skin';
+  import { garage, isDrawn, needsSuit, shot, type Car } from '../../lib/garage';
   import season from '../../data/season5.json';
 
   const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(`[data-${s}]`)!;
@@ -132,7 +141,21 @@ import Layout from '../../layouts/Layout.astro';
       return { made: await (await import('../../scripts/car')).carFor(file, car.league, skin, lids, progress) };
     } catch (e: any) { console.warn(e); return { why: String(e?.message ?? e) }; }
   }
+  /** The driver in this skin's race suit, in every pose. Null: the skin has no suit of its own, so his picture stays as it is. Left out if this browser can't do it. */
+  let wardrobe: Promise<any> | undefined;
+  const page = $('upload').dataset, SHORT = / (racing|motorsports?|simsport|group|powerhouse|gp|esports)$/i;
+  async function suit(skin: Skin, car: Car): Promise<{ made?: Blob[] | null; why?: string }> {
+    if (car.kind === 'special') return {}; // a one-off livery never changes the season's suit
+    try {
+      const { Kit, suitFor } = await import('../../scripts/suit');
+      const kit = await (wardrobe ??= fetch(`${api}/up/suits`, { headers: { authorization: `Bearer ${token}` } }).then(async (r) => (r.ok ? Kit.open(await r.blob()) : null))).catch((e) => { wardrobe = undefined; throw e; });
+      if (!kit) { wardrobe = undefined; return { why: 'the race suits aren\'t loaded yet, so ask an admin' }; }
+      const id = slug(car.team), has = JSON.parse(page.suits!).includes(id) || garage.cars.some((c) => c.team === car.team && c.suit), color = (season.teamColors as Record<string, string>)[car.team] ?? (car.league === 'L2' ? '#00c990' : '#ff0000');
+      return { made: await suitFor(kit, skin, { color, ...(has ? {} : { paint: { name: car.team.replace(SHORT, ''), ...(JSON.parse(page.marks!)[id] ?? {}), afo: '/afologo.png' } }) }) };
+    } catch (e: any) { console.warn(e); return { why: String(e?.message ?? e) }; }
+  }
   const sendAll = async (made: Blob[] | undefined, version: string) => { if (!made) return undefined; const out: string[] = []; for (const b of made) out.push((await call(`picture?v=${version}`, { method: 'PUT', body: b })).image); return out; };
+  const sendSuit = async (made: Blob[] | null | undefined, version: string) => (made === null ? null : sendAll(made, version));
   const meter = (text: string, share: number) => { $('busy-text').textContent = text; $('bar').style.width = `${Math.round(share * 100)}%`; $('meter').setAttribute('aria-valuenow', String(Math.round(share * 100))); };
   let working = false;
   const busy = (on: boolean) => { working = on; show('busy', on); };
@@ -145,9 +168,9 @@ import Layout from '../../layouts/Layout.astro';
     show('error', false); show('pick', false); busy(true); meter('Reading your files.', 0);
     get().then(took).catch((e) => { busy(false); show('pick', true); fail(e); });
   };
-  const SHAPES = 'afo-helmet-shapes.json', CAR_PART = /^afo-car-(l[12])-([0-9a-f]{8})-(\d)of(\d)\.bin$/;
+  const SHAPES = 'afo-helmet-shapes.json', SUITS = 'afo-driver-suits.bin', CAR_PART = /^afo-car-(l[12])-([0-9a-f]{8})-(\d)of(\d)\.bin$/;
   const file = async (f: File): Promise<Item[]> => {
-    if (f.name === SHAPES || CAR_PART.test(f.name)) return readPicked([f]);
+    if (f.name === SHAPES || f.name === SUITS || CAR_PART.test(f.name)) return readPicked([f]);
     if (/\.(rar|7z)$/i.test(f.name)) throw new Error('This page can\'t open .rar or .7z files. Unpack it first, then drop the folder.');
     if (!/\.zip$/i.test(f.name)) throw new Error('Drop the whole skin folder, or a .zip of it.');
     return readZip(f).catch((e) => { throw /damaged|format/.test(e.message) ? e : new Error('That .zip couldn\'t be opened. Try dropping the folder instead.'); });
@@ -170,11 +193,11 @@ import Layout from '../../layouts/Layout.astro';
     $('title').textContent = info.title.replace(/,.*/, '');
     $('intro').textContent = `${info.car.label ?? (info.car.kind === 'reserve' ? 'Reserve car' : 'Season livery')}${info.round ? `, for Round ${info.round}` : ''}. Drop the skin in and check the picture. An admin approves it before drivers get it.`;
     $('hint').textContent = 'It\'s the folder with the .dds files and preview.jpg in it, from the car\'s "skins" folder.';
-    let skin: Skin, shot: Uint8Array | undefined, packed: Packed, lid: Awaited<ReturnType<typeof helmet>> = {}, art: Awaited<ReturnType<typeof drawn>> = {}, artOf: Skin | undefined;
+    let skin: Skin, shot: Uint8Array | undefined, packed: Packed, lid: Awaited<ReturnType<typeof helmet>> = {}, art: Awaited<ReturnType<typeof drawn>> = {}, artOf: Skin | undefined, wear: Awaited<ReturnType<typeof suit>> = {};
     const line = (t: string) => { const li = document.createElement('li'); li.textContent = t; $('notes').append(li); };
     const prepare = async () => {
       busy(true); show('which', false); show('review', false);
-      if (artOf !== skin) { meter('Drawing your car.', 0); art = await drawn(skin, info.car, (s) => meter('Drawing your car.', s)); artOf = skin; }
+      if (artOf !== skin) { meter('Drawing your car.', 0); art = await drawn(skin, info.car, (s) => meter('Drawing your car.', s)); meter('Drawing the race suit.', 1); wear = await suit(skin, info.car); artOf = skin; }
       // A skin with no preview.jpg gets one from the drawing.
       const made = !shot && art.made && !skin.files.some((f) => f.path.toLowerCase() === 'preview.jpg') ? await picture(art.made[0], 1022, 575, 'image/jpeg', '#242424') : shot;
       packed = await packSkin(skin, info.car, { picture: made, progress: (s) => meter('Checking and packing your skin.', s) });
@@ -195,6 +218,12 @@ import Layout from '../../layouts/Layout.astro';
       const lidPicture = $<HTMLImageElement>('lid-picture');
       URL.revokeObjectURL(lidPicture.src);
       if (lid.made) lidPicture.src = URL.createObjectURL(lid.made[0]);
+      show('dress', !!wear.made);
+      const dress = $<HTMLImageElement>('dress-picture');
+      URL.revokeObjectURL(dress.src);
+      if (wear.made) dress.src = URL.createObjectURL(wear.made[0]);
+      if (wear.made === null) line('This skin has no race suit of its own, so the driver pages keep the one they have.');
+      if (wear.why) line(`The race suit couldn't be drawn (${wear.why}), so the driver pages keep the one they have. The livery itself is fine.`);
       if (lid.made === null) line('This skin uses the game\'s stock helmet, so the driver\'s page shows the team-colour one.');
       if (lid.why) line(`The helmet couldn't be drawn (${lid.why}), so the driver's page keeps the one it has. The livery itself is fine.`);
       if (art.why) line(`Your car couldn't be drawn (${art.why}), so an admin will draw it for the website. The livery itself is fine.`);
@@ -222,7 +251,7 @@ import Layout from '../../layouts/Layout.astro';
       if (working) return;
       show('review', false); busy(true); meter('Sending.', 0);
       const version = await send(packed, undefined, (s) => meter('Sending.', s * 0.95));
-      await post('submit', { version, image: await sendPicture(packed.picture!, version), helmet: await sendHelmet(lid.made, version), driver: packed.driver, shots: await sendAll(art.made, version) });
+      await post('submit', { version, image: await sendPicture(packed.picture!, version), helmet: await sendHelmet(lid.made, version), driver: packed.driver, shots: await sendAll(art.made, version), suit: await sendSuit(wear.made, version) });
       busy(false);
       $('title').textContent = 'Sent'; $('intro').textContent = 'An admin will check it, and the bot will message you on Discord either way. You can close this page.';
     }));
@@ -230,14 +259,15 @@ import Layout from '../../layouts/Layout.astro';
   }
 
   // ---------- An administrator's skins folders ----------
-  function drop(cars: Car[]) {
+  function drop(cars: Car[], suits: boolean) {
     const names = new Map<string, Car[]>();
     for (const c of cars) names.set(c.folder.toLowerCase(), [...(names.get(c.folder.toLowerCase()) ?? []), c]);
     $('title').textContent = 'Skins drop';
     $('intro').textContent = `Drop your "skins" folders for both cars here, together or one at a time. The page finds the ${cars.length} AFO cars and leaves everything else.`;
     $('zone-text').textContent = 'Drop your skins folders here';
     $('hint').textContent = 'Nothing on your PC is changed. If it stops halfway, drop the folders again and it carries on where it left off.';
-    show('zip-label', false);
+    // One-off files (helmet shapes, car shapes, race suits) can be picked too, so that works from a phone.
+    $('zip-label').firstChild!.textContent = 'Choose a file'; $<HTMLInputElement>('zip').accept = '';
     // Only walk into folders that hold skins, so the Season 4 archive and other cars are never read.
     enter = (path) => { const p = path.toLowerCase().split('/'), k = p.lastIndexOf('skins'), rel = k >= 0 ? p.slice(k + 1) : p; return !rel.length || names.has(rel[0]) || (k < 0 && (p.length === 1 || names.has(p[0]) || Object.values(cars).some((c) => c.car === p[p.length - 1]))); };
     const rows = new Map<string, HTMLElement>(), done = new Set<string>();
@@ -247,13 +277,14 @@ import Layout from '../../layouts/Layout.astro';
       li.lastChild!.textContent = text;
     };
     // Cars whose pictures are missing, or show the livery before this one, or are from before the newest view.
-    const todo = () => cars.filter((c) => c.ready && (!isDrawn(c) || !shot(c, 'empty')) && !tried.has(c.id)), tried = new Set<string>();
+    const undrawn = (c: Car) => !isDrawn(c) || !shot(c, 'empty');
+    const todo = () => cars.filter((c) => c.ready && (undrawn(c) || (suits && needsSuit(c))) && !tried.has(c.id)), tried = new Set<string>();
     const offer = () => { const n = todo().length; $('missing-text').textContent = n === 1 ? '1 car still needs drawing' : `${n} cars still need drawing`; show('missing', n > 0); };
     $('draw').addEventListener('click', () => { (async () => {
       const list = todo(); let saved = 0;
       show('error', false); show('missing', false); show('pick', false); busy(true);
-      const ready: { id: string; version: string; shots?: string[] }[] = [];
-      const save = async () => { if (ready.length) { const r = await post('drawn', { cars: ready.splice(0) }); saved += r.saved.length; r.saved.forEach((id: string) => mark(cars.find((c) => c.id === id)!, 'Drawn')); } };
+      const ready: { id: string; version: string; shots?: string[]; suit?: string[] | null }[] = [];
+      const save = async () => { if (ready.length) { const r = await post('drawn', { cars: ready.splice(0) }); saved += r.saved.length; r.saved.forEach((id: string) => mark(cars.find((c) => c.id === id)!, part.get(id) ?? 'Drawn')); } }, part = new Map<string, string>();
       for (const [n, c] of list.entries()) {
         const at = (s: number) => meter(`${n + 1} of ${list.length}: drawing ${c.team} ${c.number}`, (n + s) / list.length);
         tried.add(c.id); mark(c, 'Fetching its skin'); at(0);
@@ -261,9 +292,9 @@ import Layout from '../../layouts/Layout.astro';
           const r = await fetch(`${api}/up/skin?v=${c.version}`, { headers: { authorization: `Bearer ${token}` } });
           if (!r.ok) throw new Error((await r.json()).error);
           const skin = findSkins(await readZip(await r.blob()))[0]; mark(c, 'Drawing');
-          const d = await drawn(skin, c, (s) => at(0.2 + s * 0.6));
-          if (!d.made) throw new Error(d.why);
-          ready.push({ id: c.id, version: c.version, shots: await sendAll(d.made, c.version) }); mark(c, 'Sent');
+          const d = undrawn(c) ? await drawn(skin, c, (s) => at(0.2 + s * 0.6)) : {}, w = suits && needsSuit(c) ? await suit(skin, c) : {};
+          if (!d.made && w.made === undefined) throw new Error(d.why ?? w.why);
+          ready.push({ id: c.id, version: c.version, shots: await sendAll(d.made, c.version), suit: await sendSuit(w.made, c.version) }); mark(c, 'Sent'); if (d.why ?? w.why) part.set(c.id, `Part drawn: ${d.why ?? w.why}`);
           if (ready.length === 20) await save();
         } catch (e: any) { mark(c, String(e?.message ?? e)); }
       }
@@ -284,6 +315,13 @@ import Layout from '../../layouts/Layout.astro';
           $('intro').textContent = all ? `The League ${league[1]} car is saved. You only need to do this once.` : `League ${league[1]} car: ${got.size} of ${of} pieces in.`;
         }
         busy(false); show('pick', true); offer();
+        return;
+      }
+      const robes = groups.flat().find((x) => x.path === SUITS);
+      if (robes) { // what the drivers are dressed with, sent once so a new livery can bring its race suit
+        await call('suits', { method: 'PUT', body: (await robes.bytes()) as BodyInit });
+        suits = true; wardrobe = undefined; busy(false); show('pick', true); offer();
+        $('intro').textContent = `The race suits file is saved. You only need to do this once.${todo().length ? ' Now press Draw them now, below.' : ''}`;
         return;
       }
       const lids = groups.flat().find((x) => x.path === SHAPES);
@@ -317,7 +355,7 @@ import Layout from '../../layouts/Layout.astro';
       if (!work.length) throw new Error('I can\'t find any AFO skins in there. Drop the "skins" folder from inside the car\'s folder.');
       work.forEach((w) => mark(w.car, 'Waiting'));
       let saved = 0, bad = 0;
-      const ready: { id: string; version: string; image?: string; helmet?: string[] | null; shots?: string[] }[] = [];
+      const ready: { id: string; version: string; image?: string; helmet?: string[] | null; shots?: string[]; suit?: string[] | null }[] = [];
       const save = async () => { if (!ready.length) return; const r = await post('drop', { cars: ready }); r.saved.forEach((id: string) => { saved++; done.add(id); mark(cars.find((c) => c.id === id)!, 'In the Garage'); }); r.bad.forEach((id: string) => { bad++; mark(cars.find((c) => c.id === id)!, 'Failed. Drop it again'); }); ready.length = 0; };
       for (const [n, { car, skin }] of work.entries()) {
         const name = `${car.team} ${car.number}`.trim();
@@ -330,8 +368,8 @@ import Layout from '../../layouts/Layout.astro';
           const version = await send(p, car.id, (s) => meter(`${n + 1} of ${work.length}: uploading ${name}`, (n + s) / work.length));
           // First time round the Garage keeps the pictures it has. After that, a changed skin brings its own.
           const image = car.ready && version !== car.version && p.picture ? await sendPicture(p.picture, version) : undefined;
-          const lid = car.ready && version !== car.version ? await helmet(skin, car) : {}, art = car.ready && version !== car.version ? await drawn(skin, car) : {};
-          ready.push({ id: car.id, version, image, helmet: await sendHelmet(lid.made, version), driver: p.driver, shots: await sendAll(art.made, version) });
+          const lid = car.ready && version !== car.version ? await helmet(skin, car) : {}, art = car.ready && version !== car.version ? await drawn(skin, car) : {}, wear = car.ready && version !== car.version ? await suit(skin, car) : {};
+          ready.push({ id: car.id, version, image, helmet: await sendHelmet(lid.made, version), driver: p.driver, shots: await sendAll(art.made, version), suit: await sendSuit(wear.made, version) });
           mark(car, 'Uploaded');
           if (ready.length === 36) await save(); // two saves for the whole grid, so the website isn't rebuilt 72 times
         } catch (e: any) { bad++; mark(car, String(e?.message ?? e)); if (/link has expired|storage is full/.test(e?.message)) { await save().catch(() => {}); throw e; } }
@@ -348,7 +386,7 @@ import Layout from '../../layouts/Layout.astro';
   if (typeof CompressionStream === 'undefined') { $('intro').textContent = ''; fail('Your browser is too old for this page. Use an up-to-date Chrome, Edge or Firefox.'); }
   else if (!token) { $('intro').textContent = 'Use /livery in the AFO Discord to get your own upload link.'; }
   else call('info').then((x) => {
-    if (x.mode === 'drop') drop(x.cars);
+    if (x.mode === 'drop') drop(x.cars, !!x.suits);
     else if (x.sent) { $('title').textContent = 'Already sent'; $('intro').textContent = 'This livery is waiting for an admin. The bot will message you on Discord.'; }
     else livery(x);
   }).catch((e) => { $('intro').textContent = ''; fail(e); });

@@ -74,7 +74,9 @@ describe('garage.json', () => {
     for (const r of Object.values(garage.rounds)) for (const id of r.specials ?? []) expect(garage.cars.some((c) => c.id === id), id).toBe(true);
   });
   it('gives a round its season cars plus that round\'s specials only', () => {
-    expect(needed('L1', 7).some((c) => c.kind === 'special')).toBe(false);
+    const ids = (n: number) => needed('L1', n).filter((c) => c.kind === 'special').map((c) => c.id).sort();
+    for (const n of [7, 8]) expect(ids(n)).toEqual((garage.rounds[n]?.specials ?? []).filter((id) => garage.cars.find((c) => c.id === id)?.league === 'L1').sort());
+    expect(ids(99)).toEqual([]);
     expect(needed('L1', 6).filter((c) => c.kind === 'special')).toHaveLength(6);
   });
   it('puts each driver in the right car, whoever they are', () => {

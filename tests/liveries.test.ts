@@ -8,7 +8,9 @@ import { handle, type Deps, type Interaction } from '../contracts-bot/src/bot';
 import type { Bucket } from '../contracts-bot/src/garage';
 import { aim, reminder, sign, sweep, uploads } from '../contracts-bot/src/liveries';
 import { findSkins, packSkin, readZip, type Item } from '../src/scripts/skin-files';
-import { isDrawn, shot, VIEWS, type Car, type GarageDoc } from '../src/lib/garage';
+import { POSE_NAMES } from '../src/lib/poses';
+import { suitOf } from '../src/lib/suits';
+import { isDrawn, needsSuit, shot, VIEWS, type Car, type GarageDoc } from '../src/lib/garage';
 import { problem } from '../src/lib/skin';
 import { entries } from '../src/lib/pack';
 
@@ -105,6 +107,42 @@ describe('from /livery to the Garage', () => {
     const [body, sig] = t.split('.'), forged = Buffer.from(body, 'base64url').toString().replace('KV_7_PST', 'XX_7_PST');
     expect((await call('info', `${Buffer.from(forged).toString('base64url')}.${sig}`)).status).toBe(403); expect((await call('info', '')).status).toBe(403);
     clock = '2026-12-23T12:00:01Z'; expect((await call('info', t)).status).toBe(403);
+  });
+});
+
+describe('the race suit drawn from the skin', () => {
+  const pics = async (t: string, v: string, n = POSE_NAMES.length) => { const out: string[] = []; for (let k = 0; k < n; k++) out.push((await call(`picture?v=${v}`, t, { method: 'PUT', body: WEBP })).image); return out; };
+  const sent = async (o: any, more: (t: string, v: string) => Promise<any>) => { const t = tokenOf(await cmd('livery', mgr, o)), info = await call('info', t), up = await send(t, info.car), [image] = await pics(t, up.version, 1), x = await more(t, up.version); expect((await post('submit', t, { version: up.version, image, ...x })).ok).toBe(true); return { v: up.version, x }; };
+  const yes = () => press(posts.at(-1).body.components[0].components[0].custom_id, admin), kv7 = () => doc.cars.find((c) => c.id === 'kv-7')!, d1 = { name: 'Ryan Hawk', team: 'KV Group', league: 'L1' };
+  it('goes on the approval card and the driver pages, and is not cleaned up', async () => {
+    const { v, x } = await sent(kv, async (t, v) => ({ suit: await pics(t, v) })); expect(posts.at(-1).body.embeds.at(-1).image.url).toBe(x.suit[0]);
+    await yes(); expect(kv7()).toMatchObject({ suit: x.suit, suited: v }); expect(needsSuit(kv7())).toBe(false);
+    expect(suitOf(d1, 'one', () => true, doc.cars)).toBe(x.suit[POSE_NAMES.indexOf('one')]); expect(suitOf({ ...d1, team: 'Manthex' }, 'one', () => true, doc.cars)).toBe('/drivers/team-manthex-one.webp');
+    clock = '2026-12-30T22:45:00Z'; await sweep(d()); for (const p of x.suit) expect(files.has(p.slice(F.length + 1))).toBe(true);
+  });
+  it('stays as it was when the new skin has none, and is offered for drawing when the browser could not', async () => {
+    clock = '2026-12-28T12:00:00Z'; const old = POSE_NAMES.map((p) => `${F}/pics/old-${p}.webp`); Object.assign(kv7(), { suit: old, suited: '00000000' });
+    const a = await sent(kv, async () => ({ suit: null })); await yes(); expect(kv7()).toMatchObject({ suit: old, suited: a.v }); expect(needsSuit(kv7())).toBe(false);
+    Object.assign(kv7(), { suited: '00000000' }); expect(needsSuit(kv7())).toBe(true);
+    const link = tokenOf(await cmd('garage', admin, { action: 'drop' })), suit = await pics(link, a.v);
+    expect((await post('drawn', link, { cars: [{ id: 'kv-7', version: a.v, suit: suit.slice(1) }] })).saved).toEqual([]);
+    expect((await post('drawn', link, { cars: [{ id: 'kv-7', version: a.v, suit }] })).saved).toEqual(['kv-7']); expect(kv7()).toMatchObject({ suit, suited: a.v });
+  });
+  it('is never taken from a one-off livery', async () => {
+    const old = POSE_NAMES.map((p) => `${F}/pics/old-${p}.webp`); Object.assign(kv7(), { suit: old, suited: '00000000' });
+    await sent({ team: 'KV Group', number: '7', type: 'special', round: '7', name: 'Gold' }, async (t, v) => ({ suit: await pics(t, v) })); await yes();
+    expect(doc.cars.find((c) => c.label === 'Gold')!.suit).toBeUndefined(); expect(suitOf(d1, 'hips', () => true, doc.cars)).toBe(old[0]);
+  });
+  it('a suit with one driver\'s name on it stays with him', () => {
+    const suit = (x: string) => POSE_NAMES.map((p) => `/${x}-${p}`), cars = [car('a', 'SKY CLAN eSPORTS', '15', { driver: 'Frederick Nicholls', suit: suit('new'), updated: '2026-12-28' })], sky = (name: string) => ({ name, team: 'SKY CLAN eSPORTS', league: 'L1' });
+    expect(suitOf(sky('Frederick Nicholls'), 'fist', () => true, cars)).toBe('/new-fist'); expect(suitOf(sky('Mason Clark'), 'fist', () => true, cars)).toBe('/drivers/mason-clark-fist.webp'); expect(suitOf(sky('Jettz Logimi'), 'fist', () => true, cars)).toBe('/drivers/team-sky-clan-esports-fist.webp');
+  });
+  it('what draws it is private: only upload links get it, and only an administrator can send it', async () => {
+    const mine = tokenOf(await cmd('livery', mgr, kv)), link = tokenOf(await cmd('garage', admin, { action: 'drop' })), head = bytes(JSON.stringify({ v: 1, poses: Object.fromEntries(POSE_NAMES.map((p) => [p, {}])) })), kit = new Uint8Array(4 + head.length); new DataView(kit.buffer).setUint32(0, head.length, true); kit.set(head, 4);
+    blobs.clear(); expect((await call('info', link)).suits).toBe(false); expect((await call('suits', mine)).error).toMatch(/No race suits/);
+    expect((await call('suits', mine, { method: 'PUT', body: kit })).error).toBeTruthy(); expect((await call('suits', link, { method: 'PUT', body: bytes('nonsense') })).error).toMatch(/isn't the race suits/); expect((await call('suits', 'x.y')).error).toMatch(/expired/);
+    expect((await call('suits', link, { method: 'PUT', body: kit })).poses).toBe(7); expect((await call('info', link)).suits).toBe(true);
+    const u = new URL('https://bot.test/up/suits'), r = await uploads(new Request(u, { headers: { authorization: `Bearer ${mine}` } }), u, d()); expect(new Uint8Array(await r.arrayBuffer())).toEqual(kit); expect(r.headers.get('cache-control')).toMatch(/private/);
   });
 });
 

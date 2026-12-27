@@ -10,7 +10,7 @@ def logo(path,ink=None):
     L=Image.open(path).convert('RGBA'); L=L.crop(L.getchannel('A').getbbox()); L.thumbnail((900,900)); a=np.asarray(L).astype('f4')/255; return np.dstack([np.broadcast_to(ink,(*a.shape[:2],3)),a[...,3]]) if ink is not None else a
 def word(t,ink,px=360):
     f=ImageFont.truetype(FONT,px); b=f.getbbox(t); i=Image.new('L',(b[2]-b[0]+8,b[3]-b[1]+8)); ImageDraw.Draw(i).text((4-b[0],4-b[1]),t,font=f,fill=255); a=np.asarray(i).astype('f4')/255; return np.dstack([np.broadcast_to(ink,(*a.shape,3)),a])
-def suit(color,ink,logofile,keep,name,afo,out=None):
+def suit(color,ink,logofile,keep,name,afo,out=None,bare=False): # bare: no logos or name
     T=rgb(color); I=np.array([.93]*3) if ink=='white' else np.array([.05]*3); K=np.array([.055,.055,.06]); W=np.array([.90]*3); onK=W
     dark=lum(T)<.10; piping=W if not dark else np.array([.80]*3)
     # panels
@@ -28,6 +28,7 @@ def suit(color,ink,logofile,keep,name,afo,out=None):
         nonlocal a
         h=w*img.shape[0]/img.shape[1]; x=(u/w+.5)*img.shape[1]; y=(.5-v/h)*img.shape[0]; k=ok&(x>=0)&(x<img.shape[1]-1)&(y>=0)&(y<img.shape[0]-1); s=img[y[k].astype(int),x[k].astype(int)]; a[k]=a[k]*(1-s[:,3:])+s[:,:3]*s[:,3:]
     fit=lambda img,w,h:min(w,h*img.shape[1]/img.shape[0]); front=torso&(D>.02)
+    if bare: c=np.clip(a,0,1); c[np.isnan(X)]=K; return Image.fromarray((c*255).astype('u1'))
     # the model faces +z with his left at +x, so seen from the front x runs left to right
     if logofile:
         L=logo(logofile,None if keep else I); put(L,X-.078,Y-.962,fit(L,.068,.054),front)

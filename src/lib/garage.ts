@@ -14,6 +14,8 @@ export type Car = {
   helmet?: string[];
   /** Pictures of the car drawn from its skin, one per view in VIEWS order, and the skin version they show. When a new livery couldn't be drawn, the old pictures stay but `drawn` no longer matches. */
   shots?: string[]; drawn?: string;
+  /** The driver in this skin's race suit, one picture per pose in POSES order (src/lib/poses.ts). Never on a one-off livery. A skin with no suit of its own keeps the pictures the car had. */
+  suit?: string[]; /** The skin version last looked at for a suit. */ suited?: string;
   /** Whose helmet it is, from the skin's own info file (ui_skin.json). Two drivers can share a car's number. */
   driver?: string;
 };
@@ -29,6 +31,10 @@ export const fileUrl = (c: Car) => `${garage.files}/skins/${c.version}.zip`;
 export const shot = (c: Car | undefined, v: View) => c?.shots?.[VIEWS.indexOf(v)];
 /** The car's pictures show the livery it has now. */
 export const isDrawn = (c: Car) => !!c.shots && c.drawn === c.version;
+/** The suits in public/drivers were drawn from the skins of this day. Anything newer brings its own. */
+const SUITS_DRAWN = '2026-12-26';
+/** A new skin nobody has looked at for a race suit yet. */
+export const needsSuit = (c: Car) => c.ready === true && c.kind !== 'special' && c.updated > SUITS_DRAWN && c.suited !== c.version;
 export const isReady = (c: Car) => c.ready === true;
 /** Until the first skins are uploaded, nothing on the site links to the Garage. */
 export const isOpen = garage.cars.some(isReady);
