@@ -21,11 +21,14 @@ const { kind, driver, past = false } = Astro.props as { kind: 'driver' | 'moves'
     for (const s of all) {
       const out: Node[] = [], key = s.dataset.key ?? '', on = p.calls.filter((c) => c.state === 'on');
       if (s.dataset.seen === 'driver') {
-        const held = p.belts.filter((b) => b.holder && (b.holder as any).key === key), said = p.quotes.filter((q) => q.key === key).slice(0, 4), about = [...p.rumours.filter((r) => r.key === key && r.state !== 'cold').slice(0, 1).map((r) => rumour(a, r)), ...p.open.filter((o) => o.key === key).map((o) => el('p', 'ms-row', `Open to offers${o.when === 'next' ? ' for next season' : ''}`))], duel = p.calls.filter((c) => c.a.key === key || c.b.key === key).slice(0, 1);
+        const held = p.belts.filter((b) => b.holder && (b.holder as any).key === key), said = p.quotes.filter((q) => q.key === key || (q.boss && q.about?.key === key)).slice(0, 4), about = [...p.rumours.filter((r) => r.key === key && r.state !== 'cold').slice(0, 1).map((r) => rumour(a, r)), ...p.open.filter((o) => o.key === key).map((o) => el('p', 'ms-row', `Open to offers${o.when === 'next' ? ' for next season' : ''}`))], duel = p.calls.filter((c) => c.a.key === key || c.b.key === key).slice(0, 1);
         if (duel.length || held.length) out.push(group(duel[0]?.state === 'on' ? `Called out for ${duel[0].track}` : duel.length ? 'Last call-out' : 'The belt', '', [...duel.map((c) => poster(a, c)), ...held.map((b) => belt(a, b))]));
-        if (said.length) out.push(group('In the press pen', '', said.map((q) => quote(a, q, false))));
+        if (said.length) out.push(group('In the press pen', '', said.map((q) => quote(a, q, !!q.boss))));
         if (about.length) out.push(group('On the grapevine', '', about));
       } else if (s.dataset.seen === 'moves') {
+        // A boss who promised a seat and then let the driver go: his words go next to the move. And who says they are looking goes on next season's line-ups.
+        for (const q of p.quotes.filter((q) => q.broken)) { const r = [...document.querySelectorAll<HTMLElement>('[data-move=released]')].find((r) => r.dataset.who === q.about?.key && r.dataset.team === q.team); if (r && !r.querySelector('.tf-said')) r.append(el('p', 'tf-said', `What ${q.team} said before: "${q.text}"`)); }
+        for (const x of document.querySelectorAll<HTMLElement>('[data-looking]')) if (p.looking.includes(x.dataset.looking!)) { x.textContent = 'Looking for a driver'; x.classList.add('looking'); x.hidden = false; }
         if (p.open.length) out.push(group('Open to offers', 'These drivers have told everyone they are listening.', p.open.map((o) => el('div', 'ms-row', badge(a, o.team), el('div', '', link(a, o.key, o.name), el('small', '', `${o.team ?? 'No team'}, looking for ${o.when === 'next' ? 'next season' : 'a seat now'}${o.asked ? `. ${o.asked === 1 ? 'One team has' : `${o.asked} teams have`} asked` : ''}`))))));
         if (p.rumours.length) out.push(group('Linked with a move', "Started by the driver, and answered by the team. Nothing counts until it's signed.", p.rumours.map((r) => rumour(a, r))));
       } else if (s.dataset.seen === 'press') { if (p.quotes.length) out.push(group('From the press pen', '', p.quotes.slice(0, 8).map((q) => quote(a, q)))); }

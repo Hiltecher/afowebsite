@@ -4,6 +4,7 @@ import { el } from './market';
 import { teamKey } from '../lib/market/names';
 import type { Hub } from '../lib/hub/engine';
 import { callFront } from '../lib/shadow';
+import { ordinal } from '../lib/hub/press';
 export { el };
 export type Public = ReturnType<Hub['open_']>;
 export type View = ReturnType<Hub['view']> & { say?: string; test?: { as: string; drivers: { key: string; name: string }[]; teams: string[] } };
@@ -45,9 +46,9 @@ export async function comeBack(base: string): Promise<string | null> {
 let asked: Promise<Public | null> | null = null;
 /** Several parts of a page may ask; the bot is asked once. */
 export const everyone = (base: string, mode: string) => (asked ??= fetchAll(base, mode));
-const NOTHING: Public = { calls: [], settled: [], quotes: [], open: [], rumours: [], moods: {}, belts: (['L1', 'L2'] as const).map((league) => ({ league, holder: null, defences: 0, since: null, past: [] })) };
+const NOTHING: Public = { bosses: [], looking: [], targets: [], calls: [], settled: [], quotes: [], open: [], rumours: [], moods: {}, belts: (['L1', 'L2'] as const).map((league) => ({ league, holder: null, defences: 0, since: null, past: [] })) };
 async function fetchAll(base: string, mode: string): Promise<Public | null> {
-  if (mode === 'open') { try { const r = await fetch(`${base}/api/public`, { credentials: 'omit' }), x = await r.json(); return x.ok ? x : null; } catch { return null; } }
+  if (mode === 'open') { try { const r = await fetch(`${base}/api/public`, { credentials: 'omit' }), x = await r.json(); return x.ok ? { ...NOTHING, ...x } : null; } catch { return null; } }
   if (onSite()) return null; try { return { ...NOTHING, ...JSON.parse(session()?.getItem(DEMO) ?? '{}') }; } catch { return NOTHING; }
 }
 export const keepDemo = (p: Public) => { try { session()?.setItem(DEMO, JSON.stringify(p)); } catch { /* full or blocked */ } };
@@ -76,22 +77,38 @@ export function poster(a: Art, c: Pick<Shown, 'a' | 'b'> & Partial<Shown>, o: { 
 }
 const longest = (name: string) => Math.max(6, ...name.split(/[\s-]+/).map((w) => w.length));
 /** Which side of the bar a tone or a value is on. */
+/** A team boss: nobody's face, a dark suit, and the tie in his team's colour. `big` puts him on a card with the team's logo beside him. */
+export function figure(a: Art, team?: string | null, big = false) {
+  const f = el('span', big ? 'bf big' : 'bf'), c = colour(a, team); f.style.setProperty('--team', c); if (/^#f{3}(f{3})?$/i.test(c)) f.style.setProperty('--tie', '#151515'); f.setAttribute('aria-hidden', 'true');
+  f.innerHTML = '<svg viewBox="0 0 400 360"><path d="M0 360C4 300 10 266 52 248l104-40h88l104 40c42 18 48 52 52 112z"/><path d="M160 140h80v76l-40 40-40-40z"/><path d="M200 30c-44 0-62 30-61 68-8-2-11 6-9 17 2 12 7 20 15 20 6 24 30 47 55 47s49-23 55-47c8 0 13-8 15-20 2-11-1-19-9-17 1-38-17-68-61-68z"/><path d="M139 100c-12-44 12-82 52-84 14-8 58-6 70 22 12 14 8 42 0 62-4-14-8-24-18-32-26 8-62 6-86-2-10 8-16 20-18 34z"/><path class="w" d="M157 198 200 360l43-162-43 34z"/><path class="w" d="m159 190-16 22 34 42 23-26zM241 190l16 22-34 42-23-26z"/><path class="t" d="m184 236 16-12 16 12-7 20h-18zM191 256h18l17 78-26 26-26-26z"/><path class="l" d="m143 212-40 44 30 12-16 18 74 74M257 212l40 44-30 12 16 18-74 74"/></svg>';
+  if (big) f.append(badge(a, team)); return f;
+}
+/** What he said he is aiming for, and whether it came off. */
+export const aim = (t: Public['targets'][number]) => el('p', 'bs-aim', t.met === null ? 'Aiming for ' : t.met ? 'Said the team would finish ' : 'Was aiming for ', el('b', '', ordinal(t.place)), t.met === null ? " in the constructors' championship." : t.met ? ', and it did.' : ", and didn't get there.");
+/** How a driver gets on with his team: ten blocks, a word, and what moved it. Only his boss sees it. */
+export function relation(a: Art, d: View['teams'][number]['drivers'][number]) {
+  const cls = d.v <= -25 ? 'bad' : d.v >= 25 ? 'good' : '', on = Math.max(1, Math.round((d.v + 100) / 20)), g = el('div', 'br-bar'), face = a.drivers[d.key]?.face; for (let i = 0; i < 10; i++) g.append(el('i', i < on ? 'on' : '')); g.setAttribute('aria-hidden', 'true');
+  return el('article', `br ${cls}`, el('div', 'br-top', face && img(face), el('div', '', link(a, d.key, d.name), el('b', 'br-says', d.says))), g, el('ul', '', ...(d.why.length ? d.why.map((w) => { const l = el('li', w.up ? 'up' : 'down', w.text); l.prepend(el('span', 'sr-only', w.up ? 'Better: ' : 'Worse: ')); return l; }) : [el('li', 'none', "Nothing said in public yet.")])));
+}
+/** What an answer binds a boss to. */
+export const does = (x: { does?: string; place?: number }) => (x.does === 'safe' ? 'A public promise' : x.does === 'look' ? "Shows you're looking for a driver" : x.does === 'full' ? "Shows you're not looking" : x.does === 'target' ? `Your target: ${ordinal(x.place!)}` : '');
 export const lean = (n: number) => (n < 0 ? 'sport' : n > 0 ? 'show' : '');
+const BOSS = { sport: '<path d="M5 1h16v4c0 3.600-2 5.800-4.700 8 2.700 2.200 4.700 4.400 4.700 8v4H5v-4c0-3.600 2-5.800 4.700-8C7 10.800 5 8.600 5 5z"/>', show: '<path d="M15.500 0 4 15h7.500L9 26 22 10h-8z"/>' };
 const END = { sport: '<path d="M4 21h5V10H4zM11 21h8.2c1 0 1.8-.7 2-1.6l1.4-6.6c.2-1.2-.7-2.3-1.9-2.3h-5l.8-4.6c.2-1.3-.7-2.4-2-2.4-.6 0-1.1.3-1.4.8L11 10z"/>', show: '<path d="m13 2.5 3.2 6.9 7.5.9-5.5 5.2 1.4 7.4-6.6-3.7-6.6 3.7 1.4-7.4-5.5-5.2 7.5-.9z"/>' };
 /** What a driver is known for, once he has shown it. */
 export function mood(v: number, says: string) { const k = Math.abs(v) < 15 ? '' : lean(v), t = el('span', `mb-tag ${k}`); if (k) { const i = el('i', ''); i.innerHTML = `<svg viewBox="0 0 26 26" aria-hidden="true">${END[k as 'sport']}</svg>`; t.append(i); } t.append(says); return t; }
 /** What saying this makes him look like. */
-export function tag(tone: number) { const k = lean(tone) || 'sport', name = k === 'sport' ? 'sportsman' : 'showman', t = el('span', `mb-tag ${k}`), i = el('i', ''); i.innerHTML = `<svg viewBox="0 0 26 26" aria-hidden="true">${END[k]}</svg>`; t.append(i, Math.abs(tone) < 2 ? `Leans ${name}` : name[0].toUpperCase() + name.slice(1)); return t; }
+export function tag(tone: number, boss = false) { const k = lean(tone) || 'sport', name = boss ? (k === 'sport' ? 'patient' : 'ruthless') : k === 'sport' ? 'sportsman' : 'showman', t = el('span', `mb-tag ${k}${boss ? ' boss' : ''}`), i = el('i', ''); i.innerHTML = `<svg viewBox="0 0 26 26" aria-hidden="true">${(boss ? BOSS : END)[k]}</svg>`; t.append(i, Math.abs(tone) < 2 ? `Leans ${name}` : name[0].toUpperCase() + name.slice(1)); return t; }
 /**
  * From sportsman to showman. His own helmet stands where he is on the bar, blue on one side and red on the other.
- * `from`: where he was, while he is still choosing what to say.
+ * `from`: where he was, while he is still choosing what to say. `boss`: the figure of a team boss, whose bar runs from patient to ruthless.
  */
-export function bar(v: number, says: string, face?: string, from?: number) {
-  const at = (n: number) => `${6 + ((n + 100) / 200) * 88}%`, end = (k: 'sport' | 'show', t: string) => { const e = el('div', `mb-end ${k}`), i = el('span', 'mb-icon'); i.innerHTML = `<svg viewBox="0 0 26 26" aria-hidden="true">${END[k]}</svg>`; e.append(i, el('b', '', t)); return e; };
-  const you = el('span', 'mb-you'); you.style.left = at(v); if (face) you.append(img(face)); else you.classList.add('bare');
+export function bar(v: number, says: string, face?: string, from?: number, boss?: HTMLElement) {
+  const at = (n: number) => `${6 + ((n + 100) / 200) * 88}%`, end = (k: 'sport' | 'show', t: string) => { const e = el('div', `mb-end ${k}`), i = el('span', 'mb-icon'); i.innerHTML = `<svg viewBox="0 0 26 26" aria-hidden="true">${(boss ? BOSS : END)[k]}</svg>`; e.append(i, el('b', '', t)); return e; };
+  const you = el('span', 'mb-you'); you.style.left = at(v); if (boss) you.append(boss); else if (face) you.append(img(face)); else you.classList.add('bare');
   const track = el('div', 'mb-track', el('i', 'mb-mid')); if (from !== undefined && Math.abs(from - v) > 1) { const was = el('i', 'mb-was'); was.style.left = at(from); track.append(was); } track.append(you);
-  const b = el('div', 'mb', el('div', 'mb-ends', end('sport', 'Sportsman'), end('show', 'Showman')), track, el('p', `mb-says ${lean(Math.abs(v) < 15 ? 0 : v)}`, says));
-  b.setAttribute('role', 'img'); b.setAttribute('aria-label', `Personality, from sportsman to showman: ${says}`); return b;
+  const b = el('div', boss ? 'mb boss' : 'mb', el('div', 'mb-ends', end('sport', boss ? 'Patient' : 'Sportsman'), end('show', boss ? 'Ruthless' : 'Showman')), track, el('p', `mb-says ${lean(Math.abs(v) < 15 ? 0 : v)}`, says));
+  b.setAttribute('role', 'img'); b.setAttribute('aria-label', `Personality, from ${boss ? 'patient to ruthless' : 'sportsman to showman'}: ${says}`); return b;
 }
 /** The board behind a driver in the press pen: the league and his team, taking turns, with room between them. */
 export function wall(a: Art, team?: string | null) {
@@ -118,9 +135,9 @@ export function belt(a: Art, b: Public['belts'][number]) {
   return el('div', 'mt', strap(b.league), el('div', '', el('span', 'mt-what', `The ${b.league === 'L2' ? 'League 2' : 'League 1'} belt`), b.holder ? link(a, b.holder.key, b.holder.name) : el('b', '', 'Nobody holds it'), el('small', '', b.holder ? (n ? `Kept it ${times(n)} since ${b.since}` : `Won it at ${b.since}`) : 'It goes to the next driver who wins a call-out.')));
 }
 export function quote(a: Art, q: Public['quotes'][number], who = true) {
-  const x = el('figure', 'mq'); x.style.setProperty('--team', colour(a, q.team)); const face = a.drivers[q.key]?.face;
-  if (who && face) x.append(img(face, 'mq-face'));
-  x.append(el('div', '', el('p', 'mq-q', q.q), el('blockquote', '', q.text), el('figcaption', '', who ? link(a, q.key, q.name) : '', el('span', '', `${who ? ' after ' : 'After '}${q.track}`)), q.reply && q.about && el('p', 'mq-back', link(a, q.about.key, q.about.name), ` answered: "${q.reply}"`)));
+  const x = el('figure', 'mq'); x.style.setProperty('--team', colour(a, q.team)); const face = a.drivers[q.key]?.face, own = q.boss && !q.name.startsWith('The ') ? `, ${q.team} boss` : '', day = q.broken && new Date(`${q.broken}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+  if (who && q.boss) x.append(figure(a, q.team)); else if (who && face) x.append(img(face, 'mq-face'));
+  x.append(el('div', '', el('p', 'mq-q', q.q), el('blockquote', '', q.text), el('figcaption', '', who ? link(a, q.key, q.name) : '', who && own, q.track && el('span', '', `${who ? ' after ' : 'After '}${q.track}`)), q.safe && el('p', `mq-word${q.broken ? ' broken' : ''}`, q.broken ? `Promise broken. The team let them go on ${day}.` : 'A public promise'), q.reply && q.about && el('p', 'mq-back', link(a, q.about.key, q.about.name), ` answered: "${q.reply}"`)));
   return x;
 }
 export const RUMOUR: Record<string, [string, string]> = { waiting: ['No answer yet', ''], talks: ['In talks', 'hot'], denied: ["Team says there's nothing in it", 'off'], cold: ['Went cold', 'off'], done: ['Done deal', 'done'] };

@@ -33,7 +33,7 @@ const paddockMarket = () => ({
   },
 });
 
-// The Motorhome (src/data/hub.json) works the same way. Its demo, with the whole league in it, is only built while it is hidden.
+// The Motorhome (src/data/hub.json) works the same way. Its demo, with the whole league in it, is only built while it is hidden, and on the preview of a branch.
 const motorhome = () => ({
   name: 'motorhome',
   hooks: {
@@ -41,7 +41,7 @@ const motorhome = () => ({
       if (hub.mode === 'off') return;
       injectRoute({ pattern: '/motorhome', entrypoint: './src/components/hub/Page.astro', prerender: true });
       injectRoute({ pattern: '/motorhome/art.json', entrypoint: './src/components/hub/art.json.ts', prerender: true });
-      if (hub.mode === 'hidden') injectRoute({ pattern: '/motorhome/demo.json', entrypoint: './src/components/hub/demo.json.ts', prerender: true });
+      if (hub.mode === 'hidden' || (process.env.CF_PAGES_BRANCH && process.env.CF_PAGES_BRANCH !== 'main')) injectRoute({ pattern: '/motorhome/demo.json', entrypoint: './src/components/hub/demo.json.ts', prerender: true });
     },
   },
 });

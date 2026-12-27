@@ -17,6 +17,7 @@ import TeamLogo from '../../components/TeamLogo.astro';
 import Contracts from '../../components/Contracts.astro';
 import { teamSheet } from '../../lib/contracts';
 import FormChips from '../../components/FormChips.astro';
+import BossSays from '../../components/hub/BossSays.astro';
 import CarCard from '../../components/CarCard.astro';
 import { isOpen, teamCars } from '../../lib/garage';
 import { raceCars } from '../../lib/carshots';
@@ -90,6 +91,7 @@ const totals = team.rounds.map((r) => r.pts);
   </section>
   )}
   <Facts items={facts} />
+  <BossSays team={team.name} principal={team.principal} />
 
   <section class="bg-white text-black">
     <div class="max-w-6xl mx-auto px-5 py-14 md:py-[72px] space-y-16 md:space-y-[84px]">

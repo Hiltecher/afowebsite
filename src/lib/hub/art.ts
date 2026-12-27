@@ -17,7 +17,9 @@ import { rivalOf, suitOf } from '../suits';
 import { gridFrom } from './grid';
 import type { Settings } from './engine';
 
-export const hubSettings = hub as unknown as Settings, hubMode = hubSettings.mode;
+export const hubSettings = hub as unknown as Settings;
+/** A preview of a branch always has the demo, never the real thing: there is no signing in there, and what you try stays in your own browser. */
+export const hubMode: Settings['mode'] = process.env.CF_PAGES_BRANCH && process.env.CF_PAGES_BRANCH !== 'main' ? 'hidden' : hubSettings.mode;
 /** Signing in goes through the market's address; everything else has its own. */
 export const hubApi = marketApi.replace(/\/market$/, '/hub'), hubDoor = marketApi;
 

@@ -59,15 +59,18 @@ const styles = !!DriverStage;
   .mh-pen { position: relative; isolation: isolate; margin-top: 1.25rem; padding-top: 148px; border-top: 6px solid #ff0000; } .mh-pen .mw { z-index: -1; } .mh-desk { max-width: 46rem; margin-inline: auto; padding: 1.35rem 0 1.4rem; background: #000; border-top: 6px solid var(--team, #ff0000); } @media (min-width: 700px) { .mh-pen { padding: 148px 2rem 74px; } .mh-desk { padding: 1.75rem 1.75rem 2rem; } }
   .mh-line { display: block; } .mh-pick .mh-line > span:first-child { display: block; font-size: 1.0625rem; font-weight: 600; } .mh-pick .mh-line .mb-tag { font-size: .9375rem; font-weight: 700; }
   .mh-pick.sport { border-left-color: #2f9bff; } .mh-pick.show { border-left-color: #ff2a2a; } .mh-pick.mild { border-left-width: 6px; } .mh-pick.sport.mild { border-left-color: #7fb4e0; } .mh-pick.show.mild { border-left-color: #e08a8a; }
+  .mh-pick.boss.sport { border-left-color: #1fc48d; } .mh-pick.boss.show { border-left-color: #ff7a1a; } .mh-pick.boss.sport.mild { border-left-color: #7fd6b8; } .mh-pick.boss.show.mild { border-left-color: #f0ae7c; }
   .mh-pen h3 { font-family: var(--font-display); font-weight: 900; font-size: clamp(2.1rem, 8vw, 3rem); line-height: .98; margin-top: .4rem; text-wrap: balance; } .mh-pen .mb { margin-top: 1.75rem; } .mh-turn { margin-top: .5rem; text-align: center; font-size: 1rem; font-weight: 600; }
   .mh-gauge { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; margin-top: .8rem; } .mh-gauge i { height: 12px; background: #3a3a3a; } .mh-gauge i.on { background: #fff; }
   .mh-end { padding: 2.5rem 0 4rem; } .mh-end a, .mh-end button { font-weight: 600; text-decoration: underline; text-underline-offset: 4px; min-height: 44px; display: inline-flex; align-items: center; }
+  .mh-boss { max-width: 26rem; margin-top: 1.75rem; } .mh-bossbar { max-width: 34rem; margin-top: 1.75rem; } .mh-does { display: inline-block; margin-top: .45rem; margin-left: .6rem; padding: .05rem .5rem; background: #fff; color: #000; font-size: .9375rem !important; font-weight: 700 !important; } [aria-pressed=true] .mh-does { background: #000; color: #fff; } .mh-counts { margin-top: 1rem; font-weight: 600; } .mh-lead-boss { display: grid; gap: 1.25rem 2.5rem; padding-top: 1.5rem; } @media (min-width: 760px) { .mh-lead-boss { grid-template-columns: 420px 1fr; align-items: end; padding-top: 3rem; } }
   .mh-test { position: sticky; bottom: 0; z-index: 30; background: #ffd500; color: #000; padding-block: .7rem max(.7rem, env(safe-area-inset-bottom)); } .mh-test .mh-in { display: flex; flex-wrap: wrap; gap: .45rem .75rem; align-items: center; } .mh-test .mh-row { margin: 0; gap: .4rem; } .mh-test label { display: flex; align-items: center; gap: .5rem; } .mh-test select { width: 9rem; margin: 0; padding: .4rem; } .mh-test b { font-weight: 700; } .mh-test .mh-row { flex-wrap: nowrap; } .mh-test button { min-height: 40px; padding: 0 .6rem; background: #000; color: #fff; font-weight: 600; font-size: .9375rem; }
 </style>
 
 <script>
-  import { art, ask, badge, bar, belt, colour, comeBack, el, everyone, forget, keepDemo, lean, link, onSite, poster, quote, rumour, RUMOUR, signedIn, signIn, tag, wall, type Art, type Public, type View } from '../../scripts/hub';
+  import { art, ask, badge, bar, belt, colour, comeBack, does, el, everyone, figure, forget, keepDemo, lean, link, onSite, poster, quote, relation, rumour, RUMOUR, signedIn, signIn, tag, wall, type Art, type Public, type View } from '../../scripts/hub';
   import { shift, label, type Tone } from '../../lib/hub/press';
+  import { bossLabel } from '../../lib/hub/owners';
   import type { Hub, Person } from '../../lib/hub/engine';
 
   const root = document.querySelector<HTMLElement>('[data-hub]');
@@ -118,7 +121,7 @@ const styles = !!DriverStage;
     const pick = (on: boolean, f: () => void, off: boolean, ...k: (Node | string | false | null | undefined)[]) => { const b = el('button', 'mh-pick', ...k); b.type = 'button'; b.disabled = off; b.setAttribute('aria-pressed', String(on)); b.addEventListener('click', f); return b; };
     const words = (b: string, s?: string | null) => el('span', '', el('b', '', b), s && el('span', '', s));
     /** Something to say. Its edge is blue or red for the way it moves him, paler when it is only a little. */
-    const toned = (b: HTMLElement, t: number) => { b.classList.add(lean(t) || 'none'); if (Math.abs(t) < 2) b.classList.add('mild'); b.replaceChildren(el('span', 'mh-line', el('span', '', b.textContent!), tag(t))); return b; };
+    const toned = (b: HTMLElement, t: number, boss = false, note = '') => { b.classList.add(lean(t) || 'none'); if (boss) b.classList.add('boss'); if (Math.abs(t) < 2) b.classList.add('mild'); b.replaceChildren(el('span', 'mh-line', el('span', '', b.textContent!), tag(t, boss), note && el('span', 'mh-does', note))); return b; };
     const lines = (all: string[]) => el('div', 'mh-picks one', ...all.map((t, i) => toned(pick(line === i, () => { line = i; panel(); }, false, `"${t}"`), v!.lines.tones[i]))), face = () => a.drivers[v!.driver!.key]?.face;
     const choose = (text: string, options: [string, string][], now: string, f: (v: string) => void, first?: string) => { const s = el('select'); if (first) s.append(new Option(first, '')); for (const [k, t] of options) s.append(new Option(t, k, false, k === now)); s.value = now; s.addEventListener('change', () => f(s.value)); return el('label', 'mh-lab', text, s); };
     const spoken = (x: string, i: Node | string) => { const f = document.createDocumentFragment(); f.append(i, x); return f; };
@@ -138,7 +141,8 @@ const styles = !!DriverStage;
     // ---------- The tabs ----------
     function today(): Node[] {
       const d = v!.driver, all = [...(d ? toDo(d) : []), ...v!.teams.flatMap(teamToDo)], out: Node[] = [];
-      if (d?.press.length) all.push(item(null, `The press want a word about ${d.press[0].track}.`, `They leave in ${left(d.press[0].until)}. Your answers go on your driver page.`, row(button('Go to the press pen', () => show('press')))));
+      if (d?.press.length) all.push(item(null, d.press[0].back ? 'Your team boss has been talking to the press.' : `The press want a word about ${d.press[0].track}.`, `They leave in ${left(d.press[0].until)}. Your answers go on your driver page.`, row(button('Go to the press pen', () => show('press')))));
+      for (const t of v!.teams) if (t.press.length) all.push(item(t.name, `The press want a word with the boss of ${t.name}.`, `They leave in ${left(t.press[0].until)}. What you say goes on the team's page.`, row(button('Talk to them', () => show(`team:${t.name}`)))));
       if (all.length) out.push(sec('Waiting for you', '', list(all, 'two')));
       const ideas: Node[] = []; if (d) {
         const l = d.leagues[0], on = d.calls.filter((c) => c.state === 'on'); for (const c of on) out.push(sec(`Next up: ${c.track}`, '', list([poster(a, c)])));
@@ -181,36 +185,47 @@ const styles = !!DriverStage;
       const says = t.state === 'on' ? `${t.laps} of ${t.of} laps done on the ${lname(t.league)} practice server. ${left(t.until)} left.` : t.state === 'done' ? t.says ?? '' : 'No answer yet.', g = el('div', 'mh-gauge'); for (let i = 0; i < t.of; i++) g.append(el('i', i < t.laps ? 'on' : '')); g.setAttribute('aria-hidden', 'true');
       return item(team_, who, says, t.state === 'on' ? g : null);
     }
+    /** The press in front of a driver, or of a team boss. */
+    function pen(p: D['press'][number], team: string | undefined, now: number, boss = false) {
+        const q = p.q, tone = q.answers[answer]?.tone as Tone | undefined, says = boss ? bossLabel : label, where = p.track && `, ${p.track}`, next = tone === undefined ? now : shift(now, tone), desk = el('div', 'mh-desk', el('b', '', p.back ? 'About your team boss' : p.reply ? 'Your right to reply' : p.of > 1 ? `Question ${p.n} of ${p.of}${where}` : 'One question'), el('h3', '', q.text.replace(/call-out/g, 'call-\u2060out')), el('div', 'mh-picks one', ...q.answers.map((x, i) => toned(pick(answer === i, () => { answer = i; own = x.text; panel(); }, false, x.text), x.tone, boss, does(x)))));
+        if (!boss && q.answers.some((x) => x.bond)) desk.append(el('p', 'mh-counts', 'Your team boss sees this one. It counts towards how the two of you get on.'));
+        if (answer >= 0) { const t = el('textarea'); t.rows = 3; t.maxLength = long; t.value = own; t.addEventListener('input', () => { own = t.value; }); desk.append(el('label', 'mh-lab', 'Say it your way, or leave it as it is', t)); }
+        const board = el('div', 'mh-pen', wall(a, team), desk); desk.style.setProperty('--team', colour(a, team));
+        desk.append(bar(next, says(next), boss ? undefined : face(), answer >= 0 ? now : undefined, boss ? figure(a, team) : undefined), el('p', 'mh-turn', tone === undefined ? 'Pick an answer to see which way it moves you.' : `This one moves you ${Math.abs(tone) < 2 ? 'a little ' : ''}towards ${boss ? (tone < 0 ? 'patient' : 'ruthless') : tone < 0 ? 'sportsman' : 'showman'}.`), row(button('Say it', () => go({ do: 'answer', id: p.id, pick: answer, ...(own !== q.answers[answer]?.text ? { text: own } : {}) }), 'mh-b', answer < 0), button('No comment', () => go({ do: 'skip', id: p.id }), 'mh-link')));
+        return board;
+    }
     function press(): Node[] {
       const d = v!.driver!, out: Node[] = [], p = d.press[0];
       if (p) {
-        const q = p.q, tone = q.answers[answer]?.tone as Tone | undefined, now = d.mood.v, next = tone === undefined ? now : shift(now, tone), pen = el('div', 'mh-desk', el('b', '', p.reply ? 'Your right to reply' : `Question ${p.n} of ${p.of}, ${p.track}`), el('h3', '', q.text.replace(/call-out/g, 'call-\u2060out')), el('div', 'mh-picks one', ...q.answers.map((x, i) => toned(pick(answer === i, () => { answer = i; own = x.text; panel(); }, false, x.text), x.tone))));
-        if (answer >= 0) { const t = el('textarea'); t.rows = 3; t.maxLength = long; t.value = own; t.addEventListener('input', () => { own = t.value; }); pen.append(el('label', 'mh-lab', 'Say it your way, or leave it as it is', t)); }
-        const board = el('div', 'mh-pen', wall(a, d.seats[0]?.team), pen); pen.style.setProperty('--team', colour(a, d.seats[0]?.team));
-        pen.append(bar(next, label(next), face(), answer >= 0 ? now : undefined), el('p', 'mh-turn', tone === undefined ? 'Pick an answer to see which way it moves you.' : `This one moves you ${Math.abs(tone) < 2 ? 'a little ' : ''}towards ${tone < 0 ? 'sportsman' : 'showman'}.`), row(button('Say it', () => go({ do: 'answer', id: p.id, pick: answer, ...(own !== q.answers[answer]?.text ? { text: own } : {}) }), 'mh-b', answer < 0), button('No comment', () => go({ do: 'skip', id: p.id }), 'mh-link')));
-        out.push(sec('The press pen', p.reply ? '' : 'What you say goes on your driver page and The Pit Wall. It also decides whether people see a sportsman or a showman.', board));
+        const board = pen(p, d.seats[0]?.team, d.mood.v);
+        out.push(sec('The press pen', p.reply || p.back ? '' : 'What you say goes on your driver page and The Pit Wall. It also decides whether people see a sportsman or a showman.', board));
       } else out.push(sec('The press pen', 'Nobody here right now. The press come after every round, once the stewards are done, and stay for six days.'));
       if (d.quotes.length) out.push(sec('What you have said', '', list(d.quotes.map((q) => quote(a, q, false)), 'two'))); return out;
     }
     function teamTab(t: T): Node[] {
-      const out: Node[] = [], todo = teamToDo(t); if (todo.length) out.push(sec('Waiting for you', '', list(todo, 'two')));
+      const out: Node[] = [], todo = teamToDo(t); if (v!.driver) out.push(el('div', 'mh-boss', figure(a, t.name, true)));
+      if (t.mood.n) out.push(el('div', 'mh-bossbar', bar(t.mood.v, t.mood.says, undefined, undefined, figure(a, t.name)), t.mood.shown ? null : el('p', 'mh-turn', 'Only you can see this until your third answer.')));
+      if (t.press.length) out.push(sec('The press want a word', `You speak for ${t.name}. Your answers go on the team's page and The Pit Wall, and your drivers may be asked about them.`, pen(t.press[0], t.name, t.mood.v, true)));
+      if (todo.length) out.push(sec('Waiting for you', '', list(todo, 'two')));
+      if (t.drivers.length) out.push(sec('How your drivers feel', 'It moves with what they say in public, and what you say about them. Only you can see it.', list(t.drivers.map((d) => relation(a, d)), 'two')));
       const talks = t.talks.filter((x) => x.state === 'yes' || x.from === 'boss'); if (talks.length) out.push(sec('In talks', 'When you agree, send the deal with /sign in Discord as usual.', list(talks.map((x) => item(x.home, spoken(x.state === 'yes' ? `, talking${season(x.when)}.` : ' has not answered yet.', link(a, x.key, x.name)), '', row(button('End the talks', () => go({ do: 'endTalk', id: x.id }), 'mh-link')))), 'two')));
       const running = t.trials.filter((x) => x.state === 'on' || (x.state === 'asked' && x.from === 'boss')); if (running.length) out.push(sec('On trial', '', list(running.map((x) => trial(x, x.name, x.home)), 'two')));
       const m = (x: T['market'][number]) => item(x.team, link(a, x.key, x.name), [x.team ?? 'No team', x.open ? `open to offers${season(x.when)}${x.public ? '' : ', and only bosses know'}` : 'free now', x.says].filter(Boolean).join(', '), row(button('Approach', () => go({ do: 'approach', team: t.name, key: x.key, when: x.when })), v!.trials && button('Offer a trial', () => go({ do: 'askTrial', team: t.name, key: x.key }), 'mh-b no'))), openTo = t.market.filter((x) => x.open), free = t.market.filter((x) => !x.open);
       out.push(sec('Open to offers', openTo.length ? '' : 'Nobody has said they want to move right now.', openTo.length ? list(openTo.map(m), 'two') : null)); if (free.length) { const s = el('details', '', el('summary', 'mh-link', `Drivers without a team (${free.length})`), list(free.map(m), 'two')); out.push(el('div', 'mh-sec', s)); }
-      if (v!.trials) out.push(sec('Offer somebody a trial', 'Any driver, even one who is happy where they are. They can say no.', choose('Which driver?', v!.scout.filter((x) => x.team !== t.name).map((x) => [x.key, `${x.name}${x.team ? ` (${x.team})` : ''}`]), trialFor, (x) => { trialFor = x; panel(); }, 'Pick a driver'), row(button('Offer a trial', () => go({ do: 'askTrial', team: t.name, key: trialFor }), 'mh-b', !trialFor)))); return out;
+      if (v!.trials) out.push(sec('Offer somebody a trial', 'Any driver, even one who is happy where they are. They can say no.', choose('Which driver?', v!.scout.filter((x) => x.team !== t.name).map((x) => [x.key, `${x.name}${x.team ? ` (${x.team})` : ''}`]), trialFor, (x) => { trialFor = x; panel(); }, 'Pick a driver'), row(button('Offer a trial', () => go({ do: 'askTrial', team: t.name, key: trialFor }), 'mh-b', !trialFor))));
+      if (t.quotes.length) out.push(sec('What you have said', '', list(t.quotes.map((q) => quote(a, q, false)), 'two'))); return out;
     }
 
     /** Administrators only: everything drivers have said, with a way to take it down. It asks once more first. */
     function said(): Node[] {
       const down = (id: string, part: 'quote' | 'reply', t: string) => (sure === part + id ? row(el('b', '', 'Take it off the website for good?'), button('Yes, take it down', () => { sure = ''; void go({ do: 'takeDown', id, part }); }), button('Keep it', () => { sure = ''; panel(); }, 'mh-b no')) : button(t, () => { sure = part + id; panel(); }, 'mh-link'));
-      return [sec('What drivers have said', v!.said!.length ? 'Only administrators see this tab. Whoever said it gets a private message when you take it down.' : 'Nobody has spoken to the press yet.', list(v!.said!.map((q) => el('div', '', quote(a, q), down(q.id, 'quote', 'Take this down'), q.reply ? el('div', '', down(q.id, 'reply', `Take down only ${q.about?.name ?? 'the rival'}'s answer`)) : null)), 'two'))];
+      return [sec('What people have said', v!.said!.length ? 'Only administrators see this tab. Whoever said it gets a private message when you take it down.' : 'Nobody has spoken to the press yet.', list(v!.said!.map((q) => el('div', '', quote(a, q), down(q.id, 'quote', 'Take this down'), q.reply ? el('div', '', down(q.id, 'reply', `Take down only ${q.about?.name ?? 'the rival'}'s answer`)) : null)), 'two'))];
     }
 
     // ---------- Drawing it ----------
     function show(t: Tab) { tab = t; say(); tabs(); panel(); $('tabs').scrollIntoView({ block: 'start' }); }
     function tabs() {
-      const d = v!.driver, all: [Tab, string, number][] = [['today', 'Today', 0]]; if (d) all.push(['calls', 'Call-outs', waiting(d).length], ['moves', 'Moves', d.talks.filter((t) => t.state === 'asked' && t.from === 'boss').length + d.trials.filter((t) => t.state === 'asked' && t.from === 'boss').length], ['press', 'Press pen', d.press.length]); for (const t of v!.teams) all.push([`team:${t.name}`, t.name, teamToDo(t).length]); if (v!.said) all.push(['said', 'Quotes', 0]);
+      const d = v!.driver, all: [Tab, string, number][] = [['today', 'Today', 0]]; if (d) all.push(['calls', 'Call-outs', waiting(d).length], ['moves', 'Moves', d.talks.filter((t) => t.state === 'asked' && t.from === 'boss').length + d.trials.filter((t) => t.state === 'asked' && t.from === 'boss').length], ['press', 'Press pen', d.press.length]); for (const t of v!.teams) all.push([`team:${t.name}`, t.name, teamToDo(t).length + t.press.length]); if (v!.said) all.push(['said', 'Quotes', 0]);
       if (!all.some(([k]) => k === tab)) tab = 'today';
       $('tabs').replaceChildren(...all.map(([k, t, n]) => { const b = el('button', '', t, n ? el('i', '', String(n)) : ''); b.type = 'button'; b.setAttribute('aria-pressed', String(tab === k)); b.addEventListener('click', () => { tab = k; rival = ''; line = -1; answer = -1; trialFor = ''; sure = ''; say(); tabs(); panel(); }); return b; }));
       $('tabs').querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
@@ -221,7 +236,7 @@ const styles = !!DriverStage;
     }
     /** The top of his own driver page, so it is always the same picture. */
     async function top() {
-      const d = v!.driver, page = d && a.drivers[d.key]?.page, want = page ?? v!.name; if (stage === want) return; stage = want; const s = $('stage'), plain = () => s.replaceChildren(el('div', 'mh-plain', el('p', 'display', d?.name ?? v!.name)));
+      const d = v!.driver, page = d && a.drivers[d.key]?.page, want = page ?? v!.name; if (stage === want) return; stage = want; const s = $('stage'), runs = v!.teams[0]?.name, plain = () => s.replaceChildren(!d && runs ? el('div', 'mh-plain mh-lead-boss', figure(a, runs, true), el('div', '', el('p', 'display', runs), el('p', 'mh-lead', v!.name === runs ? 'Team boss' : v!.name))) : el('div', 'mh-plain', el('p', 'display', d?.name ?? v!.name)));
       $('page').hidden = !page; if (page) $<HTMLAnchorElement>('page').href = page; if (!page) return plain();
       try { const doc = new DOMParser().parseFromString(await (await fetch(page)).text(), 'text/html'), ds = doc.querySelector('.ds'); if (stage !== want) return; if (ds) s.replaceChildren(document.importNode(ds, true)); else plain(); } catch { plain(); }
     }

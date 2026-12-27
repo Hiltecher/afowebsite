@@ -5,10 +5,10 @@
 // The questions themselves are in questions.ts.
 //
 // Every answer has a tone from -2 (a true sportsman) to 2 (a full showman). A driver may put an answer in his own words, but it keeps the tone he picked.
-import { SITUATIONS, type Situation, type Topic } from './questions';
+import { BONDS, SITUATIONS, type Situation, type Topic } from './questions';
 
 export type Tone = -2 | -1 | 0 | 1 | 2;
-export type Answer = { text: string; tone: Tone };
+export type Answer = { text: string; tone: Tone; /** What it does to how he gets on with his team, -2 to 2. */ bond?: number; /** A boss's answer that has a consequence of its own (owners.ts), and the place he is aiming for. */ does?: 'safe' | 'look' | 'full' | 'target'; place?: number };
 export type Question = { id: string; text: string; /** The driver the question is about, by key. He gets a chance to reply. */ rival?: string; answers: Answer[] };
 const four = (a: string, b: string, c: string, d: string): Answer[] => [{ text: a, tone: -2 }, { text: b, tone: -1 }, { text: c, tone: 1 }, { text: d, tone: 2 }];
 
@@ -37,7 +37,7 @@ const fill = (t: string, s: Story, who?: { name: string }, team?: string) => t.r
 type Fair = { of: Situation; topic: Topic; big: boolean; /** Every way to ask about it, in the order they were written. */ asks: Question[] };
 /** Everything his round makes fair to ask about, the biggest story first. The first wording of a situation has its name as its id, the others a number after it. */
 export function fair(s: Story): Fair[] {
-  return SITUATIONS.filter((x) => x.when(s)).map((x) => { const who = x.who?.(s), team = x.team?.(s); return { of: x, topic: x.topic, big: !!x.big, asks: x.lines.map(([ask, ...a], i) => ({ id: i ? `${x.id}-${i + 1}` : x.id, text: fill(ask, s, who, team), answers: four(...(a.map((t) => fill(t, s, who, team)) as [string, string, string, string])), ...(who ? { rival: who.key } : {}) })) }; });
+  return SITUATIONS.filter((x) => x.when(s)).map((x) => { const who = x.who?.(s), team = x.team?.(s), bond = s.team && (x.id !== 'signed' || s.future === s.team) ? BONDS[x.id] : undefined; return { of: x, topic: x.topic, big: !!x.big, asks: x.lines.map(([ask, ...a], i) => ({ id: i ? `${x.id}-${i + 1}` : x.id, text: fill(ask, s, who, team), answers: four(...(a.map((t) => fill(t, s, who, team)) as [string, string, string, string])).map((x, k) => (bond?.[k] ? { ...x, bond: bond[k] } : x)), ...(who ? { rival: who.key } : {}) })) }; });
 }
 const hash = (t: string) => { let h = 2166136261; for (const c of t) h = Math.imul(h ^ c.codePointAt(0)!, 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822507); return (h ^ (h >>> 13)) >>> 0; };
 /**
@@ -45,16 +45,17 @@ const hash = (t: string) => { let h = 2166136261; for (const c of t) h = Math.im
  * `used`: what he has been asked before, the newest first. Nothing comes back until he has had everything his round allows, and then the oldest does.
  * `seed`: who and which round, so that two drivers with the same story don't get the same question, and the answer never changes from one look to the next.
  */
-export function questions(s: Story, used: string[] = [], n = 2, seed = ''): Question[] {
-  const all = fair(s).map((f) => ({ ...f, asks: f.asks.filter((q) => !used.includes(q.id)) })), out: Question[] = [], had = new Set<Topic>();
-  const pick = (f?: { topic: Topic; asks: Question[] }) => { if (!f) return false; out.push(f.asks[hash(`${seed}:${f.asks[0].id}`) % f.asks.length]); had.add(f.topic); return true; };
+export const questions = (s: Story, used: string[] = [], n = 2, seed = ''): Question[] => pickFrom(fair(s), used, n, seed);
+export function pickFrom<T extends string>(from: { topic: T; big: boolean; asks: Question[] }[], used: string[], n: number, seed: string): Question[] {
+  const all = from.map((f) => ({ ...f, asks: f.asks.filter((q) => !used.includes(q.id)) })), out: Question[] = [], had = new Set<T>();
+  const pick = (f?: { topic: T; asks: Question[] }) => { if (!f) return false; out.push(f.asks[hash(`${seed}:${f.asks[0].id}`) % f.asks.length]); had.add(f.topic); return true; };
   const left = () => all.filter((f) => f.asks.length && !had.has(f.topic));
   while (out.length < n) {
     const rest = left(), other = rest.filter((f) => !f.big);
     if (!pick(rest.find((f) => f.big) ?? (out.length ? undefined : rest.find((f) => f.topic === 'result')) ?? other[other.length ? hash(`${seed}:${out.length}`) % other.length : 0])) break;
   }
   // He has had everything: the one he was asked longest ago comes back.
-  for (const id of [...used].reverse()) { if (out.length >= n) break; const f = fair(s).find((x) => !had.has(x.topic) && x.asks.some((q) => q.id === id)); if (f) pick({ topic: f.topic, asks: f.asks.filter((q) => q.id === id) }); }
+  for (const id of [...used].reverse()) { if (out.length >= n) break; const f = from.find((x) => !had.has(x.topic) && x.asks.some((q) => q.id === id)); if (f) pick({ topic: f.topic, asks: f.asks.filter((q) => q.id === id) }); }
   return out;
 }
 /** What a driver who was named may say back. */

@@ -348,3 +348,9 @@ export const SITUATIONS: Situation[] = [
   ] },
 ];
 function num(x: number | 'DNF') { return x === 'DNF' ? 24 : x; }
+
+/** What an ordinary press question does to how a driver gets on with his team. Only questions that are about the team or his place in it. */
+export const BONDS: Record<string, [number, number, number, number]> = {
+  'one-two': [2, 1, 1, 0], 'mate-double': [2, 1, 0, -1], 'mate-ahead': [1, 1, 0, -1], 'mate-behind': [1, 1, 0, -1], 'mate-score-up': [1, 1, 0, -1], 'mate-score-down': [1, 1, 0, -1],
+  'new-team': [2, 1, 1, 0], rumour: [2, 1, -1, -2], signed: [2, 1, 1, 0], unsigned: [1, 1, 0, -1], reserve: [1, 1, 0, 0],
+};

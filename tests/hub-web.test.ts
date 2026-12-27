@@ -76,7 +76,7 @@ describe('the five-minute job', () => {
   it('hands accepted call-outs to the market, once', async () => {
     vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2027-01-05T12:00:00Z') }); time = Date.now(); await desk.tick(); const [a, b] = desk.hub.grid.racers.filter((r) => r.id && r.seats.some((x) => x.league === 'L1' && x.role === 'main')), p = (r: any) => desk.hub.person({ id: r.id, name: '', admin: false });
     expect(desk.hub.act(p(a), { do: 'call', league: 'L1', key: b.key, line: 0 }).ok).toBe(true); expect(desk.hub.act(p(b), { do: 'answerCall', id: desk.hub.view(p(b)).driver!.calls[0].id, yes: true, line: 0 }).ok).toBe(true);
-    const t = await desk.tick(); expect(JSON.parse(kv.get('hub:pairs:open')!)).toMatchObject({ round: 7, pairs: { L1: [[a.key, b.key]] } }); expect(t.notes.map((n) => n.user)).toEqual([b.id, a.id]); expect((await desk.tick()).notes).toEqual([]);
+    const sent: string[] = []; for (let t = await desk.tick(); t.notes.length; t = await desk.tick()) sent.push(...t.notes.map((n) => n.user)); expect(JSON.parse(kv.get('hub:pairs:open')!)).toMatchObject({ round: 7, pairs: { L1: [[a.key, b.key]] } }); expect(sent.filter((u) => u !== 'boss')).toEqual([b.id, a.id]); expect(sent.length).toBeLessThan(30); // team bosses get their invitations from the press in between
   });
 });
 
