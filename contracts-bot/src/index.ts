@@ -73,8 +73,9 @@ async function verify(req: Request, body: string, key: string) {
 }
 
 const b64 = {
-  decode: (s: string) => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g, '')), (c) => c.charCodeAt(0))),
-  encode: (s: string) => { const bytes = new TextEncoder().encode(s); let bin = ''; for (const b of bytes) bin += String.fromCharCode(b); return btoa(bin); },
+  // Written for speed: the free plan gives each request 10 ms, and garage.json is 70 KB and growing.
+  decode: (s: string) => { const bin = atob(s.replace(/\n/g, '')), bytes = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k); return new TextDecoder().decode(bytes); },
+  encode: (s: string) => { const bytes = new TextEncoder().encode(s); let bin = ''; for (let k = 0; k < bytes.length; k += 8192) bin += String.fromCharCode(...bytes.subarray(k, k + 8192)); return btoa(bin); },
 };
 
 function github<T = ContractsDoc>(env: Env, path = PATH) {
@@ -100,15 +101,16 @@ function github<T = ContractsDoc>(env: Env, path = PATH) {
 const discordApi = (env: Env, path: string, init: RequestInit = {}) =>
   fetch(`https://discord.com/api/v10${path}`, { ...init, headers: { authorization: `Bot ${env.DISCORD_BOT_TOKEN}`, 'content-type': 'application/json', ...(init.headers ?? {}) } });
 
-/** Discord REST call that waits and retries once when rate limited. */
-async function discordRetry(env: Env, path: string, init: RequestInit = {}) {
+/** Waits and tries again when Discord says it is being asked too often. */
+async function patiently(go: () => Promise<Response>) {
   for (let attempt = 0; ; attempt++) {
-    const res = await discordApi(env, path, init);
+    const res = await go();
     if (res.status !== 429 || attempt >= 3) return res;
     const wait = Number(((await res.json().catch(() => ({}))) as any).retry_after ?? 1);
     await new Promise((r) => setTimeout(r, Math.min(10, wait) * 1000 + 100));
   }
 }
+const discordRetry = (env: Env, path: string, init: RequestInit = {}) => patiently(() => discordApi(env, path, init));
 
 function discordDeps(env: Env): NonNullable<Deps['discord']> {
   const g = `/guilds/${env.GUILD_ID}`;
@@ -259,9 +261,14 @@ function deps(env: Env, ctx: ExecutionContext, roles: RoleSet): Deps {
     now: () => new Date(),
     defer: (p) => ctx.waitUntil(p.catch((e) => console.error('deferred work failed', e))),
     editOriginal: async (token, payload) => {
-      await fetch(`https://discord.com/api/v10/webhooks/${env.DISCORD_APP_ID}/${token}/messages/@original`, {
-        method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload),
-      });
+      const send = () => patiently(() => fetch(`https://discord.com/api/v10/webhooks/${env.DISCORD_APP_ID}/${token}/messages/@original`, {
+        method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload), signal: AbortSignal.timeout(5000),
+      }));
+      const res = await send().catch(send).catch((e) => String(e?.message ?? e)); // a dropped connection gets a second go
+      if (typeof res !== 'string' && res.ok) return;
+      const why = typeof res === 'string' ? `Discord didn't take the answer: ${res}` : `Discord refused the answer (${res.status}): ${(await res.text()).slice(0, 250)}`;
+      console.error(why);
+      return why;
     },
     config: {
       managerRoleIds: roles.manager,
