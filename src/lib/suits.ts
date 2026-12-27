@@ -7,13 +7,16 @@ import { norm, slug } from './sheet';
 
 type Pose = { /** Which picture of the helmet goes on it. */ head: 'left' | 'right' | 'front'; /** How far the head tilts, in degrees. */ tilt: number; /** The middle of the helmet, as shares of the picture's width and height. */ x: number; y: number };
 export const POSES: Record<string, Pose> = {
-  crossed: { head: 'front', tilt: 4, x: 0.5, y: 0.24 },
-  one: { head: 'front', tilt: -7, x: 0.5, y: 0.24 },
-  relaxed: { head: 'right', tilt: 2, x: 0.5, y: 0.24 },
-  fist: { head: 'front', tilt: 6, x: 0.5, y: 0.24 },
+  hips: { head: 'left', tilt: -3, x: 0.5, y: 0.246 },
+  crossed: { head: 'front', tilt: 4, x: 0.5, y: 0.246 },
+  one: { head: 'front', tilt: -7, x: 0.5, y: 0.246 },
+  relaxed: { head: 'right', tilt: 2, x: 0.5, y: 0.246 },
+  thumb: { head: 'left', tilt: 5, x: 0.5, y: 0.246 },
+  fist: { head: 'front', tilt: 6, x: 0.5, y: 0.246 },
+  gloves: { head: 'left', tilt: 4, x: 0.5, y: 0.246 },
 };
 /** How tall the helmet is on the picture, as a share of its height. */
-export const HELMET_SIZE = 0.3721;
+export const HELMET_SIZE = 0.4259;
 /** Suits with the driver's own name on them, and the team they are for. */
 const OWN: Record<string, string> = { 'frederick-nicholls': 'SKY CLAN eSPORTS', 'mason-clark': 'SKY CLAN eSPORTS' };
 /** A driver keeps one pose, picked by his name, so his page doesn't change with every build. A helmet nobody has drawn from the front gets a pose that looks away. */

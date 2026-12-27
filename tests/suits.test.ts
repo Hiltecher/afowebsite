@@ -18,11 +18,11 @@ describe('the driver in his race suit', () => {
     for (const l of ['l1', 'l2']) for (const pose of Object.keys(POSES)) expect(existsSync(`public/drivers/afo-${l}-${pose}.webp`)).toBe(true);
   });
   it('puts a driver with no team, or a team nobody has drawn yet, in the league suit', () => {
-    expect(suitOf({ name: 'New Driver', team: '', league: 'L2' }, 'relaxed')).toBe('/drivers/afo-l2-relaxed.webp');
-    expect(suitOf({ name: 'New Driver', team: 'Brand New Racing', league: 'L1' }, 'relaxed')).toBe('/drivers/afo-l1-relaxed.webp');
+    expect(suitOf({ name: 'New Driver', team: '', league: 'L2' }, 'hips')).toBe('/drivers/afo-l2-hips.webp');
+    expect(suitOf({ name: 'New Driver', team: 'Brand New Racing', league: 'L1' }, 'hips')).toBe('/drivers/afo-l1-hips.webp');
   });
   it('only gives a driver the suit with his name on it at the team it was made for', () => {
-    expect(suitOf({ name: 'Mason Clark', team: 'SKY CLAN eSPORTS', league: 'L1' }, 'relaxed')).toBe('/drivers/mason-clark-relaxed.webp');
-    expect(suitOf({ name: 'Mason Clark', team: 'KV Group', league: 'L1' }, 'relaxed')).toBe('/drivers/team-kv-group-relaxed.webp');
+    expect(suitOf({ name: 'Mason Clark', team: 'SKY CLAN eSPORTS', league: 'L1' }, 'hips')).toBe('/drivers/mason-clark-hips.webp');
+    expect(suitOf({ name: 'Mason Clark', team: 'KV Group', league: 'L1' }, 'hips')).toBe('/drivers/team-kv-group-hips.webp');
   });
 });

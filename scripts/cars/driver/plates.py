@@ -1,9 +1,9 @@
 # The driver as layers: light, shine and rim light on plain cloth, and which dot of the suit's paint file shows where. Any suit can then be put on him without the model.
 import sys; from scene import *
 W_,SPP=int(sys.argv[1]),int(sys.argv[2]); what=sys.argv[3].split(',') if len(sys.argv)>3 else ['key','keys','rim','rims','uv']; OUT=os.environ.get('OUT','out'); os.makedirs(OUT,exist_ok=True); os.makedirs('png',exist_ok=True)
-WIDE=float(os.environ.get('WIDE',1.0)); HEL=float(os.environ.get('HEL',.310)); POSE=os.environ.get('POSE','hips'); YAW=POSES[POSE]['yaw']
+WIDE=float(os.environ.get('WIDE',.95)); HEL=float(os.environ.get('HEL',.345)); POSE=os.environ.get('POSE','hips'); YAW=POSES[POSE]['yaw']
 bpy.ops.wm.read_factory_settings(use_empty=True); S=bpy.context.scene; S.render.engine='CYCLES'; C=S.cycles
-d,W,T=pose(POSE); hc=W['HELMET'][:3,3]+np.array([0,.085-.131+HEL/2-.004,.035]); HC=zup(hc[None])[0]
+d,W,T=pose(POSE); hc=W['HELMET'][:3,3]+np.array([0,.083,.032]); HC=zup(hc[None])[0]
 nmS=bpy.data.images.load(os.path.abspath(png('tex/2016_Suit_NM.dds','png/suit_nm.png',True))); nmG=bpy.data.images.load(os.path.abspath(png('tex/2016_Gloves_NM.dds','png/glove_nm.png',True))); [setattr(i.colorspace_settings,'name','Non-Color') for i in(nmS,nmG)]
 def mat(kind,nm=None,gid=0):
     m=bpy.data.materials.new(kind); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear(); N=nt.nodes.new; L=nt.links.new; o=N('ShaderNodeOutputMaterial')
@@ -20,7 +20,7 @@ for k,s in(('suit',2),('Gloves',2),('GEO_Driver_FACE',1)):
     q=d.mesh[k]; co=zup(d.posed(k,W,T)); co[:,0]*=WIDE; i=q['i'] if k!='GEO_Driver_FACE' else q['i'][co[q['i'],2].max(1)<HC[2]]; ob[k]=mesh(k,co,i,q['uv'],s,blk)
 a=math.radians(YAW); right=np.array([math.cos(a),math.sin(a),0]); back=np.array([-math.sin(a),math.cos(a),0]); up=np.array([0,0,1.]); view=lambda x,y,z:right*x+up*y-back*z
 bpy.ops.mesh.primitive_uv_sphere_add(segments=48,ring_count=24,location=HC); lid=bpy.context.object; lid.scale=(.118*HEL/.262,.148*HEL/.262,.130*HEL/.262); lid.rotation_euler=(0,0,math.radians(YAW-{'left':39,'front':8,'right':-39}[HEADS.get(POSE,('left',0))[0]])); lid.visible_camera=False; lid.data.materials.append(blk)
-TOP,BOT=float(os.environ.get('TOP',1.505)),float(os.environ.get('BOT',.672)); DIST=4.0; SZ=TOP-BOT
+TOP,BOT=float(os.environ.get('TOP',1.482)),float(os.environ.get('BOT',.672)); DIST=4.0; SZ=TOP-BOT
 cam=bpy.data.cameras.new('c'); co=bpy.data.objects.new('c',cam); S.collection.objects.link(co); S.camera=co; cx=float(os.environ.get('CX',.0)); eye=HC+view(0,.14,DIST); co.location=eye; el=math.atan2(.14,DIST); co.rotation_euler=(math.pi/2-el,0,a); cam.sensor_fit='VERTICAL'; cam.angle_y=2*math.atan(SZ/2/DIST); cam.shift_y=((TOP+BOT)/2-HC[2])/SZ; cam.shift_x=cx/SZ
 from hans import hans; bpy.context.view_layer.update()
 def carbon(kind):
