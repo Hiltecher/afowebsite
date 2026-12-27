@@ -11,7 +11,7 @@ import rules from '../src/data/contract-rules.json';
 
 type Way = 'refuses' | 'down' | 'timeout' | 'nonsense';
 type Service = 'github' | 'githubSave' | 'discord' | 'sheet' | 'steam' | 'race' | 'store' | 'market';
-const APP = '1584245816187682858', ADMIN = '722988952218238986', DRIVER = '662296091760394260', NEWCOMER = '312345678901234567', STEAM = '76561199000000001';
+const APP = '1584245816187682858', ADMIN = '722988952218238986', DRIVER = '662296091760394260', NEWCOMER = '312345678901234567', STEAM = '76561199012183812';
 const clock = globalThis.setTimeout; // the real one
 const text = new TextEncoder(), hex = (b: ArrayBuffer) => Buffer.from(b).toString('hex'), read = (f: string) => readFileSync(`src/data/${f}`, 'utf8');
 let key: CryptoKeyPair, env: any, work: Promise<unknown>[], broken: Partial<Record<Service, Way>>, files: Record<string, string>, store: Map<string, string>;
@@ -102,7 +102,7 @@ const reset = async () => {
       }
       return Response.json({ id: 'x1' });
     }
-    if (u.includes('docs.google.com')) return (await fail('sheet', o)) ?? new Response('DRIVER,GUID,CAR #,LEAGUE,TEAM\nRyan Hawk,76561199000000002,90,L1,KV Group\n');
+    if (u.includes('docs.google.com')) return (await fail('sheet', o)) ?? new Response('DRIVER,GUID,CAR #,LEAGUE,TEAM\nRyan Hawk,76561199824331647,90,L1,KV Group\n');
     if (u.includes('steamcommunity.com')) return (await fail('steam', o)) ?? new Response(`<profile><steamID64>${STEAM}</steamID64><steamID><![CDATA[Newbie]]></steamID></profile>`);
     if (u.includes('emperorservers.com')) { const bad = await fail('race', o); if (bad) return bad; if (u.endsWith('/login')) return new Response(null, { status: 302, headers: { location: '/', 'set-cookie': 'a=b' } }); if (u.endsWith('healthcheck.json')) return Response.json({ EventIsCritical: false, NumConnectedDrivers: 0 }); return new Response('nope', { status: 403 }); }
     throw new Error(`unexpected call: ${u}`);
