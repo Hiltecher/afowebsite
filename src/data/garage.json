@@ -2041,6 +2041,38 @@
         "https://files.afoleague.uk/pics/0fa5232e-rI5sDPnznbOn.webp"
       ],
       "drawn": "0fa5232e"
+    },
+    {
+      "league": "L1",
+      "team": "Maryland Simsport",
+      "number": "95",
+      "id": "maryland-simsport-95-indianapolis-special",
+      "kind": "special",
+      "label": "Indianapolis special",
+      "folder": "AFO_maryland_simsport_95_indianapolis_special",
+      "car": "rss_formula_rss_3_v6_2026",
+      "version": "d64df644",
+      "size": 47309234,
+      "updated": "2026-12-27",
+      "image": "https://files.afoleague.uk/pics/d64df644-vZcRFrefnYsS.webp",
+      "ready": true,
+      "helmet": [
+        "https://files.afoleague.uk/pics/d64df644-Ma5V_5FkxgKf.webp",
+        "https://files.afoleague.uk/pics/d64df644-PZD85J-29_Oj.webp",
+        "https://files.afoleague.uk/pics/d64df644-32L1sAhtiYRx.webp"
+      ],
+      "driver": "Murat Goodman",
+      "shots": [
+        "https://files.afoleague.uk/pics/d64df644-hTfhp_UV0Rmm.webp",
+        "https://files.afoleague.uk/pics/d64df644-jHE9kbbst7oQ.webp",
+        "https://files.afoleague.uk/pics/d64df644-OL_n57ugNQyw.webp",
+        "https://files.afoleague.uk/pics/d64df644-snvGwLDx99rM.webp",
+        "https://files.afoleague.uk/pics/d64df644-W11-RO5CaYYz.webp",
+        "https://files.afoleague.uk/pics/d64df644-mrOXl4CjvHiq.webp",
+        "https://files.afoleague.uk/pics/d64df644-Gt2AeDFvsUdi.webp",
+        "https://files.afoleague.uk/pics/d64df644-m-gS8rRQu6V0.webp"
+      ],
+      "drawn": "d64df644"
     }
   ],
   "rounds": {
@@ -2068,7 +2100,10 @@
       "track": {
         "name": "Indianapolis Road Course",
         "url": "https://drive.google.com/file/d/1G9HFleM1TnHvHXQFbu4IJVSNmSIGbkQc/view?usp=sharing"
-      }
+      },
+      "specials": [
+        "maryland-simsport-95-indianapolis-special"
+      ]
     }
   }
 }
