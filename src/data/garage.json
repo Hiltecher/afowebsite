@@ -1072,22 +1072,22 @@
       "kind": "season",
       "folder": "triple8_ArdaSimsek_6",
       "car": "rss_formula_rss_3_v6_2026",
-      "version": "f76ac46d",
-      "size": 93229974,
-      "updated": "2026-12-22",
-      "image": "/garage/888-vauxhall-6-8a6d5cd7.webp",
+      "version": "e28331f4",
+      "size": 104210093,
+      "updated": "2026-12-27",
+      "image": "https://files.afoleague.uk/pics/e28331f4-j3k5gwUEUCQR.webp",
       "ready": true,
       "shots": [
-        "/cars/888-vauxhall-6/right.webp",
-        "/cars/888-vauxhall-6/left.webp",
-        "/cars/888-vauxhall-6/side.webp",
-        "/cars/888-vauxhall-6/front.webp",
-        "/cars/888-vauxhall-6/rear.webp",
-        "/cars/888-vauxhall-6/top.webp",
-        "/cars/888-vauxhall-6/low.webp",
-        "/cars/888-vauxhall-6/empty.webp"
+        "https://files.afoleague.uk/pics/e28331f4-pG4jcZBZepmm.webp",
+        "https://files.afoleague.uk/pics/e28331f4-aDtrCkGyssaK.webp",
+        "https://files.afoleague.uk/pics/e28331f4-XRzQ6JzkFUai.webp",
+        "https://files.afoleague.uk/pics/e28331f4-BNgYnHCkt-aB.webp",
+        "https://files.afoleague.uk/pics/e28331f4-K7SruAy0raPO.webp",
+        "https://files.afoleague.uk/pics/e28331f4-Z7qrlXP0m8NX.webp",
+        "https://files.afoleague.uk/pics/e28331f4-ArBEIJ_7dsY2.webp",
+        "https://files.afoleague.uk/pics/e28331f4-4hw7HbdBvwMn.webp"
       ],
-      "drawn": "f76ac46d"
+      "drawn": "e28331f4"
     },
     {
       "id": "888-vauxhall-8",
