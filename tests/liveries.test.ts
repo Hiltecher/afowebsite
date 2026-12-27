@@ -33,7 +33,7 @@ const d = (): Deps => ({
   kv: { get: async (k) => store.get(k) ?? null, put: async (k, v) => void store.set(k, v), delete: async (k) => void store.delete(k), getBytes: async (k) => blobs.get(k) ?? null, putBytes: async (k, v) => void blobs.set(k, v) },
   github: { read: async () => { throw new Error('no'); }, write: async () => {} },
   garage: { read: async () => ({ doc: structuredClone(doc), sha: String(saves.length) }), write: async (x, sha, m) => { if (race409-- > 0 || sha !== String(saves.length)) throw new Error('GitHub write failed (409 conflict).'); doc = structuredClone(x); saves.push(m); } },
-  bucket, secret: 'shh', editOriginal: async (_t, b) => void edits.push(b), defer: (p) => void work.push(p), now: () => new Date(clock),
+  bucket, secret: 'shh', editOriginal: async (_t, b) => { edits.push(b); if ((b as any).components?.[0]?.components?.[0]?.url?.length > 512) return 'Discord refused the answer (400)'; }, defer: (p) => void work.push(p), now: () => new Date(clock),
   config: { managerRoleIds: ['mgr'], boardRoleIds: ['board'], adminRoleIds: ['admin'], siteUrl: 'https://afo.test' },
   discord: { post: async (c: string, body: any) => void posts.push({ c, body }), dm: async (to: string, body: any) => { if (dmFails) throw new Error('403'); dms.push({ to, body }); }, open: async (c: string, title: string, body: any) => { posts.push({ c, title, body }); return { channel: 't9', message: 't9' }; } } as any,
 });
@@ -127,7 +127,7 @@ describe('the car drawn from the skin', () => {
   it('keeps the old pictures, marked as old, when a browser could not draw it or sent the wrong ones', async () => {
     Object.assign(doc.cars[0], { shots: VIEWS.map((x) => `/cars/kv-7/${x}.webp`), drawn: '00000000' });
     for (const bad of [async () => undefined, async (v: string) => art(tokenOf(await cmd('livery', mgr, kv)), v, 3), async () => VIEWS.map((x) => `https://elsewhere.test/${x}.webp`)]) {
-      clock = new Date(Date.parse(clock) + 60_000).toISOString(); const r = await cmd('livery', mgr, kv); expect(r.components[0].components[0].url.length).toBeLessThan(700);
+      clock = new Date(Date.parse(clock) + 60_000).toISOString(); const r = await cmd('livery', mgr, kv); expect(r.components[0].components[0].url.length).toBeLessThanOrEqual(512);
       const v = await sendWith(tokenOf(r), bad); expect(posts.at(-1).body.embeds[0].description).toMatch(/couldn't be drawn/); await approve();
       const c = doc.cars.find((x) => x.id === 'kv-7')!; expect(c.version).toBe(v); expect(c.shots![0]).toBe('/cars/kv-7/right.webp'); expect(isDrawn(c)).toBe(false);
     }
@@ -263,6 +263,11 @@ describe('helmets', () => {
   };
   const now = () => doc.cars.find((c) => c.id === 'kv-7')!;
   beforeEach(() => { now().helmet = ['/helmets/old-l.webp', '/helmets/old-r.webp', '/helmets/old-s.webp']; });
+  it('stay out of the upload link, but a car whose new one could not be drawn keeps its own', async () => {
+    Object.assign(now(), { helmet: ['l', 'r', 's'].map((x) => `https://files.afoleague.uk/pics/0795d019-1B4itPGcOnu${x}.webp`), driver: 'Nico Zeilinger' }); const { helmet } = now();
+    expect((await call('info', tokenOf(await cmd('livery', mgr, kv)))).car).toEqual({ id: 'kv-7', league: 'L1', team: 'KV Group', number: '7', kind: 'season', folder: 'KV_7_PST', car: L1 });
+    await sendIn(async () => undefined); expect(now()).toMatchObject({ helmet, driver: 'Nico Zeilinger' }); expect(now().version).not.toBe('00000000');
+  });
   it('arrive with the livery once an administrator, who sees it on the card, approves', async () => {
     let made: string[] = [];
     await sendIn(async (t, v) => (made = await lids(t, v)));

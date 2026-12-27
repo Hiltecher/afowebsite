@@ -13,6 +13,10 @@ import { CARS, MAX_PICTURE, MAX_STORED, MAX_ZIP, problem, slug, versionOf } from
 
 const EPHEMERAL = 64, RED = 0xe2001a, GREEN = 0x1a9b4b, DAY = 86_400_000;
 const LINK_HOURS = 24, DROP_HOURS = 12, KEEP_DAYS = 2, PART = 16 * 1024 * 1024;
+/** Discord refuses the whole message if a button's link is longer than this. */
+const MAX_LINK = 512;
+/** Cloudflare stops work 30 seconds after the first reply, so an answer has to go out before that. */
+const PATIENCE = 15_000;
 export const LIVERY_COMMANDS = ['livery', 'track', 'garage'];
 export const LIVERY_BUTTONS = ['lva', 'lvr'];
 const CONTENT_CHANNEL = 'content', POST_KEY = 'garage:post', SHAPES_KEY = 'helmet:shapes', MAX_SHAPES = 8e6, MAX_CAR_PART = 4e6;
@@ -21,10 +25,11 @@ const message = (e: any) => String(e?.message ?? e).slice(0, 300);
 const button = (custom_id: string, label: string, style: number) => ({ type: 2, style, label, custom_id });
 const linkButton = (label: string, url: string) => [{ type: 1, components: [{ type: 2, style: 5, label, url }] }];
 
+type LinkCar = Omit<Car, 'version' | 'size' | 'updated'>;
 /** What an upload link is for. Signed into the link itself, so nobody can change it. */
-export type Target = { id: string; by: string; name: string; exp: number; /** Sent by an administrator, who may go past the deadline. */ admin?: true } & (
-  | { mode: 'livery'; car: Omit<Car, 'version' | 'size' | 'updated'>; replaces?: string; round?: number }
-  | { mode: 'drop' });
+export type Target = { id: string; by: string; exp: number; /** Sent by an administrator, who may go past the deadline. */ admin?: true } & (
+  | { mode: 'livery'; car: LinkCar; replaces?: string; round?: number }
+  | { mode: 'drop'; /** Their username, for the save's message. */ name: string });
 type Pending = { target: Extract<Target, { mode: 'livery' }>; version: string; size: number; image: string; sent: string; helmet?: string[] | null; driver?: string; /** The car drawn from the skin, one picture per view. */ shots?: string[];
   /** Too late for this round (3.8), so it goes in once the round has been run. ok: who has approved it already. */ after?: number; ok?: string };
 type Ticket = { key: string; upload: string; size: number; version: string; exp: number };
@@ -57,9 +62,33 @@ async function commit(d: Deps, change: (doc: GarageDoc) => string): Promise<Gara
     }
   }
 }
+/** Something a person was waiting for didn't work: a line in #logs, so the owner sees it too. Links and mentions are taken out of the reason. */
+async function trouble(d: Deps, i: Interaction, why: string) {
+  const what = `\`/${i.data?.name ?? 'livery'}\`${['team', 'number', 'type'].map((k) => opts(i)[k]).map((x) => nameIn(String(x ?? ''))).filter(Boolean).map((x) => ` ${x}`).join(',')}`;
+  await d.discord!.post('logs', { content: `⚠️ ${what} went wrong for <@${i.member?.user.id}>: ${why.replace(/https?:\S+/g, '(link)').slice(0, 300)}`, allowed_mentions: { parse: [] } }).catch((e) => console.error('could not log it', e));
+}
+/** Fill in the message someone is waiting on. If Discord turns it down, they get this plain sentence instead, so it never sits on "thinking". */
+async function answer(d: Deps, i: Interaction, body: unknown, instead: string) {
+  const no = await d.editOriginal(i.token, body);
+  if (!no) return;
+  await d.editOriginal(i.token, { content: instead, components: [], allowed_mentions: { parse: [] } });
+  await trouble(d, i, no);
+}
 function later(i: Interaction, d: Deps, work: Promise<unknown>) {
-  d.defer(work.catch((e) => { console.error(e); return `Something went wrong, so nothing was changed: ${message(e)}`; })
-    .then((x) => d.editOriginal(i.token, typeof x === 'string' ? { content: x.slice(0, 1990), allowed_mentions: { parse: [] } } : x)));
+  const mine = i.data?.name === 'livery'; // it only makes a link, so it can't be left half done
+  let timer: ReturnType<typeof setTimeout>, slow = false;
+  const limit = new Promise<never>((_, stop) => { timer = setTimeout(() => { slow = true; stop(new Error('it took too long.')); }, PATIENCE); });
+  d.defer(Promise.race([work, limit]).finally(() => clearTimeout(timer)).then(
+    (x) => answer(d, i, typeof x === 'string' ? { content: x.slice(0, 1990), allowed_mentions: { parse: [] } } : x, mine
+      ? "Discord wouldn't let me show your upload link, so nothing was changed. Try `/livery` again, and if it happens twice, tell an admin."
+      : "That's done, but Discord wouldn't let me show the answer. Check the Garage before you try again."),
+    async (e) => {
+      console.error(e);
+      const why = message(e);
+      await d.editOriginal(i.token, { content: slow && !mine ? 'This is taking longer than it should, and it may still go through. Check the Garage in a few minutes before you try again.'
+        : `Something went wrong, so nothing was changed: ${why}${mine ? ' Try `/livery` again in a minute, and if it happens twice, tell an admin.' : ''}`, allowed_mentions: { parse: [] } });
+      await trouble(d, i, why);
+    }));
   return { type: 5, data: { flags: EPHEMERAL } };
 }
 
@@ -79,9 +108,14 @@ export async function garageAutocomplete(i: Interaction, d: Deps) {
 }
 const title = (c: Pick<Car, 'team' | 'number' | 'kind' | 'label'>) => `${c.team}${c.number ? ` #${c.number}` : ''}, ${c.label ?? (c.kind === 'reserve' ? 'reserve car' : 'season car')}`;
 
+const folderOf = (id: string) => `AFO_${id.replace(/-/g, '_')}`;
+/** The link has to be short, so what can be worked out again is left out of it, and filled in when it comes back. */
+const slim = ({ folder, car, ...c }: LinkCar) => ({ ...c, ...(folder === folderOf(c.id) ? {} : { folder }), ...(car === CARS[c.league] ? {} : { car }) }) as LinkCar;
+const whole = (c: LinkCar): LinkCar => ({ ...c, folder: c.folder ?? folderOf(c.id), car: c.car ?? CARS[c.league] });
+
 /** Work out which car a livery is for, or say why it can't be. */
 export function aim(doc: GarageDoc, team: string, league: 'L1' | 'L2', o: { number: string; type: string; round?: number; name?: string }, date: string, admin: boolean):
-  { error: string } | { car: Omit<Car, 'version' | 'size' | 'updated'>; replaces?: string; round?: number } {
+  { error: string } | { car: LinkCar; replaces?: string; round?: number } {
   const raw = String(o.number).replace(/^#/, '').trim();
   if (!/^\d{1,3}$/.test(raw)) return { error: `"${raw.slice(0, 20)}" isn't a car number.` };
   const mine = teamCars(team, doc.cars).filter((c) => c.league === league), same = (c: Car) => c.number !== '' && Number(c.number) === Number(raw);
@@ -89,7 +123,7 @@ export function aim(doc: GarageDoc, team: string, league: 'L1' | 'L2', o: { numb
   const make = (kind: Car['kind'], label?: string) => {
     const id = slug(`${team} ${number} ${label ?? (kind === 'reserve' ? 'reserve' : '')}`), old = doc.cars.find((c) => c.id === id);
     // Updating a car keeps its folder name, so Content Manager replaces the old skin and the server's entry list stays right.
-    return { ...base, id, kind, ...(label ? { label } : {}), folder: old?.folder ?? `AFO_${id.replace(/-/g, '_')}` };
+    return { ...base, id, kind, ...(label ? { label } : {}), folder: old?.folder ?? folderOf(id) };
   };
   const taken = doc.cars.find((c) => c.league === league && norm(c.team) !== norm(team) && c.kind === 'season' && same(c));
   if (taken && o.type !== 'special' && !mine.some(same)) return { error: `${taken.team} already run number ${number} in this league.` };
@@ -103,7 +137,10 @@ export function aim(doc: GarageDoc, team: string, league: 'L1' | 'L2', o: { numb
   }
   if (o.type === 'reserve') return { car: make('reserve') };
   const season = mine.filter((c) => c.kind === 'season'), hit = season.find(same), blank = season.find((c) => !c.number);
-  if (hit) { const { version: _v, size: _s, updated: _u, image: _i, ready: _r, shots: _p, drawn: _d, ...car } = hit; return { car }; }
+  if (hit) { // only what says which car it is: all of this goes in the link, which has to stay short
+    const { id, league, team, number, kind, label, folder, car } = hit;
+    return { car: { id, league, team, number, kind, ...(label ? { label } : {}), folder, car } };
+  }
   if (blank) return { car: { ...make('season'), folder: blank.folder }, replaces: blank.id };
   if (season.length >= 2 && !admin) return { error: `${team}'s season cars are ${season.map((c) => `#${c.number}`).join(' and ')}. Pick one of those, or ask an admin if a number has changed.` };
   return { car: make('season') };
@@ -126,10 +163,11 @@ async function livery(i: Interaction, d: Deps, o: Record<string, any>) {
   if ('error' in t) return t.error;
   const admin = isAdmin(i.member, d), late = admin ? undefined : lateFor(d);
   if (late && t.round === late) return `It's too late for a Round ${late} special. ${LATE}.`;
-  const token = await sign(d, { mode: 'livery', id: randomId(), by: i.member!.user.id, name: i.member!.user.username, exp: d.now().getTime() + LINK_HOURS * 3_600_000, ...(admin ? { admin: true as const } : {}), ...t });
+  const token = await sign(d, { mode: 'livery', id: randomId(), by: i.member!.user.id, exp: d.now().getTime() + LINK_HOURS * 3_600_000, ...(admin ? { admin: true as const } : {}), ...t, car: slim(t.car) });
+  const url = `${d.config.siteUrl}/garage/upload/#${token}`, short = url.length <= MAX_LINK; // a special with a long name can go over
   return {
-    content: `**${title(t.car)}**${t.round ? `, for Round ${t.round}` : ''}\nOpen the link and drop in the skin folder or a .zip. It's private to you and works for ${LINK_HOURS} hours. An admin checks it before drivers get it.${late && !t.round ? `\n\n${LATE}, so this one takes effect after Round ${late}.` : ''}`,
-    components: linkButton('Upload the livery', `${d.config.siteUrl}/garage/upload/#${token}`), allowed_mentions: { parse: [] },
+    content: `**${title(t.car)}**${t.round ? `, for Round ${t.round}` : ''}\nOpen the link and drop in the skin folder or a .zip. It's private to you and works for ${LINK_HOURS} hours. An admin checks it before drivers get it.${late && !t.round ? `\n\n${LATE}, so this one takes effect after Round ${late}.` : ''}${short ? '' : `\n\n<${url}>`}`,
+    components: short ? linkButton('Upload the livery', url) : [], allowed_mentions: { parse: [] },
   };
 }
 
@@ -212,7 +250,7 @@ async function publish(d: Deps, id: string, p: Pending, who: string): Promise<st
   await commit(d, (doc) => {
     const old = doc.cars.find((c) => c.id === (replaces ?? car.id));
     if (replaces) drop(doc, replaces);
-    const next: Car = { ...car, version: p.version, size: p.size, updated: today(d), image: p.image, ready: true, ...wear(p.helmet, p.driver), ...paintjob(p.shots, p.version, old) }, k = doc.cars.findIndex((c) => c.id === car.id);
+    const next: Car = { ...car, version: p.version, size: p.size, updated: today(d), image: p.image, ready: true, ...(p.helmet === undefined && car.kind !== 'special' ? { helmet: old?.helmet, driver: old?.driver } : wear(p.helmet, p.driver)), ...paintjob(p.shots, p.version, old) }, k = doc.cars.findIndex((c) => c.id === car.id);
     if (k >= 0) doc.cars[k] = next; else doc.cars.push(next);
     if (round) { const r = (doc.rounds[round] ??= {}); r.specials = [...new Set([...(r.specials ?? []), car.id])]; }
     return `Garage: ${title(car)}${round ? ` for Round ${round}` : ''}, approved by ${who}`;
@@ -233,11 +271,11 @@ export async function liveryButton(i: Interaction, d: Deps, action: string, id: 
     if (race && race.date >= today(d)) { // late: keep it, and let the nightly job put it in once the round has been run
       if (!p.ok) await d.bucket!.put(pendingKey(id), JSON.stringify({ ...p, ok: who }));
       const note = p.ok ? '' : await tell(d, p, `✅ Your livery for **${title(p.target.car)}** is approved. It came in after the deadline for Round ${p.after} (3.8), so it goes in the Garage after that round.`);
-      await d.editOriginal(i.token, card(p, { ok: true, text: `Approved by ${p.ok ?? who}. It goes in after Round ${p.after}.${note}` }));
+      await answer(d, i, card(p, { ok: true, text: `Approved by ${p.ok ?? who}. It goes in after Round ${p.after}.${note}` }), `Approved by ${p.ok ?? who}. It goes in after Round ${p.after}.${note}`);
       return;
     }
     const note = await publish(d, id, p, who);
-    await d.editOriginal(i.token, card(p, { ok: true, text: `Approved by ${who}.${note}` }));
+    await answer(d, i, card(p, { ok: true, text: `Approved by ${who}.${note}` }), `Approved by ${who}.${note}`);
   })().catch((e) => { console.error(e); return d.editOriginal(i.token, { content: `Couldn't approve this yet: ${message(e)} Try again.` }); }));
   return { type: 6 };
 }
@@ -251,7 +289,7 @@ export async function liveryModal(i: Interaction, d: Deps, id: string) {
     if (!p) { await d.editOriginal(i.token, { content: 'This livery has already been settled.', components: [] }); return; }
     await d.bucket!.delete(pendingKey(id));
     const note = await tell(d, p, `Your livery for **${title(p.target.car)}** needs a change before it can go in the Garage:\n> ${why.replace(/\n/g, '\n> ')}\nFix it and use \`/livery\` again.`);
-    await d.editOriginal(i.token, card(p, { ok: false, text: `Rejected by ${who}: ${why}${note}` }));
+    await answer(d, i, card(p, { ok: false, text: `Rejected by ${who}: ${why}${note}` }), `Rejected by ${who}: ${why}${note}`);
   })().catch((e) => { console.error(e); return d.editOriginal(i.token, { content: `Couldn't reject this yet: ${message(e)} Try again.` }); }));
   return { type: 6 };
 }
@@ -302,6 +340,7 @@ export async function uploads(req: Request, url: URL, d: Deps): Promise<Response
   }
   const t = await open<Target>(d, (req.headers.get('authorization') ?? '').replace(/^Bearer /, ''));
   if (!t) return no('This link has expired or isn\'t right. Use the command in Discord again to get a new one.', 403);
+  if (t.mode === 'livery') t.car = whole(t.car);
 
   if (step === 'info' && req.method === 'GET') {
     if (t.mode === 'livery') return json({ mode: t.mode, car: t.car, round: t.round, title: title(t.car), sent: !!(await b.head(pendingKey(t.id))) });

@@ -60,7 +60,8 @@ export type Deps = {
   entries?: () => Promise<SheetDriver[] | null>;
   steam?: (p: { id: string } | { vanity: string }) => Promise<{ id: string; name: string } | 'none' | null>;
   roster?: () => Promise<RosterEntry[] | null>;
-  editOriginal(token: string, body: unknown): Promise<void>;
+  /** Fill in the answer to a command. Gives back Discord's reason if it turns it down. */
+  editOriginal(token: string, body: unknown): Promise<string | void>;
   defer(work: Promise<unknown>): void;
   now(): Date;
   /** managerRoleIds: roles allowed to propose moves. boardRoleIds: extra board roles; members with Administrator or Manage Server are always board. */
