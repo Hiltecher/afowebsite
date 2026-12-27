@@ -188,28 +188,28 @@
       "kind": "season",
       "folder": "BANKED LOTUS - 65",
       "car": "rss_formula_rss_3_v6_2026",
-      "version": "005aa131",
-      "size": 6940326,
-      "updated": "2026-12-22",
-      "image": "/garage/banked-gp-65-4fd4b40e.webp",
+      "version": "66785a4a",
+      "size": 6205831,
+      "updated": "2026-12-27",
+      "image": "https://files.afoleague.uk/pics/66785a4a-ksrFDr4aOmGv.webp",
       "ready": true,
       "helmet": [
-        "/helmets/banked-gp-65-8aaf4cd8-l.webp",
-        "/helmets/banked-gp-65-8aaf4cd8-r.webp",
-        "/helmets/banked-gp-65-8aaf4cd8-s.webp"
+        "https://files.afoleague.uk/pics/66785a4a-1vvQoPRyD1Vg.webp",
+        "https://files.afoleague.uk/pics/66785a4a--yxW_gD--GWH.webp",
+        "https://files.afoleague.uk/pics/66785a4a-0s2h_3jKIZjw.webp"
       ],
-      "driver": "Cash Aiello",
+      "driver": "Bastien Woud",
       "shots": [
-        "/cars/banked-gp-65/right.webp",
-        "/cars/banked-gp-65/left.webp",
-        "/cars/banked-gp-65/side.webp",
-        "/cars/banked-gp-65/front.webp",
-        "/cars/banked-gp-65/rear.webp",
-        "/cars/banked-gp-65/top.webp",
-        "/cars/banked-gp-65/low.webp",
-        "/cars/banked-gp-65/empty.webp"
+        "https://files.afoleague.uk/pics/66785a4a-7IM-G1z2X_lv.webp",
+        "https://files.afoleague.uk/pics/66785a4a-D6B1XR4TofQh.webp",
+        "https://files.afoleague.uk/pics/66785a4a-HFerdrCGJy-A.webp",
+        "https://files.afoleague.uk/pics/66785a4a-ty12teBNy5np.webp",
+        "https://files.afoleague.uk/pics/66785a4a-KSQlRdTNtOta.webp",
+        "https://files.afoleague.uk/pics/66785a4a-JskBZRoKRZ1A.webp",
+        "https://files.afoleague.uk/pics/66785a4a-awqybgBDzfvI.webp",
+        "https://files.afoleague.uk/pics/66785a4a-MiNSNnW3P6Bx.webp"
       ],
-      "drawn": "005aa131"
+      "drawn": "66785a4a"
     },
     {
       "id": "banked-gp-76",
