@@ -3,12 +3,13 @@
 import { el } from './market';
 import { teamKey } from '../lib/market/names';
 import type { Hub } from '../lib/hub/engine';
+import { callFront } from '../lib/shadow';
 export { el };
 export type Public = ReturnType<Hub['open_']>;
 export type View = ReturnType<Hub['view']> & { say?: string; test?: { as: string; drivers: { key: string; name: string }[]; teams: string[] } };
 export type Shown = Public['calls'][number];
 type Bad = { ok: false; error: string; status: number };
-export type Art = { teams: Record<string, { bg: string; filter: string; logo?: string }>; drivers: Record<string, { page: string; no: string; r: [string, string]; l: [string, string]; face: string }> };
+export type Art = { teams: Record<string, { bg: string; filter: string; logo?: string }>; drivers: Record<string, { page: string; no: string; r: [string, string]; l: [string, string]; face: string; front: [string, string]; back: [string, string]; aside?: boolean }> };
 
 const TOKEN = 'afo-hub', SECRET = 'afo-hub-secret', DEMO = 'afo-hub-demo';
 const session = () => { try { return sessionStorage; } catch { return null; } };
@@ -59,16 +60,19 @@ export function badge(a: Art, team?: string | null) { const t = a.teams[teamKey(
 export function link(a: Art, key: string, name: string) { const p = a.drivers[key]?.page; if (!p) return el('b', '', name); const x = el('a', 'mh-name', name); x.href = p; return x; }
 const POSE = { r: { tilt: 2 }, l: { tilt: -3 } }; // as in src/lib/suits.ts: "relaxed" looks right, "hips" looks left
 function him(a: Art, key: string, side: 'l' | 'r') { const d = a.drivers[key], h = el('div', 'mf-him'); if (d) { h.append(img(d[side][0])); const lid = img(d[side][1], 'mf-lid'); lid.style.rotate = `${POSE[side].tilt}deg`; h.append(lid); } return h; }
-/** Two drivers face to face. */
-export function poster(a: Art, c: Pick<Shown, 'a' | 'b'> & Partial<Shown>, big = false) {
-  const f = el('article', `mf${big ? ' big' : ''}${c.league === 'L2' ? ' lg2' : ' lg1'}`), side = (p: Shown['a'], i: 'a' | 'b') => {
-    const won = c.winner ? c.winner === p.key : null, s = el('div', `mf-side ${i}${won === false ? ' lost' : ''}`, el('div', 'mf-pic', him(a, p.key, i === 'a' ? 'r' : 'l')), el('div', 'mf-who', link(a, p.key, p.name), p.team && el('span', '', p.team), p.mood && mood(p.mood.v, p.mood.says))); s.style.setProperty('--team', colour(a, p.team)); s.style.setProperty('--long', String(Math.max(6, ...p.name.split(/[\s-]+/).map((w) => w.length))));
-    if (won) s.querySelector('.mf-pic')!.append(el('span', 'mf-won', 'Winner')); if (p.line) s.append(el('q', '', p.line)); return s;
-  };
+/** Two rivals: one in front, the other coming out of his shadow. `lit`, 0 to 1, is how much light reaches the one behind. */
+export function poster(a: Art, c: Pick<Shown, 'a' | 'b'> & Partial<Shown>, o: { front?: 'a' | 'b'; lit?: number; score?: [number, number] } = {}) {
+  const first = o.front ?? callFront(c as Shown), [p, q] = first === 'a' ? [c.a, c.b] : [c.b, c.a], done = c.state === 'done';
+  const f = el('article', `mf${c.league === 'L2' ? ' lg2' : ' lg1'}`), man = (x: Shown['a'], at: 'front' | 'back') => { const d = a.drivers[x.key]; return el('div', `mf-man ${at}${d?.aside ? ' aside' : ''}`, d && img(d[at][0]), d && img(d[at][1], 'mf-lid')); };
+  f.style.setProperty('--a', colour(a, p.team)); f.style.setProperty('--b', colour(a, q.team)); f.style.setProperty('--lit', String(done && c.winner ? 0 : (o.lit ?? .75)));
+  const who = (x: Shown['a']) => { const s = el('div', 'mf-who', done && c.winner === x.key && el('b', 'mf-won', 'Winner'), link(a, x.key, x.name), x.team && el('span', '', x.team), x.mood && mood(x.mood.v, x.mood.says)); s.style.setProperty('--long', String(longest(x.name))); return s; };
   const top = [c.track && `${c.track}`, c.stake && 'for the belt', c.belt === 'took' && 'the belt changed hands', c.belt === 'kept' && 'the belt stayed put'].filter(Boolean).join(', ');
-  if (top) f.append(el('p', 'mf-top', top)); f.append(side(c.a, 'a'), el('span', 'mf-vs', 'VS'), side(c.b, 'b'));
-  if (c.state === 'done' && !c.winner) f.append(el('p', 'mf-top', c.void ? "Off: one of them didn't start" : 'Level')); return f;
+  if (top) f.append(el('p', 'mf-top', top));
+  f.append(el('div', 'mf-scene', el('i', 'mf-night'), man(q, 'back'), el('i', 'mf-shade'), man(p, 'front'), el('div', 'mf-foot', !(done && c.winner) && el('span', `mf-vs${o.score ? ' score' : ''}`, o.score ? `${o.score[first === 'a' ? 0 : 1]}–${o.score[first === 'a' ? 1 : 0]}` : 'VS'), who(p), who(q))));
+  if (p.line || q.line) f.append(el('div', 'mf-lines', el('q', '', p.line ?? ''), el('q', '', q.line ?? '')));
+  if (done && !c.winner) f.append(el('p', 'mf-top', c.void ? "Off: one of them didn't start" : 'Level')); return f;
 }
+const longest = (name: string) => Math.max(6, ...name.split(/[\s-]+/).map((w) => w.length));
 /** Which side of the bar a tone or a value is on. */
 export const lean = (n: number) => (n < 0 ? 'sport' : n > 0 ? 'show' : '');
 const END = { sport: '<path d="M4 21h5V10H4zM11 21h8.2c1 0 1.8-.7 2-1.6l1.4-6.6c.2-1.2-.7-2.3-1.9-2.3h-5l.8-4.6c.2-1.3-.7-2.4-2-2.4-.6 0-1.1.3-1.4.8L11 10z"/>', show: '<path d="m13 2.5 3.2 6.9 7.5.9-5.5 5.2 1.4 7.4-6.6-3.7-6.6 3.7 1.4-7.4-5.5-5.2 7.5-.9z"/>' };

@@ -19,10 +19,13 @@ def paint(n,*a): # the same paint job for every pose
     return f
 dark=L2+'08_carbon/2016_Gloves_diff.dds'; 
 def save(im,n): f=f'{O}/{n}-{POSE_}.webp'; im.save(f,quality=80,alpha_quality=85,method=5); print(n,os.path.getsize(f)//1024,flush=True)
+def clean(f): # KV's suit still has the name of a driver who left on the belt
+    if 'KV_90_PST' not in f: return f
+    o='painted/kv-suit.png'; os.makedirs('painted',exist_ok=True); i=Image.open(f).convert('RGB'); i.paste(i.getpixel((900,720)),(643,704,834,738)); i.save(o); return o
 for t,c in col.items():
     n='team-'+slug(t)
     if only and n not in only: continue
-    if t in OWN: s,g=OWN[t]; save(K.dress(tex(s),tex(g or dark),rim(c)),n)
+    if t in OWN: s,g=OWN[t]; save(K.dress(tex(clean(s)),tex(g or dark),rim(c)),n)
     else: save(K.dress(tex(paint(n,c,'ink' if L(c)>.32 else 'white',A+man[t]['file'],man[t].get('colour'),SHORT.get(t,t),AFO)),tex(GL.get(t,dark)),rim(c)),n)
 for n,s,g,c in(('frederick-nicholls',L1+'SKY CLAN BMW - FREDERICK/2016_suit_diff.dds',L1+'SKY CLAN BMW - FREDERICK/2016_Gloves_DIFF.dds','#065ef6'),('mason-clark',L1+'SKY CLAN BMW - MASON/2016_suit_diff.dds',L1+'SKY CLAN BMW - FREDERICK/2016_Gloves_DIFF.dds','#065ef6')):
     if not only or n in only: save(K.dress(tex(s),tex(g),c),n)

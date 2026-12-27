@@ -70,7 +70,7 @@ describe('helmets', () => {
     expect(helmetOf(mano)).toMatchObject({ own: true, left: expect.stringMatching(/northstar-racing-81-\w+-l\.webp$/) });
   });
   it('follows the driver, and otherwise falls back to a plain one in team colours', () => {
-    expect(helmetOf({ team: 'FOX eSports', league: 'L1', number: '31' })).toEqual({ left: '/helmets/plain-fox-esports-l.webp?v=2', right: '/helmets/plain-fox-esports-r.webp?v=2', small: '/helmets/plain-fox-esports-s.webp?v=2', own: false });
+    expect(helmetOf({ team: 'FOX eSports', league: 'L1', number: '31' })).toEqual({ left: '/helmets/plain-fox-esports-l.webp?v=2', right: '/helmets/plain-fox-esports-r.webp?v=2', small: '/helmets/plain-fox-esports-s.webp?v=2', lead: '/helmets/plain-fox-esports-f.webp?v=2', back: '/helmets/plain-fox-esports-b.webp?v=2', own: false });
     expect(helmetOf({ ...mano, name: undefined, league: 'L1' }).own).toBe(false);
     expect(helmetOf({ ...mano, name: undefined, number: '' }).own).toBe(false);
     const cars = [{ id: 'a', league: 'L1', team: 'FOX eSports', number: '44', kind: 'season', helmet: ['l', 'r', 's'], driver: 'James Knox', updated: '2026-12-22' }] as any[], fox = { team: 'FOX eSports', league: 'L1' };

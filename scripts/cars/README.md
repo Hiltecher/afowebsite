@@ -30,4 +30,6 @@ The upload page (`src/pages/garage/upload.astro`) draws a car in the manager's b
 3. `teams.py public/drivers hips` dresses him for every team. A new team, colour or logo only needs this step.
 4. `fronts.py` draws helmets facing the camera (`-f.webp` in `public/helmets`).
 
+5. **Rivals:** `lead`, `shadow` and `aside` are the poses on the posters of two rivals (`TOP=1.50 BOT=.42 AR=.95 POSE=lead plates.py 1000 56`, then `teams.py` as above). `helmets.py` draws every helmet from the front (`-f`) and from behind (`-b`), `plains.py` paints the team-colour ones, and `night.py` makes the haze behind them. `src/lib/shadow.ts` says who stands in front. `aside` is for helmets with no picture from behind.
+
 The driver model and the suits' paint files stay out of this repository, like the cars. Only the pictures go on the site.

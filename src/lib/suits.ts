@@ -3,6 +3,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { canon } from './elo';
+import type { Helmet } from './helmets';
 import { norm, slug } from './sheet';
 
 type Pose = { /** Which picture of the helmet goes on it. */ head: 'left' | 'right' | 'front'; /** How far the head tilts, in degrees. */ tilt: number; /** The middle of the helmet, as shares of the picture's width and height. */ x: number; y: number };
@@ -34,4 +35,10 @@ export function suitOf(d: { name: string; team: string; league: string }, pose: 
   const mine = slug(d.name), at = (f: string) => `/drivers/${f}-${pose}.webp`;
   const tries = [...(OWN[mine] && norm(OWN[mine]) === norm(d.team) ? [mine] : []), ...(d.team ? [`team-${slug(d.team)}`] : [])];
   return tries.map(at).find(has) ?? at(d.league === 'L2' ? 'afo-l2' : 'afo-l1');
+}
+
+/** Two rivals on one poster: one square on in front, one behind him with his back turned, looking over his shoulder.
+ *  A helmet nobody has drawn from behind goes on a body that is turned less, so his neck stays natural. */
+export function rivalOf(d: { name: string; team: string; league: string }, h: Helmet): { front: [string, string]; back: [string, string]; aside: boolean } {
+  return { front: [suitOf(d, 'lead'), h.lead ?? h.left], back: h.back ? [suitOf(d, 'shadow'), h.back] : [suitOf(d, 'aside'), h.right], aside: !h.back };
 }

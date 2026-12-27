@@ -8,12 +8,13 @@ import { garage, type Car } from './garage';
 import { norm, slug } from './sheet';
 import { isDriver } from './profiles';
 
-export type Helmet = { left: string; right: string; small: string; /** Looking at the camera. Not every helmet has been drawn from there. */ front?: string; own: boolean };
+export type Helmet = { left: string; right: string; small: string; /** Looking at the camera. Not every helmet has been drawn from there. */ front?: string; /** For the one in front on a poster of two rivals: from the front, plain helmets too. */ lead?: string; /** From behind, with the edge of the visor showing. */ back?: string; own: boolean };
 // Browsers keep helmets for a week (public/_headers). Raise this when the team-colour ones are redrawn under the same names.
 const DRAWN = 2;
 const plain = (team: string) => {
   const base = team && existsSync(join(process.cwd(), 'public/helmets', `plain-${slug(team)}-l.webp`)) ? `/helmets/plain-${slug(team)}` : '/helmets/plain';
-  return { left: `${base}-l.webp?v=${DRAWN}`, right: `${base}-r.webp?v=${DRAWN}`, small: `${base}-s.webp?v=${DRAWN}`, own: false };
+  const at = (x: string) => `${base}-${x}.webp?v=${DRAWN}`;
+  return { left: at('l'), right: at('r'), small: at('s'), lead: at('f'), back: at('b'), own: false };
 };
 type Who = { name?: string; team: string; league: string; number: string };
 const theirs = (c: Car, d: { team: string; league: string }) => c.league === d.league && norm(c.team) === norm(d.team);
@@ -37,8 +38,8 @@ export function helmetOf(d: Who, cars: Car[] = garage.cars): Helmet {
   // A number only decides when the skin names nobody we know: team-mates can share a car.
   const h = (mine.find((c) => theirs(c, d)) ?? (numbered?.helmet && !(numbered.driver && isDriver(numbered.driver)) ? numbered : undefined) ?? mine[0])?.helmet ?? byHand(d.name);
   if (!h) return plain(d.team);
-  const head = h[0].replace(/-l\.webp$/, '-f.webp'), front = h[3] ?? (head !== h[0] && existsSync(join(process.cwd(), 'public', head)) ? head : undefined);
-  return { left: h[0], right: h[1], small: h[2] ?? h[0], ...(front ? { front } : {}), own: true };
+  const from = (x: string) => { const f = h[0].replace(/-l\.webp$/, `-${x}.webp`); return f !== h[0] && existsSync(join(process.cwd(), 'public', f)) ? f : undefined; }, front = h[3] ?? from('f'), back = h[4] ?? from('b');
+  return { left: h[0], right: h[1], small: h[2] ?? h[0], ...(front ? { front, lead: front } : {}), ...(back ? { back } : {}), own: true };
 }
 
 type Kit<D> = { d: D; h: Helmet };

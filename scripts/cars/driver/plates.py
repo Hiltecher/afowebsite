@@ -19,7 +19,7 @@ M={('suit',k):mat(k,nmS,1) for k in('uv','white','shine')}|{('Gloves',k):mat(k,n
 for k,s in(('suit',2),('Gloves',2),('GEO_Driver_FACE',1)):
     q=d.mesh[k]; co=zup(d.posed(k,W,T)); co[:,0]*=WIDE; i=q['i'] if k!='GEO_Driver_FACE' else q['i'][co[q['i'],2].max(1)<HC[2]]; ob[k]=mesh(k,co,i,q['uv'],s,blk)
 a=math.radians(YAW); right=np.array([math.cos(a),math.sin(a),0]); back=np.array([-math.sin(a),math.cos(a),0]); up=np.array([0,0,1.]); view=lambda x,y,z:right*x+up*y-back*z
-bpy.ops.mesh.primitive_uv_sphere_add(segments=48,ring_count=24,location=HC); lid=bpy.context.object; lid.scale=(.118*HEL/.262,.148*HEL/.262,.130*HEL/.262); lid.rotation_euler=(0,0,math.radians(YAW-{'left':39,'front':8,'right':-39}[HEADS.get(POSE,('left',0))[0]])); lid.visible_camera=False; lid.data.materials.append(blk)
+bpy.ops.mesh.primitive_uv_sphere_add(segments=48,ring_count=24,location=HC); lid=bpy.context.object; lid.scale=(.118*HEL/.262,.148*HEL/.262,.130*HEL/.262); lid.rotation_euler=(0,0,math.radians(YAW-{'left':39,'front':8,'right':-39,'back':-88}[HEADS.get(POSE,('left',0))[0]])); lid.visible_camera=False; lid.data.materials.append(blk)
 TOP,BOT=float(os.environ.get('TOP',1.482)),float(os.environ.get('BOT',.672)); DIST=4.0; SZ=TOP-BOT
 cam=bpy.data.cameras.new('c'); co=bpy.data.objects.new('c',cam); S.collection.objects.link(co); S.camera=co; cx=float(os.environ.get('CX',.0)); eye=HC+view(0,.14,DIST); co.location=eye; el=math.atan2(.14,DIST); co.rotation_euler=(math.pi/2-el,0,a); cam.sensor_fit='VERTICAL'; cam.angle_y=2*math.atan(SZ/2/DIST); cam.shift_y=((TOP+BOT)/2-HC[2])/SZ; cam.shift_x=cx/SZ
 from hans import hans; bpy.context.view_layer.update()

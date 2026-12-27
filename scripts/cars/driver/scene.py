@@ -11,6 +11,9 @@ POSES={
  'relaxed':dict(yaw=-27,twist=0,wrist={'L':(.285,.545,.10),'R':(-.300,.55,.07)},pole={'L':(.5,0,-1),'R':(-.5,0,-1)},hand={'L':(-.02,-.97,.22),'R':(.02,-.97,.20)}),
  'thumb':dict(yaw=22,twist=5,clav={'L':(0,0),'R':(2,8)},wrist={'L':(.285,.545,.10),'R':(-.205,.865,.315)},pole={'L':(.5,0,-1),'R':(-.7,-1,-.2)},hand={'L':(-.02,-.97,.22),'R':(.55,.22,.80)},back={'R':(-.80,.12,.58)},fingers={'R':{**CURL(*ALL),'Thumb':(-.05,1,.05)}}),
  'fist':dict(yaw=-20,twist=-6,lean=-3,side=-3,clav={'L':(9,6),'R':(-2,0)},wrist={'L':(.330,1.085,.215),'R':(-.225,.735,.10)},pole={'L':(.8,-1,-.15),'R':(-1,.0,-.45)},hand={'L':(-.22,.97,.05),'R':(.70,-.60,.35)},back={'L':(.35,.05,1)},fingers={'L':{**CURL(*ALL),'Thumb':(-.75,.25,.5)}}),
+ 'lead':dict(yaw=17,twist=0,lean=-2,wrist={'L':(.235,.690,.115),'R':(-.300,.545,.06)},pole={'L':(.9,.0,-.75),'R':(-.6,0,-1)},hand={'L':(-.55,-.80,.30),'R':(.04,-.97,.20)},fingers={'R':SOFT(16),'L':SOFT(12)}),
+ 'shadow':dict(yaw=-134,twist=float(os.environ.get('TW',12)),lean=float(os.environ.get('LN',-1)),wrist={'L':(.300,.560,.03),'R':(-.315,.565,.05)},pole={'L':(.6,0,-1),'R':(-.8,0,-1)},hand={'L':(-.02,-.97,.22),'R':(.02,-.96,.26)},fingers={'R':SOFT(18),'L':SOFT(18)}),
+ 'aside':dict(yaw=-79,twist=6,lean=-1,wrist={'L':(.300,.560,.05),'R':(-.305,.565,.08)},pole={'L':(.6,0,-1),'R':(-.7,0,-1)},hand={'L':(-.02,-.97,.22),'R':(.02,-.96,.26)},fingers={'R':SOFT(18),'L':SOFT(18)}),
  'gloves':dict(yaw=12,twist=3,lean=2,clav={'L':(1,9),'R':(1,9)},wrist={'L':(.055,.835,.300),'R':(-.085,.800,.275)},pole={'L':(1,-.7,-.2),'R':(-1,-.7,-.2)},hand={'L':(-.70,.42,.45),'R':(.88,.20,.30)},back={'L':(.35,.75,.45),'R':(-.35,.45,.85)},fingers={'L':SOFT(10),'R':SOFT(26)}),
 }
 KID={'L':{'Thumb':['HAND_L_Thumb1','HAND_L_Thumb2','HAND_L_Thumb3'],**{f:[f'HAND_{f}{i}' for i in(1,2,3)] for f in('Index','Middle','Ring','Pinkie')}},'R':{'Thumb':['HAND_R_Thumb1','HAND_R_Thumb2','HAND_R_Thumb3'],**{f:[f'HAND_{f}{i}' for i in(4,5,6)] for f in('Index','Middle','Ring','Pinkie')}}}
@@ -60,4 +63,4 @@ def cloth(name,diff,nm,rough=.8,nstr=1.0,detail=None):
     b.inputs['Roughness'].default_value=rough; b.inputs['Specular IOR Level'].default_value=.22; b.inputs['Sheen Weight'].default_value=.05
     return m
 # Which way the head faces in the picture, and how far it tilts, in degrees clockwise.
-HEADS={'hips':('left',-3),'crossed':('front',4),'one':('front',-7),'relaxed':('right',2),'thumb':('left',5),'fist':('front',6),'gloves':('left',4)}
+HEADS={'lead':('front',2),'shadow':('back',0),'aside':('right',-2),'hips':('left',-3),'crossed':('front',4),'one':('front',-7),'relaxed':('right',2),'thumb':('left',5),'fist':('front',6),'gloves':('left',4)}

@@ -13,7 +13,7 @@ import { marketApi, teamDress } from '../market/dress';
 import { keyOf, NOW_TABS, readSheet } from '../market/data';
 import { getProfiles } from '../profiles';
 import { tabUrl, withdrawn, type Tab } from '../sheet';
-import { suitOf } from '../suits';
+import { rivalOf, suitOf } from '../suits';
 import { gridFrom } from './grid';
 import type { Settings } from './engine';
 
@@ -26,7 +26,7 @@ export async function art() {
   return {
     teams: await teamDress(),
     // Two pictures of each: one looking right, for the left of a poster, and one looking left.
-    drivers: Object.fromEntries(drivers.map((d) => { const h = helmetOf(d); return [keyOf(d.name), { page: `/drivers/${d.id}/`, no: d.number, r: [suitOf(d, 'relaxed'), h.right], l: [suitOf(d, 'hips'), h.left], face: h.left }]; })),
+    drivers: Object.fromEntries(drivers.map((d) => { const h = helmetOf(d), p = rivalOf(d, h); return [keyOf(d.name), { page: `/drivers/${d.id}/`, no: d.number, r: [suitOf(d, 'relaxed'), h.right], l: [suitOf(d, 'hips'), h.left], face: h.left, front: p.front, back: p.back, ...(p.aside ? { aside: true } : {}) }]; })),
   };
 }
 /** The league as it is, with invented accounts, for trying the Motorhome in the browser on a preview. */
