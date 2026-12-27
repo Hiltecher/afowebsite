@@ -29,7 +29,7 @@ import market from '../../data/market.json';
       <p class="mh-say" data-say role="status" hidden></p>
       <div data-panel></div>
       <div class="mh-mood" data-mood></div>
-      <p class="mh-row mh-end" data-end><a href="/drivers" data-page hidden>See your driver page</a><button type="button" data-said hidden>What people have said</button><button type="button" data-out>Sign out</button></p>
+      <p class="mh-row mh-end" data-end><a href="/drivers" data-page hidden>See your driver page</a><button type="button" data-said hidden>What people have said</button><button type="button" data-dm></button><button type="button" data-out>Sign out</button></p>
     </div>
   </div>
   {hubMode === 'hidden' && <aside class="mh-test" data-test hidden><div class="mh-in"><b data-test-says></b><label>See as <select data-as></select></label><span class="mh-row"><button type="button" data-t="testRace">Run the next race</button><button type="button" data-t="testLaps">Set trial laps</button><button type="button" data-t="wipe">Start again</button></span></div></aside>}
@@ -244,7 +244,7 @@ import market from '../../data/market.json';
     }
     /** His own motorhome. The things in it are the menu, and the numbers on them say what is waiting. */
     function top() {
-      const page = v!.driver && a.drivers[v!.driver.key]?.page; $('page').hidden = !page; if (page) $<HTMLAnchorElement>('page').href = page; $('said').hidden = !v!.said;
+      const page = v!.driver && a.drivers[v!.driver.key]?.page; $('page').hidden = !page; if (page) $<HTMLAnchorElement>('page').href = page; $('said').hidden = !v!.said; $('dm').hidden = v!.messages === undefined; $('dm').textContent = v!.messages ? 'Turn Discord messages off' : 'Turn Discord messages on';
       room($('stage'), v!, a, around(v!, a, unread()), (t) => show(t as Tab));
     }
     function draw() {
@@ -262,7 +262,7 @@ import market from '../../data/market.json';
     /** What a visitor sees under the door: the belts, the next fights and what drivers have been saying. */
     function front(x: Public) { const all = $('all'), on = x.calls.filter((c) => c.state === 'on'), k: Node[] = []; if (on.length) k.push(sec('Coming up', '', list(on.map((c) => poster(a, c)), 'two'))); k.push(sec('The belts', '', list(x.belts.map((b) => belt(a, b)), 'two'))); const l = feed(x).slice(0, 3); if (l.length) k.push(sec('Paddock Talk', '', fewPosts(a, l, ['See all of it', '/paddock/']))); all.replaceChildren(...k); all.hidden = false; }
 
-    $('back').querySelector('button')!.addEventListener('click', back); $('said').addEventListener('click', () => show('said'));
+    $('back').querySelector('button')!.addEventListener('click', back); $('said').addEventListener('click', () => show('said')); $('dm').addEventListener('click', () => void go({ do: 'messages', yes: !v!.messages }));
     $('in').addEventListener('click', () => { signIn(root.dataset.door!).catch(() => door('Your browser is blocking what signing in needs. Try a normal window, not a private one.')); });
     $('out').addEventListener('click', async () => { if (!demo) await ask(base, 'logout'); forget(); demo = null; v = null; asked = ''; const t = root.querySelector<HTMLElement>('[data-test]'); if (t) t.hidden = true; void door(); scrollTo({ top: 0 }); });
     const as = root.querySelector<HTMLSelectElement>('[data-as]'); as?.addEventListener('change', () => { asked = as.value; tab = 'today'; say(); void go(); });

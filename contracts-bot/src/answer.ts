@@ -42,7 +42,7 @@ const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 const BUTTONS: Record<string, string> = {
   acc: 'Accept', dec: 'Decline', wd: 'Withdraw', app: 'Approve', rej: 'Reject', lapp: 'Approve, for a late lineup', lrej: 'Reject, for a late lineup', vf: 'Verify', vfa: 'Let them in', vfr: "Don't let them in", su: 'Sign up',
-  lva: 'Approve, for a livery', lvr: 'Reject, for a livery', rwgo: 'Post and schedule', rwno: 'Cancel, for race week', mgrok: 'Save, for team managers', mgrno: 'Cancel, for team managers', pm: 'Paddock Market',
+  lva: 'Approve, for a livery', lvr: 'Reject, for a livery', rwgo: 'Post and schedule', rwno: 'Cancel, for race week', mgrok: 'Save, for team managers', mgrno: 'Cancel, for team managers', pm: 'Paddock Market', dmoff: 'Turn these messages off', dmon: 'Turn them back on',
   srvgo: 'Send to server', srvno: 'Cancel, for the server', srvun: 'Undo', srvbk: 'Restore backup', srvrs: 'Restart practice now', srvry: 'Restart anyway',
 };
 const tidy = (x: unknown) => String(x ?? '').replace(/[@#`*_~|<>\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40);
@@ -54,7 +54,7 @@ function named(i: Interaction) {
 /** A line in #logs, so the owner hears about it too. Never holds anybody up, and never fails. */
 export async function trouble(d: Deps, i: Interaction, why: string) {
   if (!d.discord) return;
-  await d.discord.post('logs', { content: `⚠️ ${named(i)} went wrong for <@${i.member?.user.id}>: ${scrub(why)}`, ...quiet }).catch((e) => console.error('could not log it', e));
+  await d.discord.post('logs', { content: `⚠️ ${named(i)} went wrong for <@${(i.member?.user ?? i.user)?.id}>: ${scrub(why)}`, ...quiet }).catch((e) => console.error('could not log it', e));
 }
 
 // ---------- Answering ----------

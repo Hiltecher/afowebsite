@@ -25,7 +25,8 @@ import { marketTick } from './market-tick';
 import { ask, marketWeb, mode as marketMode } from './market-web';
 import { marketCommands } from './market-discord';
 export { MarketHub } from './market';
-import { hubTick, hubWeb } from './hub';
+import { askHub, hubTick, hubWeb } from './hub';
+import { DM_COMMANDS } from './messages';
 export { HubRoom } from './hub';
 import sync from '../../src/data/server-sync.json';
 import commands from '../commands.json';
@@ -268,6 +269,7 @@ function deps(env: Env, ctx: ExecutionContext, roles: RoleSet): Deps {
     garage: github<GarageDoc>(env, GARAGE_PATH),
     bucket: env.LIVERIES as unknown as Bucket | undefined,
     secret: env.DISCORD_BOT_TOKEN,
+    messages: env.HUB ? async (user, on) => { const r = await Promise.race([askHub(env, { op: 'messages', user, on }), new Promise<any>((_, no) => setTimeout(() => no(new Error('timed out')), 8000))]); if (!r.ok) throw new Error('the Motorhome did not answer'); return r.on; } : undefined,
     market: marketMode !== 'off' && env.MARKET ? (x) => ask(env, x) : undefined,
     entries: () => loadEntries(fetch),
     steam: (p) => steamLookup(fetch, p),
@@ -347,12 +349,14 @@ export default {
       if (!env.DISCORD_BOT_TOKEN) return new Response('Add the DISCORD_BOT_TOKEN secret first.', { status: 500 });
       const res = await discordApi(env, `/applications/${env.DISCORD_APP_ID}/guilds/${env.GUILD_ID}/commands`, { method: 'PUT', body: JSON.stringify([...commands, ...marketCommands()]) });
       const roles = await namedRoles(env);
+      // This one is for the private chat with the bot, where the server's own commands don't show.
+      const chat = (await Promise.all(DM_COMMANDS.map((c) => discordApi(env, `/applications/${env.DISCORD_APP_ID}/commands`, { method: 'POST', body: JSON.stringify(c) }).then((r) => r.ok)))).every(Boolean);
       const rumours = await syncRumours(deps(env, ctx, roles)).catch((e) => `Rumours: failed (${String(e?.message ?? e).slice(0, 200)}).`);
       const access = await checkAccess(env).catch((e) => `Channel access: could not check (${String(e?.message ?? e).slice(0, 200)}).`);
       const stream = env.YOUTUBE_CHANNEL_ID ? await findStream(fetch, env.YOUTUBE_CHANNEL_ID, 6, 'L1').then((u) => `YouTube feed: readable${u ? ', race streams recognised' : ''}.`).catch((e) => `YouTube feed: failed (${String(e?.message ?? e).slice(0, 100)}).`) : 'YouTube feed: no channel set.';
       const servers = await serverStatus(deps(env, ctx, roles));
       return new Response(res.ok
-        ? `Registered ${commands.length + marketCommands().length} commands on the server. Manager role found: ${roles.manager.length ? 'yes' : `no (no role named "${env.MANAGER_ROLE_NAME}")`}. Administrator role found: ${roles.admin.length ? 'yes' : 'no (members with the Administrator permission can still approve)'}. ${rumours}\n${access}\n${stream}\n${servers}`
+        ? `Registered ${commands.length + marketCommands().length} commands on the server${chat ? ', and /messages in private chats' : ' (/messages in private chats failed)'}. Manager role found: ${roles.manager.length ? 'yes' : `no (no role named "${env.MANAGER_ROLE_NAME}")`}. Administrator role found: ${roles.admin.length ? 'yes' : 'no (members with the Administrator permission can still approve)'}. ${rumours}\n${access}\n${stream}\n${servers}`
         : `Discord refused (${res.status}): ${await res.text()}`, { status: res.ok ? 200 : 502 });
     }
     if (req.method === 'GET' && url.pathname === '/live') return live(req, env.LIVE, env.VERSION?.id);

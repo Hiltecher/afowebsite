@@ -9,5 +9,6 @@
   "pressDays": 6,
   "duckLimit": 2,
   "answersToShow": 3,
-  "quoteLength": 300
+  "quoteLength": 300,
+  "messageHours": 6
 }

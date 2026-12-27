@@ -16,7 +16,7 @@ import { foul } from './clean';
 import { driverFacts, pairFacts, teamFacts, type Facts } from './facts';
 import { ACCEPT, CHALLENGE, label, moodOf, ordinal, questions, REPLIES, tidy, type Answer, type Question, type Story, type Tone } from './press';
 
-export type Settings = { mode: 'off' | 'hidden' | 'open'; /** Off until each practice server has a spare car for them. */ trials: boolean; rumourDays: number; waitDays: number; trialLaps: number; trialDays: number; pressDays: number; duckLimit: number; answersToShow: number; quoteLength: number };
+export type Settings = { mode: 'off' | 'hidden' | 'open'; /** Off until each practice server has a spare car for them. */ trials: boolean; rumourDays: number; waitDays: number; trialLaps: number; trialDays: number; pressDays: number; duckLimit: number; answersToShow: number; quoteLength: number; /** Hours between two private messages to the same person. */ messageHours: number };
 export type When = 'now' | 'next';
 export type Offer = { id: string; key: string; /** How many deals he had made by then: a newer one is what this led to. */ deals: number; level: 'bosses' | 'everyone'; when: When; at: number; until: number; state: 'on' | 'cold' | 'done' | 'off'; to?: string };
 /** A driver's name linked with a team, in public. */
@@ -36,14 +36,16 @@ export type Bond = { id: string; key: string; team: string; by: number; why: str
 type Watch = { id: string; here: Record<string, number>; gone: Record<string, number> };
 type Said = { id: string; key: string; tone: Tone; at: number };
 type News = { id: string; to: string; text: string; at: number };
-type Note = { id: string; user: string; text: string; at: number };
+type Note = { id: string; user: string; text: string; at: number; /** Doesn't wait for the rest: there is somebody waiting for an answer, and a race coming. */ now?: true };
+/** Somebody who doesn't want private messages. */
+type Mute = { id: string; at: number };
 type Mark = { id: string; at: number };
 type Pace = { id: string; session: string; track: string; laps: number; best: number | null };
 /** Somebody new in charge of a team, kept for good: a team only remembers who is there now. */
 type Chief = { id: string; team: string; key?: string; name: string; old?: string; back?: true; since: string };
-type Papers = { offer: Offer; rumour: Rumour; talk: Talk; trial: Trial; call: Call; belt: Belt; ask: Ask; quote: Quote; bond: Bond; watch: Watch; chief: Chief; fact: { id: string; f: Facts }; said: Said; news: News; note: Note; mark: Mark; pace: Pace; fake: RoundFacts & { id: string } };
+type Papers = { offer: Offer; rumour: Rumour; talk: Talk; trial: Trial; call: Call; belt: Belt; ask: Ask; quote: Quote; bond: Bond; watch: Watch; chief: Chief; fact: { id: string; f: Facts }; said: Said; news: News; note: Note; mute: Mute; mark: Mark; pace: Pace; fake: RoundFacts & { id: string } };
 type Kind = keyof Papers;
-const KINDS: Kind[] = ['offer', 'rumour', 'talk', 'trial', 'call', 'belt', 'ask', 'quote', 'bond', 'watch', 'chief', 'fact', 'said', 'news', 'note', 'mark', 'pace', 'fake'];
+const KINDS: Kind[] = ['offer', 'rumour', 'talk', 'trial', 'call', 'belt', 'ask', 'quote', 'bond', 'watch', 'chief', 'fact', 'said', 'news', 'note', 'mute', 'mark', 'pace', 'fake'];
 export type Store = { all(): { kind: string; id: string; body: string }[]; put(kind: string, id: string, body: string): void; drop(kind: string, id: string): void };
 export type Out = { now(): number; id(): string };
 /** Who is asking. `key`: the driver he is. `teams`: the teams he runs. */
@@ -87,14 +89,31 @@ export class Hub {
   private leagues = (key: string) => [...new Set((this.racer(key)?.seats ?? []).map((s) => s.league))];
 
   /** Something happened that is about him or his team. It shows in his Motorhome, and `ping` sends it to his Discord as well. */
-  private tell(to: { key?: string; team?: string }, text: string, ping = true) {
+  private tell(to: { key?: string; team?: string }, text: string, ping: boolean | 'now' = true) {
     const now = this.out.now(), at = to.key ?? `team:${to.team}`;
     this.save('news', { id: this.out.id(), to: at, text, at: now });
     for (const old of newest(this.list('news', (n) => n.to === at)).slice(25)) this.drop('news', old.id);
-    if (ping) for (const user of to.key ? [this.racer(to.key)?.id] : this.grid.teams.find((t) => t.name === to.team)?.bosses ?? []) if (user) this.save('note', { id: this.out.id(), user, text, at: now });
+    if (ping) for (const user of to.key ? [this.racer(to.key)?.id] : this.grid.teams.find((t) => t.name === to.team)?.bosses ?? []) if (user) this.note(user, text, ping === 'now');
   }
+  private note(user: string, text: string, urgent = false) { if (!this.p.mute.has(user)) this.save('note', { id: this.out.id(), user, text, at: this.out.now(), ...(urgent ? { now: true as const } : {}) }); }
   /** Private messages waiting to go out. Each is handed over once. */
   takeNotes(n = 5): { user: string; text: string }[] { const l = this.list('note').sort((a, b) => a.at - b.at).slice(0, n); for (const x of l) this.drop('note', x.id); return l.map(({ user, text }) => ({ user, text })); }
+
+  /** What goes out as private messages now: one per person, with everything in it that came up since the last one, and then nothing for a few hours. Only a call-out doesn't wait. */
+  post(n = 8): { user: string; text: string }[] {
+    const now = this.out.now(), by = new Map<string, Note[]>(); for (const x of this.list('note').sort((a, b) => a.at - b.at)) by.set(x.user, [...(by.get(x.user) ?? []), x]);
+    return [...by].filter(([user, l]) => l.some((x) => x.now) || now - (this.p.mark.get(`dm:${user}`)?.at ?? 0) >= this.s.messageHours * 60 * MIN).slice(0, n).map(([user, l]) => {
+      for (const x of l) this.drop('note', x.id); this.save('mark', { id: `dm:${user}`, at: now }); const t = [...new Set(l.map((x) => x.text))];
+      return { user, text: t.length < 2 ? t[0] : [`${t.length} things in your Motorhome:`, ...t.slice(0, 5).map((x) => `- ${x.length > 300 ? `${x.slice(0, 299).trim()}…` : x}`), ...(t.length > 5 ? [`- and ${t.length - 5} more`] : [])].join('\n') };
+    });
+  }
+  /** He is in his Motorhome, where it all is, so he doesn't need a message about it as well. */
+  seen(user: string) { for (const x of this.list('note', (x) => x.user === user)) this.drop('note', x.id); }
+  /** Whether he gets private messages, and a way to change it. */
+  messages(user: string, on?: boolean): boolean {
+    if (on === false) { this.seen(user); this.save('mute', { id: user, at: this.out.now() }); } else if (on) this.drop('mute', user);
+    return !this.p.mute.has(user);
+  }
 
   // ---------- What people do ----------
   act(me: Person, a: { do: string; [k: string]: unknown }): Reply {
@@ -119,6 +138,7 @@ export class Hub {
       case 'answer': return this.answer(me, id, Number(a.pick), a.text);
       case 'skip': return this.skip(me, id);
       case 'takeDown': return this.takeDown(me, id, a.part === 'reply');
+      case 'messages': return this.messages(me.id, ok) ? yes('You will get Discord messages again.') : yes('No more Discord messages. Everything still shows up here.');
       case 'plain': return this.plain(me, id, ok);
       case 'setBelt': return this.setBelt(me, a.league === 'L2' ? 'L2' : 'L1', key);
     }
@@ -296,7 +316,7 @@ export class Hub {
     if (open.some((c) => c.from === from)) return no('You are still waiting for an answer to your last one. Take it back first.');
     if (this.list('call', (c) => c.league === l && c.round === race.round && c.from === from && c.to === to && c.state === 'no').length) return no(`${rival} has already said no for ${race.track}.`);
     this.save('call', { id: this.out.id(), league: l, round: race.round, from, to, line: line.text, at: this.out.now(), state: 'asked' }); this.say(from, line.tone);
-    this.tell({ key: to }, `${this.nameOf(from)} has called you out for ${race.track}${this.belt(l).holder === to ? ', with the belt on the line' : ''}: "${line.text}"`);
+    this.tell({ key: to }, `${this.nameOf(from)} has called you out for ${race.track}${this.belt(l).holder === to ? ', with the belt on the line' : ''}: "${line.text}"`, 'now');
     return yes(`${rival} has until qualifying to answer.`);
   }
   private answerCall(me: Person, id: string, ok: boolean, line?: Answer): Reply {
@@ -511,7 +531,7 @@ export class Hub {
       this.save('mark', { id: `boss:${t.name}`, at: now }); for (const q of list) this.save('mark', { id: `bossed:${t.name}:${q.id}`, at: now });
       this.save('ask', { id: this.out.id(), key, boss: t.name, league: t.league, round: last?.round ?? 0, track: last?.track ?? '', until: now + this.s.pressDays * DAY, list, done: 0, ...(list.some((q) => q.own) && his ? { only: his } : {}) });
       const says = `The press want a word with the boss of ${t.name}. ${list.length === 1 ? 'One question' : 'Two questions'}, and what you say goes into Paddock Talk on the website.`, alone = list.some((q) => q.own) && his;
-      this.tell({ team: t.name }, says, !alone); if (alone) this.save('note', { id: this.out.id(), user: alone, text: says, at: now });
+      this.tell({ team: t.name }, says, !alone); if (alone) this.note(alone, says);
     }
   }
   /** Promises and targets are held against what happened. */
@@ -718,7 +738,7 @@ export class Hub {
     const about = (a: Ask) => Number(!a.boss && BOSS_TALK.test(a.list[a.done].id)); // what his boss said comes first: it is still warm
     const asks = (key: string) => this.list('ask', (a) => a.key === key && a.done < a.list.length && now < a.until).sort((a, b) => b.round - a.round || about(b) - about(a) || Number(!!a.reply) - Number(!!b.reply)).map((a) => ({ id: a.id, track: a.track, until: a.until, n: a.done + 1, of: a.list.length, reply: !!a.reply, back: !a.boss && BOSS_TALK.test(a.list[a.done].id), q: a.list[a.done] }));
     return {
-      ok: true as const, name: me.name, admin: me.admin, now, trials: this.s.trials,
+      ok: true as const, name: me.name, admin: me.admin, messages: this.messages(me.id), now, trials: this.s.trials,
       driver: r && {
         key: r.key, name: r.name, seats: r.seats, next: r.next ?? null, mood: this.mood(r.key), wait: this.rumourOf(r.key) ? null : this.wait(r.key, 'rumour'),
         leagues: this.leagues(r.key).map((l) => { const n = this.next(l), t = this.grid.table[l], i = t.findIndex((x) => x.key === r.key); return { league: l, next: n ? { round: n.round, track: n.track ?? '', lock: n.lock[l] } : null, place: i < 0 ? null : i + 1, belt: this.showBelt(l), rivals: n ? this.rivals(r.key, l) : [] }; }),

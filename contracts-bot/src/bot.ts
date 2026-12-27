@@ -15,6 +15,7 @@ import { garageAutocomplete, LIVERY_BUTTONS, LIVERY_COMMANDS, liveryButton, live
 import type { Bucket } from './garage';
 import type { GarageDoc } from '../../src/lib/garage';
 import { RACEWEEK_COMMANDS, raceweekButton, raceweekCommand } from './raceweek';
+import { MESSAGE_BUTTONS, messages } from './messages';
 import { SERVER_BUTTONS, SERVER_COMMANDS, serverButton, serverCommand } from './server';
 import type { ServerClient } from './emperor';
 import { MARKET_COMMANDS, marketButton, marketCommand } from './market-discord';
@@ -57,6 +58,8 @@ export type Deps = {
   bucket?: Bucket;
   secret?: string;
   /** Paddock Market (market.ts). Missing while it is switched off. */
+  /** Whether somebody gets the Motorhome's private messages, after changing it if `on` is given. */
+  messages?: (user: string, on?: boolean) => Promise<boolean>;
   market?: (ask: { op: string; [k: string]: unknown }) => Promise<any>;
   entries?: () => Promise<SheetDriver[] | null>;
   steam?: (p: { id: string } | { vanity: string }) => Promise<{ id: string; name: string } | 'none' | null>;
@@ -108,7 +111,7 @@ type Option = { name: string; type: number; value?: string | number | boolean; f
 export type Interaction = {
   type: number; token: string; guild_id?: string;
   channel?: { id: string; name?: string };
-  member?: Member;
+  member?: Member; /** In a private chat there is no member, only a user. */ user?: User;
   data?: { name?: string; options?: Option[]; custom_id?: string; resolved?: { users?: Record<string, User>; members?: Record<string, Omit<Member, 'user'>> } };
   message?: { id: string };
 };
@@ -219,6 +222,7 @@ async function command(i: Interaction, d: Deps) {
   const o = opts(i);
   const date = today(d);
 
+  if (name === 'messages') return messages(i, d);
   if (name && LINEUP_COMMANDS.includes(name)) return lineupCommand(i, d);
 
   if (name && JOIN_COMMANDS.includes(name)) return joinCommand(i, d);
@@ -409,6 +413,7 @@ async function button(i: Interaction, d: Deps) {
   if (LIVERY_BUTTONS.includes(action)) return liveryButton(i, d, action, pid);
   if (action === 'rwgo' || action === 'rwno') return raceweekButton(i, d, action, pid);
   if (SERVER_BUTTONS.includes(action)) return serverButton(i, d, action, pid);
+  if (MESSAGE_BUTTONS.includes(action)) return messages(i, d, action === 'dmon');
   if (action === 'pm' && d.market) return marketButton(i, d);
   if (action === 'mgrok' || action === 'mgrno') return managerButton(i, d, action, pid);
   const p = await load(d, pid);

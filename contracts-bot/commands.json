@@ -903,5 +903,9 @@
         "max_length": 6000
       }
     ]
+  },
+  {
+    "name": "messages",
+    "description": "Turn the bot's private messages on or off"
   }
 ]

@@ -1,4 +1,5 @@
 // The Motorhome: every offer, trial, call-out and quote, played through from start to finish on a made-up season, and everything that must be refused.
+import { messages } from '../contracts-bot/src/messages';
 import { beforeEach, describe, expect, it } from 'vitest';
 import contractsDoc from '../src/data/contracts.json';
 import driversDoc from '../src/data/drivers.json';
@@ -190,4 +191,26 @@ it('knows which car a driver was in that night, whatever team the sheet gives hi
   const at = (x: object) => gridFrom({ season: 5, today: '2027-01-04', races, lock: () => 0, teams: rules.teams, show: teamName, bosses: null, contracts: [], aliases: {}, signups: [], sheet, final: () => true, ...x } as any).rounds.find((r) => r.league === 'L2' && r.round === 6)!.races[0].team[car.key];
   expect(at({})).toBe(teamName(car.team)); expect(at({ sheet: { ...sheet, L2: { ...sheet.L2, moved: { [`6/${car.key}`]: other } } } })).toBe(teamName(other)); // the constructors' points say so
   expect(at({ lineups: { rounds: { 6: { L2: { teams: { [other]: { drivers: [{ name: car.name }] } } } } } } })).toBe(teamName(other)); // or his team did
+});
+
+describe('private messages', () => {
+  it('come together, a few hours apart, and only a call-out does not wait', () => {
+    const [a, b] = mains('L1'), id = (k: string) => grid.racers.find((r) => r.key === k)!.id!, tell = (k: string, t: string) => (hub as any).tell({ key: k }, t); tell(a, 'One.'); expect(hub.post()).toEqual([{ user: id(a), text: 'One.' }]);
+    tell(a, 'Two.'); tell(a, 'Three.'); tell(a, 'Three.'); time += 5 * 3_600_000; expect(hub.post()).toEqual([]); time += 3_600_000; expect(hub.post()).toEqual([{ user: id(a), text: '2 things in your Motorhome:\n- Two.\n- Three.' }]); expect(hub.post()).toEqual([]);
+    tell(a, 'Four.'); doIt(as(b), { do: 'call', league: 'L1', key: a, line: 0 }); const [x] = hub.post(); expect(x.text).toMatch(/Four[^]*called you out/);
+    for (let i = 0; i < 9; i++) tell(b, `${i} ${'x'.repeat(500)}`); time += DAY; const long = hub.post().find((n) => n.user === id(b))!.text; expect(long).toMatch(/and 4 more$/); expect(long.length).toBeLessThan(1800);
+    tell(a, 'Five.'); hub.seen(id(a)); time += DAY; expect(hub.post()).toEqual([]); // he was there and saw it
+  });
+  it('can be turned off, and then everything is still in the Motorhome', () => {
+    const [a] = mains('L1'), me = as(a); (hub as any).tell({ key: a }, 'Waiting.'); expect(hub.view(me).messages).toBe(true); doIt(me, { do: 'messages', yes: false }); expect(hub.view(me).messages).toBe(false); time += 1000; (hub as any).tell({ key: a }, 'Quiet.'); time += DAY; hub = open(); expect(hub.post()).toEqual([]); expect(hub.view(me).news[0].text).toBe('Quiet.');
+    expect(hub.messages(me.id, true)).toBe(true); (hub as any).tell({ key: a }, 'Loud.'); expect(hub.post()).toHaveLength(1); expect(JSON.stringify(hub.open_())).not.toContain(me.id);
+  });
+});
+
+describe('the button under a private message', () => {
+  const press = async (custom_id: string | undefined, x: object = {}) => { const asked: any[] = []; let on = true; const d = { defer: () => {}, editOriginal: async () => {}, messages: async (u: string, want?: boolean) => { asked.push([u, want]); if (want !== undefined) on = want; return on; } } as any; const r: any = await messages({ type: custom_id ? 3 : 2, token: 't', user: { id: '7', username: 'a' }, data: custom_id ? { custom_id } : { name: 'messages' }, ...x } as any, d, custom_id ? custom_id === 'dmon' : undefined); return { r, asked }; };
+  it('works in a private chat, where nobody is a member, and says what it did', async () => {
+    const off = await press('dmoff'); expect(off.asked).toEqual([['7', false]]); expect(off.r.data.content).toMatch(/^Done\. No more/); expect(off.r.data.components[0].components[0]).toMatchObject({ custom_id: 'dmon' });
+    expect((await press('dmon')).r.data.components[0].components[0]).toMatchObject({ custom_id: 'dmoff' }); const how = await press(undefined, { member: { user: { id: '8', username: 'b' }, roles: [] }, user: undefined }); expect(how.asked).toEqual([['8', undefined]]); expect(how.r.data.content).toMatch(/You get private messages/);
+  });
 });

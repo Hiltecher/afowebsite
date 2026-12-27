@@ -2,6 +2,7 @@
 // Every five minutes the bot's timer wakes it: it reads the contracts, the signups, the team bosses and, when it matters, the workbook and the
 // practice times, moves things on, and hands back private messages to send. Nobody has to do anything.
 // It shares nothing with the Paddock Market but the way in: signing in with Discord (market-web.ts). The switch is in src/data/hub.json.
+import { switches } from './messages';
 import settingsJson from '../../src/data/hub.json';
 import season from '../../src/data/season5.json';
 import bossChanges from '../../src/data/bosses.json';
@@ -101,7 +102,7 @@ export class HubDesk {
   }
   /** While it is hidden, only administrators ever hear from it: the drivers and bosses in a test know nothing about it. */
   private async notes() {
-    const all = this.hub.takeNotes(8); if (this.s.mode === 'open') return all;
+    const all = this.hub.post(8); if (this.s.mode === 'open') return all;
     const out: typeof all = []; for (const n of all) { const p = await this.out.member(n.user).catch(() => null); if (p && (await this.admin(p.roles))) out.push({ ...n, text: `(Test) ${n.text}` }); }
     return out;
   }
@@ -126,6 +127,8 @@ export class HubDesk {
     if (!s?.challenge || s.exp < this.out.now() || s.challenge !== c.challenge) return bad('That sign-in has expired. Please try again.', 401);
     this.db.sessions.put(c.session, { user: s.user, name: s.name, admin: s.admin, checked: s.checked, exp: c.exp }); return { ok: true, name: s.name };
   }
+  /** From Discord: private messages on or off, or only how it is now. */
+  messages(c: { user: string; on?: boolean }) { return { ok: true, on: this.hub.messages(c.user, c.on) }; }
   signOut(id: string) { this.db.sessions.drop(id); return { ok: true }; }
   /** Who a session belongs to. Discord is asked again every ten minutes, so leaving the server or losing a role ends it. */
   private async who(id: string): Promise<{ ok: true; me: { id: string; name: string; admin: boolean } } | Bad> {
@@ -151,6 +154,7 @@ export class HubDesk {
     if (!this.db.get('grid:at') && !(await this.look())) return bad("I can't read the contracts right now. Please try again in a few minutes.", 503);
     const self = this.hub.person(w.me), me = this.as(self, c.as), test = this.s.mode === 'hidden';
     if (c.op === 'public') return { ok: true, ...this.hub.open_() };
+    if (me === self) this.hub.seen(me.id);
     let said = {};
     if (c.op === 'do') {
       const a = c.action; if (!a || typeof a !== 'object' || typeof a.do !== 'string') return bad("That didn't come through properly. Please try again.");
@@ -200,7 +204,7 @@ export class HubRoom {
   async fetch(req: Request): Promise<Response> {
     try {
       const c = (await req.json()) as any;
-      return Response.json(c.op === 'tick' ? await this.desk.tick() : c.op === 'code' ? await this.desk.code(c) : c.op === 'session' ? this.desk.session(c) : c.op === 'logout' ? this.desk.signOut(c.session) : await this.desk.call(c));
+      return Response.json(c.op === 'tick' ? await this.desk.tick() : c.op === 'code' ? await this.desk.code(c) : c.op === 'session' ? this.desk.session(c) : c.op === 'logout' ? this.desk.signOut(c.session) : c.op === 'messages' ? this.desk.messages(c) : await this.desk.call(c));
     } catch (e: any) { console.error('motorhome failed', e); return Response.json(bad('Something went wrong on our side. Please try again.', 500)); }
   }
 }
@@ -245,6 +249,6 @@ export async function hubTick(d: Deps, env: HubWebEnv): Promise<string[]> {
   if (mode === 'off' || !env.HUB || !d.discord) return [];
   const r = (await askHub(env, { op: 'tick' })) as { log?: string[]; notes?: { user: string; text: string }[]; error?: string }, log = [...(r.log ?? []), ...(r.error ? [`motorhome: ${r.error}`] : [])];
   // Somebody who doesn't take private messages still finds it all on the page.
-  for (const n of r.notes ?? []) await d.discord.dm(n.user, { content: `${n.text}\n${env.SITE_URL}/motorhome/`, flags: 4, allowed_mentions: { parse: [] } }).catch((e) => log.push(`motorhome: a private message didn't go through (${String(e?.message ?? e).slice(0, 120)})`));
+  for (const n of r.notes ?? []) await d.discord.dm(n.user, { content: `${n.text}\n${env.SITE_URL}/motorhome/`, flags: 4, allowed_mentions: { parse: [] }, components: switches(true) }).catch((e) => log.push(`motorhome: a private message didn't go through (${String(e?.message ?? e).slice(0, 120)})`));
   return log;
 }

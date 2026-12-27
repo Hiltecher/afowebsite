@@ -70,6 +70,7 @@ const reset = async () => {
   const bucket = new Map<string, string>();
   env = { DISCORD_PUBLIC_KEY: hex(await crypto.subtle.exportKey('raw', key.publicKey) as ArrayBuffer), DISCORD_APP_ID: APP, DISCORD_BOT_TOKEN: 'secret-token', GUILD_ID: 'g', MANAGER_ROLE_NAME: 'Manager', GITHUB_TOKEN: 'gh-key', GITHUB_REPO: 'a/b', GITHUB_BRANCH: 'main', BOARD_ROLE_IDS: '', SITE_URL: 'https://afoleague.uk', SERVER_USERNAME: 'bot', SERVER_PASSWORD: 'hunter2hunter2',
     PENDING: { get: (k: string) => kv(() => store.get(k) ?? null), put: (k: string, v: string) => kv(() => void store.set(k, v)), delete: (k: string) => kv(() => void store.delete(k)), list: ({ prefix }: any) => kv(() => ({ keys: [...store.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })) })) },
+    HUB: { idFromName: () => 'h', get: () => ({ fetch: async (_u: string, r: any) => (await fail('market', {})) ?? Response.json({ ok: true, on: JSON.parse(r.body).on ?? true }) }) },
     MARKET: { idFromName: () => 'm', get: () => ({ fetch: async () => (await fail('market', {})) ?? Response.json({ ok: false, error: 'The market is closed.' }) }) },
     LIVERIES: { get: async (k: string) => (bucket.has(k) ? { arrayBuffer: async () => text.encode(bucket.get(k)!).buffer } : null), put: async (k: string, v: string) => void bucket.set(k, v), delete: async (k: string) => void bucket.delete(k), head: async () => null, list: async () => ({ objects: [], truncated: false }) }, bucket };
   vi.stubGlobal('fetch', async (u: string, o: any = {}) => {
@@ -143,6 +144,7 @@ const ALL: Record<string, { go: any; first?: () => Promise<any> }> = {
   '/eligibility': { go: slash('eligibility') },
   '/roundup preview': { go: slash('roundup', { action: 'preview', date: '2026-12-22' }) }, '/roundup post': { go: slash('roundup', { action: 'post', date: '2026-12-22' }) },
   '/lineup': { go: slash('lineup', { team: 'KV Group', driver1: 'Ryan Hawk' }) },
+  '/messages': { go: slash('messages') }, '/messages, in private': { go: { ...slash('messages'), member: undefined, user: { id: DRIVER, username: 'ryan' } } }, 'turn messages off': { go: { ...press('dmoff'), member: undefined, user: { id: DRIVER, username: 'ryan' } } }, 'turn messages on': { go: press('dmon') },
   '/lineups': { go: slash('lineups') }, '/lineups-open': { go: slash('lineups-open') }, '/entrylist': { go: slash('entrylist', { league: 'L1' }) },
   '/ban': { go: slash('ban', { driver: DRIVER, league: 'L1', kind: 'race' }) },
   '/livery': { go: slash('livery', { team: 'KV Group', number: '90', type: 'season' }) },
