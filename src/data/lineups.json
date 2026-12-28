@@ -208,6 +208,20 @@
             ],
             "by": "cshmny65",
             "at": "2026-12-28T16:43:21.581Z"
+          },
+          "Northstar Racing": {
+            "drivers": [
+              {
+                "name": "Mano Manikandan",
+                "discordId": "333220215217192971"
+              },
+              {
+                "name": "Beckham Littleton",
+                "discordId": "916476567092342806"
+              }
+            ],
+            "by": "manobhaga",
+            "at": "2026-12-28T18:49:39.081Z"
           }
         },
         "board": {
