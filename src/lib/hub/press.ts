@@ -68,7 +68,9 @@ export const ACCEPT: Answer[] = four('Thanks for asking. May the best driver win
 /** One number from -100 (sportsman) to 100 (showman). What he said last counts most, so a driver can change. */
 export const shift = (v: number, tone: Tone) => Math.max(-100, Math.min(100, Math.round((v + (tone * 50 - v) * 0.25) * 10) / 10));
 export const moodOf = (tones: Tone[]) => tones.reduce(shift, 0);
-export function label(v: number): string { return v <= -45 ? 'True sportsman' : v <= -15 ? 'Sportsman' : v < 15 ? 'Straight talker' : v < 45 ? 'Showman' : 'Full showman'; }
+/** Where the far ends begin. Mild answers stop at 50, so only somebody who means it gets there: five of the strongest in a row. */
+export const FAR = 70;
+export function label(v: number): string { return v <= -FAR ? 'True sportsman' : v <= -15 ? 'Sportsman' : v < 15 ? 'Straight talker' : v < FAR ? 'Showman' : 'Full showman'; }
 
 /** One line of plain words. No links, no pings, no tricks with invisible characters. */
 export function tidy(s: unknown, most: number): string {

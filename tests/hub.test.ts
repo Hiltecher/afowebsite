@@ -173,6 +173,7 @@ describe('the press pen', () => {
     expect(tell([round(1, [{ [a]: 1 }]), round(2, [{ [a]: 1 }]), round(3, [{ [a]: 1, [d]: 2 }])])).toMatchObject({ winRun: 3, podiumRun: 3, best: false, firstPoints: false }); expect(tell([round(1, [{ [a]: 4 }]), round(2, [{ [c]: 1 }]), round(3, [{ [a]: 5 }], { [a]: 'Manthex' })])).toMatchObject({ missed: 1, newTeam: 'Manthex', winRun: 0 });
     const two = tell([round(6, [{ [a]: 14 }, { [a]: 3 }]), round(6, [{ [a]: 2 }], {}, 'L2')]); expect(two).toMatchObject({ sprint: [14, 3], both: true }); expect(two.newTeam).toBeUndefined(); expect(two.wait).toBeGreaterThanOrEqual(14); expect(two.near).toBeUndefined();
   });
+  it('keeps the far ends for those who mean it', () => { const same = (t: 1 | 2 | -1 | -2, n: number) => label(moodOf(Array(n).fill(t))); expect([same(-2, 4), same(-2, 5), same(2, 4), same(2, 5)]).toEqual(['Sportsman', 'True sportsman', 'Showman', 'Full showman']); expect([same(-1, 60), same(1, 60)]).toEqual(['Sportsman', 'Showman']); });
   it('names the bar in plain words, and cleans what people write', () => { expect([-100, -30, 0, 30, 100].map(label)).toEqual(['True sportsman', 'Sportsman', 'Straight talker', 'Showman', 'Full showman']); expect(moodOf([2, 2, 2])).toBeGreaterThan(45); expect(moodOf([2, 2, 2, -2, -2, -2, -2])).toBeLessThan(0); expect(tidy('  a\u202e\n**b** `c` www.x.com ', 50)).toBe('a b c'); expect(tidy('x'.repeat(500), 200)).toHaveLength(200); });
 });
 

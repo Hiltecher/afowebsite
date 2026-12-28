@@ -4,7 +4,7 @@ import { el } from './market';
 import { teamKey } from '../lib/market/names';
 import type { Hub } from '../lib/hub/engine';
 import { callFront } from '../lib/shadow';
-import { ordinal } from '../lib/hub/press';
+import { label, ordinal } from '../lib/hub/press';
 export { el };
 import type { Older } from '../lib/hub/feed';
 export type Public = ReturnType<Hub['open_']>;
@@ -103,8 +103,21 @@ export const does = (x: { does?: string; place?: number }) => (x.does === 'safe'
 export const lean = (n: number) => (n < 0 ? 'sport' : n > 0 ? 'show' : '');
 const BOSS = { sport: '<path d="M5 1h16v4c0 3.600-2 5.800-4.700 8 2.700 2.200 4.700 4.400 4.700 8v4H5v-4c0-3.600 2-5.800 4.700-8C7 10.800 5 8.600 5 5z"/>', show: '<path d="M15.500 0 4 15h7.500L9 26 22 10h-8z"/>' };
 const END = { sport: '<path d="M4 21h5V10H4zM11 21h8.2c1 0 1.8-.7 2-1.6l1.4-6.6c.2-1.2-.7-2.3-1.9-2.3h-5l.8-4.6c.2-1.3-.7-2.4-2-2.4-.6 0-1.1.3-1.4.8L11 10z"/>', show: '<path d="m13 2.5 3.2 6.9 7.5.9-5.5 5.2 1.4 7.4-6.6-3.7-6.6 3.7 1.4-7.4-5.5-5.2 7.5-.9z"/>' };
+/** The same two signs for somebody at the very end of the bar: the thumb in a laurel wreath, the star in a burst of light. */
+const round = (n: number, d: string, turn = 0) => Array.from({ length: n }, (_, i) => `<path d="${d}" transform="rotate(${i * (360 / n) + turn} 32 32)"/>`).join('');
+const laurel = (at: number[], size: number) => at.map((a) => [1, -1].map((s) => `<path d="M0-6C3.600-2.600 3.600 2.600 0 6-3.600 2.600-3.600-2.600 0-6z" transform="rotate(${s * (180 - a)} 32 32) translate(32 6) rotate(${s * 62}) scale(${size})"/>`).join('')).join('');
+const thumb = '<g transform="translate(9.200 11) scale(1.720)"><path d="M4 21h5V10H4z" fill="#d5ebff"/><path d="M11 21h8.200c1 0 1.800-.7 2-1.600l1.400-6.600c.2-1.200-.7-2.300-1.900-2.300h-5l.8-4.600c.2-1.300-.7-2.400-2-2.400-.6 0-1.100.3-1.400.8L11 10z" fill="#2f9bff"/></g>';
+const star = '<path d="m32 9 6.900 14.800 16.200 1.900-12 11.100 3.200 16L32 44.800l-14.300 8 3.200-16-12-11.100 16.200-1.900z" fill="#ff2a2a"/><path d="M32 9v24.300l-6.900-9.500zM55.100 25.700 32 33.300l11.100 3.500zM46.300 52.800 32 33.300v11.500zM17.700 52.800 32 33.300l-11.100 3.500zM8.900 25.700 32 33.300l-6.900-9.500z" fill="#ff7363"/>';
+/** `big` is for his own page. Next to a line of words there is no room for the small parts. */
+const FAR_END = {
+  sport: (big: boolean) => `<g fill="#7cc0ff">${big ? laurel([16, 39, 62, 85, 108, 131], 1.08) : laurel([24, 62, 100, 134], 1.5)}</g>${thumb}`,
+  show: (big: boolean) => `<g fill="#ffb02e">${big ? round(12, 'M30.200 13 32 0l1.800 13z', 15) : round(5, 'M28 15 32 0l4 15z', 36)}</g>${big ? `<g fill="#ff7a5c">${round(12, 'M30.800 13 32 4.500l1.200 8.500z')}</g>` : ''}${star}`,
+};
+/** Whether these words are the ones for the very end, and which. */
+const farEnd = (says: string) => (says === label(-100) ? 'sport' : says === label(100) ? 'show' : undefined);
+const medal = (k: 'sport' | 'show', big = false) => { const i = el('i', `mb-far ${k}`); i.innerHTML = `<svg viewBox="0 0 64 64" aria-hidden="true">${FAR_END[k](big)}</svg>`; return i; };
 /** What a driver is known for, once he has shown it. */
-export function mood(v: number, says: string) { const k = Math.abs(v) < 15 ? '' : lean(v), t = el('span', `mb-tag ${k}`); if (k) { const i = el('i', ''); i.innerHTML = `<svg viewBox="0 0 26 26" aria-hidden="true">${END[k as 'sport']}</svg>`; t.append(i); } t.append(says); return t; }
+export function mood(v: number, says: string) { const k = Math.abs(v) < 15 ? '' : lean(v), t = el('span', `mb-tag ${k}`); const far = farEnd(says); if (far) t.append(medal(far)); else if (k) { const i = el('i', ''); i.innerHTML = `<svg viewBox="0 0 26 26" aria-hidden="true">${END[k as 'sport']}</svg>`; t.append(i); } t.append(says); return t; }
 /** What kind of boss a team has, on a black plate: for a driver who is choosing where to sign. */
 export function bossTag(m: { v: number; says: string }, lead = 'Boss: ', on: HTMLElement = el('span', 'bt')) {
   const k = Math.abs(m.v) < 15 ? '' : lean(m.v), i = el('i', ''); i.innerHTML = `<svg viewBox="0 0 26 26" aria-hidden="true">${k ? BOSS[k] : '<path d="M3 7h20v4H3zM3 15h20v4H3z"/>'}</svg>`;
@@ -120,7 +133,7 @@ export function bar(v: number, says: string, face?: string, from?: number, boss?
   const at = (n: number) => `${6 + ((n + 100) / 200) * 88}%`, end = (k: 'sport' | 'show', t: string) => { const e = el('div', `mb-end ${k}`), i = el('span', 'mb-icon'); i.innerHTML = `<svg viewBox="0 0 26 26" aria-hidden="true">${(boss ? BOSS : END)[k]}</svg>`; e.append(i, el('b', '', t)); return e; };
   const you = el('span', 'mb-you'); you.style.left = at(v); if (boss) you.append(boss); else if (face) you.append(img(face)); else you.classList.add('bare');
   const track = el('div', 'mb-track', el('i', 'mb-mid')); if (from !== undefined && Math.abs(from - v) > 1) { const was = el('i', 'mb-was'); was.style.left = at(from); track.append(was); } track.append(you);
-  const b = el('div', boss ? 'mb boss' : 'mb', el('div', 'mb-ends', end('sport', boss ? 'Patient' : 'Sportsman'), end('show', boss ? 'Ruthless' : 'Showman')), track, el('p', `mb-says ${lean(Math.abs(v) < 15 ? 0 : v)}`, says));
+  const b = el('div', boss ? 'mb boss' : 'mb', el('div', 'mb-ends', end('sport', boss ? 'Patient' : 'Sportsman'), end('show', boss ? 'Ruthless' : 'Showman')), track, el('p', `mb-says ${lean(Math.abs(v) < 15 ? 0 : v)}`, !boss && farEnd(says) && medal(farEnd(says)!, true), says));
   b.setAttribute('role', 'img'); b.setAttribute('aria-label', `Personality, from ${boss ? 'patient to ruthless' : 'sportsman to showman'}: ${says}`); return b;
 }
 /** The board behind a driver in the press pen: the league and his team, taking turns, with room between them. */
