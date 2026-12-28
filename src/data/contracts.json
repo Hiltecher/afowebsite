@@ -1321,8 +1321,11 @@
       "signed": "2026-11-16",
       "until": 5,
       "clause": null,
-      "status": "active",
-      "discordId": "1071935408767778937"
+      "status": "ended",
+      "discordId": "1071935408767778937",
+      "ended": "2026-12-28",
+      "endedBy": "team",
+      "endReason": "Released by the team: inactive"
     },
     {
       "id": "s5-109",
