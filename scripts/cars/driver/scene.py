@@ -10,7 +10,7 @@ POSES={
  'one':dict(yaw=20,twist=-4,lean=-2,side=2,clav={'L':(0,0),'R':(5,8)},wrist={'L':(.225,.735,.10),'R':(-.285,1.030,.235)},pole={'L':(1,.0,-.45),'R':(-.55,-1,-.1)},hand={'L':(-.70,-.60,.35),'R':(.14,1,.06)},back={'R':(-.55,.05,-.85)},fingers={'R':{'Index':[0,3,5],**CURL('Middle','Ring','Pinkie'),'Thumb':(.75,.45,.45)}}),
  'relaxed':dict(yaw=-27,twist=0,wrist={'L':(.285,.545,.10),'R':(-.300,.55,.07)},pole={'L':(.5,0,-1),'R':(-.5,0,-1)},hand={'L':(-.02,-.97,.22),'R':(.02,-.97,.20)}),
  'thumb':dict(yaw=22,twist=5,clav={'L':(0,0),'R':(2,8)},wrist={'L':(.285,.545,.10),'R':(-.205,.865,.315)},pole={'L':(.5,0,-1),'R':(-.7,-1,-.2)},hand={'L':(-.02,-.97,.22),'R':(.55,.22,.80)},back={'R':(-.80,.12,.58)},fingers={'R':{**CURL(*ALL),'Thumb':(-.05,1,.05)}}),
- 'fist':dict(yaw=-20,twist=-6,lean=-3,side=-3,clav={'L':(9,6),'R':(-2,0)},wrist={'L':(.330,1.085,.215),'R':(-.225,.735,.10)},pole={'L':(.8,-1,-.15),'R':(-1,.0,-.45)},hand={'L':(-.22,.97,.05),'R':(.70,-.60,.35)},back={'L':(.35,.05,1)},fingers={'L':{**CURL(*ALL),'Thumb':(-.75,.25,.5)}}),
+ 'fist':dict(yaw=-20,twist=-6,lean=-3,side=-3,clav={'L':(9,6),'R':(-2,0)},wrist={'L':(.330,1.085,.215),'R':(-.225,.735,.10)},pole={'L':(.8,-1,-.15),'R':(-1,.0,-.45)},hand={'L':(-.22,.97,.05),'R':(.70,-.60,.35)},back={'L':(-.12,.05,1)},fingers={'L':{**{f:[78,166,205] for f in ALL},'Thumb':[(-.034,.782,-.623),(-.573,.706,-.417),(-.784,.554,.279)]}}),
  'lead':dict(yaw=17,twist=0,lean=-2,wrist={'L':(.235,.690,.115),'R':(-.300,.545,.06)},pole={'L':(.9,.0,-.75),'R':(-.6,0,-1)},hand={'L':(-.55,-.80,.30),'R':(.04,-.97,.20)},fingers={'R':SOFT(16),'L':SOFT(12)}),
  'shadow':dict(yaw=-134,twist=float(os.environ.get('TW',12)),lean=float(os.environ.get('LN',-1)),wrist={'L':(.300,.560,.03),'R':(-.315,.565,.05)},pole={'L':(.6,0,-1),'R':(-.8,0,-1)},hand={'L':(-.02,-.97,.22),'R':(.02,-.96,.26)},fingers={'R':SOFT(18),'L':SOFT(18)}),
  'aside':dict(yaw=-79,twist=6,lean=-1,wrist={'L':(.300,.560,.05),'R':(-.305,.565,.08)},pole={'L':(.6,0,-1),'R':(-.7,0,-1)},hand={'L':(-.02,-.97,.22),'R':(.02,-.96,.26)},fingers={'R':SOFT(18),'L':SOFT(18)}),
@@ -40,7 +40,7 @@ def pose(name):
         for fn,want in p.get('fingers',{}).get(k,{}).items():
             for i,b_ in enumerate(KID[k][fn]):
                 ch=KID[k][fn]; f=G@F0[:,0]; u=G@F0[:,1]
-                if fn=='Thumb': tgt=np.array(want,float)
+                if fn=='Thumb': tgt=np.array(want[i] if np.ndim(want)==2 else want,float)   # one way for the whole thumb, or one for each joint
                 else: an=math.radians(want[i]); tgt=f*math.cos(an)-u*math.sin(an)
                 W,T=now(); cur=W[ch[i+1]][:3,3]-W[b_][:3,3] if i<2 else rot(T,b_)@(h[b_]-h[ch[i-1]]); settle(b_,turn(cur,tgt)@rot(T,b_))
         leg=turn(h['RIG_Shin_'+k]-h['RIG_Leg_'+k],(.10*s_,-1,.03)); t['RIG_Leg_'+k]=leg; t['RIG_Shin_'+k]=turn(h['RIG_Hill_'+k]-h['RIG_Shin_'+k],leg.T@np.array((.05*s_,-1,-.03)))
