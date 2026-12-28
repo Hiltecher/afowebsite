@@ -4,7 +4,7 @@ import { Hub, type Person } from '../lib/hub/engine';
 import settings from '../data/hub.json';
 import { keepDemo, onSite } from './hub';
 
-const KEY = 'afo-hub-demo-book-3', HOUR = 3_600_000;
+const KEY = 'afo-hub-demo-book-4', HOUR = 3_600_000;
 let started: Promise<Hub> | null = null;
 export const startDemo = () => (started ??= start());
 async function start(): Promise<Hub> {
