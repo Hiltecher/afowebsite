@@ -5,9 +5,9 @@
 // has an opinion about them instead (wheelnut.ts).
 import type { Kind } from './desk';
 import type { DriverFacts, Facts, PairFacts, TeamFacts } from './facts';
-import type { Finish } from './grid';
+import type { Finish, Pending } from './grid';
 import { BEAT, LEAD, type News, type OutletId } from './outlets';
-import { bossTake, callTake, chiefTake, driverTake, moveTake, openTake, rumourTake } from './wheelnut';
+import { bossTake, callTake, chiefTake, dealTake, driverTake, moveTake, openTake, rumourTake } from './wheelnut';
 import { and, date, dayOf, did, hash, leagueName, many, num, own, pts, surname, th, up } from './words';
 
 type League = 'L1' | 'L2';
@@ -40,7 +40,7 @@ const pair = (d: DriverFacts, who: string): Line => {
   if (!d.mate) return; const [m, p] = d.mate, n = d.duel, all = n ? n[0] + n[1] : 0;
   return `Team mate ${m} ${did(p)}${n && all > 1 ? `. ${n[0] === n[1] ? `The two are level this season, with each ahead ${n[0] === 1 ? 'once' : n[0] === 2 ? 'twice' : `${num(n[0])} times`}` : n[0] > n[1] ? `${who} has finished ahead in ${n[0] === all ? (all === 2 ? 'the two rounds' : `all ${many(all, 'round')}`) : `${num(n[0])} of the ${many(all, 'round')}`} they have both raced` : `${surname(m)} has finished ahead in ${n[1] === all ? (all === 2 ? 'the two rounds' : `all ${many(all, 'round')}`) : `${num(n[1])} of the ${many(all, 'round')}`} they have both raced`}` : ''}.`;
 };
-const deal = (d: DriverFacts, who: string, v = 0): Line => {
+const accord = (d: DriverFacts, who: string, v = 0): Line => {
   if (d.future) return d.future === d.team ? `${who} has already signed to stay with ${d.team} for Season ${d.season + 1}.` : `${who} has already signed with ${d.future} for Season ${d.season + 1}.`;
   if (!d.team || !d.until) return; const job = d.reserve ? ['has a reserve driver contract', 'is under contract as a reserve'] : ['has a contract', 'is under contract'];
   return d.until > d.season ? `${who} ${job[v % 2]} with ${d.team} until the end of Season ${d.until}.` : `${own(who)} contract with ${d.team} ${v % 2 ? 'expires' : 'runs out'} at the end of the season.`;
@@ -88,7 +88,7 @@ const DRIVING: Partial<Record<Kind, (keyof typeof PARTS)[]>> = {
 type How = { track: string; v: number; on?: 'race' | 'him'; soft: boolean; left: boolean };
 const PARTS = {
   race: (d: DriverFacts, who: string, h: How) => race(d, h.track, h.on ? 'They' : who, h.on ? 0 : h.v, h.soft), table: (d: DriverFacts, who: string, h: How) => table(d, who, h), up: (d: DriverFacts, who: string, h: How) => table(d, who, { ...h, up: true }), low: (d: DriverFacts, who: string, h: How) => table(d, who, { ...h, low: true }),
-  tally: (d: DriverFacts, who: string, h: How) => tally(d, h.on ? 'They' : who), next: (d: DriverFacts, _who: string, h: How) => ahead(d, h.v), deal: (d: DriverFacts, who: string, h: How) => deal(d, who, h.v), mate: (d: DriverFacts, who: string) => pair(d, who),
+  tally: (d: DriverFacts, who: string, h: How) => tally(d, h.on ? 'They' : who), next: (d: DriverFacts, _who: string, h: How) => ahead(d, h.v), deal: (d: DriverFacts, who: string, h: How) => accord(d, who, h.v), mate: (d: DriverFacts, who: string) => pair(d, who),
 };
 /** Somebody spoke. */
 export function spoke(q: Said): Told {
@@ -112,7 +112,7 @@ export function spoke(q: Said): Told {
     : `${start} has spoken to the press${track ? ` after the race at ${track}` : ''}.`;
   let body: Line[] = [];
   if (q.boss) {
-    if (t) { const a = facts.about, an = a && surname(a.name), about = a && an ? [deal(a, a.name, seed >>> 3), table(a, an, { low: true, v: seed >>> 4 })] : [];
+    if (t) { const a = facts.about, an = a && surname(a.name), about = a && an ? [accord(a, a.name, seed >>> 3), table(a, an, { low: true, v: seed >>> 4 })] : [];
       body = kind === 'boss-new' ? [works(t), line_(t)] : kind === 'boss-signed' ? [...about, works(t)] : kind === 'boss-left' ? [works(t), seats(t)] : kind === 'boss-about' || kind === 'promise' ? about : kind === 'team-good' || kind === 'quiet' ? [cars(t, track), works(t), ahead(t, seed)] : kind === 'looking' ? [seats(t), works(t)] : kind === 'target' ? [works(t, true), ahead(t, seed)] : base === 'even' ? [cars(t, track), works(t)] : [works(t, by === 'ccb'), ahead(t, seed)]; }
   } else if (d) {
     const all: readonly (keyof typeof PARTS)[] = /^mate-|^one-two/.test(base) ? (['race', 'mate', kind === 'quiet' ? 'low' : 'table'] as const) : base === 'unsigned' ? (['low', 'next'] as const) : base === 'signed' ? (['low', 'next'] as const) : DRIVING[kind] ?? DRIVING.word!;
@@ -150,11 +150,24 @@ export type Talk = { id: string; turn?: number; name: string; team: string; next
 export function rumour(r: Talk): Told {
   const by = turnOf('rumour', r.leagues, r.turn ?? hash(r.id)), w = when(r.next, r.f), d = r.f?.driver, t = r.f?.team, last = surname(r.name), V = hash(r.id) >>> 3;
   const [head, more] = r.state === 'done' ? [`${r.name} has signed with ${r.team}${w}, after the two were linked with each other.`] : r.state === 'denied' ? (r.talked ? [`Talks between ${r.name} and ${r.team}${w} have ended without an agreement.`] : [`${r.team} say there is nothing in the reports linking them with ${r.name}${w}.`]) : r.state === 'talks' ? [`${r.name} is in talks with ${r.team} over a seat${w}.`, 'No agreement has been reached yet.'] : r.state === 'cold' ? [`${r.name} was linked with a seat at ${r.team}${w}.`, 'There has been no further news since.'] : [`${r.name} has been linked with a seat at ${r.team}${w}.`, `${r.team} have not responded yet.`];
-  return { outlet: by, text: post(by, head, some([more, r.state !== 'done' && d && deal(d, last, V), d && table(d, last, { low: true, v: V }), by === 'ccb' && t && works(t)], LONG[by])), ...under(rumourTake(r.state, d, t, { name: r.name, team: r.team, next: r.next }, r.turn ?? V)) };
+  return { outlet: by, text: post(by, head, some([more, r.state !== 'done' && d && accord(d, last, V), d && table(d, last, { low: true, v: V }), by === 'ccb' && t && works(t)], LONG[by])), ...under(rumourTake(r.state, d, t, { name: r.name, team: r.team, next: r.next }, r.turn ?? V)) };
+}
+export type Offered = Pick<Pending, 'role' | 'stays' | 'tracks'> & { id: string; turn: number; name: string; team: string; from: string | null; state: string; agreed?: boolean; next: boolean; also: string[]; leagues: League[]; f?: Facts };
+/** A contract that isn't official yet: offered, agreed with the driver, off, or done. Never who said no. */
+export function deal(o: Offered): Told {
+  const by = turnOf('deal', o.leagues, o.turn), d = o.f?.driver, t = o.f?.team, V = hash(o.id) >>> 3, w = when(o.next, o.f), N = o.name, T = o.team, last = surname(N), at = o.tracks?.length ? and(o.tracks) : '', loan = o.role === 'loan', once = o.role === 'one-off', spare = o.role === 'reserve';
+  const lent = `on loan${o.from && o.from !== T ? ` from ${o.from}` : ''}${at ? ` for ${at}` : ''}`, job = spare ? ' as a reserve driver' : '', race = `for ${T}${at ? ` at ${at}` : ''}`;
+  const head = o.state === 'offered' ? (once ? `${T} have asked ${N} to race for them${at ? ` at ${at}` : ''}.` : loan ? `${T} want to sign ${N} ${lent}.` : o.stays ? pick([`${T} have offered ${N} a new contract${w}.`, `${T} want to keep ${N}${w} and have offered a new contract.`], V) : pick([`${T} have offered ${N} a contract${job}${w}.`, `${N} has an offer from ${T}${spare ? ' to be a reserve driver' : ''}${w}.`], V))
+    : o.state === 'agreed' ? (once ? `${N} has agreed to race ${race}.` : loan ? `${N} has agreed to join ${T} ${lent}.` : o.stays ? pick([`${N} has agreed a new contract with ${T}${w}.`, `${N} is set to stay with ${T}${w}.`], V) : pick([`${N} is close to joining ${T}${job}${w}.`, `${N} has agreed to join ${T}${job}${w}.`], V))
+    : o.state === 'done' ? (once ? `${N} will race ${race}.` : `${N} has joined ${T} ${lent}.`)
+    : once ? `${N} will not be racing ${race}.` : o.agreed ? (o.stays ? `The new contract between ${N} and ${T}${w} is not going ahead.` : `${own(N)} move to ${T}${w} is not going ahead.`) : o.stays ? `Talks between ${T} and ${N} about a new contract${w} have ended without an agreement.` : `Talks between ${N} and ${T}${w} have ended without an agreement.`;
+  const more = o.state === 'offered' ? pick(['There has been no answer yet.', 'The decision is now with the driver.'], V >>> 1) : o.state === 'agreed' ? pick(['The deal still needs approval from the league, and it could be official within hours.', 'Only approval from the league is missing, so an announcement could come at any moment.'], V >>> 1) : undefined;
+  const his = !once && !!d && accord(d, last, V), rest = o.state === 'done' ? [t && works(t)] : [o.also.length > 0 && `${up(and(o.also))} ${o.also.length > 1 ? 'have both made an offer' : 'have made an offer'} as well.`, his, d && table(d, last, { low: true, v: V, on: his ? 'him' : undefined }), by === 'ccb' && t && works(t)];
+  return { outlet: by, text: post(by, head, some([more, ...rest], LONG[by])), ...under(dealTake(o.state, d, t, { name: N, team: T, kind: once ? 'once' : loan ? 'loan' : o.stays ? 'stays' : 'seat' }, o.turn)) };
 }
 export function open(o: { id: string; name: string; next: boolean; leagues: League[]; f?: Facts }): Told {
   const by = turnOf('open', o.leagues, hash(o.id)), d = o.f?.driver, last = surname(o.name), V = hash(o.id) >>> 3;
-  return { outlet: by, text: post(by, `${o.name} is open to offers${when(o.next, o.f) || ' from other teams'}.`, some([d && deal(d, last, V), d && table(d, last, { low: true, v: V }), d && tally(d, 'They')], LONG[by])), ...under(openTake(d, o.name, V)) };
+  return { outlet: by, text: post(by, `${o.name} is open to offers${when(o.next, o.f) || ' from other teams'}.`, some([d && accord(d, last, V), d && table(d, last, { low: true, v: V }), d && tally(d, 'They')], LONG[by])), ...under(openTake(d, o.name, V)) };
 }
 export type Move = { id: string; name: string; team: string; old?: string; kind: 'signed' | 'moved' | 'ahead' | 'deal-stays' | 'parted'; next?: boolean; league: League; turn: number; f?: Facts };
 export function move(m: Move): Told {

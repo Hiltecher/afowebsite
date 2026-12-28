@@ -7,7 +7,7 @@ import settingsJson from '../../src/data/hub.json';
 import season from '../../src/data/season5.json';
 import bossChanges from '../../src/data/bosses.json';
 import sync from '../../src/data/server-sync.json';
-import { races as calendar, rules, teamName, type ContractsDoc, type Deps } from './bot';
+import { races as calendar, rules, teamName, type ContractsDoc, type Deps, type Pending } from './bot';
 import { emperorLogin } from './emperor';
 import { displayName, type Role } from './market';
 import { DEFAULT_START, startOf } from './raceweek';
@@ -72,14 +72,19 @@ export class HubDesk {
     const slim = JSON.stringify(data); if (slim !== kept) this.db.set('sheet', slim);
     return data;
   }
+  /** Which of the open proposals their driver has accepted (bot.ts keeps them until an administrator has decided). */
+  private async agreed(doc: ContractsDoc) {
+    const yes = await Promise.all(doc.contracts.map(async (c) => { if (c.status !== 'rumoured' || !c.proposal) return ''; try { return (JSON.parse((await this.out.kv.get(`p:${c.proposal}`)) ?? '{}') as Partial<Pending>).stage === 'board' ? c.proposal : ''; } catch { return ''; } }));
+    return new Set(yes.filter(Boolean));
+  }
   /** Reads the league again. False if the contracts can't be read: then what we knew stays. */
   async look(): Promise<boolean> {
     const now = this.out.now(), [contracts, drivers, bosses, lineups] = await Promise.all([this.out.file<ContractsDoc>('src/data/contracts.json'), this.out.file<DriversDoc>('src/data/drivers.json'), this.out.kv.get('managers'), this.out.file<any>('src/data/lineups.json')]);
     if (!contracts || !drivers) return false;
-    const sheet = await this.sheet(now), lock = new Map<string, number>();
+    const agreed = await this.agreed(contracts), sheet = await this.sheet(now), lock = new Map<string, number>();
     for (const r of this.races) for (const l of LEAGUES) lock.set(`${r.round}${l}`, (r.date >= new Date(now - DAY).toISOString().slice(0, 10) && Date.parse(r.date) - now < 8 * DAY ? await startOf({ kv: this.out.kv } as Deps, r, l).catch(() => londonTime(r.date, DEFAULT_START[l])) : londonTime(r.date, DEFAULT_START[l])).getTime());
     this.aliases = contracts.aliases;
-    const grid = gridFrom({ season: this.season_.season, today: new Date(now).toISOString().slice(0, 10), races: this.races, lock: (r, l) => lock.get(`${r.round}${l}`)!, teams: rules.teams.filter((t) => !withdrawn(teamName(t.name))), show: teamName, bosses: bosses ? JSON.parse(bosses) : null, contracts: contracts.contracts, aliases: contracts.aliases, signups: drivers.drivers, sheet, final: this.final, lineups, changes: bossChanges.changes, oldNames: (season as any).teamAliases });
+    const grid = gridFrom({ season: this.season_.season, today: new Date(now).toISOString().slice(0, 10), races: this.races, lock: (r, l) => lock.get(`${r.round}${l}`)!, teams: rules.teams.filter((t) => !withdrawn(teamName(t.name))), show: teamName, bosses: bosses ? JSON.parse(bosses) : null, contracts: contracts.contracts, aliases: contracts.aliases, signups: drivers.drivers, sheet, agreed, final: this.final, lineups, changes: bossChanges.changes, oldNames: (season as any).teamAliases });
     const text = JSON.stringify(grid); this.hub.grid = grid;
     if (text !== this.db.get('grid')) { this.db.set('grid', text); this.db.set('aliases', JSON.stringify(contracts.aliases)); }
     this.db.set('grid:at', String(now)); this.db.set('grid:v', SHAPE); this.hub.stale = false;

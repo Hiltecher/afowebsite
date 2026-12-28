@@ -30,6 +30,15 @@ async function signIn(id: string) { const code = `code-${id}`, r = await desk.co
 beforeEach(() => { time = Date.now(); down = false; times = null; people.clear(); people.set(ME.discordId, { id: ME.discordId, name: 'Nick', roles: ['r-member'] }); people.set('boss', { id: 'boss', name: 'The Boss', roles: ['r-member', 'r-admin'] }); people.set('new', { id: 'new', name: ME.name, roles: [] }); start('open'); });
 afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
 
+describe('contracts on the table', () => {
+  it('knows from the bot which of them the driver has accepted', async () => {
+    const real = contracts.contracts; try {
+      (contracts as any).contracts = [...real.filter((c: any) => c.status !== 'rumoured'), ...['one', 'two', 'three'].map((p, i) => ({ id: `s5-90${i}`, driver: `New Driver ${'ABC'[i]}`, team: 'KV Group', league: 'L1', role: 'reserve', signed: '2026-12-28', until: 5, clause: null, status: 'rumoured', proposal: p }))];
+      kv.set('p:one', JSON.stringify({ id: 'one', stage: 'board' })); kv.set('p:two', JSON.stringify({ id: 'two', stage: 'driver' })); await desk.tick();
+      expect(desk.hub.open_().deals.map((d) => [d.name, d.state]).sort()).toEqual([['New Driver A', 'agreed'], ['New Driver B', 'offered'], ['New Driver C', 'offered']]);
+    } finally { (contracts as any).contracts = real; }
+  });
+});
 describe('the way in', () => {
   it('goes through the address Discord already knows, comes back to the Motorhome, and keeps its own sessions', async () => {
     vi.stubGlobal('fetch', async (u: string | URL) => { const url = String(u); return url.endsWith('/token') ? Response.json({ access_token: 'x' }) : url.endsWith('/revoke') ? new Response('') : url.endsWith('/@me') ? Response.json({ id: ME.discordId }) : Response.json({ nick: 'Nick', roles: ['r-member'], user: { id: ME.discordId, username: 'n' } }); });

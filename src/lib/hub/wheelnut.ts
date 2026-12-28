@@ -150,6 +150,28 @@ export function rumourTake(state: string, d: DriverFacts | undefined, t: TeamFac
     !!tp && tp >= 4 && `I can see ${s} working out at ${T}.|They're ${th(tp)} in the Constructors' Championship and I think they need somebody to shake things up a bit. I'd at least have the conversation.`,
   ], turn);
 }
+export function dealTake(state: string, d: DriverFacts | undefined, t: TeamFacts | undefined, o: { name: string; team: string; kind: 'seat' | 'stays' | 'loan' | 'once' }, turn: number): string | undefined {
+  const s = surname(o.name), T = o.team, pos = d?.pts ? d.pos : undefined, tp = t?.pts ? t.pos : undefined, next = t?.next?.[0];
+  if (state === 'offered') return one(o.kind === 'once' ? [
+    `Racing for a team for one night is a lot harder than it looks.|Somebody else did the setup and you've got one evening to get used to it. I'd tell ${s} to say yes, stay out of trouble at the start and see what's possible from there.`,
+  ] : o.kind === 'loan' ? [
+    `I like loans, and I'd be happy to see more of them in this league.|The driver gets more racing and ${T} get somebody who can start straight away. I'd only make sure that everybody has agreed how much track time comes with it.`,
+  ] : o.kind === 'stays' ? [
+    !!pos && pos <= TOP && `If I ran ${T} I'd want ${s} to sign that before the week is out.|They're ${th(pos)} in the championship, and every other boss can read this story too. Whatever is still missing in that contract, I'd find a way to put it in.`,
+    `I can see why ${T} want to keep ${s}.|A new driver costs you weeks, because you start again with the setup and with everything on the radio. If I were ${s} I'd still ask what's going to be better next time before I signed anything.`,
+  ] : [
+    !!pos && pos <= TOP && `If I were ${T} I'd be ringing ${s} every hour until that's signed.|They're ${th(pos)} in the championship, and now every boss in the paddock knows they're thinking about a move. Somebody else will have a better offer ready by the weekend.`,
+    `I'd take a day or two over this if I were ${s}.|I'd want to know who the team mate is, who does the setups and what they expect from me by the end of the season. A team that really wants you is happy to talk about all of that.`,
+    !!tp && tp >= 4 && `I'd love to know what ${T} have promised ${s}.|They're ${th(tp)} in the Constructors' Championship, so they need a good story about where the team is going. If I were the boss I'd be honest about the results and show them exactly what's changing.`,
+  ], turn);
+  if (state !== 'agreed') return undefined;
+  return one([
+    `I'd wait with the celebrations at ${T} until the league has signed this off.|I've seen deals go wrong at this point because somebody forgot to check something boring. If the paperwork is in order, I think they can be very happy with ${s}.`,
+    o.kind === 'seat' && `I'd have ${s} practising with the new team the minute this is official.|It takes a few weeks to get used to new people and a different setup.${next ? ` ${next} is coming up, and every evening they put in before that will help.` : ''}`,
+    o.kind === 'seat' && !!tp && tp <= 3 && `This should worry a few people, because ${T} are already ${th(tp)} in the Constructors' Championship.|Teams that are doing well usually leave things as they are. I respect a boss who still goes out and looks for somebody, and I'd expect ${s} to be quick there.`,
+    o.kind === 'stays' && `I think ${s} and ${T} have made the right decision here.|It isn't the most exciting story of the week, I'll give you that. Two people who already know how the other one works can get straight on with finding some time.`,
+  ], turn);
+}
 export function openTake(d: DriverFacts | undefined, name: string, turn: number): string | undefined {
   const s = surname(name), pos = d?.pts ? d.pos : undefined;
   return one([

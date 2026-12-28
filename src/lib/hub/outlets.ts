@@ -20,7 +20,7 @@ export const OUTLETS: Record<OutletId, Outlet> = {
 export const MADE_UP = 'The outlets are made up by the league. The quotes are real.';
 
 /** Everything that isn't said by somebody. */
-export type News = 'call-on' | 'call-won' | 'call-level' | 'belt-took' | 'belt-kept' | 'rumour' | 'rumour-talks' | 'rumour-denied' | 'rumour-ended' | 'rumour-cold' | 'rumour-done' | 'open' | 'signed' | 'moved' | 'ahead' | 'deal-stays' | 'parted' | 'chief' | 'chief-after' | 'chief-back';
+export type News = 'call-on' | 'call-won' | 'call-level' | 'belt-took' | 'belt-kept' | 'rumour' | 'rumour-talks' | 'rumour-denied' | 'rumour-ended' | 'rumour-cold' | 'rumour-done' | 'deal' | 'open' | 'signed' | 'moved' | 'ahead' | 'deal-stays' | 'parted' | 'chief' | 'chief-after' | 'chief-back';
 /** What a post opens with. The serious ones have nothing. */
 export const LEAD: Record<OutletId, string> = { ccb: '', sports: '🏁 | ', proving: '🟢 | ', silly: '🚨 | ', purple: '📊 | ', wheelnut: '' };
 
@@ -31,5 +31,5 @@ export const BEAT: Record<Kind | News, OutletId[]> = {
   linked: ['silly', 'ccb'], future: ['silly', 'ccb', 'sports'], next: ['sports', 'ccb', 'proving', 'wheelnut'], joined: ['silly', 'ccb', 'sports'], stays: ['silly', 'ccb'], left: ['ccb', 'silly'], top: ['ccb', 'silly'], ran: ['ccb', 'sports'], heard: ['ccb', 'sports', 'silly'], word: ['ccb', 'sports', 'proving'],
   boss: ['ccb', 'sports', 'proving', 'silly', 'wheelnut'], 'boss-new': ['ccb', 'silly', 'sports'], 'boss-signed': ['silly', 'ccb', 'sports'], 'boss-left': ['ccb', 'silly'], 'boss-about': ['silly', 'ccb', 'sports'], 'team-good': ['sports', 'ccb', 'purple', 'proving'], promise: ['silly', 'ccb'], broken: ['ccb'], looking: ['silly', 'ccb', 'wheelnut'], target: ['ccb', 'wheelnut', 'purple', 'sports'],
   'call-on': ['sports', 'wheelnut', 'ccb', 'purple', 'proving'], 'call-won': ['sports', 'ccb', 'proving', 'wheelnut'], 'call-level': ['ccb', 'sports'], 'belt-took': ['ccb', 'sports'], 'belt-kept': ['sports', 'ccb'],
-  rumour: ['silly', 'ccb'], 'rumour-talks': ['silly', 'ccb'], 'rumour-denied': ['ccb', 'silly'], 'rumour-ended': ['ccb', 'silly'], 'rumour-cold': ['silly'], 'rumour-done': ['silly', 'ccb'], open: ['silly', 'ccb'], signed: ['silly', 'ccb', 'sports', 'proving'], moved: ['ccb', 'silly', 'sports'], ahead: ['silly', 'ccb'], 'deal-stays': ['ccb', 'silly', 'sports'], parted: ['ccb', 'silly'], chief: ['ccb', 'silly'], 'chief-after': ['ccb', 'silly'], 'chief-back': ['ccb', 'silly'],
+  rumour: ['silly', 'ccb'], 'rumour-talks': ['silly', 'ccb'], 'rumour-denied': ['ccb', 'silly'], 'rumour-ended': ['ccb', 'silly'], 'rumour-cold': ['silly'], 'rumour-done': ['silly', 'ccb'], deal: ['silly', 'silly', 'ccb'], open: ['silly', 'ccb'], signed: ['silly', 'ccb', 'sports', 'proving'], moved: ['ccb', 'silly', 'sports'], ahead: ['silly', 'ccb'], 'deal-stays': ['ccb', 'silly', 'sports'], parted: ['ccb', 'silly'], chief: ['ccb', 'silly'], 'chief-after': ['ccb', 'silly'], 'chief-back': ['ccb', 'silly'],
 };

@@ -11,18 +11,20 @@ export type Finish = number | 'DNF';
 export type RoundFacts = { league: League; round: number; track: string; races: { place: Record<string, Finish>; team: Record<string, string> }[]; /** Stewards' decisions are in and nothing should change any more. */ final: boolean };
 /** A driver who came to a team, stayed or went. `next`: it is about next season. `team`: the team let him go, he didn't ask for it. */
 export type Transfer = { key: string; team: string; kind: 'in' | 'stays' | 'out'; date: string; next?: true; by?: 'team'; /** For a reason nobody should be asked about. */ hush?: true; /** He had a race seat, not a reserve's. */ main?: true; /** He was there already: a new deal, not a new team. */ again?: true };
+/** A contract that was offered and isn't official yet. */
+export type Pending = { key: string; team: string; league: League; role: Role; /** The bot's proposal it stands for. */ ref: string; next?: true; /** He drives for them already. */ stays?: true; /** Where he would come from on loan. */ from?: string; /** The races it is for, if it isn't for longer. */ tracks?: string[]; /** He said yes, and an administrator has to approve it. */ agreed?: true };
 /** Somebody who took over a team. `key`: him as a driver, if he is one. */
 export type Reign = { team: string; key?: string; name: string; since: string; until?: string; after?: string; back?: boolean };
 export type Grid = {
   season: number; racers: Racer[]; teams: { name: string; league: League; bosses: string[] }[]; races: (Race & { lock: Record<League, number> })[];
   rounds: RoundFacts[]; table: Record<League, { key: string; pts: number }[]>;
-  /** The last year's transfers, and the constructors' championship. */ moves?: Transfer[]; reigns?: Reign[]; makers?: Record<League, string[]>; /** The same with points. */ works?: Record<League, { name: string; pts: number }[]>;
+  /** Contracts that were offered and aren't official yet. */ pending?: Pending[]; /** The last year's transfers, and the constructors' championship. */ moves?: Transfer[]; reigns?: Reign[]; makers?: Record<League, string[]>; /** The same with points. */ works?: Record<League, { name: string; pts: number }[]>;
 };
 /** Goes up when gridFrom puts something new in. What was kept from before is read again before anything is built on it. */
-export const SHAPE = '2';
+export const SHAPE = '3';
 export type GridInput = {
   season: number; today: string; races: Race[]; lock: (r: Race, l: League) => number; teams: { name: string; league: League }[]; show: (team: string) => string; bosses: Record<string, string[]> | null;
-  contracts: Contract[]; aliases: Record<string, string[]>; signups: { name: string; discordId: string }[]; sheet: SheetData | null; final: (r: Race) => boolean; /** src/data/bosses.json, and what teams were called before. */ changes?: Omit<Reign, 'key'>[]; oldNames?: Record<string, string[]>; /** src/data/lineups.json: who was in which car, once a team has said so. */ lineups?: Parameters<typeof racedFor>[5];
+  contracts: Contract[]; aliases: Record<string, string[]>; signups: { name: string; discordId: string }[]; sheet: SheetData | null; final: (r: Race) => boolean; /** src/data/bosses.json, and what teams were called before. */ changes?: Omit<Reign, 'key'>[]; oldNames?: Record<string, string[]>; /** Proposals the driver has said yes to. */ agreed?: Set<string>; /** src/data/lineups.json: who was in which car, once a team has said so. */ lineups?: Parameters<typeof racedFor>[5];
 };
 const ORDER: Record<Role, number> = { main: 0, loan: 1, reserve: 2, 'one-off': 3 };
 
@@ -54,6 +56,11 @@ export function gridFrom(x: GridInput): Grid {
     if (inForce(c, x.today, x.races, x.season)) r.seats.push({ team, league: c.league, role: roleOn(c, x.today) });
   }
   for (const s of x.signups) who(s.name, s.discordId);
+  const pending = x.contracts.filter((c) => c.status === 'rumoured' && c.proposal).map((c): Pending => ({
+    key: who(c.driver, c.discordId ?? signed.get(keyOf(c.driver))).key, team: x.show(c.team), league: c.league, role: c.role, ref: c.proposal!, ...((c.fromSeason ?? x.season) > x.season ? { next: true as const } : {}),
+    ...(!c.rounds?.length && whole.some((o) => o.team === c.team && o.status === 'active' && samePerson(o, c, x.aliases)) ? { stays: true as const } : {}), ...(c.loanFrom ? { from: x.show(c.loanFrom) } : {}),
+    ...(c.rounds?.length ? { tracks: c.rounds.map((n) => x.races.find((r) => r.round === n)?.track).filter((t): t is string => !!t) } : {}), ...(x.agreed?.has(c.proposal!) ? { agreed: true as const } : {}),
+  }));
   // Where they came from: whoever they left this season, and before that the team they finished last season with.
   const now = new Map<string, string>(); for (const t of x.teams) for (const n of [t.name, x.show(t.name), ...(x.oldNames?.[x.show(t.name)] ?? [])]) now.set(n.toLowerCase().trim(), x.show(t.name));
   for (const r of racers.values()) {
@@ -72,7 +79,7 @@ export function gridFrom(x: GridInput): Grid {
       league: l, round: r.round, track: r.track, final: x.races.some((y) => y.round === r.round && x.final(y)),
       races: r.races.map((y) => ({ place: Object.fromEntries(y.cars.map((c) => [c.key, c.place])), team: Object.fromEntries(y.cars.map((c) => [c.key, drove(l, r.round, c)])) })) }))) : [],
     ...(x.sheet ? { works: { L1: x.sheet.L1.teams.map((t) => ({ name: x.show(t.name), pts: t.pts })), L2: x.sheet.L2.teams.map((t) => ({ name: x.show(t.name), pts: t.pts })) } } : {}),
-    moves, reigns, makers: { L1: x.sheet?.L1.teams.map((t) => x.show(t.name)) ?? [], L2: x.sheet?.L2.teams.map((t) => x.show(t.name)) ?? [] },
+    pending, moves, reigns, makers: { L1: x.sheet?.L1.teams.map((t) => x.show(t.name)) ?? [], L2: x.sheet?.L2.teams.map((t) => x.show(t.name)) ?? [] },
     table: { L1: x.sheet?.L1.drivers.map((d) => ({ key: d.key, pts: d.pts })) ?? [], L2: x.sheet?.L2.drivers.map((d) => ({ key: d.key, pts: d.pts })) ?? [] },
   };
 }
