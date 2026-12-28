@@ -1753,9 +1753,8 @@
       "until": 5,
       "clause": "Parent team can break loan if driver is not getting track time",
       "loanFrom": "Camber Powerhouse",
-      "status": "rumoured",
-      "proposal": "cfx2fap2",
-      "note": "Proposed, but not confirmed yet."
+      "status": "active",
+      "approvedBy": "frtfk"
     }
   ]
 }
