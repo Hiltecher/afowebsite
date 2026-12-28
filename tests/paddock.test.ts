@@ -11,8 +11,9 @@ import type { DriverFacts, TeamFacts } from '../src/lib/hub/facts';
 import { foul } from '../src/lib/hub/clean';
 import { headline } from '../src/lib/hub/headline';
 import { BEAT, OUTLETS } from '../src/lib/hub/outlets';
-import { bossTake, callTake, chiefTake, dealTake, driverTake, moveTake, openTake, rumourTake } from '../src/lib/hub/wheelnut';
-import { deal, spoke } from '../src/lib/hub/wire';
+import { bossTake, callTake, chiefTake, claimTake, dealTake, driverTake, moveTake, openTake, rumourTake, soloTake, sponsorTake } from '../src/lib/hub/wheelnut';
+import { claim, deal, sponsor, spoke } from '../src/lib/hub/wire';
+import { BRANDS, soloAsk, verdictAsk } from '../src/lib/hub/fame';
 import { BACK, BOSS_SITUATIONS } from '../src/lib/hub/owners';
 import { SITUATIONS } from '../src/lib/hub/questions';
 
@@ -85,6 +86,18 @@ describe('the outlets', () => {
     if (/\?/.test(plain)) return 'a question to itself';
     return undefined;
   };
+  it('sponsors, predictions and one-on-ones are told in good English as well', () => {
+    const d = (x: Partial<DriverFacts> = {}): DriverFacts => ({ is: 'driver', name: 'Ann Alder', league: 'L1', season: 5, pos: 4, pts: 40, lead: ['Bob Birch', 12], up: ['Cas Cole', 3], left: 4, next: ['Spa', '2027-01-30'], ...x } as DriverFacts), all: string[] = [];
+    for (const b of BRANDS) for (const what of ['signed', 'bigger', 'hit', 'missed', 'quiet'] as const) for (let turn = 0; turn < 6; turn++) for (const x of [d(), d({ pos: 14, pts: 3 }), undefined]) { const s = sponsor({ id: `${b.id}${what}${turn}`, turn, name: 'Ann Alder', league: turn % 2 ? 'L2' : 'L1', brand: b.id, old: 'slicks', what, side: b.side, goal: 'finish ahead of Bob Birch at Spa', ...(x ? { f: { driver: x } } : {}) }); all.push(s.text.replace(/^\S+ \| /, ''), s.take ?? ''); expect(s.text).toContain(b.name); }
+    const pair = (n: [number, number], p = 30) => ({ is: 'pair' as const, season: 5, a: d({ place: 3 }), b: d({ name: 'Bob Birch', pos: 6, pts: p, place: 7 }), duel: n });
+    for (let turn = 0; turn < 12; turn++) for (const kept of [true, false]) { const c = claim({ id: `c${turn}`, turn, name: 'Ann Alder', about: { name: 'Bob Birch' }, where: 'Spa', kept, league: 'L1', pf: { pair: pair([1, 2]) } }); all.push(c.text.replace(/^\S+ \| /, ''), c.take!); }
+    for (let turn = 0; turn < 6; turn++) for (const x of [pair([1, 3]), pair([1, 1]), pair([0, 0], 2), undefined]) all.push(soloTake(x, { a: 'Ann Alder', b: 'Bob Birch', track: turn % 2 ? 'Spa' : '' }, turn).replace('|', ' '));
+    for (const t of all) if (t) { expect(t, t).not.toMatch(/undefined|NaN|  | ,|\.\.|[–—{}|]|\b(he|him|his|she|her|hers)\b/i); expect(robot(t.replace(/\n+/g, ' ')), t).toBeUndefined(); expect(foul(t), t).toBeUndefined(); }
+    expect(new Set(all).size).toBeGreaterThan(200);
+    // Everything somebody can be asked before a race has four answers, from calm to loud, and only the boldest one is a prediction.
+    for (let i = 0; i < 30; i++) { const q = soloAsk({ key: 'bob', name: 'Bob' }, 'Spa', `s${i}`); expect(q.answers.map((a) => a.tone)).toEqual([-2, -1, 1, 2]); expect(q.answers.map((a) => a.does)).toEqual([undefined, undefined, undefined, 'beat']); for (const a of [q.text, ...q.answers.map((a) => a.text)]) expect(a).not.toMatch(/[{}–—]/); }
+    expect(verdictAsk({ a: 'Ann', b: 'Bob', front: 'Ann', back: 'Bob', claim: false, belt: true }, 'Spa').text).toBe('Ann and Bob race each other for the belt at Spa. Who would you back?');
+  });
   it('nobody in the press sounds like a machine', () => {
     expect(robot("That's not ambition, that's a rounding error.")).toBeTruthy(); expect(robot("Fifth isn't bad luck. It's where they are.")).toBeTruthy(); expect(robot('Talks. It is always talks, here and everywhere.')).toBe('staccato');
     const odd: string[] = []; for (const x of told) for (const p of [x.outlet === 'wheelnut' ? '' : x.text.replace(/^\S+ \| /, ''), x.take ?? '']) if (p && x.outlet !== 'purple') { const why = robot(p.replace(/\n+/g, ' ').replace(/\b(Red|KV Group) says?\b/g, 'The team says')); if (why) odd.push(`${why}: ${p}`); }

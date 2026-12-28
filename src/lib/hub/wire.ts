@@ -6,8 +6,9 @@
 import type { Kind } from './desk';
 import type { DriverFacts, Facts, PairFacts, TeamFacts } from './facts';
 import type { Finish, Pending } from './grid';
+import { brand, type Side } from './fame';
 import { BEAT, LEAD, type News, type OutletId } from './outlets';
-import { bossTake, callTake, chiefTake, dealTake, driverTake, moveTake, openTake, rumourTake } from './wheelnut';
+import { bossTake, callTake, chiefTake, claimTake, dealTake, driverTake, moveTake, openTake, rumourTake, soloTake, sponsorTake } from './wheelnut';
 import { and, date, dayOf, did, hash, leagueName, many, num, own, pts, surname, th, up } from './words';
 
 type League = 'L1' | 'L2';
@@ -79,7 +80,7 @@ const pick = <T,>(l: T[], turn: number) => l[turn % l.length];
 
 export type Said = {
   id: string; key: string; name: string; league: League; track?: string | null; q: string; text: string; at: number; kind?: string; turn?: number; on?: string; /** What the answer comes down to (headline.ts), if it was a ready-made one. */ line?: string; tone?: number; /** What it was about. */ topic?: string; f?: Facts;
-  about?: { name: string } | null; team?: string | null; boss?: boolean; broken?: string; target?: number; plain?: true;
+  about?: { name: string } | null; team?: string | null; boss?: boolean; broken?: string; target?: number; plain?: true; pair?: { name: string }[];
 };
 const DRIVING: Partial<Record<Kind, (keyof typeof PARTS)[]>> = {
   win: ['race', 'table', 'next'], podium: ['race', 'table', 'next'], points: ['race', 'table', 'next'], up: ['race', 'table', 'next'], quiet: ['race', 'low', 'next'], after: ['race', 'table', 'next'], call: ['race', 'table', 'next'], beaten: ['race', 'low', 'next'], belt: ['table', 'next'],
@@ -100,6 +101,8 @@ export function spoke(q: Said): Told {
     const head = `${q.team} have let ${q.about.name} go. ${unnamed ? 'The team boss' : `Team boss ${q.name}`} had spoken about ${own(surname(q.about.name))} future on ${date(dayOf(q.at))}.`;
     return { outlet: 'ccb', text: post('ccb', head, `The change was confirmed on ${date(q.broken!)}.`) };
   }
+  if (kind === 'solo' && q.about) return rant(soloTake(facts.pair, { a: q.name, b: q.about.name, track: d?.next?.[0] ?? '' }, turn));
+  if (kind === 'verdict' && q.pair) { const [A, B] = q.pair.map((x) => x.name), p = facts.pair && versus(facts.pair, leagueName(q.league), surname(A), surname(B)), at = facts.pair?.a.next?.[0]; return { outlet: 'ccb', text: post('ccb', `${who} has been asked who will finish ahead when ${A} races ${B}${at ? ` at ${at}` : ''}.`, some([p?.apart, p?.form, facts.pair && ahead(facts.pair.a, seed)], 3)) }; }
   const nut = q.boss ? t && bossTake(kind, t, { team: q.team!, tone: q.line ? q.tone : undefined, aim: q.target }, seed >>> 4) : driverTake(kind, d, { name: q.name, about: q.about?.name, track, tone: q.line ? q.tone : undefined }, seed >>> 4);
   const stats = q.boss ? board(undefined, t, track) : board(d, undefined, track), by = turnOf(kind, [q.league], turn, { nut, board: stats });
   if (by === 'wheelnut') return rant(nut!);
@@ -126,6 +129,15 @@ export function spoke(q: Said): Told {
 }
 
 // ---------- What nobody said ----------
+/** Where two drivers stand, and who has been ahead of whom. `a` and `b` are how they are called. */
+function versus(x: PairFacts | undefined, L: string, a: string, b: string): Record<'ended' | 'apart' | 'form', Line> {
+  const pos = x?.a.pos && x.b.pos && x.a.pts !== undefined && x.b.pts !== undefined ? x : undefined, gap = pos ? Math.abs(pos.a.pts! - pos.b.pts!) : 0, [hi, lo] = pos && pos.b.pos! < pos.a.pos! ? [pos.b, pos.a] : [pos?.a, pos?.b], n = x?.duel, all = n ? n[0] + n[1] : 0;
+  return {
+    apart: hi && lo && !!hi.pts && (!lo.pts ? `${surname(hi.name)} is ${th(hi.pos!)} in the ${L} championship on ${pts(hi.pts)}, and ${surname(lo.name)} is still waiting for a first point.` : `${surname(hi.name)} is ${th(hi.pos!)} in the ${L} championship on ${pts(hi.pts)}, with ${surname(lo.name)} ${th(lo.pos!)}${gap ? `, ${pts(gap)} behind` : ' and level on points'}.`),
+    form: !!n && all > 0 && (n[0] === n[1] ? `They have each finished ahead of the other ${n[0] === 1 ? 'once' : n[0] === 2 ? 'twice' : `${num(n[0])} times`} this season.` : `${n[0] > n[1] ? a : b} has finished ahead in ${all === 1 ? 'the only round' : n[0] === all || n[1] === all ? (all === 2 ? 'both rounds' : `all ${many(all, 'round')}`) : `${num(Math.max(...n))} of the ${many(all, 'round')}`} they have both raced this season.`),
+    ended: x?.a.place !== undefined && x.b.place !== undefined && x.a.place !== 'DNF' && `${a} ${did(x.a.place)}${x.a.two ? ' in the better of their two sprints' : ''} and ${b} ${did(x.b.place)}.`,
+  };
+}
 export type Match = { id: string; /** Which one it was, in the order they came. */ turn?: number; a: { name: string; team?: string | null }; b: { name: string; team?: string | null }; track: string; league: League; f?: Facts; kind: 'call-on' | 'call-won' | 'call-level' | 'belt-took' | 'belt-kept'; held?: boolean };
 /** A call-out. `a` is who asked for it, and afterwards who won it. */
 export function match(c: Match): Told {
@@ -136,10 +148,7 @@ export function match(c: Match): Told {
   const by = turnOf(c.kind, [c.league], turn, { nut, board: stats }), stake = c.held ? `${up(belt)} is on the line.` : undefined;
   if (by === 'wheelnut') return rant(nut!);
   if (by === 'purple') return { outlet: by, text: `${LEAD.purple}${stats}${c.held ? `\n👑 ${stake}` : ''}`, ...under(nut) };
-  const gap = pos ? Math.abs(pos.a.pts! - pos.b.pts!) : 0, [hi, lo] = pos && pos.b.pos! < pos.a.pos! ? [pos.b, pos.a] : [pos?.a, pos?.b];
-  const apart: Line = hi && lo && !!hi.pts && (!lo.pts ? `${surname(hi.name)} is ${th(hi.pos!)} in the ${L} championship on ${pts(hi.pts)}, and ${surname(lo.name)} is still waiting for a first point.` : `${surname(hi.name)} is ${th(hi.pos!)} in the ${L} championship on ${pts(hi.pts)}, with ${surname(lo.name)} ${th(lo.pos!)}${gap ? `, ${pts(gap)} behind` : ' and level on points'}.`);
-  const n = x?.duel, all = n ? n[0] + n[1] : 0, form: Line = !!n && all > 0 && (n[0] === n[1] ? `They have each finished ahead of the other ${n[0] === 1 ? 'once' : n[0] === 2 ? 'twice' : `${num(n[0])} times`} this season.` : `${n[0] > n[1] ? a : b} has finished ahead in ${all === 1 ? 'the only round' : n[0] === all || n[1] === all ? (all === 2 ? 'both rounds' : `all ${many(all, 'round')}`) : `${num(Math.max(...n))} of the ${many(all, 'round')}`} they have both raced this season.`);
-  const ended: Line = x?.a.place !== undefined && x.b.place !== undefined && x.a.place !== 'DNF' && `${a} ${did(x.a.place)}${x.a.two ? ' in the better of their two sprints' : ''} and ${b} ${did(x.b.place)}.`;
+  const { apart, form, ended } = versus(x, L, a, b);
   const team = (s: Match['a']) => (by === 'ccb' && s.team ? `${own(s.team)} ${s.name}` : s.name);
   const head = on ? `${team(c.b)} has accepted a call-out from ${team(c.a)} for ${c.track ? `the race at ${c.track}` : at}.` : c.kind === 'call-won' ? `${team(c.a)} has won their call-out with ${team(c.b)} at ${at}.` : c.kind === 'call-level' ? `The call-out between ${team(c.a)} and ${team(c.b)} at ${at} has ended level.` : c.kind === 'belt-took' ? `${team(c.a)} has won ${belt} by beating ${team(c.b)} in their call-out at ${at}.` : `${team(c.a)} has kept ${belt} by beating ${team(c.b)} in their call-out at ${at}.`;
   const body = on ? [stake ?? (by === 'ccb' && `Whoever finishes ahead wins the call-out.`), apart, form] : [ended, apart, form];
@@ -166,6 +175,22 @@ export function deal(o: Offered): Told {
   const more = o.state === 'offered' ? pick(['There has been no answer yet.', 'The decision is now with the driver.'], V >>> 1) : o.state === 'agreed' ? pick([...CLOSE, ...(o.stays ? [] : ['A seat fitting is booked, and it should be announced soon after that.', ...(once ? [] : ['The medical is all that is left before it can be announced.', 'The medical and a seat fitting are still to come before it is announced.'])])], V >>> 1) : undefined;
   const his = !once && !!d && accord(d, last, V), rest = o.state === 'done' ? [t && works(t)] : [o.also.length > 0 && `${up(and(o.also))} ${o.also.length > 1 ? 'have both made an offer' : 'have made an offer'} as well.`, his, d && table(d, last, { low: true, v: V, on: his ? 'him' : undefined }), by === 'ccb' && t && works(t)];
   return { outlet: by, text: post(by, head, some([more, ...rest], LONG[by])), ...under(dealTake(o.state, d, t, { name: N, team: T, kind: once ? 'once' : loan ? 'loan' : o.stays ? 'stays' : 'seat' }, o.turn)) };
+}
+export type Backed = { id: string; turn: number; name: string; league: League; brand: string; old?: string; what: 'signed' | 'bigger' | 'hit' | 'missed' | 'quiet'; side: Side; goal?: string; f?: Facts };
+/** A driver and his personal sponsor. */
+export function sponsor(s: Backed): Told {
+  const by = turnOf('sponsor', [s.league], s.turn), B = brand(s.brand)?.name ?? 'the sponsor', d = s.f?.driver, N = s.name, last = surname(N), V = hash(s.id) >>> 3, aim = s.goal && `the target is to ${s.goal}.`;
+  const [head, more]: [string, Line] = s.what === 'signed' ? [pick([`${N} has signed with ${B} as a personal sponsor.`, `${B} have signed ${N}.`], V), aim]
+    : s.what === 'bigger' ? [`${N} has left ${brand(s.old)?.name ?? 'their sponsor'} for ${B}.`, aim]
+    : s.what === 'hit' ? [pick([`${N} has reached the target set by personal sponsor ${B}.`, `${N} has done what sponsor ${B} asked for.`], V), s.goal && `They had to ${s.goal}.`]
+    : [pick([`${B} have ended their sponsorship of ${N}.`, `${N} has lost ${B} as a personal sponsor.`], V), s.what === 'missed' ? s.goal && `The target was to ${s.goal}.` : s.side === 'show' ? `${B} had signed ${last} as one of the louder drivers in the paddock, and that has changed.` : `${B} had signed ${last} as one of the calmer drivers in the paddock, and that has changed.`];
+  return { outlet: by, text: post(by, head, some([more, d && table(d, last, { low: s.what !== 'hit', v: V }), d && ahead(d, V)], LONG[by])), ...under(sponsorTake(s.what, d, { name: N, brand: B, old: brand(s.old)?.name, side: s.side }, s.turn)) };
+}
+export type Claimed = { id: string; turn?: number; name: string; about: { name: string }; where: string; kept: boolean; league: League; pf?: Facts };
+/** What somebody said would happen, after it did or didn't. */
+export function claim(c: Claimed): Told {
+  const by = turnOf('claim', [c.league], c.turn ?? hash(c.id)), a = surname(c.name), b = surname(c.about.name), v = versus(c.pf?.pair, leagueName(c.league), a, b), at = c.where ? ` at ${c.where}` : '';
+  return { outlet: by, text: post(by, c.kept ? `${c.name} said they would finish ahead of ${c.about.name}${at}, and they did.` : `${c.name} had said they would finish ahead of ${c.about.name}${at}, but ${b} came out in front.`, some([v.ended, v.apart, v.form], LONG[by])), ...under(claimTake(c.kept, { a, b, track: c.where }, c.turn ?? hash(c.id))) };
 }
 export function open(o: { id: string; name: string; next: boolean; leagues: League[]; f?: Facts }): Told {
   const by = turnOf('open', o.leagues, hash(o.id)), d = o.f?.driver, last = surname(o.name), V = hash(o.id) >>> 3;

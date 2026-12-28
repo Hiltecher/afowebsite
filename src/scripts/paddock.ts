@@ -5,7 +5,8 @@ import { MADE_UP, OUTLETS, type OutletId } from '../lib/hub/outlets';
 import { lookOf, stand, wide, type Look } from '../lib/hub/poses';
 import { teamKey } from '../lib/market/names';
 import { POSES } from '../lib/poses';
-import { badge, colour, el, link, stands, strap, type Art } from './hub';
+import { brand } from '../lib/hub/fame';
+import { badge, colour, el, link, plate, stands, strap, type Art } from './hub';
 
 /** An outlet's logo. */
 export function mark(id: OutletId, small = false) { const m = el('span', `pn-mark${small ? ' small' : ''}`); m.innerHTML = `<svg viewBox="0 0 48 48" aria-hidden="true">${OUTLETS[id].mark}</svg>`; return m; }
@@ -36,7 +37,7 @@ function man(a: Art, key: string, team: string | null | undefined, look: Look, s
   return el('span', `pn-man${TURNED[pose] ? ' turned' : ''} ${pose}`, pic(typeof suit === 'string' ? suit.replace('*', pose) : suit[pose]), h);
 }
 /** A photo of him in front of his team's board. */
-function photo(a: Art, team: string | null | undefined, who: Node | null) { const f = plane(a, team, 'pn-photo', el('i', 'pn-board'), who), l = a.teams[teamKey(team ?? '')]; f.setAttribute('aria-hidden', 'true'); if (l?.logo) { const b = f.firstElementChild as HTMLElement; b.style.backgroundImage = `url(${l.logo})`; b.style.filter = l.filter; } return f; }
+function photo(a: Art, team: string | null | undefined, who: Node | null, sp?: string) { const f = plane(a, team, 'pn-photo', el('i', 'pn-board'), who), l = a.teams[teamKey(team ?? '')]; f.setAttribute('aria-hidden', 'true'); if (l?.logo) { const b = f.firstElementChild as HTMLElement; b.style.backgroundImage = `url(${l.logo})`; b.style.filter = l.filter; } if (sp && brand(sp)) f.append(plate(sp, 'on')); return f; }
 const words = (t: string, cls = '') => el('blockquote', `${cls}${t.length > 120 ? ' long' : t.length < 36 ? ' short' : ''}`, t);
 const strip = (...k: Node[]) => { const s = el('div', 'pn-strip', ...k); s.setAttribute('aria-hidden', 'true'); return s; };
 
@@ -44,7 +45,7 @@ function body(a: Art, p: Post): (Node | null)[] {
   const b = p.body;
   if (b.is === 'quote') {
     const q = b.q, boss = !!q.boss, unnamed = q.name === `The ${q.team} boss`, who = boss ? (unnamed ? el('b', '', 'Team boss') : el('b', '', q.name)) : link(a, q.key, q.name), day = q.broken;
-    const big = wide(p), him = () => man(a, q.key, q.team, lookOf(q), p.id, !big), said = el('div', `pn-said${big ? ' big' : ''}`, boss ? plane(a, q.team, 'pn-face', badge(a, q.team)) : big ? photo(a, q.team, him()) : plane(a, q.team, 'pn-face', him()), el('div', '', el('p', 'pn-asked', q.q), words(q.text), el('p', 'pn-who', who, q.team ? el('span', '', `${boss && !unnamed ? 'boss of ' : ''}${q.team}`) : null), q.safe ? el('p', `pn-tag${day ? ' red' : ''}`, day ? 'Promise broken' : 'A public promise') : null));
+    const big = wide(p), him = () => man(a, q.key, q.team, lookOf(q), p.id, !big), said = el('div', `pn-said${big ? ' big' : ''}`, boss ? plane(a, q.team, 'pn-face', badge(a, q.team)) : big ? photo(a, q.team, him(), q.sp) : plane(a, q.team, 'pn-face', him(), q.sp && brand(q.sp) ? plate(q.sp, 'on') : null), el('div', '', el('p', 'pn-asked', q.q), words(q.text), el('p', 'pn-who', who, q.team ? el('span', '', `${boss && !unnamed ? 'boss of ' : ''}${q.team}`) : null), q.safe ? el('p', `pn-tag${day ? ' red' : ''}`, day ? 'Promise broken' : 'A public promise') : null));
     said.style.setProperty('--c', colour(a, q.team)); return [said];
   }
   if (b.is === 'call') {
@@ -54,6 +55,8 @@ function body(a: Art, p: Post): (Node | null)[] {
   const foot = (key: string, name: string, tag: string, cls = '', who?: Node) => el('p', 'pn-foot', who ?? link(a, key, name), el('span', `pn-tag ${cls}`, tag)), to = (team: string, cls = 'right') => plane(a, team, cls, badge(a, team));
   if (b.is === 'rumour') { const [says, cls] = stands(b.r); return [strip(plane(a, b.r.state === 'done' ? b.r.team : b.r.from, 'left', man(a, b.r.key, b.r.state === 'done' ? b.r.team : b.r.from, b.r.state === 'done' ? 'signed' : 'waiting', p.id)), to(b.r.team)), foot(b.r.key, b.r.name, says, cls === 'hot' ? 'red' : cls === 'off' ? 'off' : '')]; }
   if (b.is === 'deal') { const d = b.d, done = d.state === 'done', wears = done ? d.team : d.from; return [strip(plane(a, wears, 'left', man(a, d.key, wears, done ? 'signed' : 'waiting', p.id)), to(d.team)), foot(d.key, d.name, d.state === 'offered' ? 'Offer made' : d.state === 'agreed' ? 'Deal close' : done ? (d.role === 'loan' ? 'On loan' : 'Signed') : 'Off', d.state === 'agreed' ? 'red' : d.state === 'off' ? 'off' : '')]; }
+  if (b.is === 'sponsor') { const s = b.s, lost = s.what === 'missed' || s.what === 'quiet', logo = plane(a, null, `right pn-sp${lost ? ' lost' : ''}`, plate(s.brand, 'whole')); return [strip(plane(a, s.team, 'left', man(a, s.key, s.team, lost ? 'waiting' : s.what === 'hit' ? 'win' : 'signed', p.id)), logo), foot(s.key, s.name, s.what === 'signed' ? 'New sponsor' : s.what === 'bigger' ? 'Bigger sponsor' : s.what === 'hit' ? 'Target reached' : 'Sponsor lost', s.what === 'missed' || s.what === 'quiet' ? 'off' : s.what === 'bigger' ? 'red' : '')]; }
+  if (b.is === 'claim') { const q = b.q, x = el('div', 'pn-said', plane(a, q.team, 'pn-face', man(a, q.key, q.team, q.kept ? 'win' : 'waiting', p.id, true), q.sp && brand(q.sp) ? plate(q.sp, 'on') : null), el('div', '', el('p', 'pn-asked', `What they said before ${q.where || 'the race'}`), words(q.text), el('p', 'pn-who', link(a, q.key, q.name), q.team ? el('span', '', q.team) : null), el('p', `pn-tag${q.kept ? '' : ' off'}`, q.kept ? 'It came true' : "It didn't happen"))); x.style.setProperty('--c', colour(a, q.team)); return [x]; }
   if (b.is === 'open') return [strip(plane(a, b.o.team, 'left', man(a, b.o.key, b.o.team, 'waiting', p.id)), plane(a, null, 'right', el('b', 'pn-big', '?'))), foot(b.o.key, b.o.name, b.o.when === 'next' ? 'Open to offers for next season' : 'Open to offers')];
   if (b.is === 'move') { const m = b.m, out = m.kind === 'out'; return [strip(out ? to(m.team, 'left') : plane(a, m.team, 'left', man(a, m.key, m.team, 'signed', p.id)), out ? plane(a, null, 'right', man(a, m.key, m.team, 'gone', p.id)) : to(m.team)), foot(m.key, m.name, out ? 'Left the team' : m.kind === 'stays' ? 'New deal' : m.next ? 'Signed for next season' : 'Signed')]; }
   const c = b.c, whole = strip(to(c.team, 'whole')); return [whole, foot(c.key ?? '', c.name, 'Team boss', '', c.key ? undefined : el('b', '', c.name))];

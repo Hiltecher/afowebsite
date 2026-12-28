@@ -4,7 +4,7 @@ import { Hub, type Person } from '../lib/hub/engine';
 import settings from '../data/hub.json';
 import { keepDemo, onSite } from './hub';
 
-const KEY = 'afo-hub-demo-book', HOUR = 3_600_000;
+const KEY = 'afo-hub-demo-book-2', HOUR = 3_600_000;
 let started: Promise<Hub> | null = null;
 export const startDemo = () => (started ??= start());
 async function start(): Promise<Hub> {
@@ -15,10 +15,12 @@ async function start(): Promise<Hub> {
   const keep = () => { if (!busy) try { sessionStorage.setItem(KEY, JSON.stringify([...held.values()])); } catch { /* the demo forgets, that's all */ } };
   // The newest round is moved to the day before yesterday, so the press are still there.
   const last = Math.max(0, ...grid.rounds.map((r: any) => r.round)); for (const r of grid.races) if (r.round === last) r.date = new Date(Date.now() - 2 * 24 * HOUR).toISOString().slice(0, 10); for (const r of grid.rounds) r.final = true;
-  const hub = new Hub({ all: () => [...held.values()], put: (kind, id, body) => { held.set(kind + id, { kind, id, body }); keep(); }, drop: (kind, id) => { held.delete(kind + id); keep(); } }, { now: () => Date.now() - ago, id: () => Math.random().toString(36).slice(2, 12) }, { ...(settings as any), mode: 'hidden' }, grid);
+  const hub = new Hub({ all: () => [...held.values()], put: (kind, id, body) => { held.set(kind + id, { kind, id, body }); keep(); }, drop: (kind, id) => { held.delete(kind + id); keep(); } }, { now: () => Date.now() - ago, id: () => Math.random().toString(36).slice(2, 12) }, { ...(settings as any), mode: 'hidden', perks: true, mediaDays: 21 }, grid);
   if (fresh) { try { ago = 27 * HOUR; talk(hub, (h) => { ago = Math.max(0, ago - h * HOUR); }); } catch (e) { console.error(e); } ago = 0; busy = false; hub.takeNotes(999); keep(); }
   keepDemo(hub.open_()); return hub;
 }
+/** Something he said some time ago, for the bar only. */
+const held = (hub: Hub, key: string, tone: number, at: number) => hub.once(key, tone, at);
 /** What has gone on before you came in. `later`: some hours pass. */
 function talk(hub: Hub, later: (hours: number) => void) {
   const you = 'mano-manikandan', person = (key: string): Person => ({ id: hub.racer(key)?.id ?? key, name: '', admin: false, key, teams: [] }), boss = (team: string): Person => ({ id: `boss:${team}`, name: team, admin: false, teams: [team] });
@@ -34,6 +36,10 @@ function talk(hub: Hub, later: (hours: number) => void) {
   const free = hub.grid.racers.filter((r) => r.key !== you && !r.next && r.seats[0]?.role === 'main'), one = free.find((r) => r.seats[0].league === 'L1'), two = free.find((r) => r.seats[0].league === 'L2'), to = hub.grid.teams.find((t) => t.league === 'L1' && t.name !== one?.seats[0].team && t.name !== 'Camber Powerhouse');
   if (one && to) hub.act(person(one.key), { do: 'rumour', team: to.name, when: 'next' }); later(1); if (two) hub.act(person(two.key), { do: 'open', level: 'everyone', when: 'next' }); later(1);
   for (const l of ['L1', 'L2'] as const) { const [a, c] = hub.grid.table[l].map((t) => t.key).filter((k) => k !== you && hub.racer(k)?.seats[0]?.league === l).slice(1, 3); if (!a || !c) continue; hub.act(person(a), { do: 'call', league: l, key: c, line: 1 }); const x = hub.view(person(c)).driver?.calls.find((x) => x.state === 'asked'); if (x) hub.act(person(c), { do: 'answerCall', id: x.id, yes: true, line: 2 }); later(0.5); }
+  // One who has always been loud and one who never is, both with a sponsor by now, and what the press do with them before the next race.
+  const known = (key: string, tone: number) => { const t = Date.now(); for (let i = 0; i < 8; i++) held(hub, key, tone, t - (40 - i) * 24 * HOUR); }; known('murat-goodman', 2); known('mike-van-doorn', -2); for (const [i, tone] of [1, -1, 1].entries()) held(hub, you, tone, Date.now() - (30 - i) * 24 * HOUR); hub.tick(); later(0.5);
+  for (const key of ['murat-goodman', 'mike-van-doorn']) { const b = hub.view(person(key)).driver?.fame?.bid; if (b) hub.act(person(key), { do: 'sponsor', id: b.id, brand: b.options[0].brand }); later(0.7); }
+  for (const what of ['solo', 'verdict']) { hub.tick(); for (const r of hub.grid.racers) { const p = press(r.key).find((p) => p.q.id.startsWith(what)); if (p && r.key !== you) answer(person(r.key), p.id, what === 'solo' ? 3 : 1); } }
   // And somebody has picked a fight with you.
   const me = hub.racer(you), l = me?.seats[0]?.league, from = me && l && hub.rivals(me.key, l).find((r) => r.why && r.free)?.key; if (from && l) hub.act(person(from), { do: 'call', league: l, key: me!.key, line: 2 });
 }

@@ -172,6 +172,45 @@ export function dealTake(state: string, d: DriverFacts | undefined, t: TeamFacts
     o.kind === 'stays' && `I think ${s} and ${T} have made the right decision here.|It isn't the most exciting story of the week, I'll give you that. Two people who already know how the other one works can get straight on with finding some time.`,
   ], turn);
 }
+/** His own interview with somebody before a race: what he asked about, and why. Never what he thinks of the answer. */
+export function soloTake(x: PairFacts | undefined, o: { a: string; b: string; track: string }, turn: number): string {
+  const s = surname(o.a), b = surname(o.b), at = o.track ? ` before ${o.track}` : '', known = !!x?.a.pts && !!x.b.pts, gap = known ? Math.abs(x!.a.pts! - x!.b.pts!) : 0, n = x?.duel, all = n ? n[0] + n[1] : 0, ahead = n && n[0] > n[1] ? s : b;
+  return one([
+    known && gap <= 30 && `I got ${o.a} on their own${at}, and I went straight for ${o.b}.|There's ${gap ? `only ${pts(gap)}` : 'nothing'} between them in the championship. If I were either of them I'd know exactly where the other one is on track the whole race, so I wanted to hear how ${s} sees it.`,
+    !!n && all >= 2 && n[0] !== n[1] && `I had five minutes with ${o.a}${at}, and I spent all of them on ${o.b}.|${ahead} has finished in front in ${num(Math.max(...n))} of their ${many(all, 'round')} this season. That sort of thing sits in the back of your head on a Saturday evening, and I think both of them know the number.`,
+    `I had one subject for ${o.a}${at}, and that was ${o.b}.|Most interviews in this paddock are about tyres and setups, and I nod off halfway through. I'd much rather hear a driver talk about the person they have to beat.`,
+  ], turn)!;
+}
+export function claimTake(kept: boolean, o: { a: string; b: string; track: string }, turn: number): string | undefined {
+  const at = o.track || 'the race';
+  return one(kept ? [
+    `I love it when somebody says it out loud and then goes and does it.|${o.a} would have heard about it for weeks if ${at} had gone the other way. I hope ${o.b} has an answer ready for the next round, because I want to see this again.`,
+    `I'll be listening the next time ${o.a} tells me something.|Everybody could read that before ${at}, and it still came off. In the other garage I'd pin it to the wall and use it.`,
+  ] : [
+    `I still respect ${o.a} for saying it before ${at}.|Plenty of drivers would have given me something about taking it lap by lap. ${o.b} gets to enjoy this one, and I'd like to hear both of them again before the next round.`,
+    `${o.b} has every right to enjoy that one.|If I were ${o.a} I'd shake hands, say well done and ask for another go. Nobody will remember it in a month if the next result is a good one.`,
+  ], turn);
+}
+export function sponsorTake(what: string, d: DriverFacts | undefined, o: { name: string; brand: string; old?: string; side: 'show' | 'sport' }, turn: number): string | undefined {
+  const s = surname(o.name), B = o.brand, loud = o.side === 'show', next = d?.next?.[0], pos = d?.pts ? d.pos : undefined;
+  if (what === 'signed') return one(loud ? [
+    `I'd read the small print twice if I were ${s}.|A brand like ${B} wants a story every single race, and they'll be on the phone on Sunday morning if there isn't one. I'd still have signed it, because a lot of people are going to see that name.`,
+    `${B} have picked somebody who will give them something to work with.|I can see the posters already. ${s} has a target to hit now${next ? `, starting at ${next}` : ''}, and I'd practise for that before I did a single photo shoot.`,
+  ] : [
+    `I think ${B} and ${s} are a good match.|A brand like that wants somebody who turns up, brings the car home and shakes a few hands afterwards. Those contracts tend to last for years, so I'd look after this one.`,
+    `${s} has done well to get ${B} on board.|They don't put their name on just anybody, and they'll expect clean races for it. I'd take that over a bigger offer from somebody who drops you after one bad evening.`,
+  ], turn);
+  if (what === 'bigger') return one([
+    `I'd have done exactly the same as ${s}.|${o.old ?? 'The old sponsor'} took a chance on them first, and I do feel a bit sorry for the people there. When a brand like ${B} rings, though, you pick up the phone.`,
+  ], turn);
+  if (what === 'hit') return one([
+    `${B} got what they paid for there, and I'm pleased for ${s}.|${!!pos && pos <= TOP ? `They're ${th(pos)} in the championship, so I'd expect bigger brands to have a look now.` : `It's a lot harder to do it when somebody is waiting for it.`} If I were ${s} I'd ask for a bit more money before the next target is agreed.`,
+  ], turn);
+  if (what === 'missed') return one([
+    `I think ${B} have given up on ${s} too quickly.|One result can go wrong for a hundred reasons, and they knew that when they signed. I'd expect somebody else to call before long.`,
+  ], turn);
+  return one([loud ? `I'm not surprised ${B} have gone.|They wanted headlines, and ${s} has been a lot more careful with the press lately. That's a perfectly good way to go racing, and there are other sponsors who like it better.` : `I'm not surprised ${B} have gone.|They like it quiet, and ${s} has been giving the press plenty to write about. I enjoy that, and I know a few louder brands who will as well.`], turn);
+}
 export function openTake(d: DriverFacts | undefined, name: string, turn: number): string | undefined {
   const s = surname(name), pos = d?.pts ? d.pos : undefined;
   return one([

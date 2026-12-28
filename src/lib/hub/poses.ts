@@ -13,7 +13,7 @@ const hash = (t: string) => { let h = 2166136261; for (const c of t) h = Math.im
 
 export function lookOf(q: { kind?: string; tone?: number }): Look {
   const k = q.kind ?? '', t = q.tone ?? 0;
-  return BAD.includes(k) ? 'quiet' : GOOD.includes(k) ? (['win', 'podium', 'champion', 'call'].includes(k) ? 'win' : t > 0 ? 'bold' : 'calm') : k === 'joined' || k === 'stays' ? 'signed' : k === 'about' ? 'rival' : t > 0 ? 'bold' : 'calm';
+  return BAD.includes(k) ? 'quiet' : GOOD.includes(k) ? (['win', 'podium', 'champion', 'call'].includes(k) ? 'win' : t > 0 ? 'bold' : 'calm') : k === 'joined' || k === 'stays' ? 'signed' : k === 'about' || k === 'solo' ? 'rival' : t > 0 ? 'bold' : 'calm';
 }
 /** `narrow`: there is only room for him with his arms in. `can`: the sides his helmet has been drawn from. */
 export function stand(look: Look, seed: string, o: { narrow?: boolean; can?: (pose: string) => boolean } = {}): string {
@@ -21,4 +21,4 @@ export function stand(look: Look, seed: string, o: { narrow?: boolean; can?: (po
   return all[hash(seed) % all.length];
 }
 /** The posts that get a wide photo: the big news. The others have him beside his words. */
-export const wide = (p: Post) => p.body.is === 'quote' && !p.body.q.boss && ['win', 'podium', 'champion', 'leader', 'up', 'joined', 'belt', 'call'].includes(p.body.q.kind ?? '');
+export const wide = (p: Post) => p.body.is === 'quote' && !p.body.q.boss && ['win', 'podium', 'champion', 'leader', 'up', 'joined', 'belt', 'call', 'solo'].includes(p.body.q.kind ?? '');

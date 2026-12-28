@@ -1,5 +1,6 @@
 // Shared by everything the Motorhome shows: asking the bot, signing in with Discord, and drawing posters, belts, quotes and the personality bar.
 // Names and words come from other people, so they are only ever put in as text.
+import { brand } from '../lib/hub/fame';
 import { el } from './market';
 import { teamKey } from '../lib/market/names';
 import type { Hub } from '../lib/hub/engine';
@@ -49,7 +50,7 @@ export async function comeBack(base: string): Promise<string | null> {
 let asked: Promise<Public | null> | null = null;
 /** Several parts of a page may ask; the bot is asked once. */
 export const everyone = (base: string, mode: string, /** Not what we had: somebody has just said something. */ fresh = false) => (asked = (!fresh && asked) || fetchAll(base, mode, fresh));
-export const NOTHING: Public = { since: 0, past: { settled: [], rumours: [], moves: [], chiefs: [] }, bosses: [], looking: [], targets: [], calls: [], settled: [], quotes: [], open: [], rumours: [], moods: {}, belts: (['L1', 'L2'] as const).map((league) => ({ league, holder: null, defences: 0, since: null, past: [] })) };
+export const NOTHING: Public = { since: 0, past: { settled: [], rumours: [], deals: [], stirs: [], claims: [], moves: [], chiefs: [] }, deals: [], sponsors: {}, bosses: [], looking: [], targets: [], calls: [], settled: [], quotes: [], open: [], rumours: [], moods: {}, belts: (['L1', 'L2'] as const).map((league) => ({ league, holder: null, defences: 0, since: null, past: [] })) };
 async function fetchAll(base: string, mode: string, fresh: boolean): Promise<Public | null> {
   if (mode === 'open') { try { const r = await fetch(`${base}/api/public`, { credentials: 'omit', ...(fresh ? { cache: 'reload' as const } : {}) }), x = await r.json(); return x.ok ? { ...NOTHING, ...x } : null; } catch { return null; } }
   // A preview shows what the demo holds, and starts one if nobody has yet.
@@ -100,6 +101,14 @@ export function relation(a: Art, d: View['teams'][number]['drivers'][number]) {
 }
 /** What an answer binds a boss to. */
 export const does = (x: { does?: string; place?: number }) => (x.does === 'safe' ? 'A public promise' : x.does === 'look' ? "Shows you're looking for a driver" : x.does === 'full' ? "Shows you're not looking" : x.does === 'target' ? `Your target: ${ordinal(x.place!)}` : '');
+/** A sponsor's logo on a plate in their own colour. */
+export function plate(id: string, cls = '') { const b = brand(id), p = el('span', `sp ${cls}`); if (!b) return p; p.style.setProperty('--sp', b.bg); const i = img(`/sponsors/${b.id}.svg`); i.alt = b.name; p.append(i); return p; }
+type Backer = { brand: string; goal?: string; done?: number; of?: number; hits: number; nervous?: boolean; strikes?: number };
+/** Whoever sponsors him, and what they want from him. `own`: he sees it himself, with where he stands. */
+export function backer(s: Backer, own = false) {
+  const b = brand(s.brand)!, says = own && s.nervous ? `They're getting nervous. They signed a ${b.side === 'show' ? 'showman' : 'sportsman'}, so watch what you say.` : own && s.strikes ? 'You missed the last target. They leave if you miss this one.' : own && s.goal ? (b.side === 'show' ? 'Miss it and they drop you in public.' : 'They forgive you one miss.') : '';
+  return el('article', 'sb', plate(s.brand, 'big'), el('div', '', el('span', 'sb-what', own ? 'Your personal sponsor' : 'Personal sponsor'), el('b', '', b.name), s.goal ? el('p', '', `Target: ${s.goal}.`) : el('p', '', 'The next target comes with the next round.'), (s.of ?? 0) > 1 ? el('small', '', `${s.done} of ${s.of} races done.`) : null, says && el('small', own && (s.nervous || s.strikes) ? 'red' : '', says)));
+}
 export const lean = (n: number) => (n < 0 ? 'sport' : n > 0 ? 'show' : '');
 const BOSS = { sport: '<path d="M5 1h16v4c0 3.600-2 5.800-4.700 8 2.700 2.200 4.700 4.400 4.700 8v4H5v-4c0-3.600 2-5.800 4.700-8C7 10.800 5 8.600 5 5z"/>', show: '<path d="M15.500 0 4 15h7.500L9 26 22 10h-8z"/>' };
 const END = { sport: '<path d="M4 21h5V10H4zM11 21h8.2c1 0 1.8-.7 2-1.6l1.4-6.6c.2-1.2-.7-2.3-1.9-2.3h-5l.8-4.6c.2-1.3-.7-2.4-2-2.4-.6 0-1.1.3-1.4.8L11 10z"/>', show: '<path d="m13 2.5 3.2 6.9 7.5.9-5.5 5.2 1.4 7.4-6.6-3.7-6.6 3.7 1.4-7.4-5.5-5.2 7.5-.9z"/>' };
