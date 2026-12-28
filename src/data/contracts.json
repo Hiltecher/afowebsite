@@ -1758,20 +1758,6 @@
       "loanFrom": "Camber Powerhouse",
       "status": "active",
       "approvedBy": "frtfk"
-    },
-    {
-      "id": "s5-145",
-      "driver": "Patricio Arroyo",
-      "discordId": "1299918880638111784",
-      "team": "Redline Motorsports",
-      "league": "L2",
-      "role": "loan",
-      "signed": "2026-12-28",
-      "until": 5,
-      "clause": "Parent team can break loan if driver is not getting track time",
-      "loanFrom": "Camber Powerhouse",
-      "status": "active",
-      "approvedBy": "frtfk"
     }
   ]
 }
