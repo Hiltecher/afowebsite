@@ -43,8 +43,9 @@ function talk(hub: Hub, later: (hours: number) => void) {
   const calls = (from: string, to: string, yes: boolean) => { hub.act(person(from), { do: 'call', league: 'L1', key: to, line: 3 }); const x = hub.view(person(to)).driver?.calls.find((x) => x.state === 'asked' && x.a.key === from); if (x) hub.act(person(to), { do: 'answerCall', id: x.id, yes, line: 1 }); later(0.7); };
   calls('jacob-ordonez', 'arda-simsek', false); calls('jacob-ordonez', 'leonidas-buyo', true);
   // A showman joins in where nobody asked him, and gets an answer.
-  const loud = hub.open_().quotes.find((q) => !q.boss && !q.from && q.league === 'L1' && q.kind !== 'day' && !LOUD.includes(q.key)); if (loud) { hub.act(person('murat-goodman'), { do: 'jump', id: loud.id, pick: 0 }); later(0.6); const p = press(loud.key).find((p) => p.q.text.includes('jumped in')); if (p) answer(person(loud.key), p.id, 2); }
-  const own = press(you).find((p) => !p.reply); if (own) { answer(person(you), own.id, 1); const q = hub.open_().quotes.find((q) => q.key === you); if (q) hub.act(person('piotr-syldatk'), { do: 'jump', id: q.id, pick: 3 }); }
+  const join = (key: string, id: string) => { const l = hub.view(person(key)).driver?.fame?.jumps[id]; if (l) hub.act(person(key), { do: 'jump', id, pick: l.length - 1, line: l.at(-1)!.text }); };
+  const loud = hub.open_().quotes.find((q) => !q.boss && !q.from && q.league === 'L1' && q.kind !== 'day' && !LOUD.includes(q.key) && !!hub.view(person('murat-goodman')).driver?.fame?.jumps[q.id]); if (loud) { join('murat-goodman', loud.id); later(0.6); const p = press(loud.key).find((p) => p.q.text.includes('jumped in')); if (p) answer(person(loud.key), p.id, 2); }
+  const own = press(you).find((p) => !p.reply); if (own) { answer(person(you), own.id, 1); const q = hub.open_().quotes.find((q) => q.key === you); if (q) join('piotr-syldatk', q.id); }
   // And somebody has picked a fight with you.
   hub.act(person('piotr-syldatk'), { do: 'call', league: 'L2', key: you, line: 2 });
 }

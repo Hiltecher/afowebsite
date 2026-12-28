@@ -13,7 +13,8 @@ import { headline } from '../src/lib/hub/headline';
 import { BEAT, OUTLETS } from '../src/lib/hub/outlets';
 import { bossTake, callTake, chiefTake, claimTake, dealTake, driverTake, moveTake, openTake, rumourTake, soloTake } from '../src/lib/hub/wheelnut';
 import { claim, deal, duck, match, spoke } from '../src/lib/hub/wire';
-import { dayAsk, JUMPS, PERKS, REPLY, soloAsk, verdictAsk } from '../src/lib/hub/fame';
+import { dayAsk, PERKS, REPLY, soloAsk, verdictAsk } from '../src/lib/hub/fame';
+import { ALL, jumpsFor } from '../src/lib/hub/jumps';
 import { BACK, BOSS_SITUATIONS } from '../src/lib/hub/owners';
 import { SITUATIONS } from '../src/lib/hub/questions';
 
@@ -95,7 +96,7 @@ describe('the outlets', () => {
       for (const said of [true, false]) for (const belt of [true, false]) put(duck({ id: `y${turn}`, turn, who: b, by: a, track: 'Spa', league, said, belt, ...(x ? { f: { pair: x } } : {}) }));
     }
     for (const t of belts) expect(t, t).not.toMatch(/title/i); for (const p of [...PERKS.show, ...PERKS.sport]) expect(`${p.title} ${p.text}`).not.toMatch(/title/i);
-    for (const x of [...REPLY, ...JUMPS]) { all.push(x.text); expect(foul(x.text)).toBeUndefined(); }
+    for (const x of REPLY) { all.push(x.text); expect(foul(x.text)).toBeUndefined(); }
     for (let turn = 0; turn < 12; turn++) for (const kept of [true, false]) { const c = claim({ id: `c${turn}`, turn, name: 'Ann Alder', about: { name: 'Bob Birch' }, where: 'Spa', kept, league: 'L1', pf: { pair: pair([1, 2]) } }); all.push(c.text.replace(/^\S+ \| /, ''), c.take!); }
     for (let turn = 0; turn < 6; turn++) for (const x of [pair([1, 3]), pair([1, 1]), pair([0, 0], 2), undefined]) all.push(soloTake(x, { a: 'Ann Alder', b: 'Bob Birch', track: turn % 2 ? 'Spa' : '' }, turn).replace('|', ' '));
     for (const t of all) if (t) { expect(t, t).not.toMatch(/undefined|NaN|  | ,|\.\.|[–—{}|]|\b(he|him|his|she|her|hers)\b/i); expect(robot(t.replace(/\n+/g, ' ')), t).toBeUndefined(); expect(foul(t), t).toBeUndefined(); }
@@ -104,6 +105,16 @@ describe('the outlets', () => {
     for (let i = 0; i < 30; i++) { const q = soloAsk({ key: 'bob', name: 'Bob' }, 'Spa', `s${i}`); expect(q.answers.map((a) => a.tone)).toEqual([-2, -1, 1, 2]); expect(q.answers.map((a) => a.does)).toEqual([undefined, undefined, undefined, 'beat']); for (const a of [q.text, ...q.answers.map((a) => a.text)]) expect(a).not.toMatch(/[{}–—]/); }
     expect(verdictAsk({ a: 'Ann', b: 'Bob', front: 'Ann', back: 'Bob', claim: false, belt: true }, 'Spa').text).toBe('Ann and Bob race each other for the belt at Spa. Who would you back?');
     const who = (key: string) => ({ key, name: key }), q = dayAsk({ track: 'Spa', won: who('Ann'), up: who('Bob'), near: who('Ann') })!; expect(q.answers.map((x) => x.who)).toEqual(['Bob', 'Ann', undefined]); expect(q.answers.at(-1)!.tone).toBe(2); expect(dayAsk({ track: 'Spa', won: who('Ann') })).toBeUndefined();
+  });
+  it('whoever joins in has something to say that goes with the question, for every question there is', () => {
+    const ids = [...SITUATIONS.map((s) => s.id), ...Object.keys(BACK).map((k) => `back-${k}`)], bosses = BOSS_SITUATIONS.map((s) => s.id);
+    for (const [list, of, boss] of [[ids, ALL.of, false], [bosses, ALL.ofBoss, true]] as const) for (const id of list) if (!ALL.never.test(id)) expect(of.has(id), `${boss ? 'boss ' : ''}${id}`).toBe(true); else expect(jumpsFor({ id: 'q', on: id, boss, tone: 2 }, 'ann')).toEqual([]);
+    const lines = [...Object.values(ALL.driver), ...Object.values(ALL.boss)].flatMap((s) => [...s.loud, ...s.calm, ...s.any]); for (const l of lines) { expect(l, l).toMatch(/^<?[12] [A-Z]/); const x = l.replace(/^<?[12] /, ''); expect(x, x).not.toMatch(/[–—|]|\b(he|him|his|she|her|hers)\b/i); expect(robot(x.replace(/\{\w+\}/g, 'Spa')), x).toBeUndefined(); expect(foul(x), x).toBeUndefined(); }
+    for (const [list, boss] of [[[...ids, 'solo', 'verdict', 'day', undefined], false], [[...bosses, undefined], true]] as const) for (const on of list) for (const tone of [-2, -1, 1, 2] as const) for (const own of [false, true]) for (const next of ['Spa', undefined]) for (const race of ['ahead', 'behind', undefined] as const) {
+      if (on && ALL.never.test(on)) continue; const l = jumpsFor({ id: 'q1', on, boss, tone, own, track: 'Monza', next, race }, 'ann'); expect(l.length, `${on} ${tone} ${own} ${next}`).toBeGreaterThanOrEqual(2); expect(l.length).toBeLessThanOrEqual(4); expect(new Set(l.map((x) => x.text)).size).toBe(l.length); expect(l.every((x) => x.tone > 0 && !/[{}]/.test(x.text))).toBe(true); expect(jumpsFor({ id: 'q1', on, boss, tone, own, track: 'Monza', next, race }, 'ann')).toEqual(l);
+    }
+    // Words of his own: nothing that says what he said.
+    const s = ALL.driver.win; for (const x of jumpsFor({ id: 'q', on: 'win', tone: 2, own: true, track: 'Monza', next: 'Spa' }, 'ann')) expect([...s.loud, ...s.calm].some((l) => l.endsWith(x.text))).toBe(false);
   });
   it('nobody in the press sounds like a machine', () => {
     expect(robot("That's not ambition, that's a rounding error.")).toBeTruthy(); expect(robot("Fifth isn't bad luck. It's where they are.")).toBeTruthy(); expect(robot('Talks. It is always talks, here and everywhere.')).toBe('staccato');

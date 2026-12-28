@@ -81,7 +81,7 @@ import market from '../../data/market.json';
   import { feed, matches, type Post } from '../../lib/hub/feed';
   import { OUTLETS } from '../../lib/hub/outlets';
   import { shift, label, type Tone } from '../../lib/hub/press';
-  import { JUMPS, PERKS, SILENCE } from '../../lib/hub/fame';
+  import { PERKS, SILENCE } from '../../lib/hub/fame';
   import { bossLabel } from '../../lib/hub/owners';
   import type { Hub, Person } from '../../lib/hub/engine';
 
@@ -212,11 +212,11 @@ import market from '../../data/market.json';
     let into = '', way = -1, mineTo = '';
     /** Under what somebody said, for a showman who hasn't had his say there yet. */
     function jumpIn(p: Post): Node | null {
-      const d = v?.driver, f = d?.fame, b = p.body; if (!d || f?.side !== 'show' || b.is !== 'quote' || b.q.kind === 'day' || b.q.key === d.key || (b.q.boss && v!.teams.some((t) => t.name === b.q.team)) || !f.jumps.left || f.jumps.had.includes(b.q.id) || v!.now - b.q.at > 6 * 86_400_000 || p.replies.filter((r) => r.jumped).length >= 3) return null;
+      const b = p.body, lines = b.is === 'quote' ? v?.driver?.fame?.jumps[b.q.id] : undefined; if (b.is !== 'quote' || !lines) return null;
       const box = el('div', 'mh-jump'), id = b.q.id;
       const draw = () => { if (into !== id) { box.replaceChildren(button('Jump in', () => { into = id; way = -1; mineTo = ''; whole = null; panel(); }, 'mh-b')); return; }
         const t = el('textarea'); t.rows = 2; t.maxLength = long; t.value = mineTo; t.addEventListener('input', () => { mineTo = t.value; });
-        box.replaceChildren(el('div', 'mh-picks one', ...JUMPS.map((x, i) => toned(pick(way === i, () => { way = i; mineTo = x.text; draw(); }, false, x.text), x.tone))), way >= 0 && el('label', 'mh-lab', 'Say it your way, or leave it as it is', t), row(button('Say it', () => { into = ''; void go({ do: 'jump', id, pick: way, ...(mineTo !== JUMPS[way]?.text ? { text: mineTo } : {}) }); }, 'mh-b', way < 0), button('Never mind', () => { into = ''; draw(); }, 'mh-link'))); };
+        box.replaceChildren(el('div', 'mh-picks one', ...lines.map((x, i) => toned(pick(way === i, () => { way = i; mineTo = x.text; draw(); }, false, x.text), x.tone))), way >= 0 && el('label', 'mh-lab', 'Say it your way, or leave it as it is', t), row(button('Say it', () => { into = ''; void go({ do: 'jump', id, pick: way, line: lines[way].text, ...(mineTo !== lines[way].text ? { text: mineTo } : {}) }); }, 'mh-b', way < 0), button('Never mind', () => { into = ''; draw(); }, 'mh-link'))); };
       draw(); return box;
     }
     /** The press in front of a driver, or of a team boss. */

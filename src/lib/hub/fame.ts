@@ -12,7 +12,7 @@ export type Perk = { id: string; title: string; text: string; /** Only while thi
 export const PERKS: Record<Side, Perk[]> = {
   show: [
     { id: 'call', title: 'Call people out', text: 'Pick a rival for the next race. If they hold the belt, it is on the line.' },
-    { id: 'jump', title: 'Jump in', text: 'Answer anything anybody says in Paddock Talk, even when it has nothing to do with you.' },
+    { id: 'jump', title: 'Jump in', text: 'Answer what others in your league say in Paddock Talk, even when it has nothing to do with you.' },
     { id: 'solo', title: 'One-on-one with Loose Wheelnut', text: 'He wants to hear from the loudest driver in the league before every race.' },
     { id: 'market', title: 'The Paddock Market', text: 'You can bet your coins on the race weekend.', needs: 'market' },
   ],
@@ -28,8 +28,6 @@ const line = (text: string, tone: Tone): Answer => ({ text, tone });
 /** Somebody has a go at him. The first two let it go, the others hit back. Saying nothing at all lets it go as well. */
 export const REPLY: Answer[] = [line("I have a lot of respect for them. Let's keep it on the track.", -2), line("Everyone is entitled to an opinion. I'm focused on my own race.", -1), line("I'll give my answer on track.", 1), line("If they're talking about me, I must be doing something right.", 2), line('They should worry about their own race before they talk about mine.', 2)];
 export const SILENCE: Tone = -2;
-/** For a showman who joins in with something that wasn't about him. */
-export const JUMPS: Answer[] = [line("I'd like to hear them say that again after the next race.", 1), line("I read that twice, and I still don't agree with it.", 1), line("I'm quicker than them, so I don't see why anybody is asking.", 2), line('They can come and find me on track, and then we can talk about it.', 2)];
 
 // ---------- Before the race ----------
 const four = (l: string[]): Answer[] => l.map((text, i) => ({ text, tone: ([-2, -1, 1, 2] as Tone[])[i] }));

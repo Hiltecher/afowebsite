@@ -19,6 +19,7 @@ const said = (key: string, tone: number, times = 8) => { for (let i = 0; i < tim
 const view = (key: string) => hub.view(me(key)).driver!, act = (key: string, a: object) => hub.act(me(key), a as any), two = [race(1, KEYS), race(2, KEYS)];
 const asks = (key: string, what: string) => view(key).press.find((p) => p.q.id.startsWith(what)), call = (from: string, to: string) => act(from, { do: 'call', league: 'L1', key: to, line: 3 }), asked = (key: string) => view(key).calls.find((c) => c.state === 'asked' && c.b.key === key), on = () => hub.open_().calls.filter((c) => c.state === 'on');
 const belt = (holder: string, last?: 'call' | 'shot') => papers.set('beltL1', { kind: 'belt', id: 'L1', body: JSON.stringify({ id: 'L1', holder, since: 1, defences: 0, ducks: 0, past: [], ...(last ? { last } : {}) }) }), kinds = () => feed(hub.open_()).map((p) => p.body.is);
+const jump = (key: string, id: string, own?: string) => { const l = view(key).fame!.jumps[id] ?? []; return act(key, { do: 'jump', id, pick: 0, line: l[0]?.text, ...(own ? { text: own } : {}) }); };
 beforeEach(() => { time = NOW; n = 0; papers = new Map(); });
 
 describe('which side somebody is on', () => {
@@ -37,11 +38,17 @@ describe('a showman', () => {
   it('is news as well when he never answers', () => { said('ann', 2); said('cas', 2); open(two); call('ann', 'cas'); time += 4 * DAY; open(two); expect(feed(hub.open_()).find((p) => p.body.is === 'duck')!.text).toMatch(/never answered/); });
   it('joins in on what others say, three times a week, once under each', () => {
     said('ann', 2); open([race(1, KEYS), race(2, KEYS)]); const say = (k: string) => { papers.set(`quoteq${k}`, { kind: 'quote', id: `q${k}`, body: JSON.stringify({ id: `q${k}`, key: k, league: 'L1', round: 2, track: 'Monza', q: 'How was it?', text: `Fine, says ${k}, and we go again.`, tone: 1, at: NOW }) }); }; for (const k of ['ann', 'bob', 'cas', 'dee', 'eve']) say(k); open(two);
-    expect(act('cas', { do: 'jump', id: 'qbob', pick: 0 }).ok).toBe(false); expect(act('ann', { do: 'jump', id: 'qann', pick: 0 }).ok).toBe(false); expect(act('ann', { do: 'jump', id: 'qbob', pick: 2 }).ok).toBe(true); expect(act('ann', { do: 'jump', id: 'qbob', pick: 1 }).ok).toBe(false); expect(act('ann', { do: 'jump', id: 'qcas', pick: 0, text: 'you fucking idiot' }).ok).toBe(false);
+    expect(jump('cas', 'qbob').ok).toBe(false); expect(jump('ann', 'qann').ok).toBe(false); expect(jump('ann', 'qbob').ok).toBe(true); expect(jump('ann', 'qbob').ok).toBe(false); expect(jump('ann', 'qcas', 'you fucking idiot').ok).toBe(false);
     const r = asks('bob', 'reply')!; expect(r.q.text).toContain('Ann jumped in on what you said'); expect(r.q.answers.filter((a) => a.tone > 0)).toHaveLength(3); act('bob', { do: 'answer', id: r.id, pick: 4 });
     const p = feed(hub.open_()).find((p) => p.id === 'q-qbob')!; expect(p.replies.map((x) => [x.key, !!x.jumped, x.to])).toEqual([['ann', true, undefined], ['bob', false, 'Ann']]); expect(feed(hub.open_()).filter((x) => x.key === 'ann' && x.body.is === 'quote')).toHaveLength(1);
-    act('ann', { do: 'jump', id: 'qcas', pick: 0 }); act('ann', { do: 'jump', id: 'qdee', pick: 0 }); expect(act('ann', { do: 'jump', id: 'qeve', pick: 0 }).ok).toBe(false); expect(view('ann').fame!.jumps.left).toBe(0);
+    jump('ann', 'qcas'); jump('ann', 'qdee'); expect(jump('ann', 'qeve').ok).toBe(false); expect(view('ann').fame!.jumps).toEqual({});
     hub.act({ ...me('fay'), admin: true }, { do: 'takeDown', id: 'qbob' } as any); expect(JSON.stringify(hub.open_().quotes)).not.toContain('says bob'); expect(feed(hub.open_()).some((x) => x.replies.some((y) => y.to === 'Ann'))).toBe(false);
+  });
+  it('only joins in on people he races, on something new, and never where he was named himself', () => {
+    said('ann', 2); const put = (id: string, key: string, more: object = {}) => papers.set(`quote${id}`, { kind: 'quote', id, body: JSON.stringify({ id, key, league: 'L1', round: 2, track: 'Monza', q: 'How was it?', text: 'It was fine, and we go again.', tone: 1, at: NOW, on: 'win', ...more }) });
+    put('ok', 'bob'); put('old', 'bob', { at: NOW - 20 * DAY }); put('other', 'bob', { league: 'L2' }); put('named', 'bob', { about: 'ann' }); put('out', 'bob', { on: 'dnf' }); put('mine', 'team:Red', { boss: true, team: 'Red', on: 'win' }); put('theirs', 'team:Blue', { boss: true, team: 'Blue', on: 'win' }); open(two);
+    expect(Object.keys(view('ann').fame!.jumps).filter((k) => /^[a-z]+$/.test(k)).sort()).toEqual(['ok', 'theirs']); expect(view('ann').fame!.jumps.ok.map((x) => x.text).join()).toMatch(/I finished ahead of them at Monza|I was in front of them at Monza|in my mirrors at Monza/);
+    expect(act('ann', { do: 'jump', id: 'ok', pick: 0, line: 'Something else' }).ok).toBe(false); expect(act('ann', { do: 'jump', id: 'named', pick: 0, line: '' }).ok).toBe(false);
   });
   it('gets the one-on-one, and what he predicts there is checked', () => {
     said('ann', 2, 9); said('cas', 2, 4); said('eve', -2); open(two); const q = asks('ann', 'solo')!; expect(q.q.rival).toBe('bob'); expect(asks('cas', 'solo')).toBeUndefined(); act('ann', { do: 'answer', id: q.id, pick: 3 }); hub.tick(); const v = asks('eve', 'verdict')!; expect(v.q.text).toContain('Ann says they will finish ahead of Bob at Imola'); act('eve', { do: 'answer', id: v.id, pick: 2 });
