@@ -5,7 +5,7 @@
 // No question claims more than the results and the contracts show, and none is ever about private offers, approaches, talks or trials.
 //
 // {team} {track} {next} {name} {other} {said} {t0}..{t3} are filled in: his team, the last and the next track, the driver it is about, a team or driver next to that, what was said, and four targets ("fifth").
-import { ordinal, pickFrom, type Answer, type Question, type Tone } from './press';
+import { FAR, ordinal, pickFrom, type Answer, type Question, type Tone } from './press';
 
 export type Name = { key: string; name: string };
 /** A driver who used to be theirs, where he is now, and how it is going. */
@@ -199,7 +199,7 @@ export function bossFair(s: BossStory, rested: (x: BossSituation) => boolean = (
 export const bossQuestions = (s: BossStory, used: string[], n: number, seed: string, rested?: (x: BossSituation) => boolean): Question[] => pickFrom(bossFair(s, rested), used, n, seed).map(({ topic: _, ...q }: any) => q);
 
 /** One number from -100 (patient) to 100 (ruthless), in words. */
-export function bossLabel(v: number): string { return v <= -45 ? 'Endless patience' : v <= -15 ? 'Patient' : v < 15 ? 'Fair but firm' : v < 45 ? 'Demanding' : 'Ruthless'; }
+export function bossLabel(v: number): string { return v <= -FAR ? 'Endless patience' : v <= -15 ? 'Patient' : v < 15 ? 'Fair but firm' : v < FAR ? 'Demanding' : 'Ruthless'; }
 
 // ---------- And what do his drivers make of it? ----------
 type Back = [ask: string, sportsman: string, leans: string, leansShow: string, showman: string];
