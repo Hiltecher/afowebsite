@@ -4,18 +4,27 @@ import { getImage } from 'astro:assets';
 import season from '../data/season5.json';
 import { getProfiles, textOn } from './profiles';
 import { teamLogo } from './logos';
+import { teamIn } from './careers';
+import { getNextRace } from './season';
 import { norm } from './sheet';
 import { helmetOf } from './helmets';
 
 export type LiveTeam = { name: string; color: string; ink: boolean; logo?: string; filter: string };
-export type LiveMap = { drivers: Record<string, { name: string; number: string; team: string; league: string; helmet: string }>; teams: Record<string, LiveTeam> };
+/** `in`: who he drives for in each league, and the helmet that goes with it. Reserves can be with one team in League 1 and another in League 2. */
+export type LiveDriver = { name: string; number: string; team: string; league: string; helmet: string; in: { L1?: Seat; L2?: Seat } };
+type Seat = { team: string; helmet: string };
+export type LiveMap = { drivers: Record<string, LiveDriver>; teams: Record<string, LiveTeam> };
 
 export async function getLiveMap(): Promise<LiveMap> {
   const data = await getProfiles();
   const drivers: LiveMap['drivers'] = {};
   const teams: LiveMap['teams'] = {};
   const aliases = ((season as any).teamAliases ?? {}) as Record<string, string[]>;
-  for (const d of data?.drivers ?? []) drivers[norm(d.name)] = { name: d.name, number: d.number, team: d.team, league: d.league, helmet: helmetOf(d).small };
+  const { race } = getNextRace();
+  for (const d of data?.drivers ?? []) {
+    const seat = (league: 'L1' | 'L2') => { const team = teamIn(d.name, league, race.round) ?? (d.league === league ? d.team : ''); return team ? { [league]: { team, helmet: helmetOf({ ...d, league, team }).small } } : {}; };
+    drivers[norm(d.name)] = { name: d.name, number: d.number, team: d.team, league: d.league, helmet: helmetOf(d).small, in: { ...seat('L1'), ...seat('L2') } };
+  }
   for (const [old, now] of Object.entries(((season as any).driverNames ?? {}) as Record<string, string>)) if (drivers[norm(now)]) drivers[norm(old)] ??= drivers[norm(now)];
   for (const t of data?.teams ?? []) {
     const logo = teamLogo(t.name);

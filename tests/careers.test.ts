@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { byTeam, code, lay, racedFor, settle, tally } from '../src/lib/careers';
+import { byTeam, code, lay, racedFor, settle, tally, teamIn } from '../src/lib/careers';
 import { carOf, helmetOf } from '../src/lib/helmets';
 import garage from '../src/data/garage.json';
 import { existsSync } from 'node:fs';
@@ -52,6 +52,15 @@ describe('a driver who changes teams during the season', () => {
   });
 });
 
+describe('a driver with a team in each league', () => {
+  const none = { season: 5, rounds: {} } as any, c = (team: string, league: 'L1' | 'L2', role: string, more: object = {}) => ({ id: team, driver: 'Patricio Arroyo', team, league, role, signed: '2026-12-19', until: 5, status: 'active', ...more }) as any;
+  const deals = [c('Camber Powerhouse', 'L1', 'reserve'), c('Redline Motorsports', 'L2', 'loan', { signed: '2026-12-28', loanFrom: 'Camber Powerhouse' })];
+  it('is with the right one in each', () => { expect(teamIn('Patricio Arroyo', 'L1', 7, deals, none)).toBe('Camber Powerhouse'); expect(teamIn('Patricio Arroyo', 'L2', 7, deals, none)).toBe('Redline Motorsports'); expect(teamIn('Patricio Arroyo', 'L2', 7, [deals[0]], none)).toBeUndefined(); });
+  it('a loan comes before the seat he left for it, and the declared lineup before everything', () => {
+    expect(teamIn('Patricio Arroyo', 'L1', 7, [c('Camber Powerhouse', 'L1', 'main'), c('KV Group', 'L1', 'loan')], none)).toBe('KV Group');
+    expect(teamIn('Patricio Arroyo', 'L2', 7, deals, { season: 5, rounds: { 7: { L2: { teams: { 'K2 Vortex': { drivers: [{ name: 'Patricio Arroyo' }] } } } } } } as any)).toBe('K2 Vortex');
+  });
+});
 describe('Season 4 drivers who raced for several teams', () => {
   const head = ['POS', 'CAR#', 'DRIVER', 'TEAM', 'POINTS', 'DIF', ...'🇦🇺 FEATURE,🇺🇸 SPRINT 1,🇺🇸 SPRINT 2,🇹🇷 FEATURE,🇨🇦 SPRINT 1,🇨🇦 SPRINT 2,🇬🇧 FEATURE,🇫🇷 SPRINT 1,🇫🇷 SPRINT 2,🇯🇵 FEATURE,🇳🇱 FEATURE,🇪🇸 SPRINT 1,🇪🇸 SPRINT 2,🇩🇪 SPRINT 1,🇩🇪 SPRINT 2'.split(',').map((x, i) => `R${[1, 2, 2, 3, 4, 4, 5, 6, 6, 7, 8, 9, 9, 10, 10][i]} ${x}`)];
   const noah = ['21', '3', 'Noah Sparks', 'SKY CLAN', '8.5', '0', '--', '11', '7', '--', '18', '10', '--', '7', '8', '--', '--', '--', '--', '--', '--'], jaap = ['1', '1', 'Jaap Wagenvoort', 'Inforward Racing', '164', '0', ...Array(15).fill('1')];

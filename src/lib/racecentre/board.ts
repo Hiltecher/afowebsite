@@ -2,7 +2,7 @@
 import { Feed, type Car, type Dot, type Point, type Session, type Update } from './feed';
 
 type League = 'L1' | 'L2';
-type Known = { name: string; number: string; team: string; helmet: string; league: string };
+type Known = { name: string; number: string; team: string; helmet: string; league: string; /** Who he drives for in each league. */ in: Partial<Record<League, { team: string; helmet: string }>> };
 type Team = { name: string; color: string; ink: boolean; logo?: string; filter: string };
 export type Dress = { drivers: Record<string, Known>; teams: Record<string, Team> };
 type Side = { session: Session | null; last: Session | null; line: Point[] | null; dots: Dot[]; moved: number; at: number; down: boolean };
@@ -52,7 +52,7 @@ export function freshLineups(root: HTMLElement) {
       const doc = await (await fetch('https://raw.githubusercontent.com/Hiltecher/afowebsite/main/src/data/lineups.json')).json();
       for (const box of root.querySelectorAll<HTMLElement>('[data-lineups]')) {
         const teams = Object.entries((doc.rounds?.[round]?.[box.dataset.lineups!]?.teams ?? {}) as Record<string, { drivers: { name: string }[] }>)
-          .map(([t, e]) => ({ t: dress.teams[key(t)] ?? { name: t, color: '#4a4a4a', ink: false, filter: '', logo: undefined }, who: e.drivers.map((d) => dress.drivers[key(d.name)] ?? { name: d.name, helmet: '' }) }))
+          .map(([t, e]) => ({ t: dress.teams[key(t)] ?? { name: t, color: '#4a4a4a', ink: false, filter: '', logo: undefined }, who: e.drivers.map((d) => { const k = dress.drivers[key(d.name)]; return { name: k?.name ?? d.name, helmet: k?.in[box.dataset.lineups as League]?.helmet ?? k?.helmet ?? '' }; }) }))
           .sort((a, b) => a.t.name.localeCompare(b.t.name));
         if (!teams.length) continue;
         const pic = (src: string, w = 0, h = 0) => { const i = el('img') as HTMLImageElement; i.alt = ''; i.loading = 'lazy'; if (w) { i.width = w; i.height = h; } i.src = src; return i; };
@@ -89,8 +89,9 @@ export function start(root: HTMLElement) {
   };
   // The Sheet knows the drivers; the server's own spelling of a name or team is only used for guests.
   const looks = (c: Car) => {
-    const d = dress.drivers[key(c.name)], t = dress.teams[key(d?.team || c.team)] ?? dress.teams[key(c.team)];
-    return { name: d?.name ?? c.name, no: d?.number || (c.no ? String(c.no) : ''), team: t?.name ?? c.team, color: t?.color ?? '#4a4a4a', ink: t?.ink ?? false, logo: t?.logo, filter: t?.filter ?? '', helmet: d?.helmet };
+    // His team in this league. Somebody without one here is shown in the car he took, and only then as who he is in the other league.
+    const d = dress.drivers[key(c.name)], seat = d?.in[league], t = dress.teams[key(seat?.team || c.team)] ?? dress.teams[key(c.team)] ?? dress.teams[key(d?.team ?? '')];
+    return { name: d?.name ?? c.name, no: d?.number || (c.no ? String(c.no) : ''), team: t?.name ?? c.team, color: t?.color ?? '#4a4a4a', ink: t?.ink ?? false, logo: t?.logo, filter: t?.filter ?? '', helmet: seat?.helmet ?? d?.helmet };
   };
   const live = (l: League) => !!S[l].session?.live;
 

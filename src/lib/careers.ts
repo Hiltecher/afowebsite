@@ -76,6 +76,9 @@ const roundDeal = (deals: Contract[], league: League, round: number) => rule.rou
 /** The team a driver raced for in a round this season: raced.ts has the rule. */
 export const racedFor = (name: string, league: League, round: number, sheet: string, deals: Contract[], doc: LineupsDoc) => rule.racedFor(name, league, round, sheet, deals, doc, about);
 
+/** The team somebody drives for in one league in a round to come, if any. */
+export const teamIn = (name: string, league: League, round: number, deals = driverContracts(name), doc = lineupData as unknown as LineupsDoc) => { const t = rule.teamIn(name, league, round, deals, doc, about); return t && teamName(t); };
+
 /** A driver's season as a line per team, in the order they drove for them. A race they missed goes to the team they were with. */
 export function byTeam(name: string, season: number, league: League, rounds: RoundGroup[], raced: (string | null)[], deals: Contract[], doc: LineupsDoc, team = ''): Line[] {
   const flat = rounds.flatMap((g) => g.cells.map((cell) => ({ cell, round: g.round ?? 0 }))), drove = raced.filter((t): t is string => !!t), now = season === SEASON, lines = new Map<string, Line>();

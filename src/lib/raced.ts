@@ -30,6 +30,11 @@ export const lineupTeam = (doc: Lineups | null | undefined, name: string, league
 export const roundDeal = (deals: Contract[], league: League, round: number, x: About) => { const day = dayOf(x.races, round); return deals.find((c) => c.league === league && c.status !== 'rumoured' && c.rounds?.includes(round) && c.signed <= day && !(c.status === 'ended' && c.ended && c.ended <= day)); };
 /** Contracts in force on race day, a main seat first. */
 export const standing = (deals: Contract[], league: League, round: number, x: About) => { const day = dayOf(x.races, round); return deals.filter((c) => c.league === league && !c.rounds?.length && inForce(c, day, x.races, x.season)).sort((a, b) => Number(roleOn(b, day) === 'main') - Number(roleOn(a, day) === 'main')); };
+/** Who somebody drives for in one league right now: a reserve in League 1 can have a seat somewhere else in League 2. The lineup says so first, then a one-off, a loan, a main seat and a reserve's. */
+export function teamIn(name: string, league: League, round: number, deals: Contract[], doc: Lineups | null | undefined, x: About): string | undefined {
+  const held = standing(deals, league, round, x);
+  return lineupTeam(doc, name, league, round) ?? roundDeal(deals, league, round, x)?.team ?? (held.find((c) => roleOn(c, dayOf(x.races, round)) === 'loan') ?? held[0])?.team;
+}
 /**
  * A declared lineup or a one-off says who the car belonged to. Otherwise the sheet stands (put right by the points, if they said something),
  * unless their deal with that team was only signed after the race.

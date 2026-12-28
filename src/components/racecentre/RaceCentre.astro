@@ -13,7 +13,7 @@ const done = Math.max(0, ...[...(results?.L1 ?? []), ...(results?.L2 ?? [])].map
 const norm = (n: string) => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const round = ((lineups as any).rounds?.[String(race.round)] ?? {}) as Record<string, { teams?: Record<string, { drivers: { name: string }[] }> }>;
 const entered = (['L1', 'L2'] as const).map((l) => ({ l, name: l === 'L1' ? 'League 1' : 'League 2', at: l === 'L1' ? s.league1 : s.league2,
-  teams: Object.entries(round[l]?.teams ?? {}).map(([t, e]) => ({ team: dress.teams[norm(t)] ?? { name: t, color: '#4a4a4a', ink: false, filter: '', logo: undefined }, drivers: e.drivers.map((d) => dress.drivers[norm(d.name)] ?? { name: d.name, number: '', helmet: '' }) })).sort((a, b) => a.team.name.localeCompare(b.team.name)) }));
+  teams: Object.entries(round[l]?.teams ?? {}).map(([t, e]) => ({ team: dress.teams[norm(t)] ?? { name: t, color: '#4a4a4a', ink: false, filter: '', logo: undefined }, drivers: e.drivers.map((d) => { const k = dress.drivers[norm(d.name)]; return { name: k?.name ?? d.name, number: k?.number ?? '', helmet: k?.in[l]?.helmet ?? k?.helmet ?? '' }; }) })).sort((a, b) => a.team.name.localeCompare(b.team.name)) }));
 const quali = finished ? 0 : londonToUtc(race.date, s.league1.quali);
 const cols = [['a', 'rc-a'], ['b', 'rc-b'], ['last', 'rc-last'], ['best', 'rc-best'], ['laps', 'rc-laps']];
 ---
