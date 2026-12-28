@@ -11,3 +11,10 @@ it('puts called out pairs first, whoever they are, and reprices once', async () 
   const v = (e.current()[0] as any).doc.version; b.time += 11 * 60_000; await call(e, { op: 'tick' }); expect((e.current()[0] as any).doc.version).toBe(v);
   b.kv.set('hub:pairs:hidden', b.kv.get('hub:pairs:open')!); // a test in hidden mode has a list of its own
 });
+it('lets a driver in only as a showman once the Motorhome says who they are, and everybody else always', async () => {
+  const w = new World(); w.at('2026-11-09T19:00:00Z'); const e: any = w.engine(); await markets(w, e);
+  const crews = JSON.parse(e.db.exec("SELECT meta FROM blobs WHERE k = 'crews'")[0].meta) as { drivers: { id?: string }[] }[], ids = crews.flatMap((c) => c.drivers.map((d) => d.id)).filter(Boolean) as string[], u = (id: string) => ({ id, name: 'x' });
+  expect(ids.length).toBeGreaterThan(1); expect(e.me(u(ids[0])).locked).toBeUndefined();
+  const v = new World(); v.at('2026-11-09T19:00:00Z'); v.kv.set('hub:loud:open', JSON.stringify([ids[0]])); const f: any = v.engine(), m = await markets(v, f), leg = m.find((x) => x.kind === 'win').options[5].id;
+  expect(f.me(u(ids[0])).locked).toBeUndefined(); expect(f.me(u(ids[1])).locked).toMatch(/showman/); expect(f.me(u('42')).locked).toBeUndefined(); expect(f.quote(u(ids[1]), [leg])).toMatchObject({ ok: false, status: 403 }); expect(f.quote(u('42'), [leg]).ok).toBe(true);
+});

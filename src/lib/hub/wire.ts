@@ -6,9 +6,8 @@
 import type { Kind } from './desk';
 import type { DriverFacts, Facts, PairFacts, TeamFacts } from './facts';
 import type { Finish, Pending } from './grid';
-import { brand, type Side } from './fame';
 import { BEAT, LEAD, type News, type OutletId } from './outlets';
-import { bossTake, callTake, chiefTake, claimTake, dealTake, driverTake, moveTake, openTake, rumourTake, soloTake, sponsorTake } from './wheelnut';
+import { bossTake, callTake, chiefTake, claimTake, dealTake, driverTake, duckTake, moveTake, openTake, rumourTake, shotTake, soloTake } from './wheelnut';
 import { and, date, dayOf, did, hash, leagueName, many, num, own, pts, surname, th, up } from './words';
 
 type League = 'L1' | 'L2';
@@ -103,6 +102,7 @@ export function spoke(q: Said): Told {
   }
   if (kind === 'solo' && q.about) return rant(soloTake(facts.pair, { a: q.name, b: q.about.name, track: d?.next?.[0] ?? '' }, turn));
   if (kind === 'verdict' && q.pair) { const [A, B] = q.pair.map((x) => x.name), p = facts.pair && versus(facts.pair, leagueName(q.league), surname(A), surname(B)), at = facts.pair?.a.next?.[0]; return { outlet: 'ccb', text: post('ccb', `${who} has been asked who will finish ahead when ${A} races ${B}${at ? ` at ${at}` : ''}.`, some([p?.apart, p?.form, facts.pair && ahead(facts.pair.a, seed)], 3)) }; }
+  if (kind === 'day' && q.about) { const B = q.about, b = facts.about, s = surname(B.name); return { outlet: 'ccb', text: post('ccb', `${B.name} is the driver of the day${track ? ` at ${track}` : ''}, chosen by ${who}.`, some([b && race(b, track, s), b && table(b, s, { low: true, v: seed >>> 3, on: b.place !== undefined ? 'race' : undefined }), b && ahead(b, seed)], 3)), ...under(b?.place === 1 ? driverTake('win', b, { name: B.name, track }, seed >>> 4) : undefined) }; }
   const nut = q.boss ? t && bossTake(kind, t, { team: q.team!, tone: q.line ? q.tone : undefined, aim: q.target }, seed >>> 4) : driverTake(kind, d, { name: q.name, about: q.about?.name, track, tone: q.line ? q.tone : undefined }, seed >>> 4);
   const stats = q.boss ? board(undefined, t, track) : board(d, undefined, track), by = turnOf(kind, [q.league], turn, { nut, board: stats });
   if (by === 'wheelnut') return rant(nut!);
@@ -138,20 +138,21 @@ function versus(x: PairFacts | undefined, L: string, a: string, b: string): Reco
     ended: x?.a.place !== undefined && x.b.place !== undefined && x.a.place !== 'DNF' && `${a} ${did(x.a.place)}${x.a.two ? ' in the better of their two sprints' : ''} and ${b} ${did(x.b.place)}.`,
   };
 }
-export type Match = { id: string; /** Which one it was, in the order they came. */ turn?: number; a: { name: string; team?: string | null }; b: { name: string; team?: string | null }; track: string; league: League; f?: Facts; kind: 'call-on' | 'call-won' | 'call-level' | 'belt-took' | 'belt-kept'; held?: boolean };
+export type Match = { id: string; /** Which one it was, in the order they came. */ turn?: number; a: { name: string; team?: string | null }; b: { name: string; team?: string | null }; track: string; league: League; f?: Facts; kind: 'call-on' | 'call-won' | 'call-level' | 'belt-took' | 'belt-kept'; held?: boolean; /** Nobody called anybody: `a` earned it by being the best sportsman at this track. */ shot?: string };
 /** A call-out. `a` is who asked for it, and afterwards who won it. */
 export function match(c: Match): Told {
   const L = leagueName(c.league), on = c.kind === 'call-on', p = c.f?.pair, turn = c.turn ?? hash(c.id), swap = p && p.a.name !== c.a.name, x: PairFacts | undefined = p && (swap ? { ...p, a: p.b, b: p.a, duel: [p.duel[1], p.duel[0]] } : p), at = c.track || 'the next round', a = surname(c.a.name), b = surname(c.b.name);
   const pos = x?.a.pos && x.b.pos && x.a.pts !== undefined && x.b.pts !== undefined ? x : undefined, belt = `the ${L} belt`;
-  const nut = callTake(c.kind, x, { a: c.a.name, b: c.b.name, track: c.track, league: L, held: !!c.held }, turn + Math.floor(turn / 5));
+  const nut = on && c.shot ? shotTake(x, { a, b, track: c.track, league: L, at: c.shot }, turn) : callTake(c.kind, x, { a: c.a.name, b: c.b.name, track: c.track, league: L, held: !!c.held }, turn + Math.floor(turn / 5));
   const stats = on && pos ? `${c.a.name} v ${c.b.name} at ${at}:\n\n${[pos.a, pos.b].map((d) => `🏎️ ${surname(d.name)}: ${th(d.pos!)}, ${pts(d.pts!)}`).join('\n')}${pos.duel[0] + pos.duel[1] ? `\n🏁 Rounds ahead of the other: ${a} ${pos.duel[0]}, ${b} ${pos.duel[1]}` : ''}` : undefined;
-  const by = turnOf(c.kind, [c.league], turn, { nut, board: stats }), stake = c.held ? `${up(belt)} is on the line.` : undefined;
+  const by = turnOf(on && c.shot ? 'shot' : c.kind, [c.league], turn, { nut, board: stats }), stake = c.held ? `${up(belt)} is on the line.` : undefined;
   if (by === 'wheelnut') return rant(nut!);
   if (by === 'purple') return { outlet: by, text: `${LEAD.purple}${stats}${c.held ? `\n👑 ${stake}` : ''}`, ...under(nut) };
   const { apart, form, ended } = versus(x, L, a, b);
   const team = (s: Match['a']) => (by === 'ccb' && s.team ? `${own(s.team)} ${s.name}` : s.name);
-  const head = on ? `${team(c.b)} has accepted a call-out from ${team(c.a)} for ${c.track ? `the race at ${c.track}` : at}.` : c.kind === 'call-won' ? `${team(c.a)} has won their call-out with ${team(c.b)} at ${at}.` : c.kind === 'call-level' ? `The call-out between ${team(c.a)} and ${team(c.b)} at ${at} has ended level.` : c.kind === 'belt-took' ? `${team(c.a)} has won ${belt} by beating ${team(c.b)} in their call-out at ${at}.` : `${team(c.a)} has kept ${belt} by beating ${team(c.b)} in their call-out at ${at}.`;
-  const body = on ? [stake ?? (by === 'ccb' && `Whoever finishes ahead wins the call-out.`), apart, form] : [ended, apart, form];
+  const how = c.shot ? `in the race at ${at}` : `in their call-out at ${at}`;
+  const head = on && c.shot ? `${team(c.a)} has earned a belt challenge, and ${team(c.b)} will have to defend ${belt} at ${at}.` : on ? `${team(c.b)} has accepted a call-out from ${team(c.a)} for ${c.track ? `the race at ${c.track}` : at}.` : c.kind === 'call-won' ? `${team(c.a)} has won their call-out with ${team(c.b)} at ${at}.` : c.kind === 'call-level' ? c.shot ? `The race for ${belt} between ${team(c.a)} and ${team(c.b)} at ${at} has ended level.` : `The call-out between ${team(c.a)} and ${team(c.b)} at ${at} has ended level.` : c.kind === 'belt-took' ? `${team(c.a)} has won ${belt} by beating ${team(c.b)} ${how}.` : `${team(c.a)} has kept ${belt} by beating ${team(c.b)} ${how}.`;
+  const body = on ? [c.shot ? `${a} was the best placed sportsman at ${c.shot}, which earns them a race for the belt.` : stake ?? (by === 'ccb' && `Whoever finishes ahead wins the call-out.`), apart, form] : [ended, apart, form];
   return { outlet: by, text: post(by, head, some(body, LONG[by])), ...under(nut) };
 }
 const when = (n: boolean, f?: Facts) => (n ? ` for ${f?.driver || f?.team ? `Season ${(f.driver ?? f.team)!.season + 1}` : 'next season'}` : '');
@@ -176,15 +177,11 @@ export function deal(o: Offered): Told {
   const his = !once && !!d && accord(d, last, V), rest = o.state === 'done' ? [t && works(t)] : [o.also.length > 0 && `${up(and(o.also))} ${o.also.length > 1 ? 'have both made an offer' : 'have made an offer'} as well.`, his, d && table(d, last, { low: true, v: V, on: his ? 'him' : undefined }), by === 'ccb' && t && works(t)];
   return { outlet: by, text: post(by, head, some([more, ...rest], LONG[by])), ...under(dealTake(o.state, d, t, { name: N, team: T, kind: once ? 'once' : loan ? 'loan' : o.stays ? 'stays' : 'seat' }, o.turn)) };
 }
-export type Backed = { id: string; turn: number; name: string; league: League; brand: string; old?: string; what: 'signed' | 'bigger' | 'hit' | 'missed' | 'quiet'; side: Side; goal?: string; f?: Facts };
-/** A driver and his personal sponsor. */
-export function sponsor(s: Backed): Told {
-  const by = turnOf('sponsor', [s.league], s.turn), B = brand(s.brand)?.name ?? 'the sponsor', d = s.f?.driver, N = s.name, last = surname(N), V = hash(s.id) >>> 3, aim = s.goal && `the target is to ${s.goal}.`;
-  const [head, more]: [string, Line] = s.what === 'signed' ? [pick([`${N} has signed with ${B} as a personal sponsor.`, `${B} have signed ${N}.`], V), aim]
-    : s.what === 'bigger' ? [`${N} has left ${brand(s.old)?.name ?? 'their sponsor'} for ${B}.`, aim]
-    : s.what === 'hit' ? [pick([`${N} has reached the target set by personal sponsor ${B}.`, `${N} has done what sponsor ${B} asked for.`], V), s.goal && `They had to ${s.goal}.`]
-    : [pick([`${B} have ended their sponsorship of ${N}.`, `${N} has lost ${B} as a personal sponsor.`], V), s.what === 'missed' ? s.goal && `The target was to ${s.goal}.` : s.side === 'show' ? `${B} had signed ${last} as one of the louder drivers in the paddock, and that has changed.` : `${B} had signed ${last} as one of the calmer drivers in the paddock, and that has changed.`];
-  return { outlet: by, text: post(by, head, some([more, d && table(d, last, { low: s.what !== 'hit', v: V }), d && ahead(d, V)], LONG[by])), ...under(sponsorTake(s.what, d, { name: N, brand: B, old: brand(s.old)?.name, side: s.side }, s.turn)) };
+export type Ducked = { id: string; turn: number; who: { name: string; team?: string | null }; by: { name: string }; track: string; league: League; /** Turned down, or else never answered. */ said: boolean; /** The belt was at stake. */ belt: boolean; f?: Facts };
+/** A showman who didn't take a call-out. A sportsman can walk away without a story. */
+export function duck(c: Ducked): Told {
+  const by = turnOf('duck', [c.league], c.turn), L = leagueName(c.league), at = c.track ? ` for ${c.track}` : '', a = surname(c.by.name), b = surname(c.who.name), v = versus(c.f?.pair, L, a, b), N = by === 'ccb' && c.who.team ? `${c.who.team} driver ${c.who.name}` : c.who.name;
+  return { outlet: by, text: post(by, c.said ? `${N} has turned down a call-out from ${c.by.name}${at}.` : `${N} never answered a call-out from ${c.by.name}${at}.`, some([c.belt && `The ${L} belt would have been on the line.`, v.apart, v.form], LONG[by])), ...under(duckTake(c.f?.pair, { a, b, track: c.track, belt: c.belt }, c.turn)) };
 }
 export type Claimed = { id: string; turn?: number; name: string; about: { name: string }; where: string; kept: boolean; league: League; pf?: Facts };
 /** What somebody said would happen, after it did or didn't. */

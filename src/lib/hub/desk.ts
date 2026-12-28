@@ -8,9 +8,9 @@ const DRIVER = {
   points: 'fourth first-points sprint-good points run', up: 'climb best sprint-up charge',
   // Nothing went well, or somebody else did better. No jokes, and no word about how it went.
   quiet: 'dnf dnf-again drop slid eleventh outside no-points sprint-down pole-lost old-behind mate-behind mate-score-down unsigned back-broken',
-  about: 'one-two mate-double mate-ahead mate-score-up rival-front rival-behind above chased', leader: 'leads leads-close', champion: 'champion', linked: 'rumour',
+  about: 'one-two mate-double mate-ahead mate-score-up rival-front rival-behind above chased jump', leader: 'leads leads-close', champion: 'champion', linked: 'rumour',
   future: 'signed back-ahead', next: 'next break', joined: 'new-team settling back-joined back-signed back-rookie', stays: 'back-stays', left: 'back-dropped', top: 'back-new back-back',
-  ran: 'back-handed back-stood back-after', heard: 'back-soft back-hard back-backed back-pushed', solo: 'solo', verdict: 'verdict', after: 'finale opener first-race both reserve back season old-ahead',
+  ran: 'back-handed back-stood back-after', heard: 'back-soft back-hard back-backed back-pushed', solo: 'solo', verdict: 'verdict', day: 'day', after: 'finale opener first-race both reserve back season old-ahead',
 } as const;
 const BOSS = {
   'boss-new': 'took returned first', 'boss-signed': 'signed ahead stays', 'boss-left': 'released gone', 'boss-about': 'ex-good ex-bad ex-high ex-low cold warm linked open safe keep',
@@ -27,7 +27,7 @@ export function kindOf(q: Marks): Kind {
   if (q.boss) { if (q.safe) return 'promise'; if (q.target) return 'target'; if (q.looking) return 'looking'; }
   const k = (q.boss ? boss : driver).get((q.on ?? '').replace(/-\d+$/, ''));
   if (!k) return q.boss ? 'boss' : q.track ? 'after' : 'word';
-  return !q.about && /^(about|call|beaten|solo|boss-about|boss-signed|boss-left)$/.test(k) ? (q.boss ? 'boss' : q.track ? 'after' : 'word') : k;
+  return !q.about && /^(about|call|beaten|solo|day|boss-about|boss-signed|boss-left)$/.test(k) ? (q.boss ? 'boss' : q.track ? 'after' : 'word') : k;
 }
 
 // Answers from before the question was written down: found again by its words.

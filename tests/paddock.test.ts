@@ -11,9 +11,9 @@ import type { DriverFacts, TeamFacts } from '../src/lib/hub/facts';
 import { foul } from '../src/lib/hub/clean';
 import { headline } from '../src/lib/hub/headline';
 import { BEAT, OUTLETS } from '../src/lib/hub/outlets';
-import { bossTake, callTake, chiefTake, claimTake, dealTake, driverTake, moveTake, openTake, rumourTake, soloTake, sponsorTake } from '../src/lib/hub/wheelnut';
-import { claim, deal, sponsor, spoke } from '../src/lib/hub/wire';
-import { BRANDS, soloAsk, verdictAsk } from '../src/lib/hub/fame';
+import { bossTake, callTake, chiefTake, claimTake, dealTake, driverTake, moveTake, openTake, rumourTake, soloTake } from '../src/lib/hub/wheelnut';
+import { claim, deal, duck, match, spoke } from '../src/lib/hub/wire';
+import { dayAsk, JUMPS, PERKS, REPLY, soloAsk, verdictAsk } from '../src/lib/hub/fame';
 import { BACK, BOSS_SITUATIONS } from '../src/lib/hub/owners';
 import { SITUATIONS } from '../src/lib/hub/questions';
 
@@ -86,17 +86,24 @@ describe('the outlets', () => {
     if (/\?/.test(plain)) return 'a question to itself';
     return undefined;
   };
-  it('sponsors, predictions and one-on-ones are told in good English as well', () => {
-    const d = (x: Partial<DriverFacts> = {}): DriverFacts => ({ is: 'driver', name: 'Ann Alder', league: 'L1', season: 5, pos: 4, pts: 40, lead: ['Bob Birch', 12], up: ['Cas Cole', 3], left: 4, next: ['Spa', '2027-01-30'], ...x } as DriverFacts), all: string[] = [];
-    for (const b of BRANDS) for (const what of ['signed', 'bigger', 'hit', 'missed', 'quiet'] as const) for (let turn = 0; turn < 6; turn++) for (const x of [d(), d({ pos: 14, pts: 3 }), undefined]) { const s = sponsor({ id: `${b.id}${what}${turn}`, turn, name: 'Ann Alder', league: turn % 2 ? 'L2' : 'L1', brand: b.id, old: 'slicks', what, side: b.side, goal: 'finish ahead of Bob Birch at Spa', ...(x ? { f: { driver: x } } : {}) }); all.push(s.text.replace(/^\S+ \| /, ''), s.take ?? ''); expect(s.text).toContain(b.name); }
+  it('belt challenges, predictions and one-on-ones are told in good English as well, and nobody takes the belt for the championship', () => {
+    const d = (x: Partial<DriverFacts> = {}): DriverFacts => ({ is: 'driver', name: 'Ann Alder', league: 'L1', season: 5, pos: 4, pts: 40, lead: ['Bob Birch', 12], up: ['Cas Cole', 3], left: 4, next: ['Spa', '2027-01-30'], ...x } as DriverFacts), all: string[] = [], put = (x: { text: string; take?: string }) => all.push(x.text.replace(/^\S+ \| /, ''), x.take ?? '');
     const pair = (n: [number, number], p = 30) => ({ is: 'pair' as const, season: 5, a: d({ place: 3 }), b: d({ name: 'Bob Birch', pos: 6, pts: p, place: 7 }), duel: n });
+    const a = { name: 'Ann Alder', team: 'Red' }, b = { name: 'Bob Birch', team: 'Blue' }, belts: string[] = [];
+    for (let turn = 0; turn < 12; turn++) for (const league of ['L1', 'L2'] as const) for (const x of [pair([2, 1]), pair([1, 3]), pair([0, 0], 2), undefined]) {
+      for (const kind of ['call-on', 'call-level', 'belt-took', 'belt-kept'] as const) { const m = match({ id: `m${turn}`, turn, a, b, track: 'Spa', league, kind, held: kind === 'call-on', shot: 'Imola', ...(x ? { f: { pair: x } } : {}) }); belts.push(m.text, m.take ?? ''); put(m); expect(m.text, m.text).not.toMatch(/call-out/); }
+      for (const said of [true, false]) for (const belt of [true, false]) put(duck({ id: `y${turn}`, turn, who: b, by: a, track: 'Spa', league, said, belt, ...(x ? { f: { pair: x } } : {}) }));
+    }
+    for (const t of belts) expect(t, t).not.toMatch(/title/i); for (const p of [...PERKS.show, ...PERKS.sport]) expect(`${p.title} ${p.text}`).not.toMatch(/title/i);
+    for (const x of [...REPLY, ...JUMPS]) { all.push(x.text); expect(foul(x.text)).toBeUndefined(); }
     for (let turn = 0; turn < 12; turn++) for (const kept of [true, false]) { const c = claim({ id: `c${turn}`, turn, name: 'Ann Alder', about: { name: 'Bob Birch' }, where: 'Spa', kept, league: 'L1', pf: { pair: pair([1, 2]) } }); all.push(c.text.replace(/^\S+ \| /, ''), c.take!); }
     for (let turn = 0; turn < 6; turn++) for (const x of [pair([1, 3]), pair([1, 1]), pair([0, 0], 2), undefined]) all.push(soloTake(x, { a: 'Ann Alder', b: 'Bob Birch', track: turn % 2 ? 'Spa' : '' }, turn).replace('|', ' '));
     for (const t of all) if (t) { expect(t, t).not.toMatch(/undefined|NaN|  | ,|\.\.|[–—{}|]|\b(he|him|his|she|her|hers)\b/i); expect(robot(t.replace(/\n+/g, ' ')), t).toBeUndefined(); expect(foul(t), t).toBeUndefined(); }
-    expect(new Set(all).size).toBeGreaterThan(200);
+    expect(new Set(all).size).toBeGreaterThan(60);
     // Everything somebody can be asked before a race has four answers, from calm to loud, and only the boldest one is a prediction.
     for (let i = 0; i < 30; i++) { const q = soloAsk({ key: 'bob', name: 'Bob' }, 'Spa', `s${i}`); expect(q.answers.map((a) => a.tone)).toEqual([-2, -1, 1, 2]); expect(q.answers.map((a) => a.does)).toEqual([undefined, undefined, undefined, 'beat']); for (const a of [q.text, ...q.answers.map((a) => a.text)]) expect(a).not.toMatch(/[{}–—]/); }
     expect(verdictAsk({ a: 'Ann', b: 'Bob', front: 'Ann', back: 'Bob', claim: false, belt: true }, 'Spa').text).toBe('Ann and Bob race each other for the belt at Spa. Who would you back?');
+    const who = (key: string) => ({ key, name: key }), q = dayAsk({ track: 'Spa', won: who('Ann'), up: who('Bob'), near: who('Ann') })!; expect(q.answers.map((x) => x.who)).toEqual(['Bob', 'Ann', undefined]); expect(q.answers.at(-1)!.tone).toBe(2); expect(dayAsk({ track: 'Spa', won: who('Ann') })).toBeUndefined();
   });
   it('nobody in the press sounds like a machine', () => {
     expect(robot("That's not ambition, that's a rounding error.")).toBeTruthy(); expect(robot("Fifth isn't bad luck. It's where they are.")).toBeTruthy(); expect(robot('Talks. It is always talks, here and everywhere.')).toBe('staccato');

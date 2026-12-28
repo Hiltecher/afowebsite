@@ -6,7 +6,7 @@ export type Race = { top: { place: number; name: string; team: string }[]; out: 
 export type Results = { round: number; track: string; leagues: { league: 'L1' | 'L2'; races: Race[] }[] };
 export type Board = { ok: true; trial?: boolean; round: number | null; track: string | null; limits: { minStake: number; maxStake: number; maxPicks: number; roundCoins: number }; next: { round: number; track: string; opens: number } | null; leagues: { league: 'L1' | 'L2'; state: string; lock: number; due?: number | null; markets: Market[] }[]; results?: Results | null };
 export type Bet = { id: number; round: number; labels: string[]; outs: (string | null)[] | null; stake: number; odds: number; q: number; status: 'open' | 'won' | 'lost' | 'void'; paid: number; note?: string | null; name?: string };
-export type Me = { ok: true; name: string; coins: number; place: number; players: number; bets: Bet[]; barred: string[]; over?: Over | null };
+export type Me = { ok: true; /** Why he can't bet, if he can't. */ locked?: string; name: string; coins: number; place: number; players: number; bets: Bet[]; barred: string[]; over?: Over | null };
 export type Row = { name: string; coins: number; right: number; of: number };
 type Bad = { ok: false; error: string; odds?: number; status: number };
 

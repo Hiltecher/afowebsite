@@ -13,32 +13,26 @@ import { BACK, backQuestion, bondLabel, bossFair, bossLabel, bossQuestions, type
 import { guess, kindOf, type Kind as Sort } from './desk';
 import { headline } from './headline';
 import { foul } from './clean';
-import { brand, callers, goal, has, judge, soloAsk, STEP, targetFor, verdictAsk, type Side, type Target } from './fame';
+import { dayAsk, JUMPS, REPLY, SILENCE, sideOf, soloAsk, verdictAsk } from './fame';
 import { FACTS, driverFacts, pairFacts, teamFacts, type Facts } from './facts';
 import { ACCEPT, CHALLENGE, label, moodOf, ordinal, questions, REPLIES, tidy, type Answer, type Question, type Story, type Tone } from './press';
 
-export type Settings = { mode: 'off' | 'hidden' | 'open'; /** Off until each practice server has a spare car for them. */ trials: boolean; rumourDays: number; waitDays: number; trialLaps: number; trialDays: number; pressDays: number; duckLimit: number; answersToShow: number; quoteLength: number; /** Hours between two private messages to the same person. */ messageHours: number; /** What a personality brings: sponsors, one-on-ones and verdicts. Off until Mano says so. */ perks?: boolean; /** Days before a race that the press come for those. */ mediaDays?: number };
+export type Settings = { mode: 'off' | 'hidden' | 'open'; /** Off until each practice server has a spare car for them. */ trials: boolean; rumourDays: number; waitDays: number; trialLaps: number; trialDays: number; pressDays: number; duckLimit: number; answersToShow: number; quoteLength: number; /** Hours between two private messages to the same person. */ messageHours: number; /** What only a showman and only a sportsman can do (fame.ts). Off until Mano says so. */ perks?: boolean; /** Days before a race that the press come for those. */ mediaDays?: number };
 export type When = 'now' | 'next';
 export type Offer = { id: string; key: string; /** How many deals he had made by then: a newer one is what this led to. */ deals: number; level: 'bosses' | 'everyone'; when: When; at: number; until: number; state: 'on' | 'cold' | 'done' | 'off'; to?: string };
 /** A driver's name linked with a team, in public. */
 export type Rumour = { id: string; key: string; deals: number; team: string; when: When; at: number; until: number; state: 'waiting' | 'talks' | 'denied' | 'cold' | 'done' | 'off'; /** When the team said something about it. */ answered?: number; ended?: number };
 /** A contract on the table, from the offer until it is official or off. `ref`: the bot's proposal. `turn`: which one of all it was. */
 export type Deal = Omit<Pending, 'agreed'> & { id: string; at: number; turn: number; /** How many deals he had by then. */ made: number; agreed?: number; ended?: number; state: 'offered' | 'agreed' | 'done' | 'off' };
-/** One or two brands that want a driver. `up`: it is a bigger one, while he has a sponsor already. */
-export type Bid = { id: string; key: string; league: League; side: Side; at: number; until: number; options: { brand: string; target: Target }[]; up?: true; state: 'asked' | 'taken' | 'no' | 'cold' };
-/** A personal sponsor. `strikes`: targets he missed that they forgave. */
-export type Sponsor = { id: string; key: string; league: League; side: Side; brand: string; at: number; target?: Target; hits: number; strikes: number; nervous?: true; ended?: number };
-/** What the press write about it. */
-export type Stir = { id: string; key: string; league: League; brand: string; what: 'signed' | 'bigger' | 'hit' | 'missed' | 'quiet'; at: number; turn: number; goal?: string; old?: string; side: Side };
 /** A private conversation between a driver and a team. */
 export type Talk = { id: string; key: string; deals: number; team: string; when: When; from: 'boss' | 'driver'; at: number; until: number; state: 'asked' | 'yes' | 'no' | 'cold' | 'done' | 'off'; rumour?: string };
 export type Trial = { id: string; key: string; team: string; league: League; from: 'boss' | 'driver'; at: number; until: number; state: 'asked' | 'on' | 'done' | 'no' | 'cold' | 'closed'; track?: string; laps: number; best: number | null; /** The team's quickest driver over the same days, if one of them set a lap. */ mate?: { key: string; best: number }; quickest?: number };
-export type Call = { id: string; league: League; round: number; from: string; to: string; line: string; back?: string; at: number; state: 'asked' | 'on' | 'no' | 'cold' | 'off' | 'done'; /** Null: level, or one of them didn't start. */ winner?: string | null; void?: true; belt?: 'took' | 'kept'; /** Who lost it. */ beltFrom?: string; /** When it was accepted, and when it was settled. */ on?: number; ended?: number };
-export type Belt = { id: League; holder: string | null; since: number; defences: number; ducks: number; past: { key: string; round: number; defences: number }[] };
+export type Call = { id: string; league: League; round: number; from: string; to: string; line: string; back?: string; at: number; state: 'asked' | 'on' | 'no' | 'cold' | 'off' | 'done'; /** Null: level, or one of them didn't start. */ winner?: string | null; void?: true; belt?: 'took' | 'kept'; /** Who lost it. */ beltFrom?: string; /** When it was accepted, and when it was settled. */ on?: number; ended?: number; /** The best sportsman of the last round goes for the belt: nobody called anybody, and nobody can say no. The track he earned it at. */ shot?: string; /** When a showman turned it down or never answered. That is a story. */ ducked?: number };
+export type Belt = { id: League; holder: string | null; since: number; defences: number; ducks: number; past: { key: string; round: number; defences: number }[]; /** How the last fight for it came about. The next one goes the other way. */ last?: 'call' | 'shot' };
 export type Ask = { id: string; key: string; league: League; round: number; track: string; until: number; list: Question[]; done: number; reply?: string; /** The boss's quote this is about, if the answer stands on its own. */ from?: string; /** The team he drives for. */ of?: string; /** For the boss of this team, not a driver. The key is then `team:` and its name. */ boss?: string; /** Only this boss may answer: it is about him. */ only?: string; /** He is asked to choose between these two. */ pair?: [string, string] };
 export type Quote = { id: string; key: string; league: League; round: number; track: string; q: string; text: string; tone: Tone; at: number; about?: string; reply?: { text: string; tone: Tone; at: number }; down?: true; /** The team he spoke for or drove for that day. */ team?: string;
   /** Said by a team boss. `by`: his name, if he is a driver too. */ boss?: true; by?: string; /** A public promise that `about` keeps his seat, and the day it was broken. */ safe?: true; broken?: string; /** Is his team looking for a driver for next season? */ looking?: boolean; /** Where his team will finish, and whether it did. */ target?: number; met?: boolean;
-  /** The sponsor he had when he said it, for the photo. */ sp?: string; /** He said he would finish ahead of `about` in that round. */ claim?: 'open' | 'kept' | 'missed' | 'void'; settled?: number; /** The two he was asked to choose between. */ pair?: [string, string];
+  /** He said he would finish ahead of `about` in that round. */ claim?: 'open' | 'kept' | 'missed' | 'void'; settled?: number; /** The two he was asked to choose between. */ pair?: [string, string];
   /** Which question it was (questions.ts, owners.ts). */ on?: string; /** The boss's quote it answers. */ from?: string; /** An administrator wants no jokes around this one. */ plain?: true };
 /** Something public that says how a driver gets on with his team, -3 to 3. */
 export type Bond = { id: string; key: string; team: string; by: number; why: string; at: number };
@@ -53,9 +47,9 @@ type Mark = { id: string; at: number };
 type Pace = { id: string; session: string; track: string; laps: number; best: number | null };
 /** Somebody new in charge of a team, kept for good: a team only remembers who is there now. */
 type Chief = { id: string; team: string; key?: string; name: string; old?: string; back?: true; since: string };
-type Papers = { offer: Offer; rumour: Rumour; deal: Deal; bid: Bid; sponsor: Sponsor; stir: Stir; talk: Talk; trial: Trial; call: Call; belt: Belt; ask: Ask; quote: Quote; bond: Bond; watch: Watch; chief: Chief; fact: { id: string; f: Facts; v?: number }; said: Said; news: News; note: Note; mute: Mute; mark: Mark; pace: Pace; fake: RoundFacts & { id: string } };
+type Papers = { offer: Offer; rumour: Rumour; deal: Deal; talk: Talk; trial: Trial; call: Call; belt: Belt; ask: Ask; quote: Quote; bond: Bond; watch: Watch; chief: Chief; fact: { id: string; f: Facts; v?: number }; said: Said; news: News; note: Note; mute: Mute; mark: Mark; pace: Pace; fake: RoundFacts & { id: string } };
 type Kind = keyof Papers;
-const KINDS: Kind[] = ['offer', 'rumour', 'deal', 'bid', 'sponsor', 'stir', 'talk', 'trial', 'call', 'belt', 'ask', 'quote', 'bond', 'watch', 'chief', 'fact', 'said', 'news', 'note', 'mute', 'mark', 'pace', 'fake'];
+const KINDS: Kind[] = ['offer', 'rumour', 'deal', 'talk', 'trial', 'call', 'belt', 'ask', 'quote', 'bond', 'watch', 'chief', 'fact', 'said', 'news', 'note', 'mute', 'mark', 'pace', 'fake'];
 export type Store = { all(): { kind: string; id: string; body: string }[]; put(kind: string, id: string, body: string): void; drop(kind: string, id: string): void };
 export type Out = { now(): number; id(): string };
 /** Who is asking. `key`: the driver he is. `teams`: the teams he runs. */
@@ -128,7 +122,7 @@ export class Hub {
   // ---------- What people do ----------
   act(me: Person, a: { do: string; [k: string]: unknown }): Reply {
     const id = String(a.id ?? ''), key = String(a.key ?? ''), team = String(a.team ?? ''), ok = a.yes === true, when: When = a.when === 'now' ? 'now' : 'next';
-    const driver = ['open', 'close', 'rumour', 'dropRumour', 'answerTalk', 'call', 'answerCall', 'dropCall', 'sponsor', 'noSponsor'].includes(a.do) || ((a.do === 'answer' || a.do === 'skip') && !me.teams.length);
+    const driver = ['open', 'close', 'rumour', 'dropRumour', 'answerTalk', 'call', 'answerCall', 'dropCall', 'jump'].includes(a.do) || ((a.do === 'answer' || a.do === 'skip') && !me.teams.length);
     if (driver && !me.key) return no('Only drivers can do this.');
     switch (a.do) {
       case 'open': return this.open(me, a.level === 'everyone' ? 'everyone' : 'bosses', when);
@@ -147,8 +141,7 @@ export class Hub {
       case 'dropCall': return this.dropCall(me, id);
       case 'answer': return this.answer(me, id, Number(a.pick), a.text);
       case 'skip': return this.skip(me, id);
-      case 'sponsor': return this.sign(me, id, String(a.brand ?? ''));
-      case 'noSponsor': return this.noSponsor(me, id);
+      case 'jump': return this.jump(me, id, Number(a.pick), a.text);
       case 'takeDown': return this.takeDown(me, id, a.part === 'reply');
       case 'messages': return this.messages(me.id, ok) ? yes('You will get Discord messages again.') : yes('No more Discord messages. Everything still shows up here.');
       case 'plain': return this.plain(me, id, ok);
@@ -165,6 +158,7 @@ export class Hub {
     const now = this.out.now(), old = this.offerOf(me.key!), name = this.nameOf(me.key!);
     if (old && old.level === level && old.when === when) return yes();
     if (level === 'everyone' && old?.level !== 'everyone') { const w = this.wait(me.key!, 'offer'); if (w) return no(w); }
+    if (level === 'bosses' && this.s.perks && this.sideOf(me.key!) !== 'sport') return no('Only a sportsman can do this in private. You can still tell everyone.');
     if (old) this.save('offer', { ...old, state: 'off' });
     this.save('offer', { id: this.out.id(), key: me.key!, deals: this.made(me.key!), level, when, at: now, until: now + this.s.rumourDays * DAY, state: 'on' });
     // The boss he drives for hears it only when everybody does, and only then does it change how they get on.
@@ -318,6 +312,8 @@ export class Hub {
     if (!race) return no(`There are no ${leagueName(l)} rounds left this season.`);
     if (!line) return no('Pick what you want to say first.');
     if (from === to) return no("You can't call yourself out.");
+    if (this.s.perks && this.sideOf(from) !== 'show') return no('Only a showman can call somebody out. Your answers in the press pen decide which side you are on.');
+    if (this.shotTurn(l) && this.belt(l).holder === to) return no(`It's the turn of the sportsmen to go for the belt at ${race.track}. ${rival} can be called out again after that.`);
     if (!this.leagues(from).includes(l)) return no(`You have no ${leagueName(l)} seat.`);
     if (!this.racer(to) || !this.leagues(to).includes(l)) return no(`${rival} has no ${leagueName(l)} seat.`);
     if (!this.racer(to)!.id) return no(`${rival} has no Discord account on record, so they could never answer.`);
@@ -335,12 +331,12 @@ export class Hub {
     const c = this.p.call.get(id), track = c && this.grid.races.find((r) => r.round === c.round)?.track;
     if (!c || c.to !== me.key || c.state !== 'asked') return no('That call-out is over already.');
     if (this.next(c.league)?.round !== c.round) return no('Too late. Qualifying has started.');
-    if (!ok) { this.save('call', { ...c, state: 'no' }); this.tell({ key: c.from }, `${this.nameOf(c.to)} turned your call-out down.`); this.duck(c); return yes('They have been told.'); }
+    if (!ok) { const story = this.story_(c.to); this.save('call', { ...c, state: 'no', ...story }); if (this.s.perks) this.say(c.to, SILENCE); this.tell({ key: c.from }, `${this.nameOf(c.to)} turned your call-out down.`); this.duck(c); return yes(story.ducked ? 'They have been told, and so have the press.' : 'They have been told.'); }
     if (!line) return no('Pick what you want to say first.');
     for (const k of [c.from, c.to]) if (this.busy(c.league, c.round, k)) return no(k === me.key ? `You already have a call-out for ${track}.` : `${this.nameOf(k)} already has one for ${track}.`);
     this.save('call', { ...c, state: 'on', back: line.text, on: this.out.now() }); this.say(c.to, line.tone);
     if (this.belt(c.league).holder === c.to) this.save('belt', { ...this.belt(c.league), ducks: 0 });
-    for (const o of this.list('call', (o) => o.league === c.league && o.round === c.round && o.state === 'asked' && [o.from, o.to].some((k) => k === c.from || k === c.to))) { this.save('call', { ...o, state: 'off' }); const k = o.from === c.from || o.from === c.to ? o.to : o.from; this.tell({ key: k }, `Your call-out with ${this.nameOf(k === o.from ? o.to : o.from)} is off. They are racing somebody else for it.`, false); }
+    this.clear(c);
     this.tell({ key: c.from }, `${this.nameOf(c.to)} took your call-out for ${track}: "${line.text}"`);
     return yes("It's on. Everyone can see it in the Race Centre.");
   }
@@ -367,15 +363,35 @@ export class Hub {
     const team = a.of ?? this.teamAt(a.key, a.league, a.round), felt = (id: string) => { if (said.bond && team) this.felt(a.key, team, said.bond, `"${text}"`, id); };
     if (was) { felt(`${was.id}:reply`); this.save('quote', { ...was, reply: { text, tone: said.tone, at: now } }); this.tell(was.boss ? { team: was.team } : { key: was.key }, `${this.nameOf(a.key)} answered what you said: "${text}"`); }
     else {
-      const quote = this.save('quote', { id: this.out.id(), key: a.key, league: a.league, round: a.round, track: a.track, q: q.text, text, tone: said.tone, at: now, on: q.id, ...(a.from ? { from: a.from } : {}), ...(q.rival ? { about: q.rival } : {}), ...(team ? { team } : {}), ...(this.sponsorOf(a.key) ? { sp: this.sponsorOf(a.key)!.brand } : {}), ...(said.does === 'beat' && q.rival ? { claim: 'open' as const } : {}), ...(a.pair ? { pair: a.pair } : {}) }); felt(quote.id);
+      const quote = this.save('quote', { id: this.out.id(), key: a.key, league: a.league, round: a.round, track: a.track, q: q.text, text, tone: said.tone, at: now, on: q.id, ...(a.from ? { from: a.from } : {}), ...(said.who ?? q.rival ? { about: said.who ?? q.rival } : {}), ...(team ? { team } : {}), ...(said.does === 'beat' && q.rival ? { claim: 'open' as const } : {}), ...(a.pair ? { pair: a.pair } : {}) }); felt(quote.id);
       const where = a.track ? ` after ${a.track}` : q.id.startsWith('solo') ? ' by Loose Wheelnut' : ''; for (const k of a.pair ?? []) this.tell({ key: k }, `${this.nameOf(a.key)} was asked who wins between the two of you, and said: "${text}"`, false);
+      if (said.who) this.tell({ key: said.who }, `${this.nameOf(a.key)} picked you as the driver of the day at ${a.track}.`);
       // Whoever was named may answer back, once.
-      if (q.rival && this.racer(q.rival)?.id) { this.save('ask', { id: this.out.id(), key: q.rival, league: a.league, round: a.round, track: a.track, until: Math.max(a.until, now + 2 * DAY), done: 0, reply: quote.id, list: [{ id: 'reply', text: `${this.nameOf(a.key)} was asked about you${where}, and said: "${text}" Your answer?`, answers: REPLIES }] }); this.tell({ key: q.rival }, `${this.nameOf(a.key)} was asked about you${where}, and said: "${text}" You can answer in the press pen.`); }
+      if (q.rival && this.racer(q.rival)?.id) { this.save('ask', { id: this.out.id(), key: q.rival, league: a.league, round: a.round, track: a.track, until: Math.max(a.until, now + 2 * DAY), done: 0, reply: quote.id, list: [{ id: 'reply', text: `${this.nameOf(a.key)} was asked about you${where}, and said: "${text}" Your answer?`, answers: this.replies() }] }); this.tell({ key: q.rival }, `${this.nameOf(a.key)} was asked about you${where}, and said: "${text}" You can answer in the press pen.`); }
     }
     this.save('ask', { ...a, done: a.done + 1 });
     return yes(a.done + 1 < a.list.length ? undefined : was ? 'Your answer is out.' : "That's all from the press. You can read it back in Paddock Talk.");
   }
-  private skip(me: Person, id: string): Reply { const a = this.p.ask.get(id); if (!a || !this.mine(me, a)) return no('The press have gone home.'); this.save('ask', { ...a, done: a.done + 1 }); return yes(); }
+  private skip(me: Person, id: string): Reply { const a = this.p.ask.get(id); if (!a || !this.mine(me, a)) return no('The press have gone home.'); this.save('ask', { ...a, done: a.done + 1 }); if (this.s.perks && a.reply && a.list[a.done].id === 'reply') { this.say(a.key, SILENCE); return yes('You let it go.'); } return yes(); }
+  private replies = () => (this.s.perks ? REPLY : REPLIES);
+  /** How many more times he can join in this week, and what he can't answer twice. */
+  private jumpsLeft(key: string) { const l = this.list('quote', (q) => q.on === 'jump' && q.key === key && !q.down); return { left: Math.max(0, 3 - l.filter((q) => this.out.now() - q.at < 7 * DAY).length), had: l.map((q) => q.from!) }; }
+  /** A showman says something about what somebody else said. Whoever he answers gets to let it go or hit back. */
+  private jump(me: Person, id: string, pick: number, own: unknown): Reply {
+    const now = this.out.now(), q = this.p.quote.get(id), said = JUMPS[pick], mine = this.jumpsLeft(me.key!); if (!this.s.perks) return no("That button isn't known. Please load the page again.");
+    if (this.sideOf(me.key!) !== 'show') return no('Only a showman can jump in on what somebody else says.');
+    if (!q || q.down || q.on === 'jump') return no("That quote isn't there any more."); if (!said) return no('Pick an answer first.');
+    if (q.key === me.key || (q.boss && this.runs(me, q.team!))) return no('Those are your own words.'); if (now - q.at > this.s.pressDays * DAY) return no('That one is old news. Pick something newer.');
+    if (mine.had.includes(id)) return no('You have had your say on this one.'); if (!mine.left) return no('That was three times this week. The press want to hear somebody else as well.');
+    if (this.list('quote', (x) => x.on === 'jump' && x.from === id && !x.down).length >= 3) return no('Three drivers have jumped in on this one already.');
+    const text = own === undefined || own === null ? said.text : tidy(own, this.s.quoteLength); if (text.length < 2) return no('Write a few words, or use the answer as it is.');
+    const bad = text === said.text ? undefined : foul(text, [...this.grid.racers.map((r) => r.name), ...this.grid.teams.map((t) => t.name)]); if (bad) return no(`The press won't print "${bad}". Change that and try again.`);
+    const team = this.teamIn(me.key!, q.league), who = this.speaker(q); this.say(me.key!, said.tone);
+    const x = this.save('quote', { id: this.out.id(), key: me.key!, league: q.league, round: q.round, track: q.track, q: `${who.charAt(0).toUpperCase()}${who.slice(1)} said: "${q.text}"`, text, tone: said.tone, at: now, on: 'jump', from: id, ...(q.boss ? {} : { about: q.key }), ...(team ? { team } : {}) }), told = `${this.nameOf(me.key!)} jumped in on what you said: "${text}"`;
+    if (q.boss) this.tell({ team: q.team }, told);
+    else if (this.racer(q.key)?.id) { this.save('ask', { id: this.out.id(), key: q.key, league: q.league, round: q.round, track: q.track, until: now + 3 * DAY, done: 0, reply: x.id, list: [{ id: 'reply', text: `${told} Your answer?`, answers: REPLY }] }); this.tell({ key: q.key }, `${told} Let it go or hit back in the press pen.`); }
+    return yes('You have had your say. It is under their words in Paddock Talk.');
+  }
   /** Who said it, as in "what Hax said". */
   private speaker = (q: Quote) => (q.boss ? q.by ?? `the boss of ${q.team}` : this.nameOf(q.key));
   private wasSaid = (q: Quote) => (q.boss ? { team: q.team } : { key: q.key });
@@ -432,7 +448,7 @@ export class Hub {
     const put = (key: string, list: Question[], reply?: string) => // an answer to words about him goes under them; one to words about the team stands on its own
       this.save('ask', { id: this.out.id(), key, league: a.league, round: a.round, track: a.track, until: now + this.s.pressDays * DAY, done: 0, list, of: team, ...(reply ? { reply } : { from: quote.id }) });
     if (him?.id && !(this.bossesOf(team).includes(him.id))) {
-      put(him.key, [/^(took|returned)\b/.test(q.id) ? backQuestion('after', team, text, a.round + quote.id.length) : here ? backQuestion(hard ? 'pushed' : 'backed', team, text, a.round + quote.id.length) : { id: 'reply', text: `The boss of ${team} was asked about you, and said: "${text}" Your answer?`, answers: REPLIES }], quote.id);
+      put(him.key, [/^(took|returned)\b/.test(q.id) ? backQuestion('after', team, text, a.round + quote.id.length) : here ? backQuestion(hard ? 'pushed' : 'backed', team, text, a.round + quote.id.length) : { id: 'reply', text: `The boss of ${team} was asked about you, and said: "${text}" Your answer?`, answers: this.replies() }], quote.id);
       this.tell({ key: him.key }, `${here ? `Your team boss at ${team}` : `The boss of ${team}`} was asked about you, and said: "${text}" You can answer in the press pen.`);
     } else if (!about) for (const r of his) {
       // Not after every word he says: once a week is enough.
@@ -600,63 +616,47 @@ export class Hub {
     for (const o of this.list('offer', live)) { const t = signed(o); if (t) this.save('offer', { ...o, state: 'done', to: t }); else if (now >= o.until) { this.save('offer', { ...o, state: 'cold' }); this.tell({ key: o.key }, 'Two weeks and no deal, so you are off the market. You can open up again any time.'); } }
     for (const t of this.list('talk', live)) { if (signed(t, t.team)) this.save('talk', { ...t, state: 'done' }); else if (now >= t.until) { this.save('talk', { ...t, state: 'cold' }); if (t.state === 'yes') this.tell({ key: t.key }, `Nothing came of the talks with ${t.team}.`, false); } }
     for (const t of this.list('trial', (t) => now >= t.until)) { if (t.state === 'on') { if (t.best && t.laps >= 3) this.endTrial(t); else { this.save('trial', { ...t, state: 'cold' }); this.tell({ key: t.key }, `Your trial for ${t.team} ran out before you set enough laps.`); this.tell({ team: t.team }, `${this.nameOf(t.key)}'s trial ran out before they set enough laps.`, false); } } else if (t.state === 'asked' || t.state === 'done') this.save('trial', { ...t, state: 'cold' }); }
-    for (const c of this.list('call', (c) => c.state === 'asked')) { const race = this.grid.races.find((r) => r.round === c.round); if (!race || now >= race.lock[c.league] || this.raced(c.league, c.round)) { this.save('call', { ...c, state: 'cold' }); this.tell({ key: c.from }, `${this.nameOf(c.to)} never answered your call-out.`, false); this.duck(c); } }
+    for (const c of this.list('call', (c) => c.state === 'asked')) { const race = this.grid.races.find((r) => r.round === c.round); if (!race || now >= race.lock[c.league] || this.raced(c.league, c.round)) { this.save('call', { ...c, state: 'cold', ...this.story_(c.to) }); this.tell({ key: c.from }, `${this.nameOf(c.to)} never answered your call-out.`, false); this.duck(c); } }
     for (const r of this.rounds().filter((r) => r.final)) this.finished(r, now);
     if (this.s.perks) this.fame(now);
     this.watchBosses(now); this.keepChiefs(); this.kept(); this.keepFacts(); this.happened(now); this.interviews(now);
   }
   // ---------- What a personality brings (fame.ts) ----------
-  private sponsorOf = (key: string) => this.list('sponsor', (s) => s.key === key && !s.ended)[0];
-  private bidOf = (key: string) => this.list('bid', (b) => b.key === key && b.state === 'asked')[0];
-  private taken = (l: League) => [...this.list('sponsor', (s) => s.league === l && !s.ended).map((s) => s.brand), ...this.list('bid', (b) => b.league === l && b.state === 'asked').flatMap((b) => b.options.map((o) => o.brand))];
-  private stir(s: Pick<Stir, 'key' | 'league' | 'brand' | 'what' | 'goal' | 'old' | 'side'>) { this.save('stir', { ...s, id: this.out.id(), at: this.out.now(), turn: Math.max(-1, ...this.list('stir').map((x) => x.turn)) + 1 }); }
+  /** Which side somebody is on. Nobody is on any side while this is switched off. */
+  private sideOf = (key: string) => (this.s.perks ? sideOf(this.mood(key)) : undefined);
+  /** Turning somebody down is only news when a showman does it. */
+  private story_ = (key: string) => (this.sideOf(key) === 'show' ? { ducked: this.out.now() } : {});
+  /** The last fight for the belt was a call-out, so the next one belongs to the best sportsman of the last round. */
+  private shotTurn = (l: League) => !!this.s.perks && !!this.belt(l).holder && this.belt(l).last === 'call' && !!this.contender(l);
+  /** The best sportsman of the last round, who gets a shot at the belt. Not somebody who has a call-out already. */
+  private contender(l: League): { key: string; track: string } | undefined {
+    const race = this.next(l), last = this.rounds(l).filter((r) => r.final).at(-1), holder = this.belt(l).holder; if (!race || !last) return undefined;
+    const at = (r: Racer) => { const f = finish(last, r.key); return typeof f === 'number' ? f : 99; };
+    const best = this.grid.racers.filter((r) => r.id && r.key !== holder && at(r) < 99 && this.sideOf(r.key) === 'sport' && this.leagues(r.key).includes(l) && !this.busy(l, race.round, r.key)).sort((a, b) => at(a) - at(b))[0]; return best && { key: best.key, track: last.track };
+  }
+  /** Gives the shot at the belt, in the round that belongs to the sportsmen, or two days before the race when nobody has called the holder out. */
+  private shots(l: League, now: number) {
+    const race = this.next(l), b = this.belt(l), last = this.rounds(l).at(-1); if (!race?.track || !b.holder || !last?.final || !this.leagues(b.holder).includes(l) || this.busy(l, race.round, b.holder)) return;
+    if (b.last !== 'call' && (race.lock[l] - now > 2 * DAY || this.list('call', (c) => c.league === l && c.round === race.round && c.state === 'asked' && c.to === b.holder).length)) return;
+    const who = this.contender(l); if (!who) return; const c: Call = { id: this.out.id(), league: l, round: race.round, from: who.key, to: b.holder, line: '', at: now, on: now, state: 'on', shot: who.track }; this.save('call', c); this.clear(c);
+    this.tell({ key: who.key }, `You were the best placed sportsman at ${who.track}, so you have earned a belt challenge. Finish ahead of ${this.nameOf(b.holder)} at ${race.track} and the ${leagueName(l)} belt is yours.`, 'now');
+    this.tell({ key: b.holder }, `${this.nameOf(who.key)} has earned a belt challenge against you. Finish ahead of them at ${race.track} to keep it. You can't turn this one down.`, 'now');
+  }
+  /** Two drivers have each other for a round, so whatever else they were asked is off. */
+  private clear(c: Call) { for (const o of this.list('call', (o) => o.league === c.league && o.round === c.round && o.state === 'asked' && [o.from, o.to].some((k) => k === c.from || k === c.to))) { this.save('call', { ...o, state: 'off' }); const k = o.from === c.from || o.from === c.to ? o.to : o.from; this.tell({ key: k }, `Your call-out with ${this.nameOf(k === o.from ? o.to : o.from)} is off. They are racing somebody else for it.`, false); } }
   /** Whoever he is up against: the one he has a call-out with, or else the driver next to him in the championship. */
   private foe(key: string, l: League, round: number): string | undefined {
     const c = this.list('call', (c) => c.league === l && c.round === round && c.state === 'on' && (c.from === key || c.to === key))[0]; if (c) return c.from === key ? c.to : c.from;
     const t = this.grid.table[l].map((x) => x.key), i = t.indexOf(key), can = (k?: string) => (k && this.racer(k)?.seats.some((s) => s.league === l && s.role === 'main') ? k : undefined); return i < 0 ? undefined : can(t[i - 1]) ?? can(t[i + 1]) ?? can(t[i - 2]);
   }
-  private aimFor(key: string, l: League, side: Side, which: number): Target | undefined {
-    const n = this.next(l); if (!n) return undefined; const finishes = this.rounds(l).map((r) => finish(r, key)).filter((f): f is Finish => f !== undefined), rival = this.foe(key, l, n.round);
-    return targetFor(side, which, { from: n.round, left: this.grid.races.filter((r) => r.round >= n.round).length, ...(n.track ? { track: n.track } : {}), finishes, ...(rival ? { rival } : {}) });
-  }
-  private goalOf = (t: Target, over = false) => goal(t, t.rival ? this.nameOf(t.rival) : '', over);
-  private sign(me: Person, id: string, brandId: string): Reply {
-    const b = this.p.bid.get(id), o = b?.options.find((o) => o.brand === brandId), now = this.out.now(), had = this.sponsorOf(me.key!); if (!b || b.key !== me.key || b.state !== 'asked' || now >= b.until) return no('That offer is gone.'); if (!o) return no('Pick a sponsor first.');
-    this.save('bid', { ...b, state: 'taken' }); if (had) this.save('sponsor', { ...had, ended: now });
-    this.save('sponsor', { id: this.out.id(), key: b.key, league: b.league, side: b.side, brand: o.brand, at: now, target: o.target, hits: had?.hits ?? 0, strikes: 0 });
-    this.stir({ key: b.key, league: b.league, side: b.side, brand: o.brand, what: had ? 'bigger' : 'signed', goal: this.goalOf(o.target), ...(had ? { old: had.brand } : {}) });
-    return yes(`You and ${brand(o.brand)!.name} have a deal. Their logo is in your photos from now on.`);
-  }
-  private noSponsor(me: Person, id: string): Reply { const b = this.p.bid.get(id); if (!b || b.key !== me.key || b.state !== 'asked') return no('That offer is gone already.'); this.save('bid', { ...b, state: 'no' }); return yes(b.up ? `You stay with ${brand(this.sponsorOf(b.key)?.brand)?.name ?? 'your sponsor'}.` : 'Turned down. Others may call in a week.'); }
   private fame(now: number) {
-    for (const s of this.list('sponsor', (s) => !s.ended)) {
-      const v = this.mood(s.key).v, name = brand(s.brand)?.name ?? '', end = (what: 'missed' | 'quiet', text: string) => { this.save('sponsor', { ...s, ended: now }); this.stir({ key: s.key, league: s.league, side: s.side, brand: s.brand, what, ...(what === 'missed' && s.target ? { goal: this.goalOf(s.target, true) } : {}) }); for (const b of this.list('bid', (b) => b.key === s.key && b.state === 'asked')) this.save('bid', { ...b, state: 'cold' }); this.save('mark', { id: `bid:${s.key}`, at: now }); this.tell({ key: s.key }, text); };
-      if (!has(v, s.side, STEP.leave)) { end('quiet', `${name} have ended your sponsorship. They signed a ${s.side === 'show' ? 'showman' : 'sportsman'}, and that isn't how you come across any more.`); continue; }
-      let x = s; const nervous = !has(v, s.side, STEP.deal);
-      if (nervous !== !!s.nervous) { const { nervous: _n, ...rest } = x; x = nervous ? { ...rest, nervous: true } : rest; this.save('sponsor', x); if (nervous) this.tell({ key: s.key }, `${name} are getting nervous about you. ${s.side === 'show' ? 'They want somebody louder.' : 'They want somebody calmer.'}`); }
-      if (!x.target) { const t = this.aimFor(x.key, x.league, x.side, x.hits); if (t) this.save('sponsor', { ...x, target: t }); continue; }
-      const { is } = judge(x.target, x.key, x.side, this.rounds(x.league)); if (!is) continue;
-      const next = this.aimFor(x.key, x.league, x.side, x.hits + x.strikes + 1), was = this.goalOf(x.target, true), { target: _t, ...bare } = x, on = next ? { ...bare, target: next } : bare, then = next ? ` The next one: ${this.goalOf(next)}.` : '';
-      if (is === 'hit') {
-        this.save('sponsor', { ...on, hits: x.hits + 1, strikes: 0 }); this.stir({ key: x.key, league: x.league, side: x.side, brand: x.brand, what: 'hit', goal: was }); this.tell({ key: x.key }, `You did what ${name} asked: ${was}.${then}`);
-        const tier = brand(x.brand)!.tier, big = tier < 3 && next && callers(x.key, x.side, tier + 1, this.taken(x.league), `${x.key}:${x.hits}`, 1)[0]; if (big && !this.bidOf(x.key)) { this.save('bid', { id: this.out.id(), key: x.key, league: x.league, side: x.side, at: now, until: now + 5 * DAY, up: true, state: 'asked', options: [{ brand: big.id, target: this.aimFor(x.key, x.league, x.side, x.hits)! }] }); this.tell({ key: x.key }, `${big.name} saw that, and they want you. They are bigger than ${name}.`); }
-      } else if (x.side === 'show' || x.strikes) end('missed', `${name} have ended your sponsorship. The target was to ${was}.`);
-      else { this.save('sponsor', { ...on, strikes: 1 }); this.tell({ key: x.key }, `You missed the target ${name} set: ${was}. They are giving you another chance.${then}`); }
-    }
-    for (const b of this.list('bid', (b) => b.state === 'asked' && now >= b.until)) this.save('bid', { ...b, state: 'cold' });
-    for (const r of this.grid.racers) {
-      const m = this.mood(r.key), l = r.seats.find((s) => s.role === 'main' || s.role === 'reserve')?.league, side: Side = m.v > 0 ? 'show' : 'sport'; if (!r.id || !l || !m.shown || !has(m.v, side, STEP.deal) || this.sponsorOf(r.key) || this.bidOf(r.key) || !this.next(l) || now - (this.p.mark.get(`bid:${r.key}`)?.at ?? 0) < 7 * DAY) continue;
-      const who = callers(r.key, side, 1, this.taken(l), `${r.key}:${this.list('bid', (b) => b.key === r.key).length}`, 2); if (!who.length) continue;
-      this.save('mark', { id: `bid:${r.key}`, at: now }); this.save('bid', { id: this.out.id(), key: r.key, league: l, side, at: now, until: now + 5 * DAY, state: 'asked', options: who.map((b, i) => ({ brand: b.id, target: this.aimFor(r.key, l, side, i)! })) });
-      this.tell({ key: r.key }, who.length > 1 ? `${who[0].name} and ${who[1].name} both want to sponsor you. Pick one in your Motorhome.` : `${who[0].name} want to sponsor you. The offer is in your Motorhome.`);
-    }
-    for (const l of LEAGUES) this.beforeRace(l, now);
+    for (const l of LEAGUES) { this.shots(l, now); this.beforeRace(l, now); }
   }
   /** In the week of a race, Loose Wheelnut wants the loudest driver, and CCB News want somebody to judge the fight everybody is talking about. */
   private beforeRace(l: League, now: number) {
     const race = this.next(l); if (!race?.track || race.lock[l] - now > (this.s.mediaDays ?? 6) * DAY) return;
     const at = `${l}:${race.round}`, seat = (r: Racer) => r.seats.find((s) => s.league === l && (s.role === 'main' || s.role === 'reserve')), last = (what: string) => this.list('mark', (m) => m.id.startsWith(`${what}was:${l}:`))[0]?.id.split(':')[2];
-    const pick = (what: string, side: Side, not: string[] = []) => { const all = this.grid.racers.filter((r) => r.id && seat(r) && !not.includes(r.key) && this.mood(r.key).shown && has(this.mood(r.key).v, side, STEP.press)).sort((a, b) => (this.mood(b.key).v - this.mood(a.key).v) * (side === 'show' ? 1 : -1) || (a.key < b.key ? -1 : 1)); return all.find((r) => r.key !== last(what)) ?? all[0]; };
+    const pick = (what: string, side: 'show' | 'sport', not: string[] = []) => { const all = this.grid.racers.filter((r) => r.id && seat(r) && !not.includes(r.key) && this.sideOf(r.key) === side).sort((a, b) => (this.mood(b.key).v - this.mood(a.key).v) * (side === 'show' ? 1 : -1) || (a.key < b.key ? -1 : 1)); return all.find((r) => r.key !== last(what)) ?? all[0]; };
     const put = (what: string, r: Racer, q: Question, pair?: [string, string]) => { for (const m of this.list('mark', (m) => m.id.startsWith(`${what}was:${l}:`))) this.drop('mark', m.id); this.save('mark', { id: `${what}was:${l}:${r.key}`, at: now }); this.save('mark', { id: `${what}:${at}`, at: now }); this.save('ask', { id: this.out.id(), key: r.key, league: l, round: race.round, track: '', until: race.lock[l], list: [q], done: 0, of: seat(r)!.team, ...(pair ? { pair } : {}) }); };
     if (!this.p.mark.has(`solo:${at}`)) { const r = pick('solo', 'show'), foe = r && this.foe(r.key, l, race.round); if (r && foe) { put('solo', r, soloAsk({ key: foe, name: this.nameOf(foe) }, race.track, `${r.key}:${at}`)); this.tell({ key: r.key }, `Loose Wheelnut wants a one-on-one with you before ${race.track}. Nobody else in ${leagueName(l)} gets one.`); } }
     if (!this.p.mark.has(`verdict:${at}`)) {
@@ -665,6 +665,15 @@ export class Hub {
       put('verdict', r, verdictAsk({ a: this.nameOf(two[0]), b: this.nameOf(two[1]), front: this.nameOf(front), back: this.nameOf(back), claim: !!said, belt: !said && [c.from, c.to].includes(this.belt(l).holder ?? '') }, race.track), [two[0], two[1]]);
       this.tell({ key: r.key }, `CCB News want your verdict on ${this.nameOf(two[0])} against ${this.nameOf(two[1])} at ${race.track}.`);
     }
+  }
+  /** After a round, one sportsman of the league names his driver of the day for CCB News. */
+  private dayOfDay(r: RoundFacts, now: number) {
+    const l = r.league, was = this.list('mark', (m) => m.id.startsWith(`daywas:${l}:`))[0], all = this.grid.racers.map((x) => ({ x, f: finish(r, x.key) })).filter((x): x is { x: Racer; f: number } => typeof x.f === 'number').sort((a, b) => a.f - b.f);
+    const calm = all.filter(({ x }) => x.id && this.sideOf(x.key) === 'sport').sort((a, b) => this.mood(a.x.key).v - this.mood(b.x.key).v || (a.x.key < b.x.key ? -1 : 1)), him = calm.find((c) => c.x.key !== was?.id.split(':')[2]) ?? calm[0]; if (!him) return;
+    const t = this.grid.table[l].map((x) => x.key), who = (x?: { x: Racer }) => (x && x.x.key !== him.x.key ? { key: x.x.key, name: x.x.name } : undefined), rise = (x: { x: Racer; f: number }) => (t.includes(x.x.key) ? t.indexOf(x.x.key) + 1 - x.f : 0);
+    const up = all.filter((x) => x.x.key !== him.x.key && rise(x) >= 3 && x.f > 1 && x.f <= 10).sort((a, b) => rise(b) - rise(a))[0], i = all.indexOf(him), q = dayAsk({ track: r.track, won: who(all[0]?.f === 1 ? all[0] : undefined), up: who(up), near: who(all[i - 1] ?? all[i + 1]) }); if (!q) return;
+    if (was) this.drop('mark', was.id); this.save('mark', { id: `daywas:${l}:${him.x.key}`, at: now });
+    this.save('ask', { id: this.out.id(), key: him.x.key, league: l, round: r.round, track: r.track, until: now + this.s.pressDays * DAY, list: [q], done: 0, ...(this.teamAt(him.x.key, l, r.round) ? { of: this.teamAt(him.x.key, l, r.round) } : {}) }); this.tell({ key: him.x.key }, `CCB News want to know who your driver of the day was at ${r.track}.`);
   }
   /** Whether what they said before a race came true. Nobody is held to it when one of them didn't start, or when he didn't finish himself. */
   private claims(r: RoundFacts, now: number) {
@@ -695,6 +704,7 @@ export class Hub {
     if (this.p.mark.has(id)) return;
     this.save('mark', { id, at: now });
     if (!date || now - Date.parse(`${date}T20:00:00Z`) > (this.s.pressDays + 2) * DAY) return; // switched on long after that round: the press have gone home
+    if (this.s.perks) this.dayOfDay(r, now);
     for (const key of new Set(r.races.flatMap((x) => Object.keys(x.place)))) {
       if (!this.racer(key)?.id) continue;
       const used = newest(this.list('mark', (m) => m.id.startsWith(`asked:${key}:`))).map((m) => m.id.split(':')[2]), list = questions(this.story(r, key), used, 2, `${key}:${id}`);
@@ -705,8 +715,8 @@ export class Hub {
   }
   private settle(c: Call, w: string | null | undefined, track: string) {
     const a = this.nameOf(c.from), b = this.nameOf(c.to), done: Call = { ...c, state: 'done', winner: w ?? null, ended: this.out.now(), ...(w === undefined ? { void: true as const } : {}) };
-    if (!w) { this.save('call', done); for (const [k, o] of [[c.from, b], [c.to, a]] as const) this.tell({ key: k }, w === undefined ? `Your call-out with ${o} is off, because one of you didn't start.` : `You and ${o} finished level at ${track}. Nobody wins that one.`); return; }
-    const l = w === c.from ? c.to : c.from, belt = this.belt(c.league), inIt = belt.holder === null || belt.holder === c.from || belt.holder === c.to;
+    if (!w) { this.save('call', done); for (const [k, o] of [[c.from, b], [c.to, a]] as const) this.tell({ key: k }, w === undefined ? c.shot ? `Your race with ${o} for the belt is off, because one of you didn't start.` : `Your call-out with ${o} is off, because one of you didn't start.` : `You and ${o} finished level at ${track}. Nobody wins that one.`); return; }
+    const l = w === c.from ? c.to : c.from, belt = { ...this.belt(c.league), last: c.shot ? 'shot' as const : 'call' as const }, inIt = belt.holder === null || belt.holder === c.from || belt.holder === c.to;
     if (inIt) {
       if (belt.holder === w) { done.belt = 'kept'; this.save('belt', { ...belt, defences: belt.defences + 1, ducks: 0 }); }
       else { done.belt = 'took'; if (belt.holder) done.beltFrom = belt.holder; this.save('belt', { ...belt, holder: w, since: c.round, defences: 0, ducks: 0, past: belt.holder ? [...belt.past, { key: belt.holder, round: belt.since, defences: belt.defences }] : belt.past }); }
@@ -724,10 +734,9 @@ export class Hub {
   stale = false;
   private fact = (id: string, make: () => Facts): { f?: Facts } => { const f = this.known(id) ?? (this.stale ? {} : make()); return Object.values(f).some(Boolean) ? { f } : {}; };
   private dayOf = (t: number) => new Date(t).toISOString().slice(0, 10);
-  private quoteFacts = (q: Quote): Facts => { const g = this.grid, at = this.dayOf(q.at), round = q.track ? q.round : undefined; return q.pair ? { pair: pairFacts(g, q.pair[0], q.pair[1], q.league, undefined, at) } : q.boss ? { team: teamFacts(g, q.team!, round, at), ...(q.about ? { about: driverFacts(g, q.about, undefined, undefined, at) } : {}) } : { driver: driverFacts(g, q.key, q.league, round, at), ...(q.about && q.on?.startsWith('solo') ? { pair: pairFacts(g, q.key, q.about, q.league, undefined, at) } : {}) }; };
+  private quoteFacts = (q: Quote): Facts => { const g = this.grid, at = this.dayOf(q.at), round = q.track ? q.round : undefined; return q.pair ? { pair: pairFacts(g, q.pair[0], q.pair[1], q.league, undefined, at) } : q.boss ? { team: teamFacts(g, q.team!, round, at), ...(q.about ? { about: driverFacts(g, q.about, undefined, undefined, at) } : {}) } : { driver: driverFacts(g, q.key, q.league, round, at), ...(q.about && q.on === 'day' ? { about: driverFacts(g, q.about, q.league, round, at) } : {}), ...(q.about && q.on?.startsWith('solo') ? { pair: pairFacts(g, q.key, q.about, q.league, undefined, at) } : {}) }; };
   private callFacts = (c: Call): Facts => ({ pair: pairFacts(this.grid, c.from, c.to, c.league, c.state === 'done' ? c.round : undefined, this.dayOf(this.callAt(c))) });
   private moveFacts = (key: string, team: string, l: League, at: number): Facts => ({ driver: driverFacts(this.grid, key, l, undefined, this.dayOf(at)), team: teamFacts(this.grid, team, undefined, this.dayOf(at)) });
-  private stirFacts = (s: Stir): Facts => ({ driver: driverFacts(this.grid, s.key, s.league, undefined, this.dayOf(s.at)) });
   private claimFacts = (q: Quote): Facts => ({ pair: pairFacts(this.grid, q.key, q.about!, q.league, q.round, this.dayOf(q.settled!)) });
   private dealFacts = (d: Deal) => this.moveFacts(d.key, d.team, this.racer(d.key)?.seats[0]?.league ?? d.league, d.at);
   /** Keeps the background of everything that has happened since last time. Afterwards it never changes. */
@@ -737,7 +746,7 @@ export class Hub {
     for (const q of this.list('quote', (q) => !q.down)) keep(`q:${q.id}`, this.quoteFacts(q));
     for (const c of this.list('call', (c) => !c.void && (c.state === 'on' || c.state === 'done'))) keep(`c:${c.id}:${c.state}`, this.callFacts(c));
     for (const r of this.list('rumour', (r) => r.state !== 'off')) keep(`r:${r.id}`, this.moveFacts(r.key, r.team, this.racer(r.key)?.seats[0]?.league ?? 'L1', r.at));
-    for (const s of this.list('stir')) keep(`s:${s.id}`, this.stirFacts(s)); for (const q of this.list('quote', (q) => !q.down && (q.claim === 'kept' || q.claim === 'missed'))) keep(`k:${q.id}`, this.claimFacts(q));
+    for (const c of this.list('call', (c) => !!c.ducked)) keep(`y:${c.id}`, this.callFacts(c)); for (const q of this.list('quote', (q) => !q.down && (q.claim === 'kept' || q.claim === 'missed'))) keep(`k:${q.id}`, this.claimFacts(q));
     for (const d of this.list('deal')) keep(`d:${d.id}`, this.dealFacts(d));
     for (const o of this.list('offer', (o) => o.state === 'on')) keep(`o:${o.id}`, { driver: driverFacts(this.grid, o.key, undefined, undefined, this.dayOf(o.at)) });
     for (const m of this.transfers()) keep(`m:${m.id}`, this.moveFacts(m.key, m.team, m.league, m.at)); for (const b of this.chiefs()) keep(`b:${teamKey(b.team)}:${b.date}`, { team: teamFacts(this.grid, b.team, undefined, b.date) });
@@ -783,7 +792,7 @@ export class Hub {
   /** Everything that happened between two moments, as the feed needs it. Nothing is ever thrown away, so it goes back to the first day. */
   private between(from: number, to: number) {
     const inside = (t: number) => t >= from && t < to;
-    return { settled: this.list('call', (c) => c.state === 'done' && !c.void && inside(this.callAt(c))).map(this.showCall), rumours: this.list('rumour', (r) => r.state !== 'off' && !live(r) && inside(r.at)).map(this.showRumour), deals: this.list('deal', (d) => !!d.ended && inside(d.at)).map(this.showDeal), stirs: this.list('stir', (s) => inside(s.at)).map(this.showStir), claims: this.list('quote', (q) => !q.down && !!q.settled && q.claim !== 'void' && inside(q.settled)).map(this.showClaim), moves: this.transfers(from, to), chiefs: this.chiefs(from, to) };
+    return { settled: this.list('call', (c) => c.state === 'done' && !c.void && inside(this.callAt(c))).map(this.showCall), rumours: this.list('rumour', (r) => r.state !== 'off' && !live(r) && inside(r.at)).map(this.showRumour), deals: this.list('deal', (d) => !!d.ended && inside(d.at)).map(this.showDeal), ducks: this.list('call', (c) => !!c.ducked && inside(c.ducked)).map(this.showDuck), claims: this.list('quote', (q) => !q.down && !!q.settled && q.claim !== 'void' && inside(q.settled)).map(this.showClaim), moves: this.transfers(from, to), chiefs: this.chiefs(from, to) };
   }
   /** The next page of old posts: what was there before the moment `before`. `since` is where the page after that begins, 0 when there is none. */
   older(before: number) {
@@ -806,20 +815,19 @@ export class Hub {
     for (const r of [...can].sort((a, b) => a.name.localeCompare(b.name))) add(r.key, '');
     return [...out].map(([k, why]) => ({ key: k, name: this.nameOf(k), team: this.racer(k)?.seats.find((s) => s.league === l)?.team, why, free: !race || !this.busy(l, race.round, k) }));
   }
-  private showCall = (c: Call) => ({ id: c.id, league: c.league, round: c.round, track: this.grid.races.find((r) => r.round === c.round)?.track ?? '', state: c.state, a: this.side(c.from, c.league, c.line), b: this.side(c.to, c.league, c.back), winner: c.winner ?? null, holds: this.belt(c.league).holder, void: !!c.void, at: this.callAt(c), /** Which one it was, of all that were ever accepted. */ turn: this.list('call', (o) => !!o.on && (o.on < (c.on ?? 0) || (o.on === c.on && o.id < c.id))).length, ...(c.state === 'on' || c.state === 'done' ? this.fact(`c:${c.id}:${c.state}`, () => this.callFacts(c)) : {}), belt: c.belt ?? null, stake: c.state === 'on' || c.state === 'asked' ? [c.from, c.to].includes(this.belt(c.league).holder ?? '') || !this.belt(c.league).holder : false });
+  private showCall = (c: Call) => ({ id: c.id, league: c.league, round: c.round, track: this.grid.races.find((r) => r.round === c.round)?.track ?? '', state: c.state, a: this.side(c.from, c.league, c.line), b: this.side(c.to, c.league, c.back), winner: c.winner ?? null, ...(c.shot ? { shot: c.shot } : {}), holds: this.belt(c.league).holder, void: !!c.void, at: this.callAt(c), /** Which one it was, of all that were ever accepted. */ turn: this.list('call', (o) => !!o.on && (o.on < (c.on ?? 0) || (o.on === c.on && o.id < c.id))).length, ...(c.state === 'on' || c.state === 'done' ? this.fact(`c:${c.id}:${c.state}`, () => this.callFacts(c)) : {}), belt: c.belt ?? null, stake: c.state === 'on' || c.state === 'asked' ? [c.from, c.to].includes(this.belt(c.league).holder ?? '') || !this.belt(c.league).holder : false });
   private callAt = (c: Call) => (c.state === 'done' ? c.ended ?? this.dayAfter(c) : c.on ?? c.at);
   private dayAfter = (c: Call) => { const d = this.dateOf(c.round); return d ? Date.parse(`${d}T12:00:00Z`) + DAY : c.at; };
   private side = (key: string, l: League, line?: string) => { const m = this.mood(key); return { key, name: this.nameOf(key), team: this.teamIn(key, l), line, ...(m.shown ? { mood: { v: Math.round(m.v), says: m.says } } : {}) }; };
   private teamIn = (key: string, l: League) => (this.racer(key)?.seats.find((s) => s.league === l) ?? this.racer(key)?.seats[0])?.team;
-  private showQuote = (q: Quote, turns = this.turns()) => { const x = this.sort(q), up = x.from && this.p.quote.get(x.from); return { id: q.id, key: q.key, name: q.boss ? q.by ?? `The ${q.team} boss` : this.nameOf(q.key), team: q.boss || !q.track ? q.team ?? this.teamAt(q.key, q.league, q.round) : this.teamAt(q.key, q.league, q.round), league: q.league, round: q.round, track: q.track, q: q.q, text: q.text, tone: q.tone, at: q.at, ...(q.about ? { about: { key: q.about, name: this.nameOf(q.about) } } : {}), ...(q.reply ? { reply: q.reply.text } : {}), ...(q.boss ? { boss: true as const } : {}), ...(q.sp ? { sp: q.sp } : {}), ...(q.pair ? { pair: q.pair.map((k) => ({ key: k, name: this.nameOf(k) })) } : {}), ...(q.safe ? { safe: true as const } : {}), ...(q.broken ? { broken: q.broken } : {}),
+  private showQuote = (q: Quote, turns = this.turns()) => { const x = this.sort(q), up = x.from && this.p.quote.get(x.from); return { id: q.id, key: q.key, name: q.boss ? q.by ?? `The ${q.team} boss` : this.nameOf(q.key), team: q.boss || !q.track ? q.team ?? this.teamAt(q.key, q.league, q.round) : this.teamAt(q.key, q.league, q.round), league: q.league, round: q.round, track: q.track, q: q.q, text: q.text, tone: q.tone, at: q.at, ...(q.about ? { about: { key: q.about, name: this.nameOf(q.about) } } : {}), ...(q.reply ? { reply: q.reply.text } : {}), ...(q.boss ? { boss: true as const } : {}), ...(q.pair ? { pair: q.pair.map((k) => ({ key: k, name: this.nameOf(k) })) } : {}), ...(q.safe ? { safe: true as const } : {}), ...(q.broken ? { broken: q.broken } : {}),
     kind: q.broken ? 'broken' as const : x.sort, turn: turns.get(q.id) ?? 0, ...(x.on ? { on: x.on, ...headline({ on: x.on, q: q.q, text: q.text, boss: q.boss, name: q.about && this.nameOf(q.about), team: q.team, track: q.track, target: q.target }) } : {}), ...this.fact(`q:${q.id}`, () => this.quoteFacts(q)), ...(up && !up.down ? { from: up.id } : {}), ...(q.reply ? { replyAt: q.reply.at } : {}), ...(q.plain ? { plain: true as const } : {}), ...(q.target ? { target: q.target } : {}) }; };
   private showQuotes = (l: Quote[]) => { const t = this.turns(); return l.map((q) => this.showQuote(q, t)); };
   private showBelt = (l: League) => { const b = this.belt(l); return { league: l, holder: b.holder && { key: b.holder, name: this.nameOf(b.holder), team: this.teamIn(b.holder, l) }, defences: b.defences, since: this.track(b.since), past: b.past.slice(-8).reverse().map((p) => ({ key: p.key, name: this.nameOf(p.key), team: this.teamIn(p.key, l), since: this.track(p.round), defences: p.defences })) }; };
   private track = (round: number) => this.grid.races.find((r) => r.round === round)?.track ?? null;
   private showRumour = (r: Rumour) => ({ id: r.id, key: r.key, name: this.nameOf(r.key), from: this.homeTeam(r.key) ?? null, team: r.team, league: this.grid.teams.find((t) => t.name === r.team)?.league ?? 'L1', ...(this.racer(r.key)?.seats[0] ? { home: this.racer(r.key)!.seats[0].league } : {}), when: r.when, at: r.at, turn: this.list('rumour', (o) => o.at < r.at || (o.at === r.at && o.id < r.id)).length, state: r.state, ...(r.answered ?? r.ended ? { at2: r.ended ?? r.answered } : {}), ...(this.talked(r) ? { talked: true as const } : {}), ...this.fact(`r:${r.id}`, () => this.moveFacts(r.key, r.team, this.racer(r.key)?.seats[0]?.league ?? 'L1', r.at)) });
-  private showStir = (s: Stir) => ({ id: s.id, key: s.key, name: this.nameOf(s.key), team: this.teamIn(s.key, s.league) ?? null, league: s.league, brand: s.brand, what: s.what, side: s.side, at: s.at, turn: s.turn, ...(s.goal ? { goal: s.goal } : {}), ...(s.old ? { old: s.old } : {}), ...this.fact(`s:${s.id}`, () => this.stirFacts(s)) });
+  private showDuck = (c: Call) => ({ id: c.id, league: c.league, track: this.grid.races.find((r) => r.round === c.round)?.track ?? '', who: this.side(c.to, c.league), by: this.side(c.from, c.league, c.line), said: c.state === 'no', belt: this.belt(c.league).holder === c.to, at: c.ducked!, turn: this.list('call', (o) => !!o.ducked && o.ducked < c.ducked!).length, ...this.fact(`y:${c.id}`, () => this.callFacts(c)) });
   private showClaim = (q: Quote) => ({ ...this.showQuote(q), kept: q.claim === 'kept', at2: q.settled!, where: this.grid.races.find((r) => r.round === q.round)?.track ?? '', pf: this.fact(`k:${q.id}`, () => this.claimFacts(q)).f });
-  private showSponsor = (s: Sponsor) => { const b = brand(s.brand)!, j = s.target && judge(s.target, s.key, s.side, this.rounds(s.league)); return { brand: s.brand, side: s.side, at: s.at, hits: s.hits, ...(s.target ? { goal: this.goalOf(s.target), done: j!.done, of: s.target.count } : {}), what: b.what, name: b.name }; };
   /** Never why it is off, or who said no. */
   private showDeal = (d: Deal) => ({
     id: d.id, key: d.key, name: this.nameOf(d.key), team: d.team, league: d.league, role: d.role, state: d.state, at: d.at, at2: d.ended ?? d.agreed ?? d.at, turn: d.turn, from: d.from ?? this.homeTeam(d.key) ?? null, ...(this.racer(d.key)?.seats[0] ? { home: this.racer(d.key)!.seats[0].league } : {}), ...(d.agreed ? { agreed: true as const } : {}), ...(d.next ? { next: true as const } : {}), ...(d.stays ? { stays: true as const } : {}), ...(d.tracks ? { tracks: d.tracks } : {}),
@@ -836,7 +844,6 @@ export class Hub {
       open: this.list('offer', (o) => o.state === 'on' && o.level === 'everyone').map((o) => ({ key: o.key, name: this.nameOf(o.key), team: this.homeTeam(o.key) ?? null, league: this.racer(o.key)?.seats[0]?.league ?? null, when: o.when, at: o.at, ...this.fact(`o:${o.id}`, () => ({ driver: driverFacts(this.grid, o.key, undefined, undefined, this.dayOf(o.at)) })), asked: this.list('talk', (t) => t.key === o.key && t.from === 'boss' && live(t)).length })),
       rumours: newest(this.list('rumour', (r) => r.state !== 'off' && (live(r) || week(r.ended)))).map(this.showRumour),
       deals: this.list('deal', (d) => !d.ended || week(d.ended)).map(this.showDeal),
-      sponsors: Object.fromEntries(this.list('sponsor', (s) => !s.ended).map((s) => [s.key, this.showSponsor(s)])),
       moods: Object.fromEntries([...new Set(this.list('said').map((s) => s.key))].map((k) => [k, this.mood(k)] as const).filter(([k, m]) => m.shown && !k.startsWith('team:')).map(([k, m]) => [k, { v: Math.round(m.v), says: m.says }])),
       bosses: this.grid.teams.flatMap((t) => { const m = this.mood(`team:${t.name}`); return m.shown ? [{ team: t.name, v: Math.round(m.v), says: m.says }] : []; }),
       looking: [...this.word((q) => q.looking, 45)].filter(([, x]) => x).map(([t]) => t), targets: [...this.word((q) => (q.target ? { place: q.target, met: q.met ?? null } : undefined))].map(([team, x]) => ({ team, ...x })),
@@ -847,6 +854,8 @@ export class Hub {
     const on = this.list('call', (c) => c.state === 'on'); if (!on.length) return null; const round = Math.min(...on.map((c) => c.round));
     return { round, pairs: Object.fromEntries(LEAGUES.map((l) => [l, on.filter((c) => c.league === l && c.round === round).map((c) => [c.from, c.to])])) as Record<League, [string, string][]> };
   }
+  /** The drivers who can get into the Paddock Market, by account. Nothing while everybody can. */
+  loud(): string[] | null { return this.s.perks ? this.grid.racers.filter((r) => r.id && this.sideOf(r.key) === 'show').map((r) => r.id!).sort() : null; }
   /** Everything one person's Motorhome needs. */
   view(me: Person) {
     const r = this.racer(me.key), now = this.out.now();
@@ -864,7 +873,7 @@ export class Hub {
         talks: newest(this.list('talk', (t) => t.key === r.key && live(t))).map(talk), trials: newest(this.list('trial', (t) => t.key === r.key && on(t))).map(trial),
         calls: newest(this.list('call', (c) => (c.from === r.key || c.to === r.key) && ['asked', 'on', 'done', 'no'].includes(c.state))).sort((a, b) => ['asked', 'on'].indexOf(b.state) - ['asked', 'on'].indexOf(a.state)).slice(0, 8).map(this.showCall),
         press: asks(r.key),
-        ...(this.s.perks ? { fame: { sponsor: (() => { const s = this.sponsorOf(r.key); return s ? { ...this.showSponsor(s), nervous: !!s.nervous, strikes: s.strikes } : null; })(), bid: (() => { const b = this.bidOf(r.key); return b ? { id: b.id, side: b.side, up: !!b.up, until: b.until, options: b.options.map((o) => ({ brand: o.brand, goal: this.goalOf(o.target) })) } : null; })() } } : {}),
+        ...(this.s.perks ? { fame: { side: this.sideOf(r.key) ?? null, jumps: this.jumpsLeft(r.key) } } : {}),
         quotes: this.showQuotes(newest(this.list('quote', (q) => q.key === r.key && !q.down)).slice(0, 10)),
       },
       teams: me.teams.map((name) => ({
@@ -876,7 +885,7 @@ export class Hub {
       grid: this.grid.teams.filter((t) => t.bosses.length).map((t) => { const m = this.mood(`team:${t.name}`); return { name: t.name, league: t.league, boss: m.shown ? { v: Math.round(m.v), says: m.says } : null }; }),
       news: newest(this.list('news', (n) => n.to === me.key || me.teams.some((t) => n.to === `team:${t}`))).slice(0, 12).map((n) => ({ text: n.text, at: n.at })),
       ...(me.admin ? { said: this.showQuotes(newest(this.list('quote', (q) => !q.down)).slice(0, 150)) } : {}),
-      lines: { challenge: CHALLENGE.map((a) => a.text), accept: ACCEPT.map((a) => a.text), tones: CHALLENGE.map((a) => a.tone) },
+      ...(this.s.perks ? { jumps: JUMPS } : {}), lines: { challenge: CHALLENGE.map((a) => a.text), accept: ACCEPT.map((a) => a.text), tones: CHALLENGE.map((a) => a.tone) },
     };
   }
 
@@ -894,8 +903,8 @@ export class Hub {
     this.tick(); this.grid = { ...this.grid, races: was };
     return yes(`${race.track} is done. The result is made up.`);
   }
-  /** An old answer that only counts for the bar. For the demo. */
-  once(key: string, tone: number, at: number) { if (this.s.mode !== 'open') this.save('said', { id: this.out.id(), key, tone, at } as Papers['said']); }
+  /** Puts something in the book as if it had happened before. For the demo. */
+  put<K extends Kind>(kind: K, body: Papers[K]) { if (this.s.mode !== 'open') this.save(kind, body); }
   /** Sets laps for whoever is on a trial. */
   madeLaps(): Reply {
     const on = this.trialsOf((t) => t.state === 'on'); if (!on.length) return no('Nobody is on a trial right now.');

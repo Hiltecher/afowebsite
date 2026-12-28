@@ -9,14 +9,14 @@ const { driver } = Astro.props as { driver: DriverProfile };
 ---
 {hubMode !== 'off' && <Fragment><Look /><section class="mp" data-mood-of={keyOf(driver.name)} data-face={helmetOf(driver).left} data-api={hubApi} data-mode={hubMode} hidden={hubMode !== 'open'} aria-label="Personality"><div class="mp-in"></div></section></Fragment>}
 <style is:global>
-  .mp { background: #000; color: #fff; } .mp-in { max-width: 72rem; margin: 0 auto; padding: 1.5rem 1.25rem .5rem; min-height: 190px; } .mp .mb, .mp .sb { max-width: 44rem; } .mp .sb { margin: 1.75rem 0 1.25rem; }
+  .mp { background: #000; color: #fff; } .mp-in { max-width: 72rem; margin: 0 auto; padding: 1.5rem 1.25rem .5rem; min-height: 190px; } .mp .mb { max-width: 44rem; }
 </style>
 <script>
-  import { backer, bar, everyone, onSite } from '../../scripts/hub';
+  import { bar, everyone, onSite } from '../../scripts/hub';
   const s = document.querySelector<HTMLElement>('[data-mood-of]');
   if (s && (s.dataset.mode === 'open' || !onSite())) (async () => {
     const p = await everyone(s.dataset.api!, s.dataset.mode!); if (!p) { s.hidden = true; return; }
     const m = p.moods[s.dataset.moodOf!], b = m ? bar(m.v, m.says, s.dataset.face) : bar(0, 'Yet to face the press', s.dataset.face); if (!m) b.classList.add('quiet');
-    const sp = p.sponsors?.[s.dataset.moodOf!]; s.firstElementChild!.replaceChildren(b, ...(sp ? [backer(sp)] : [])); s.hidden = false;
+    s.firstElementChild!.replaceChildren(b); s.hidden = false;
   })();
 </script>

@@ -44,6 +44,7 @@ function teamWins(L: LeagueData) {
 }
 type Row = { round: number; league: League; state: State; lock: number; doc: RoundDoc };
 type Trial = { id: string; at: number; lock: number };
+const LOCKED = "Drivers can only bet here as a showman. Your answers in the press pen decide which side you're on.";
 type TeamCrew = { team: string; league: League; drivers: { key: string; name: string; id?: string }[] };
 export type Role = { id: string; name: string; permissions?: string };
 export type Person = { id: string; name: string; roles: string[]; permissions?: string };
@@ -201,7 +202,7 @@ export class Engine {
     const duels = JSON.parse((await this.out.kv.get(`hub:pairs:${this.s.mode}`).catch(() => null)) || 'null') as { round: number; pairs: Record<League, [string, string][]> } | null;
     if (duels?.round === race.round && duels.pairs[league]?.length) Object.assign(input, { called: duels.pairs[league] });
     const made = hash(JSON.stringify(input));
-    this.blobIf('crews', JSON.stringify(crews));
+    this.blobIf('crews', JSON.stringify(crews)); this.blobIf('loud', (await this.out.kv.get(`hub:loud:${this.s.mode}`).catch(() => null)) || 'null');
     if (made === doc.made) return;
     if (this.rows(race.round).find((x) => x.league === league)?.state !== old?.state) return; // called off or locked while we looked
     const { markets, sims } = makeBoard({ ...input, old: doc.markets });
@@ -416,6 +417,8 @@ export class Engine {
     const rows = this.current();
     return { mine: mine.length > 0, keys, teams: mine.map((c) => c.team), racing: (race) => { const f = rows.find((r) => r.league === race.slice(0, 2))?.doc.field ?? []; return keys.filter((k) => f.includes(k)); } };
   }
+  /** A driver only gets in as a showman, once the Motorhome says who they are. Everybody who doesn't race is always welcome. */
+  private shut(u: { id: string; name: string }): boolean { const l = JSON.parse(this.db.exec<{ meta: string }>("SELECT meta FROM blobs WHERE k = 'loud'")[0]?.meta || 'null') as string[] | null; return !!l && this.crewOf(u).mine && !l.includes(u.id); }
   /** Can this person take part? Members only; in hidden mode, administrators only. */
   async allowed(p: Person | null): Promise<Reply<{ admin: boolean }>> {
     if (!p) return no('Join the AFO Discord server first.', 403);
@@ -460,6 +463,7 @@ export class Engine {
     const found = legs.map((l) => this.pickRow(l));
     if (found.some((f) => f.row && !this.isOpen(f.row))) return no('Betting on this has closed.', 409);
     if (found.some((f) => !f.option)) return no('One of these picks is no longer on offer.', 409);
+    if (this.shut(u)) return no(LOCKED, 403);
     const why = against(legs, this.crewOf(u), this.s.driversMayBackRivals);
     if (why) return no(why, 403);
     const options = found.map((f) => f.option!), p = price(options, options.length > 1 ? this.loadSims(legs) : null, this.s);
@@ -503,7 +507,7 @@ export class Engine {
     this.enter(u);
     const bets = this.book.bets(this.name, { user: u.id });
     const crew = this.crewOf(u), ids = crew.mine ? this.current().flatMap((r) => r.doc.markets.flatMap((m) => m.options.map((o) => o.id))) : [], rows = this.rows_();
-    return { ok: true as const, name: u.name, coins: this.book.balance(this.name, u.id), place: rows.findIndex((r) => r.user === u.id) + 1, players: rows.length, over: this.over(bets), bets: bets.reverse().slice(0, 60).map((b) => this.shown(b)), barred: ids.filter((id) => against([id], crew, this.s.driversMayBackRivals)) };
+    return { ok: true as const, ...(this.shut(u) ? { locked: LOCKED } : {}), name: u.name, coins: this.book.balance(this.name, u.id), place: rows.findIndex((r) => r.user === u.id) + 1, players: rows.length, over: this.over(bets), bets: bets.reverse().slice(0, 60).map((b) => this.shown(b)), barred: ids.filter((id) => against([id], crew, this.s.driversMayBackRivals)) };
   }
   private rows_() { if (!this.tableCache || this.out.now() - this.tableCache.at > MIN) this.tableCache = { at: this.out.now(), rows: this.book.table(this.name) }; return this.tableCache.rows; }
   /** The coin table, and past seasons'. Names only: no account ever leaves here. */

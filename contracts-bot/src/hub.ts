@@ -103,6 +103,8 @@ export class HubDesk {
       this.hub.tick(); this.db.sessions.sweep(now);
       // The Paddock Market offers every accepted call-out as a head to head. Each mode has a list of its own, so a test never reaches the open market.
       const pairs = JSON.stringify(this.hub.pairs()); if (pairs !== this.db.get('pairs')) { await this.out.kv.put(`hub:pairs:${this.s.mode}`, pairs); this.db.set('pairs', pairs); }
+      // And who of the drivers may bet there. Null while everybody may.
+      const loud = JSON.stringify(this.hub.loud()); if (loud !== (this.db.get('loud') ?? 'null')) { await this.out.kv.put(`hub:loud:${this.s.mode}`, loud); this.db.set('loud', loud); }
       return { log, notes: await this.notes() };
     } finally { this.busy = false; }
   }

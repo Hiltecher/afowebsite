@@ -3,7 +3,7 @@
 import Look from './Look.astro';
 import PostLook from './PostLook.astro';
 import { hubApi, hubMode } from '../../lib/hub/art';
-import { MADE_UP, OUTLETS } from '../../lib/hub/outlets';
+import { OUTLETS } from '../../lib/hub/outlets';
 ---
 <Look /><PostLook />
 <div class="pk" data-paddock data-api={hubApi} data-mode={hubMode}>
@@ -11,7 +11,6 @@ import { MADE_UP, OUTLETS } from '../../lib/hub/outlets';
     {hubMode === 'hidden' && <p class="pk-demo">This is a preview. None of this really happened.</p>}
     <h1 class="display">Paddock Talk</h1>
     <p class="pk-lead">What drivers and team bosses are saying, and what the paddock press make of it.</p>
-    <p class="pn-made">{MADE_UP}</p>
     <div class="pk-grid">
       <div data-feed><p class="pk-wait" role="status">One moment.</p><noscript><p class="pk-wait">This page needs JavaScript switched on.</p></noscript></div>
       <aside>
@@ -22,7 +21,7 @@ import { MADE_UP, OUTLETS } from '../../lib/hub/outlets';
   </div>
 </div>
 <style is:global>
-  .pk { background: #000; color: #fff; font-weight: 500; } .pk h1 { font-size: clamp(4rem, 15vw, 9rem); font-weight: 900; } .pk-lead { margin-top: 1rem; font-size: 1.375rem; font-weight: 600; line-height: 1.35; max-width: 40ch; } .pk .pn-made { margin-top: .6rem; color: #d0d0d0; } .pk-demo { width: fit-content; margin-bottom: 1.5rem; padding: .3rem .8rem; background: #ffd500; color: #000; font-weight: 700; }
+  .pk { background: #000; color: #fff; font-weight: 500; } .pk h1 { font-size: clamp(4rem, 15vw, 9rem); font-weight: 900; } .pk-lead { margin-top: 1rem; font-size: 1.375rem; font-weight: 600; line-height: 1.35; max-width: 40ch; } .pk-demo { width: fit-content; margin-bottom: 1.5rem; padding: .3rem .8rem; background: #ffd500; color: #000; font-weight: 700; }
   .pk-grid { display: grid; gap: 4rem; margin-top: 2rem; } .pk-wait { font-size: 1.25rem; font-weight: 600; min-height: 60vh; } .pk-grid > * { min-width: 0; }
   .pk aside h2 { font-size: 2.5rem; font-weight: 900; } .pk aside ul { margin-top: 1.25rem; display: grid; gap: 1.35rem; } .pk aside li { display: flex; gap: .9rem; align-items: flex-start; } .pk aside p { line-height: 1.35; } .pk aside b { display: block; font-size: 1.125rem; font-weight: 700; } .pk aside q { display: block; font-weight: 600; } .pk aside p > span { display: block; color: #c9c9c9; }
   @media (min-width: 1000px) { .pk-grid { grid-template-columns: minmax(0, 40rem) minmax(16rem, 20rem); justify-content: space-between; } .pk aside { position: sticky; top: 6rem; align-self: start; } }

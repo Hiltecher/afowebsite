@@ -177,7 +177,7 @@ export function soloTake(x: PairFacts | undefined, o: { a: string; b: string; tr
   const s = surname(o.a), b = surname(o.b), at = o.track ? ` before ${o.track}` : '', known = !!x?.a.pts && !!x.b.pts, gap = known ? Math.abs(x!.a.pts! - x!.b.pts!) : 0, n = x?.duel, all = n ? n[0] + n[1] : 0, ahead = n && n[0] > n[1] ? s : b;
   return one([
     known && gap <= 30 && `I got ${o.a} on their own${at}, and I went straight for ${o.b}.|There's ${gap ? `only ${pts(gap)}` : 'nothing'} between them in the championship. If I were either of them I'd know exactly where the other one is on track the whole race, so I wanted to hear how ${s} sees it.`,
-    !!n && all >= 2 && n[0] !== n[1] && `I had five minutes with ${o.a}${at}, and I spent all of them on ${o.b}.|${ahead} has finished in front in ${num(Math.max(...n))} of their ${many(all, 'round')} this season. That sort of thing sits in the back of your head on a Saturday evening, and I think both of them know the number.`,
+    !!n && all >= 2 && n[0] !== n[1] && `I had five minutes with ${o.a}${at}, and I spent all of them on ${o.b}.|${ahead} has finished in front in ${Math.max(...n) === all ? `all ${num(all)}` : `${num(Math.max(...n))} of the ${num(all)}`} rounds they have both raced this season. That sort of thing sits in the back of your head on a Saturday evening, and I think both of them know the number.`,
     `I had one subject for ${o.a}${at}, and that was ${o.b}.|Most interviews in this paddock are about tyres and setups, and I nod off halfway through. I'd much rather hear a driver talk about the person they have to beat.`,
   ], turn)!;
 }
@@ -191,25 +191,23 @@ export function claimTake(kept: boolean, o: { a: string; b: string; track: strin
     `${o.b} has every right to enjoy that one.|If I were ${o.a} I'd shake hands, say well done and ask for another go. Nobody will remember it in a month if the next result is a good one.`,
   ], turn);
 }
-export function sponsorTake(what: string, d: DriverFacts | undefined, o: { name: string; brand: string; old?: string; side: 'show' | 'sport' }, turn: number): string | undefined {
-  const s = surname(o.name), B = o.brand, loud = o.side === 'show', next = d?.next?.[0], pos = d?.pts ? d.pos : undefined;
-  if (what === 'signed') return one(loud ? [
-    `I'd read the small print twice if I were ${s}.|A brand like ${B} wants a story every single race, and they'll be on the phone on Sunday morning if there isn't one. I'd still have signed it, because a lot of people are going to see that name.`,
-    `${B} have picked somebody who will give them something to work with.|I can see the posters already. ${s} has a target to hit now${next ? `, starting at ${next}` : ''}, and I'd practise for that before I did a single photo shoot.`,
-  ] : [
-    `I think ${B} and ${s} are a good match.|A brand like that wants somebody who turns up, brings the car home and shakes a few hands afterwards. Those contracts tend to last for years, so I'd look after this one.`,
-    `${s} has done well to get ${B} on board.|They don't put their name on just anybody, and they'll expect clean races for it. I'd take that over a bigger offer from somebody who drops you after one bad evening.`,
+/** The best sportsman against whoever holds the belt. */
+export function shotTake(x: PairFacts | undefined, o: { a: string; b: string; track: string; league: string; at: string }, turn: number): string | undefined {
+  const n = x?.duel, all = n ? n[0] + n[1] : 0, at = o.track ? ` at ${o.track}` : '';
+  return one([
+    `I'm a big fan of this, because ${o.a} never had to ask for it.|A good drive at ${o.at} was enough, and now ${o.b} has to deal with somebody who doesn't talk much. I'd be a bit nervous about that if I were wearing the belt.`,
+    `${o.b} doesn't get to choose this one, and I think that's how a belt should work.|I'd want to know where ${o.a} is on every lap${at}. The quiet ones are usually the hardest to read, and there won't be any warning in the press.`,
+    !!n && all >= 2 && n[0] >= n[1] && `I think the ${o.league} belt could be on the move${at}.|${o.a} has finished ahead of ${o.b} in ${num(n[0])} of their ${many(all, 'round')} this season, and hardly anybody has talked about it. I'd put them down as the favourite.`,
   ], turn);
-  if (what === 'bigger') return one([
-    `I'd have done exactly the same as ${s}.|${o.old ?? 'The old sponsor'} took a chance on them first, and I do feel a bit sorry for the people there. When a brand like ${B} rings, though, you pick up the phone.`,
+}
+/** A showman who said no. Only somebody near the front gets told off for it. */
+export function duckTake(x: PairFacts | undefined, o: { a: string; b: string; track: string; belt: boolean }, turn: number): string | undefined {
+  const pos = x?.b.pts ? x.b.pos : undefined, top = !!pos && pos <= TOP;
+  return one([
+    top && `I expected more from ${o.b}, to be honest.|They're ${th(pos!)} in the championship and they've had plenty to say this season. When somebody finally takes them up on it, I want to see them on the grid with a smile.`,
+    top && o.belt && `You can't hold a belt and pick your moments, and ${o.b} knows that.|One more of these and it's gone. I'd have taken ${o.a} on, because even losing it on track looks better than this.`,
+    `I'm sure ${o.b} has a reason, and I'd love to hear it.|${o.a} asked a fair question and deserves another go. I'd ask again before the next round and see if the answer is any different.`,
   ], turn);
-  if (what === 'hit') return one([
-    `${B} got what they paid for there, and I'm pleased for ${s}.|${!!pos && pos <= TOP ? `They're ${th(pos)} in the championship, so I'd expect bigger brands to have a look now.` : `It's a lot harder to do it when somebody is waiting for it.`} If I were ${s} I'd ask for a bit more money before the next target is agreed.`,
-  ], turn);
-  if (what === 'missed') return one([
-    `I think ${B} have given up on ${s} too quickly.|One result can go wrong for a hundred reasons, and they knew that when they signed. I'd expect somebody else to call before long.`,
-  ], turn);
-  return one([loud ? `I'm not surprised ${B} have gone.|They wanted headlines, and ${s} has been a lot more careful with the press lately. That's a perfectly good way to go racing, and there are other sponsors who like it better.` : `I'm not surprised ${B} have gone.|They like it quiet, and ${s} has been giving the press plenty to write about. I enjoy that, and I know a few louder brands who will as well.`], turn);
 }
 export function openTake(d: DriverFacts | undefined, name: string, turn: number): string | undefined {
   const s = surname(name), pos = d?.pts ? d.pos : undefined;

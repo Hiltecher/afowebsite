@@ -2,7 +2,7 @@
 // Pure, and only from public data: the same data always gives the same feed. Words that were really said are never touched, only put in.
 import type { Hub } from './engine';
 import type { OutletId } from './outlets';
-import { chief, claim, deal, match, move, open, rumour, sponsor, spoke, type Match, type Move, type Told } from './wire';
+import { chief, claim, deal, duck, match, move, open, rumour, spoke, type Match, type Move, type Told } from './wire';
 import { hash, leagueName } from './words';
 export { leagueName };
 
@@ -10,15 +10,15 @@ type All = ReturnType<Hub['open_']>;
 export type Source = Pick<All, 'quotes' | 'calls' | 'settled' | 'rumours' | 'deals' | 'open' | 'since' | 'past'>;
 export type Older = ReturnType<Hub['older']>;
 /** The feed with a page of old posts behind it. */
-export const withOlder = <T extends Source>(p: T, o: Older): T => ({ ...p, since: o.since, quotes: [...p.quotes, ...o.quotes], past: { settled: [...p.past.settled, ...o.past.settled], rumours: [...p.past.rumours, ...o.past.rumours], deals: [...(p.past.deals ?? []), ...(o.past.deals ?? [])], stirs: [...(p.past.stirs ?? []), ...(o.past.stirs ?? [])], claims: [...(p.past.claims ?? []), ...(o.past.claims ?? [])], moves: [...p.past.moves, ...o.past.moves], chiefs: [...p.past.chiefs, ...o.past.chiefs] } });
+export const withOlder = <T extends Source>(p: T, o: Older): T => ({ ...p, since: o.since, quotes: [...p.quotes, ...o.quotes], past: { settled: [...p.past.settled, ...o.past.settled], rumours: [...p.past.rumours, ...o.past.rumours], deals: [...(p.past.deals ?? []), ...(o.past.deals ?? [])], ducks: [...(p.past.ducks ?? []), ...(o.past.ducks ?? [])], claims: [...(p.past.claims ?? []), ...(o.past.claims ?? [])], moves: [...p.past.moves, ...o.past.moves], chiefs: [...p.past.chiefs, ...o.past.chiefs] } });
 type League = 'L1' | 'L2';
 type Quote = All['quotes'][number];
 export type Show = 'drivers' | 'bosses' | 'moves' | 'calls';
-export type Answered = { id: string; key: string; name: string; team?: string; text: string; at?: number; /** Which question it answers, if it had one of its own. */ q?: string };
+export type Answered = { id: string; key: string; name: string; team?: string; text: string; at?: number; /** Which question it answers, if it had one of its own. */ q?: string; /** A showman who joined in. */ jumped?: true; /** Who it answers, when that isn't whoever the post is about. */ to?: string };
 export type Post = {
   id: string; at: number; /** The newest thing in it, which is where it stands in the feed. */ last: number; outlet: OutletId; text: string; leagues: League[]; show: Show;
   /** The driver it is about, and who else. */ key?: string; about?: string; teams: string[];
-  body: { is: 'quote'; q: Quote } | { is: 'call'; c: All['calls'][number] } | { is: 'rumour'; r: All['rumours'][number] } | { is: 'deal'; d: All['deals'][number] } | { is: 'sponsor'; s: All['past']['stirs'][number] } | { is: 'claim'; q: All['past']['claims'][number] } | { is: 'open'; o: All['open'][number] } | { is: 'move'; m: All['past']['moves'][number] } | { is: 'chief'; c: All['past']['chiefs'][number] };
+  body: { is: 'quote'; q: Quote } | { is: 'call'; c: All['calls'][number] } | { is: 'rumour'; r: All['rumours'][number] } | { is: 'deal'; d: All['deals'][number] } | { is: 'duck'; k: All['past']['ducks'][number] } | { is: 'claim'; q: All['past']['claims'][number] } | { is: 'open'; o: All['open'][number] } | { is: 'move'; m: All['past']['moves'][number] } | { is: 'chief'; c: All['past']['chiefs'][number] };
   replies: Answered[]; echo?: { outlet: OutletId; text: string };
 };
 /** A story, and now and then what Loose Wheelnut thinks of it under it: one in `every`. */
@@ -31,7 +31,7 @@ export function feed(p: Source): Post[] {
   // ---------- What was said ----------
   for (const q of p.quotes) {
     if (q.from && here.has(q.from)) continue; // it stands under what it answers
-    const replies: Answered[] = [...(q.reply && q.about ? [{ id: `${q.id}:reply`, key: q.about.key, name: q.about.name, text: q.reply, ...(q.replyAt ? { at: q.replyAt } : {}) }] : []), ...p.quotes.filter((x) => x.from === q.id).map((x) => ({ id: x.id, key: x.key, name: x.name, team: x.team, text: x.text, at: x.at, q: x.q }))].sort((a, b) => (a.at ?? 0) - (b.at ?? 0));
+    const replies: Answered[] = [...(q.reply && q.about ? [{ id: `${q.id}:reply`, key: q.about.key, name: q.about.name, text: q.reply, ...(q.replyAt ? { at: q.replyAt } : {}) }] : []), ...p.quotes.filter((x) => x.from === q.id).flatMap((x) => [{ id: x.id, key: x.key, name: x.name, team: x.team, text: x.text, at: x.at, q: x.q, ...(x.on === 'jump' ? { jumped: true as const } : {}) }, ...(x.reply && x.about ? [{ id: `${x.id}:reply`, key: x.about.key, name: x.about.name, ...(x.about.key === q.key ? { team: q.team } : {}), text: x.reply, ...(x.replyAt ? { at: x.replyAt } : {}), to: x.name }] : [])])].sort((a, b) => (a.at ?? 0) - (b.at ?? 0));
     const id = `q-${q.id}`, s = story(id, spoke(q), 3);
     out.push({ id, at: q.at, last: Math.max(q.at, q.broken ? Date.parse(`${q.broken}T12:00:00Z`) : 0, ...replies.map((r) => r.at ?? 0)), ...s, leagues: [q.league], show: q.boss ? 'bosses' : 'drivers', ...(q.boss ? {} : { key: q.key }), ...(q.about ? { about: q.about.key } : {}), teams: some_([q.team, ...replies.map((r) => r.team)]), body: { is: 'quote', q }, replies });
   }
@@ -39,7 +39,7 @@ export function feed(p: Source): Post[] {
   for (const c of new Map([...p.past.settled, ...p.settled, ...p.calls].map((c) => [c.id, c])).values()) {
     if (c.void || !c.at || (c.state !== 'on' && c.state !== 'done')) continue;
     const id = `c-${c.id}`, on = c.state === 'on', won = c.winner === c.b.key ? [c.b, c.a] : [c.a, c.b], [a, b] = on ? [c.a, c.b] : won, kind: Match['kind'] = on ? 'call-on' : !c.winner ? 'call-level' : c.belt === 'took' ? 'belt-took' : c.belt === 'kept' ? 'belt-kept' : 'call-won';
-    const x = story(id, match({ id, turn: c.turn, a, b, track: c.track, league: c.league, f: c.f, kind, held: on && [c.a.key, c.b.key].includes(c.holds ?? '') }), 2);
+    const x = story(id, match({ id, turn: c.turn, a, b, track: c.track, league: c.league, f: c.f, kind, held: on && [c.a.key, c.b.key].includes(c.holds ?? ''), ...(c.shot ? { shot: c.shot } : {}) }), 2);
     out.push({ id, at: c.at, last: c.at, ...x, leagues: [c.league], show: 'calls', key: a.key, about: b.key, teams: some_([a.team, b.team]), body: { is: 'call', c }, replies: [] });
   }
   // ---------- Rumours, offers and moves ----------
@@ -54,7 +54,7 @@ export function feed(p: Source): Post[] {
     const id = `d-${d.id}`, leagues = some_([d.league, d.home]);
     out.push({ id, at: d.at2, last: d.at2, ...story(id, deal({ ...d, id, next: !!d.next, leagues }), 2), leagues, show: 'moves', key: d.key, teams: some_([d.team, d.from]), body: { is: 'deal', d }, replies: [] });
   }
-  for (const s of p.past.stirs ?? []) { const id = `s-${s.id}`; out.push({ id, at: s.at, last: s.at, ...story(id, sponsor({ ...s, id }), 2), leagues: [s.league], show: 'drivers', key: s.key, teams: some_([s.team]), body: { is: 'sponsor', s }, replies: [] }); }
+  for (const k of p.past.ducks ?? []) { const id = `y-${k.id}`; out.push({ id, at: k.at, last: k.at, ...story(id, duck({ ...k, id }), 2), leagues: [k.league], show: 'calls', key: k.who.key, about: k.by.key, teams: some_([k.who.team, k.by.team]), body: { is: 'duck', k }, replies: [] }); }
   // What somebody said would happen before a race, once it is over.
   for (const q of p.past.claims ?? []) if (q.about) { const id = `k-${q.id}`; out.push({ id, at: q.at2, last: q.at2, ...story(id, claim({ ...q, id, about: q.about }), 1), leagues: [q.league], show: 'drivers', key: q.key, about: q.about.key, teams: some_([q.team]), body: { is: 'claim', q }, replies: [] }); }
   for (const o of p.open) { const id = `o-${o.key}`, leagues = some_([o.league]); out.push({ id, at: o.at, last: o.at, ...story(id, open({ id, name: o.name, next: o.when === 'next', leagues, f: o.f }), 2), leagues, show: 'moves', key: o.key, teams: some_([o.team]), body: { is: 'open', o }, replies: [] }); }

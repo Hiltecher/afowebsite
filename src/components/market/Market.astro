@@ -324,7 +324,7 @@ const dress = await teamDress(), steps = [50, 100, 250].filter((x) => x <= setti
       return el('div', 'pm-bet', el('div', '', marked(b.status, `${b.name ? `${b.name}: ` : ''}${n > 1 ? `${n}-pick parlay` : b.labels[0]}`), end), n > 1 && el('ul', '', ...b.labels.map((_, k) => pick(k))), why && el('small', '', why), b.note && el('small', '', b.note));
     };
     function bets() { const l = me?.bets ?? [], o = l.filter((b) => b.status === 'open'), d = l.filter((b) => b.status !== 'open'); $('mine').hidden = $('jump').hidden = !me || !l.length; $('mine-list').replaceChildren(...o.map(line), ...d.slice(0, 20).map(line)); $('all').hidden = !other.length; $('all-list').replaceChildren(...other.slice(-40).reverse().map(line)); last(); }
-    async function mine() { if (!signedIn()) { me = null; return; } const r = await ask<Me>('me'); if (r.ok) me = r; else { if (r.status === 401) me = null; say(r.error); } top(); bets(); prices(); draw_(); }
+    async function mine() { if (!signedIn()) { me = null; return; } const r = await ask<Me>('me'); if (r.ok) { me = r; if (r.locked) say(r.locked); } else { if (r.status === 401) me = null; say(r.error); } top(); bets(); prices(); draw_(); }
     const out = () => { forget(); me = null; top(); bets(); if (hidden) { board = null; draw(); } };
     $('in').addEventListener('click', () => signIn(base)); $('out').addEventListener('click', async () => { await ask('logout', {}); out(); prices(); draw_(); });
 

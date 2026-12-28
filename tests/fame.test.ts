@@ -1,9 +1,8 @@
-// What a personality brings: the press before a race, a prediction that gets checked, and a personal sponsor who can be lost again.
+// What only a showman and only a sportsman can do, and how a belt challenge comes about.
 import { beforeEach, describe, expect, it } from 'vitest';
-import { existsSync } from 'node:fs';
 import hubJson from '../src/data/hub.json';
 import { Hub, type Person, type Settings } from '../src/lib/hub/engine';
-import { away, brand, BRANDS, brings, callers, goal, judge, targetFor, type Side } from '../src/lib/hub/fame';
+import { sideOf } from '../src/lib/hub/fame';
 import { feed } from '../src/lib/hub/feed';
 import type { Grid, Racer, RoundFacts } from '../src/lib/hub/grid';
 
@@ -17,66 +16,52 @@ const open = (rounds: RoundFacts[], more: object = {}) => { g = grid(rounds); hu
 const me = (key: string): Person => ({ id: `id-${key}`, name: key, admin: false, key, teams: [] });
 /** What somebody has said before, only for the bar. */
 const said = (key: string, tone: number, times = 8) => { for (let i = 0; i < times; i++) { const id = `s${key}${i}`; papers.set(`said${id}`, { kind: 'said', id, body: JSON.stringify({ id, key, tone, at: NOW - (30 - i) * DAY }) }); } };
-const view = (key: string) => hub.view(me(key)).driver!, bid = (key: string) => view(key).fame?.bid, act = (key: string, a: object) => hub.act(me(key), a as any), two = [race(1, KEYS), race(2, KEYS)];
-const asks = (key: string, what: string) => view(key).press.find((p) => p.q.id.startsWith(what));
+const view = (key: string) => hub.view(me(key)).driver!, act = (key: string, a: object) => hub.act(me(key), a as any), two = [race(1, KEYS), race(2, KEYS)];
+const asks = (key: string, what: string) => view(key).press.find((p) => p.q.id.startsWith(what)), call = (from: string, to: string) => act(from, { do: 'call', league: 'L1', key: to, line: 3 }), asked = (key: string) => view(key).calls.find((c) => c.state === 'asked' && c.b.key === key), on = () => hub.open_().calls.filter((c) => c.state === 'on');
+const belt = (holder: string, last?: 'call' | 'shot') => papers.set('beltL1', { kind: 'belt', id: 'L1', body: JSON.stringify({ id: 'L1', holder, since: 1, defences: 0, ducks: 0, past: [], ...(last ? { last } : {}) }) }), kinds = () => feed(hub.open_()).map((p) => p.body.is);
 beforeEach(() => { time = NOW; n = 0; papers = new Map(); });
 
-describe('the brands', () => {
-  it('ten on each side, every one with a logo and a name of its own, and enough small ones to start with', () => {
-    for (const s of ['show', 'sport'] as Side[]) { const l = BRANDS.filter((b) => b.side === s); expect(l).toHaveLength(10); for (const t of [1, 2, 3]) expect(l.filter((b) => b.tier === t).length).toBeGreaterThanOrEqual(3); }
-    expect(new Set(BRANDS.map((b) => b.name)).size).toBe(20); for (const b of BRANDS) expect(existsSync(`public/sponsors/${b.id}.svg`), b.id).toBe(true);
-  });
-  it('never offers somebody the brand with his own name', () => {
-    for (const b of BRANDS.filter((b) => b.of)) for (let i = 0; i < 20; i++) expect(callers(b.of!, b.side, b.tier, [], `${i}`, 4).map((x) => x.id)).not.toContain(b.id);
-    expect(callers('ann', 'show', 1, ['badu'], 'x', 9).map((x) => x.id)).not.toContain('badu');
+describe('which side somebody is on', () => {
+  it('goes by the bar, and only once people know him', () => { expect(sideOf({ v: 15, shown: true })).toBe('show'); expect(sideOf({ v: -15, shown: true })).toBe('sport'); expect(sideOf({ v: 14, shown: true })).toBeUndefined(); expect(sideOf({ v: 90, shown: false })).toBeUndefined(); });
+  it('means nothing while it is switched off', () => {
+    said('ann', -2); said('bob', 2); belt('cas', 'call'); open(two, { perks: false }); expect(view('ann').fame).toBeUndefined(); expect(call('ann', 'bob').ok).toBe(true); expect(act('bob', { do: 'open', level: 'bosses', when: 'next' }).ok).toBe(true); expect(on()).toEqual([]); expect(asks('ann', 'day')).toBeUndefined(); expect(hub.loud()).toBeNull(); expect((hubJson as any).perks).toBe(false);
+    act('bob', { do: 'answerCall', id: asked('bob')!.id, yes: false }); expect(kinds()).not.toContain('duck');
   });
 });
-describe('the rules', () => {
-  it('says what an answer unlocks, and what it costs', () => {
-    expect(brings(0, 2)).toBe('Unlocks the one-on-one'); expect(brings(0, -2)).toBe('Unlocks the verdict'); expect(brings(40, 2)).toBe('Unlocks a sponsor'); expect(brings(60, 2)).toBe(''); expect(brings(45, -2, 'show')).toBe('Costs you your sponsor'); expect(brings(90, -1, 'show')).toBe('');
-    expect(away(0, 'show', 45)).toBe(3); expect(away(50, 'show', 45)).toBe(0);
+describe('a showman', () => {
+  it('calls people out, and nobody else can', () => { said('ann', 2); said('bob', -2); open(two); expect(call('bob', 'cas').ok).toBe(false); expect(call('dee', 'cas').ok).toBe(false); expect(call('ann', 'bob').ok).toBe(true); expect(act('bob', { do: 'answerCall', id: asked('bob')!.id, yes: true, line: 0 }).ok).toBe(true); });
+  it('makes news by walking away, and a sportsman does not', () => {
+    said('ann', 2); said('bob', -2); said('cas', 2); open(two); call('ann', 'bob'); act('bob', { do: 'answerCall', id: asked('bob')!.id, yes: false }); expect(kinds()).not.toContain('duck');
+    call('ann', 'cas'); const v = view('cas').mood.v; act('cas', { do: 'answerCall', id: asked('cas')!.id, yes: false }); expect(kinds()).toContain('duck'); expect(view('cas').mood.v).toBeLessThan(v); expect(feed(hub.open_()).find((p) => p.body.is === 'duck')!.text).toContain('Cas');
   });
-  it('asks for something that can be done, in plain words', () => {
-    const x = { from: 3, left: 4, track: 'Imola', finishes: [4, 6, 9, 'DNF'] as any, rival: 'bob' };
-    expect(goal(targetFor('show', 0, x), 'Bob')).toBe('finish ahead of Bob at Imola'); expect(goal(targetFor('show', 1, x))).toBe('finish in the top five at Imola'); expect(goal(targetFor('sport', 0, x))).toBe('finish the next three races'); expect(goal(targetFor('sport', 1, x))).toBe('finish in the top eight in two of the next three races');
-    expect(goal(targetFor('sport', 1, x), '', true)).toBe('finish in the top eight in two of three races'); expect(goal(targetFor('sport', 0, { ...x, left: 1 }))).toBe('finish the race at Imola'); expect(goal(targetFor('show', 1, { ...x, finishes: [1, 2] as any }))).toBe('win at Imola'); expect(targetFor('sport', 1, { ...x, finishes: [22] as any }).n).toBe(15);
+  it('is news as well when he never answers', () => { said('ann', 2); said('cas', 2); open(two); call('ann', 'cas'); time += 4 * DAY; open(two); expect(feed(hub.open_()).find((p) => p.body.is === 'duck')!.text).toMatch(/never answered/); });
+  it('joins in on what others say, three times a week, once under each', () => {
+    said('ann', 2); open([race(1, KEYS), race(2, KEYS)]); const say = (k: string) => { papers.set(`quoteq${k}`, { kind: 'quote', id: `q${k}`, body: JSON.stringify({ id: `q${k}`, key: k, league: 'L1', round: 2, track: 'Monza', q: 'How was it?', text: `Fine, says ${k}, and we go again.`, tone: 1, at: NOW }) }); }; for (const k of ['ann', 'bob', 'cas', 'dee', 'eve']) say(k); open(two);
+    expect(act('cas', { do: 'jump', id: 'qbob', pick: 0 }).ok).toBe(false); expect(act('ann', { do: 'jump', id: 'qann', pick: 0 }).ok).toBe(false); expect(act('ann', { do: 'jump', id: 'qbob', pick: 2 }).ok).toBe(true); expect(act('ann', { do: 'jump', id: 'qbob', pick: 1 }).ok).toBe(false); expect(act('ann', { do: 'jump', id: 'qcas', pick: 0, text: 'you fucking idiot' }).ok).toBe(false);
+    const r = asks('bob', 'reply')!; expect(r.q.text).toContain('Ann jumped in on what you said'); expect(r.q.answers.filter((a) => a.tone > 0)).toHaveLength(3); act('bob', { do: 'answer', id: r.id, pick: 4 });
+    const p = feed(hub.open_()).find((p) => p.id === 'q-qbob')!; expect(p.replies.map((x) => [x.key, !!x.jumped, x.to])).toEqual([['ann', true, undefined], ['bob', false, 'Ann']]); expect(feed(hub.open_()).filter((x) => x.key === 'ann' && x.body.is === 'quote')).toHaveLength(1);
+    act('ann', { do: 'jump', id: 'qcas', pick: 0 }); act('ann', { do: 'jump', id: 'qdee', pick: 0 }); expect(act('ann', { do: 'jump', id: 'qeve', pick: 0 }).ok).toBe(false); expect(view('ann').fame!.jumps.left).toBe(0);
+    hub.act({ ...me('fay'), admin: true }, { do: 'takeDown', id: 'qbob' } as any); expect(JSON.stringify(hub.open_().quotes)).not.toContain('says bob'); expect(feed(hub.open_()).some((x) => x.replies.some((y) => y.to === 'Ann'))).toBe(false);
   });
-  it('a race he missed never counts, and a showman is not judged on one he did not finish', () => {
-    const t = { kind: 'beat' as const, rival: 'bob', count: 1, need: 1, from: 3 };
-    expect(judge(t, 'ann', 'show', [race(3, ['bob'], ['ann'])]).is).toBeUndefined(); expect(judge(t, 'ann', 'show', [race(3, ['ann'])]).is).toBeUndefined(); expect(judge(t, 'ann', 'show', [race(3, ['bob', 'ann'])]).is).toBe('miss'); expect(judge(t, 'ann', 'show', [race(3, ['ann', 'bob'])]).is).toBe('hit');
-    expect(judge({ kind: 'finish', count: 3, need: 3, from: 3 }, 'ann', 'sport', [race(3, ['bob'], ['ann'])]).is).toBe('miss');
+  it('gets the one-on-one, and what he predicts there is checked', () => {
+    said('ann', 2, 9); said('cas', 2, 4); said('eve', -2); open(two); const q = asks('ann', 'solo')!; expect(q.q.rival).toBe('bob'); expect(asks('cas', 'solo')).toBeUndefined(); act('ann', { do: 'answer', id: q.id, pick: 3 }); hub.tick(); const v = asks('eve', 'verdict')!; expect(v.q.text).toContain('Ann says they will finish ahead of Bob at Imola'); act('eve', { do: 'answer', id: v.id, pick: 2 });
+    time += 4 * DAY; open([...two, race(3, ['bob', 'ann'])]); const k = feed(hub.open_()).find((p) => p.body.is === 'claim')!; expect(k.text).toContain('but Bob came out in front');
   });
+  it('nobody is held to a prediction when somebody did not start or finish', () => { for (const r of [race(3, ['bob'], ['ann']), race(3, ['ann'])]) { papers = new Map(); time = NOW; said('ann', 2); open(two); act('ann', { do: 'answer', id: asks('ann', 'solo')!.id, pick: 3 }); time += 4 * DAY; open([...two, r]); expect(kinds()).not.toContain('claim'); } });
+  it('is the only driver the market lets in', () => { said('ann', 2); said('bob', -2); open(two); expect(hub.loud()).toEqual(['id-ann']); });
 });
-describe('a season of it', () => {
-  it('nothing at all happens while it is switched off', () => {
-    said('ann', 2); said('bob', -2); open(two, { perks: false }); expect(view('ann').fame).toBeUndefined(); expect(asks('ann', 'solo')).toBeUndefined(); expect(hub.open_().sponsors).toEqual({}); expect((hubJson as any).perks).toBe(false);
+describe('a sportsman', () => {
+  it('looks for a seat in private, and nobody else can', () => { said('ann', 2); said('bob', -2); open(two); for (const k of ['ann', 'cas']) { expect(act(k, { do: 'open', level: 'bosses', when: 'next' }).ok).toBe(false); expect(act(k, { do: 'open', level: 'everyone', when: 'next' }).ok).toBe(true); } expect(act('bob', { do: 'open', level: 'bosses', when: 'next' }).ok).toBe(true); expect(JSON.stringify(hub.open_().open)).not.toContain('bob'); });
+  it('lets it go by saying nothing', () => { said('ann', 2); open(two); act('ann', { do: 'answer', id: asks('ann', 'solo')!.id, pick: 3 }); const r = asks('bob', 'reply')!, v = view('bob').mood.v; act('bob', { do: 'skip', id: r.id }); expect(view('bob').mood.v).toBeLessThan(v); expect(asks('bob', 'reply')).toBeUndefined(); });
+  it('names the driver of the day, and that driver gets the story', () => {
+    said('eve', -2); time = NOW + 4 * DAY; open([...two, race(3, KEYS)]); const q = asks('eve', 'day')!; expect(q.q.answers.map((a) => a.who)).toContain('ann'); expect(asks('ann', 'day')).toBeUndefined(); act('eve', { do: 'answer', id: q.id, pick: q.q.answers.findIndex((a) => a.who === 'ann') });
+    const p = feed(hub.open_()).find((p) => p.body.is === 'quote' && p.body.q.kind === 'day')!; expect(p.text).toContain('Ann is the driver of the day at Imola, chosen by Green driver Eve.'); expect(p.about).toBe('ann'); expect(asks('ann', 'reply')).toBeUndefined();
   });
-  it('the loud ones hear from the loud brands and the calm ones from the others, and the middle hears nothing', () => {
-    said('ann', 2); said('bob', -2); said('cas', 1, 1); open(two);
-    expect(bid('ann')!.options.map((o) => brand(o.brand)!.side)).toEqual(['show', 'show']); expect(bid('bob')!.options.map((o) => brand(o.brand)!.side)).toEqual(['sport', 'sport']); expect(bid('cas')).toBeNull();
-    const b = bid('ann')!; expect(act('bob', { do: 'sponsor', id: b.id, brand: b.options[0].brand }).ok).toBe(false); expect(act('ann', { do: 'sponsor', id: b.id, brand: 'dunk' }).ok).toBe(false); expect(act('ann', { do: 'sponsor', id: b.id, brand: b.options[0].brand }).ok).toBe(true);
-    expect(hub.open_().sponsors.ann.brand).toBe(b.options[0].brand); expect(feed(hub.open_()).some((p) => p.body.is === 'sponsor' && p.key === 'ann')).toBe(true);
+  it('earns a belt challenge that nobody can turn down, and takes turns with the showmen', () => {
+    said('ann', 2); said('cas', -2); said('eve', -2); belt('bob', 'call'); open(two); const c = on()[0]; expect([c.a.key, c.b.key, c.shot]).toEqual(['cas', 'bob', 'Monza']); expect(call('ann', 'bob').ok).toBe(false); expect(asked('bob')).toBeUndefined(); expect(feed(hub.open_()).find((p) => p.body.is === 'call')!.text).toMatch(/belt challenge|big fan|doesn't get to choose|on the move/);
+    time += 4 * DAY; open([...two, race(3, ['cas', 'bob', 'ann', 'dee', 'eve'])]); expect(hub.belt('L1').holder).toBe('cas'); expect(hub.belt('L1').last).toBe('shot');
+    time += 1 * DAY; open([...two, race(3, ['cas', 'bob', 'ann', 'dee', 'eve'])]); expect(on()).toEqual([]); expect(call('ann', 'cas').ok).toBe(true); // now it is the turn of the showmen
   });
-  const signed = (key: string, tone: number, which = 0) => { said(key, tone); open(two); const b = bid(key)!; act(key, { do: 'sponsor', id: b.id, brand: b.options[which].brand }); return b.options[which].brand; };
-  it('a showman who misses is dropped in public, and one who delivers hears from somebody bigger', () => {
-    signed('ann', 2); time += 4 * DAY; open([...two, race(3, ['bob', 'ann', 'cas'])]); expect(view('ann').fame!.sponsor).toBeNull(); expect(feed(hub.open_()).some((p) => p.body.is === 'sponsor' && p.body.s.what === 'missed')).toBe(true); expect(bid('ann')).toBeNull(); // not the same evening
-    papers = new Map(); time = NOW; const had = signed('ann', 2); time += 4 * DAY; open([...two, race(3, ['ann', 'bob', 'cas'])]); const b = bid('ann')!; expect(b.up).toBe(true); expect(brand(b.options[0].brand)!.tier).toBe(2);
-    act('ann', { do: 'sponsor', id: b.id, brand: b.options[0].brand }); const s = feed(hub.open_()).find((p) => p.body.is === 'sponsor' && p.body.s.what === 'bigger')!; expect(s.text).toContain(brand(had)!.name); expect(Object.keys(hub.open_().sponsors)).toEqual(['ann']);
-  });
-  it('a sportsman gets a second chance', () => {
-    signed('bob', -2); time += 4 * DAY; open([...two, race(3, ['ann', 'cas'], ['bob'])]); expect(view('bob').fame!.sponsor!.strikes).toBe(1); expect(feed(hub.open_()).some((p) => p.body.is === 'sponsor' && p.body.s.what === 'missed')).toBe(false);
-  });
-  it('they get nervous first, and leave when somebody drifts to the middle', () => {
-    signed('ann', 2); const more = (k: number) => papers.set(`saidz${k}`, { kind: 'said', id: `z${k}`, body: JSON.stringify({ id: `z${k}`, key: 'ann', tone: -1, at: time + k }) });
-    more(1); more(2); open(two); expect(view('ann').fame!.sponsor!.nervous).toBe(true); more(3); open(two); expect(view('ann').fame!.sponsor).toBeNull(); expect(feed(hub.open_()).some((p) => p.body.is === 'sponsor' && p.body.s.what === 'quiet')).toBe(true);
-  });
-  it('one one-on-one per league before a race. What is predicted there gets checked, and the calm one gives a verdict on it', () => {
-    said('ann', 2); said('cas', 2, 4); said('eve', -2); open(two); const q = asks('ann', 'solo')!; expect(q).toBeTruthy(); expect(asks('cas', 'solo')).toBeUndefined(); expect(q.q.rival).toBe('bob'); expect(asks('eve', 'verdict')).toBeUndefined();
-    act('ann', { do: 'answer', id: q.id, pick: 3 }); hub.tick(); expect(view('bob').press.some((p) => p.reply)).toBe(true); const v = asks('eve', 'verdict')!; expect(v.q.text).toContain('Ann says they will finish ahead of Bob at Imola'); act('eve', { do: 'answer', id: v.id, pick: 2 });
-    const posts = feed(hub.open_()); expect(posts.find((p) => p.body.is === 'quote' && p.body.q.kind === 'solo')!.outlet).toBe('wheelnut'); expect(posts.find((p) => p.body.is === 'quote' && p.body.q.kind === 'verdict')!.outlet).toBe('ccb');
-    time += 4 * DAY; open([...two, race(3, ['bob', 'ann'])]); const k = feed(hub.open_()).find((p) => p.body.is === 'claim')!; expect(k.text).toContain('but Bob came out in front'); expect(k.body.is === 'claim' && k.body.q.kept).toBe(false);
-  });
-  it('nobody is held to a prediction when somebody did not start or finish', () => {
-    for (const r of [race(3, ['bob'], ['ann']), race(3, ['ann'])]) { papers = new Map(); time = NOW; said('ann', 2); open(two); act('ann', { do: 'answer', id: asks('ann', 'solo')!.id, pick: 3 }); time += 4 * DAY; open([...two, r]); expect(feed(hub.open_()).some((p) => p.body.is === 'claim')).toBe(false); }
-  });
+  it('gets it as well when nobody has called the holder out two days before the race', () => { said('cas', -2); belt('bob', 'shot'); open(two); expect(on()).toEqual([]); time += 1.5 * DAY; open(two); expect(on()[0].a.key).toBe('cas'); });
+  it('not while the holder still has a call-out to answer, or while the last round is not final', () => { said('ann', 2); said('cas', -2); belt('bob', 'shot'); open(two); call('ann', 'bob'); time += 1.5 * DAY; open(two); expect(on()).toEqual([]); papers = new Map(); time = NOW; said('cas', -2); belt('bob', 'call'); open([race(1, KEYS), { ...race(2, KEYS), final: false }]); expect(on()).toEqual([]); });
 });
