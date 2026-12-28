@@ -25,7 +25,7 @@ beforeEach(() => { time = NOW; n = 0; papers = new Map(); });
 describe('which side somebody is on', () => {
   it('goes by the bar, and only once people know him', () => { expect(sideOf({ v: 15, shown: true })).toBe('show'); expect(sideOf({ v: -15, shown: true })).toBe('sport'); expect(sideOf({ v: 14, shown: true })).toBeUndefined(); expect(sideOf({ v: 90, shown: false })).toBeUndefined(); });
   it('means nothing while it is switched off', () => {
-    said('ann', -2); said('bob', 2); belt('cas', 'call'); open(two, { perks: false }); expect(view('ann').fame).toBeUndefined(); expect(call('ann', 'bob').ok).toBe(true); expect(act('bob', { do: 'open', level: 'bosses', when: 'next' }).ok).toBe(true); expect(on()).toEqual([]); expect(asks('ann', 'day')).toBeUndefined(); expect(hub.loud()).toBeNull(); expect((hubJson as any).perks).toBe(false);
+    said('ann', -2); said('bob', 2); belt('cas', 'call'); open(two, { perks: false }); expect(view('ann').fame).toBeUndefined(); expect(call('ann', 'bob').ok).toBe(true); expect(act('bob', { do: 'open', level: 'bosses', when: 'next' }).ok).toBe(true); expect(on()).toEqual([]); expect(asks('ann', 'day')).toBeUndefined(); expect(hub.loud()).toBeNull();
     act('bob', { do: 'answerCall', id: asked('bob')!.id, yes: false }); expect(kinds()).not.toContain('duck');
   });
 });

@@ -19,7 +19,7 @@ const ME = drivers.drivers.find((d) => contracts.contracts.some((c) => c.discord
 function start(m: 'open' | 'hidden', store = papers()) {
   mode = m; let n = 0; kv = new Map([['managers', JSON.stringify(Object.fromEntries(rules.teams.map((t) => [t.name, ['boss']])))]]);
   const out: Outside = { now: () => time, id: () => `i${++n}`, text: async (u) => (down ? null : pages.get(u) ?? null), file: async (p) => (down ? null : p.endsWith('contracts.json') ? contracts : p.endsWith('drivers.json') ? drivers : null) as any, kv: { get: async (k) => kv.get(k) ?? null, put: async (k, v) => { kv.set(k, v); }, delete: async (k) => { kv.delete(k); } } as any, roles: async () => [{ id: 'r-member', name: 'Member', permissions: '0' }, { id: 'r-admin', name: 'Administrator', permissions: '0' }], member: async (id) => people.get(id) ?? null, times: async () => times, names: { member: 'Member', admin: 'Administrator' } };
-  desk = new HubDesk(store, out, { ...hubJson, trials: true, mode: m } as unknown as HubSettings);
+  desk = new HubDesk(store, out, { ...hubJson, perks: false, trials: true, mode: m } as unknown as HubSettings);
   const op = async (c: any) => (c.op === 'tick' ? desk.tick() : c.op === 'code' ? desk.code(c) : c.op === 'session' ? desk.session(c) : c.op === 'logout' ? desk.signOut(c.session) : desk.call(c));
   env = { DISCORD_APP_ID: 'app', DISCORD_BOT_TOKEN: 'bot-token', DISCORD_CLIENT_SECRET: 'shh', GUILD_ID: 'g', SITE_URL: SITE, HUB: { idFromName: (x: string) => x, get: () => ({ fetch: async (_: string, i: any) => Response.json(await op(JSON.parse(i.body))) }) } as any };
 }

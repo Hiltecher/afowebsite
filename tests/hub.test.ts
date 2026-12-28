@@ -16,7 +16,7 @@ import { SITUATIONS } from '../src/lib/hub/questions';
 import { workbook } from './fixtures/workbook.mjs';
 
 const DAY = 86_400_000, NOW = Date.parse('2027-01-04T12:00:00Z');
-const settings = { ...hubJson, trials: true, mode: 'open' } as unknown as Settings;
+const settings = { ...hubJson, perks: false, trials: true, mode: 'open' } as unknown as Settings;
 let time = NOW, n = 0, hub: Hub, papers: Map<string, { kind: string; id: string; body: string }>, grid: Grid;
 const contracts = contractsDoc.contracts as Contract[];
 const build = (rounds = 6, extra: Contract[] = []) => gridFrom({ season: 5, today: '2027-01-04', races, lock: (r, l) => londonTime(r.date, l === 'L1' ? '18:00' : '19:30').getTime(), teams: rules.teams.filter((t) => t.name !== 'Hawk GP'), show: teamName, bosses: Object.fromEntries(rules.teams.map((t) => [t.name, [`boss-${teamName(t.name)}`]])), contracts: [...contracts, ...extra], aliases: contractsDoc.aliases, signups: driversDoc.drivers, sheet: readSheet(workbook({ rounds }) as any, false), final: (r) => time > Date.parse(`${r.date}T20:00:00Z`) + 1.2 * DAY });

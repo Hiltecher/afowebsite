@@ -29,7 +29,7 @@ const grid = (more: Partial<Grid> = {}): Grid => ({
   rounds: [race(1, ['ann', 'cas', 'bob', 'dee']), race(2, ['cas', 'ann', 'dee', 'bob']), race(3, ['ann', 'cas', 'bob', 'dee'])], table: { L1: [], L2: [] }, moves: [], makers: { L1: ['Blue', 'Red'], L2: [] }, ...more,
 });
 const start = (g = grid()) => { papers = new Map(); hub = open(g); };
-const open = (g: Grid) => new Hub({ all: () => [...papers.values()], put: (kind, id, body) => { papers.set(kind + id, { kind, id, body }); }, drop: (kind, id) => { papers.delete(kind + id); } }, { now: () => time, id: () => `x${String(++n).padStart(4, '0')}` }, { ...hubJson, mode: 'open', trials: true } as unknown as Settings, g);
+const open = (g: Grid) => new Hub({ all: () => [...papers.values()], put: (kind, id, body) => { papers.set(kind + id, { kind, id, body }); }, drop: (kind, id) => { papers.delete(kind + id); } }, { now: () => time, id: () => `x${String(++n).padStart(4, '0')}` }, { ...hubJson, perks: false, mode: 'open', trials: true } as unknown as Settings, g);
 const as = (key: string): Person => hub.person({ id: hub.racer(key)!.id!, name: key, admin: false }), boss = (id = 'id-red') => hub.person({ id, name: 'x', admin: false }), admin = (): Person => ({ id: 'id-admin', name: 'x', admin: true, teams: [] });
 const doIt = (p: Person, x: any) => { const r = hub.act(p, x); expect(r).toMatchObject({ ok: true }); return r; };
 /** Puts a question in front of somebody and has him answer it. Returns the quote's id. */
