@@ -166,7 +166,7 @@ export function dealTake(state: string, d: DriverFacts | undefined, t: TeamFacts
   ], turn);
   if (state !== 'agreed') return undefined;
   return one([
-    `I'd wait with the celebrations at ${T} until the league has signed this off.|I've seen deals go wrong at this point because somebody forgot to check something boring. If the paperwork is in order, I think they can be very happy with ${s}.`,
+    `I'd wait with the celebrations at ${T} until the ink is dry.|I've seen deals go wrong at this point because somebody forgot to read page nine. If the paperwork is in order, I think they can be very happy with ${s}.`,
     o.kind === 'seat' && `I'd have ${s} practising with the new team the minute this is official.|It takes a few weeks to get used to new people and a different setup.${next ? ` ${next} is coming up, and every evening they put in before that will help.` : ''}`,
     o.kind === 'seat' && !!tp && tp <= 3 && `This should worry a few people, because ${T} are already ${th(tp)} in the Constructors' Championship.|Teams that are doing well usually leave things as they are. I respect a boss who still goes out and looks for somebody, and I'd expect ${s} to be quick there.`,
     o.kind === 'stays' && `I think ${s} and ${T} have made the right decision here.|It isn't the most exciting story of the week, I'll give you that. Two people who already know how the other one works can get straight on with finding some time.`,

@@ -97,7 +97,7 @@ describe('the outlets', () => {
     for (const role of ['main', 'reserve', 'loan', 'one-off'] as const) for (const state of ['offered', 'agreed', 'off', 'done']) for (const next of [true, false]) for (const stays of [undefined, true] as const) for (const also of [[], ['Blue'], ['Blue', 'Green']]) for (let i = 0; i < 24; i++) {
       if (state === 'done' && (role === 'main' || role === 'reserve')) continue; if (role === 'one-off' && (next || stays)) continue;
       const x = deal({ id: `d${i}`, turn: i, name: 'Ann Lee', team: 'Red', from: 'Blue', role, state, agreed: state === 'agreed' || (state === 'off' && i % 2 === 0), next, stays, also, leagues: [i % 2 ? 'L2' : 'L1'], ...(role === 'one-off' ? { tracks: ['Spa'] } : {}), f: { driver: drv({ team: 'Blue', pos: 4 + (i % 9) }), team: crew({ pos: 1 + (i % 6) }) } });
-      seen.add(x.text.split('\n')[0].replace(/^\S+ \| /, '')); for (const t of [x.text.replace(/^\S+ \| /, ''), x.take ?? '']) if (t) { expect(t, t).not.toMatch(/undefined|NaN|  | ,|\.\.|[–—{}|]|\b(he|him|his|she|her|hers)\b/i); expect(robot(t.replace(/\n+/g, ' ')), t).toBeUndefined(); expect(foul(t), t).toBeUndefined(); expect(t.length).toBeLessThan(460); }
+      seen.add(x.text.split('\n')[0].replace(/^\S+ \| /, '')); for (const t of [x.text.replace(/^\S+ \| /, ''), x.take ?? '']) if (t) { expect(t, t).not.toMatch(/undefined|NaN|  | ,|\.\.|[–—{}|]|\b(he|him|his|she|her|hers)\b/i); expect(robot(t.replace(/\n+/g, ' ')), t).toBeUndefined(); expect(foul(t), t).toBeUndefined(); expect(t, t).not.toMatch(/approv|board\b/i); if (state !== 'agreed' || stays) expect(t, t).not.toMatch(/medical/); expect(t.length).toBeLessThan(460); }
     }
     expect(seen.size).toBeGreaterThan(30); expect(deal({ id: 'x', turn: 0, name: 'Ann Lee', team: 'Red', from: null, role: 'main', state: 'offered', next: false, also: [], leagues: ['L1'] }).text).toMatch(/^🚨 \| .*offer.*\n\n\S/); expect(dealTake('off', undefined, undefined, { name: 'Ann Lee', team: 'Red', kind: 'seat' }, 0)).toBeUndefined();
   });
@@ -176,11 +176,12 @@ describe('who came and went', () => {
     hub.grid = { ...hub.grid, racers: hub.grid.racers.map((r) => (r.key === 'ann' ? { ...r, seats: [{ team: 'Blue', league: 'L1', role: 'main' }] } : r)) }; expect(ids()).toEqual(['in:ann:Blue']); expect(posts()).toHaveLength(1); expect(posts()[0].text).toMatch(/Red/); expect(posts()[0].text).toMatch(/Blue/);
     const p = hub.open_(); expect(feed({ ...p, rumours: [{ id: 'z', key: 'ann', name: 'Ann', from: 'Red', team: 'Blue', league: 'L1', when: 'now', at: time, state: 'done' }] } as any).map((x) => x.body.is)).toEqual(['rumour']);
   });
+  const CLOSE = /paperwork|signatures|lawyers|seat fitting|medical/;
   const table = (...p: Partial<Pending>[]) => { hub.grid = { ...hub.grid, pending: p.map((x) => ({ key: 'cas', team: 'Red', league: 'L1', role: 'main', ref: 'p1', ...x })) }; hub.tick(); }, deals = () => posts().filter((p) => p.body.is === 'deal');
   it('a contract is news from the offer on, moves up when the driver says yes, and makes way for the signing', () => {
     table({}); expect(deals()).toHaveLength(1); expect(deals()[0]).toMatchObject({ key: 'cas', show: 'moves', at: time, teams: ['Red', 'Blue'] }); expect(deals()[0].text).toMatch(/offer/); const { id } = deals()[0];
-    time += 5 * HOUR; table({ agreed: true }); expect(deals()).toHaveLength(1); expect(deals()[0]).toMatchObject({ id, at: time }); expect(deals()[0].text).toMatch(/close to joining|has agreed to join/); expect(deals()[0].text).toMatch(/approval from the league/);
-    time += HOUR; table({}); expect(deals()[0].text, 'the yes could not be read for a moment').toMatch(/approval/);
+    time += 5 * HOUR; table({ agreed: true }); expect(deals()).toHaveLength(1); expect(deals()[0]).toMatchObject({ id, at: time }); expect(deals()[0].text).toMatch(/close to joining|has agreed to join/); expect(deals()[0].text).toMatch(CLOSE); expect(deals()[0].text).not.toMatch(/league (has|board)|approv|administrator/i);
+    time += HOUR; table({}); expect(deals()[0].text, 'the yes could not be read for a moment').toMatch(CLOSE);
     time += 30 * HOUR; hub.grid = { ...hub.grid, racers: hub.grid.racers.map((r) => (r.key === 'cas' ? { ...r, deals: [{ team: 'Red' }] } : r)) }; move({ key: 'cas', kind: 'in', date: '2027-01-11' }); table();
     expect(deals()).toEqual([]); expect(posts()[0]).toMatchObject({ key: 'cas', at: time }); expect(posts()[0].body.is).toBe('move');
   });
@@ -189,8 +190,8 @@ describe('who came and went', () => {
     time += HOUR; table({ ref: 'p2' }); expect(deals()).toHaveLength(1); expect(deals()[0].text).toMatch(/offer/); time += HOUR; table({ ref: 'p2', agreed: true }); time += HOUR; table(); expect(deals()[0].text).toMatch(/not going ahead/); time += 9 * DAY; hub.tick(); expect(hub.open_().deals).toEqual([]); expect(deals(), 'it stays in the feed').toHaveLength(1);
   });
   it('a proposal that was taken back at once, or put up again, is no news of its own', () => {
-    table({}); time += 20 * 60_000; table(); expect(deals()).toEqual([]); table({}); const { id } = deals()[0]; time += 2 * HOUR; table({ ref: 'p2', role: 'reserve' }); expect(deals()).toHaveLength(1); expect(deals()[0].id).toBe(id); expect(deals()[0].text).toMatch(/reserve driver/); table({ ref: 'p2' }, { ref: 'p3', agreed: true }); expect(deals()).toHaveLength(1); expect(deals()[0].text).toMatch(/approval/);
-    const was = hub.grid; hub.grid = { ...was, pending: undefined }; hub.tick(); expect(deals()[0].text, 'kept by an older version').toMatch(/approval/);
+    table({}); time += 20 * 60_000; table(); expect(deals()).toEqual([]); table({}); const { id } = deals()[0]; time += 2 * HOUR; table({ ref: 'p2', role: 'reserve' }); expect(deals()).toHaveLength(1); expect(deals()[0].id).toBe(id); expect(deals()[0].text).toMatch(/reserve driver/); table({ ref: 'p2' }, { ref: 'p3', agreed: true }); expect(deals()).toHaveLength(1); expect(deals()[0].text).toMatch(CLOSE);
+    const was = hub.grid; hub.grid = { ...was, pending: undefined }; hub.tick(); expect(deals()[0].text, 'kept by an older version').toMatch(CLOSE);
   });
   it('two teams after one driver, a loan, and a drive for one night', () => {
     const two = [{}, { team: 'Green', league: 'L2' as const, ref: 'p2' }]; table(...two); expect(deals()).toHaveLength(2); expect(deals().map((d) => (d.body as any).d.also)).toEqual(expect.arrayContaining([['Green'], ['Red']]));
