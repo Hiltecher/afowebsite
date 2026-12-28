@@ -90,7 +90,7 @@ export const SITUATIONS: Situation[] = [
     ['On the podium again. What is missing for the top step?', 'The winner did a better job. I need to learn from that.', 'A couple of tenths and a bit of luck.', "Not much. If it falls our way once, we'll win.", 'Nothing is missing. My turn is coming.'],
   ] },
   { id: 'podium', topic: 'result', label: 'On the podium', big: true, when: (s) => (p(s) === 2 || p(s) === 3) && s.podiums > 1 && (s.podiumRun ?? 0) < 2, lines: [
-    ['{Place} at {track}. Are you happy with that?', 'Really happy. The ones ahead were just better today.', "Good points for the championship, so I'll take it.", "I'm a bit disappointed, to be honest. I think we had the pace to win.", "I'm not here for podiums. I'm here to win."],
+    ['{Place} at {track}. Are you happy with that?', 'Really happy. The ones ahead were just better today.', "Good points for the championship, so I'll take it.", "I'm a bit disappointed, to be honest. I think we had the pace to win.", "A podium is nice. I came here to win, though."],
     ['Back on the podium at {track}. How important was that?', 'Very. The team needed it as much as I did.', 'It settles things down. Now we build on it.', "Important, but I always knew we'd be back.", "More important for the others. They know I'm back."],
     ['Talk us through that podium. What was the key moment?', 'A clean start, and drivers around me who left room.', 'Keeping calm when it got busy around me.', 'When I saw the podium was on, I went for it.', 'There was no key moment. I was quick from start to finish.'],
     ['Did you have more in hand at {track}?', "No, that was everything. I'm very pleased with it.", "Maybe a little, but it wasn't worth the risk.", 'I think so. I had to be sensible at the end.', "Yes. Next time I'll use it."],
@@ -241,7 +241,7 @@ export const SITUATIONS: Situation[] = [
     ['Where will you make up the points on {name}?', "Wherever they come. {name} doesn't make many mistakes.", 'By scoring every week. Small gains add up.', 'In the next race, if I have my way.', 'Everywhere. Pick a track.'],
   ] },
   { id: 'chased', topic: 'title', label: 'Somebody is close behind in the table', when: (s) => !s.leads && !!s.below && s.below.gap <= 10 && s.left > 0 && s.points > 0, who: below, lines: [
-    ['{name} is close behind you in the standings. Do you feel the pressure?', "It's healthy. {name} is a very good driver.", 'A little pressure is fine. It keeps you honest.', "Not really. I'm looking ahead, not behind.", 'No. {name} is behind me for a reason.'],
+    ['{name} is close behind you in the standings. Do you feel the pressure?', "It's healthy. {name} is a very good driver.", 'A little pressure is fine. It keeps you honest.', "Not really. I'm too busy looking ahead.", 'No. {name} is behind me for a reason.'],
     ['How do you stay ahead of {name} in the table?', "By improving as quickly as they do, and that's not easy.", "By finishing races. That's half the job.", 'By beating them when we meet on track.', 'The same way I got ahead of them: by being quicker.'],
     ['Do you see {name} as a direct rival this season?', 'As a colleague I enjoy racing against, more than a rival.', 'The table says so. It should be a good fight.', 'Yes, and I intend to win that one.', "I'm fighting people further up. {name} is a detail."],
   ] },

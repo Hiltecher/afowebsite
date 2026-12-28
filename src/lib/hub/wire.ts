@@ -137,7 +137,7 @@ export function match(c: Match): Told {
   if (by === 'wheelnut') return rant(nut!);
   if (by === 'purple') return { outlet: by, text: `${LEAD.purple}${stats}${c.held ? `\n👑 ${stake}` : ''}`, ...under(nut) };
   const gap = pos ? Math.abs(pos.a.pts! - pos.b.pts!) : 0, [hi, lo] = pos && pos.b.pos! < pos.a.pos! ? [pos.b, pos.a] : [pos?.a, pos?.b];
-  const apart: Line = hi && lo && !!hi.pts && `${surname(hi.name)} is ${th(hi.pos!)} in the ${L} championship on ${pts(hi.pts)}, with ${surname(lo.name)} ${th(lo.pos!)}${gap ? `, ${pts(gap)} behind` : ' and level on points'}.`;
+  const apart: Line = hi && lo && !!hi.pts && (!lo.pts ? `${surname(hi.name)} is ${th(hi.pos!)} in the ${L} championship on ${pts(hi.pts)}, and ${surname(lo.name)} is still waiting for a first point.` : `${surname(hi.name)} is ${th(hi.pos!)} in the ${L} championship on ${pts(hi.pts)}, with ${surname(lo.name)} ${th(lo.pos!)}${gap ? `, ${pts(gap)} behind` : ' and level on points'}.`);
   const n = x?.duel, all = n ? n[0] + n[1] : 0, form: Line = !!n && all > 0 && (n[0] === n[1] ? `They have each finished ahead of the other ${n[0] === 1 ? 'once' : n[0] === 2 ? 'twice' : `${num(n[0])} times`} this season.` : `${n[0] > n[1] ? a : b} has finished ahead in ${all === 1 ? 'the only round' : n[0] === all || n[1] === all ? (all === 2 ? 'both rounds' : `all ${many(all, 'round')}`) : `${num(Math.max(...n))} of the ${many(all, 'round')}`} they have both raced this season.`);
   const ended: Line = x?.a.place !== undefined && x.b.place !== undefined && x.a.place !== 'DNF' && `${a} ${did(x.a.place)}${x.a.two ? ' in the better of their two sprints' : ''} and ${b} ${did(x.b.place)}.`;
   const team = (s: Match['a']) => (by === 'ccb' && s.team ? `${own(s.team)} ${s.name}` : s.name);

@@ -44,7 +44,7 @@ first-podium-3: they want to enjoy their first podium before thinking about a wi
 podium-run: a strong team is behind their run of podiums | consistency is behind their run of podiums | they are getting the most out of the car every time | they are simply one of the best out there
 podium-run-2: they aren't frustrated by podiums without a win | their podium points will count just as much in the end | they know there's a win in them | they aren't here to collect second and third places
 podium-run-3: they need to learn from the winner | a couple of tenths and a bit of luck are all that's missing for a win | they will win if things fall their way once | their turn on the top step is coming
-podium: the ones ahead were simply better at {track} | they will take good championship points from {track} | they had the pace to win at {track} | they aren't here for podiums, but to win
+podium: the ones ahead were simply better at {track} | they will take good championship points from {track} | they had the pace to win at {track} | they want to win, and a podium doesn't do it for them
 podium-2: the team needed the podium at {track} as much as they did | the podium at {track} settles things down | they always knew they'd be back on the podium | their rivals know they are back
 podium-3: a clean start set up their podium at {track} | keeping calm in traffic earned them a podium at {track} | they went for it once the podium was on at {track} | they were quick from start to finish at {track}
 podium-4: they had nothing left in hand at {track} | pushing for more wasn't worth the risk at {track} | they had to be sensible at the end at {track} | they had more in hand at {track} and will use it next time
@@ -67,7 +67,7 @@ climb-2: {track} was a nice reward for the team | their last result wasn't good 
 climb-3: they still have a lot to learn after finishing {place} | {place} is a fair picture of where they are | there's more to come after finishing {place} at {track} | their real level is higher than {place}
 drop: they owe the team a better race after {track} | they will look at a difficult day and move on | one bad race doesn't change what they can do | they will answer the doubters on track
 drop-2: they didn't do a good enough job at {track} | they have no explanation for {track} yet | {track} just wasn't their track | even good drivers have an off day
-drop-3: they are disappointed for the team, but not worried | they just need to find the reason behind {track} | they aren't worried at all after {track} | the others should enjoy it while it lasts
+drop-3: they are disappointed for the team and expect to bounce back | they just need to find the reason behind {track} | they aren't worried at all after {track} | the others should enjoy it while it lasts
 best: they are grateful for the help behind their best result of the season | they keep moving in the right direction | {place} won't be their best result for long | they are only getting started
 best-2: racing good drivers pushed them to their best result of the season | doing the simple things well brought their best result of the season | their best result of the season had been coming | they put a lot into their best result of the season
 best-3: doing it again will be harder than doing it once | there's no need to rush after their best result of the season | the podium is their next target | there's no point aiming lower than the top step
@@ -80,7 +80,7 @@ sprint-down-3: the second sprint taught them to stay humble | they need to be go
 sprint-good: the team gave them a great car twice at {track} | points in both sprints made it a very solid night | there was a bit more in it at {track} | the perfect night would be winning both sprints
 sprint-good-2: clean racing pleased them most at {track} | two points finishes in one night can't be luck | they had the pace in both sprints at {track} | nobody had an answer to them in either sprint
 sprint-good-3: more racing is good for everyone | sprint weekends are intense, but going well for them | sprint weekends suit them | short races suit them because there's no time to hide
-points: they are happy with good points and clean racing at {track} | there's still a step to find after scoring at {track} | they can do better than {place} | they should be at the front, not finishing {place}
+points: they are happy with good points and clean racing at {track} | there's still a step to find after scoring at {track} | they can do better than {place} | {place} is well short of where they should be
 points-2: fair battles were the best part of their race at {track} | bringing it home at {track} wasn't easy | their pace in clear air looked very good at {track} | overtaking was the best part of their race at {track}
 points-3: the cars ahead were simply quicker at {track} | {place} was close to the most they could get at {track} | they didn't show all of their pace at {track} | {place} was nowhere near the most they could get
 points-4: they are learning from the drivers already on the podium | it will take a bit more in every area to reach the podium | they are one clean start away from a podium fight | they only need to start near the front to reach the podium
@@ -135,7 +135,7 @@ above: it will take their best to catch {name} | catching {name} is possible if 
 above-2: they would rather look at their own driving than the gap to {name} | they try not to think about the gap to {name} in the car | they want {name}'s place in the championship | the gap to {name} will be gone soon
 above-3: finishing ahead of {name} would mean a lot because they rate {name} highly | finishing ahead of {name} would be a sign they've improved | finishing ahead of {name} is the least they expect of themselves | finishing ahead of {name} would be as it should be
 above-4: {name} doesn't make many mistakes | scoring every week is how they'll catch {name} | they want to catch {name} at the next race | they can make up points on {name} at any track
-chased: having {name} close behind is healthy | a little pressure from {name} keeps them honest | they are looking ahead, not behind at {name} | {name} is behind them for a reason
+chased: having {name} close behind is healthy | a little pressure from {name} keeps them honest | they are too busy looking ahead to worry about {name} | {name} is behind them for a reason
 chased-2: they need to improve as quickly as {name} does | finishing races is half the job of staying ahead of {name} | they plan to beat {name} on track | being quicker will keep them ahead of {name}
 chased-3: {name} is more of a colleague than a rival | the table makes {name} a rival | they intend to win the fight with {name} | they are fighting drivers further up than {name}
 run: a great team is behind their run of top tens | keeping it clean is behind their run of top tens | they are driving really well at the moment | they are one of the best drivers out there
@@ -159,7 +159,7 @@ old-ahead-3: they give {team} the same respect as everyone else | they still not
 old-behind: {team} deserved to finish ahead at {track} | they would rather have been the one ahead of {team} | they will use finishing behind {team} as motivation | finishing behind {team} stings
 old-behind-2: they will always be thankful to {team} | you sometimes think about a move, then get back to work | they know where they're going after leaving {team} | people should judge their move at the end of the season
 settling: {team} have been wonderful to them | they and {team} are still finding their way | they are moving forward at {team} | they expected to be quick at {team}, and are
-settling-2: {team} already feels like home | settling in at {team} takes some time | {team} see that they want to win | they aren't at {team} to make friends, but it helps
+settling-2: {team} already feels like home | settling in at {team} takes some time | {team} see that they want to win | making friends at {team} is a bonus
 back: they are thankful their seat was still there | watching isn't the same as racing | they came back with a point to prove | the race missed them more than they missed the race
 back-2: racing at {track} was like coming home | they were a little rusty at first at {track} | they picked it up again straight away at {track} | it was like they had never been away
 back-3: the team helped them back up to speed | it takes a few laps to trust yourself again | getting back up to speed was easier than expected | you don't forget how to be quick
@@ -177,7 +177,7 @@ signed-2: the people made {team} the right choice | they and {team} want the sam
 signed-3: people can expect hard work and fair racing from them and {team} | they expect progress with {team} next season | people can expect more than they think next season | they didn't sign for {team} to finish tenth
 unsigned: they want to finish this season properly before thinking about the next | good races are the best way to earn a deal | their results will be noticed | teams should worry about someone else signing them first
 unsigned-2: they want a place where they can help next season | they want a stable team next season | they want to fight at the front next season | teams that want to win know where to find them
-unsigned-3: they are driving for their team, not for a new deal | everyone is driving for their seat at this point | showing what they can do should be enough to earn a seat | teams have a last chance to sign them
+unsigned-3: a new deal isn't on their mind while they are racing | everyone is driving for their seat at this point | showing what they can do should be enough to earn a seat | teams have a last chance to sign them
 break: they will spend the break with friends and family | rest comes first during the break | they will spend the break practising | their rivals will need the practice before {next}
 break-2: everyone has earned a break | it's a good moment to look back and reset | they would rather keep racing than have a break | the break comes at a good time for those chasing them
 break-3: they want to help the team more after the break | they need to work on their consistency after the break | they want to turn good pace into big results after the break | they want to win by more after the break
@@ -258,7 +258,7 @@ podium: {name} deserved a podium at {track} | everyone did a good job for {name}
 podium-2: they are thankful for the podium at {track} | {mine} knew a podium was possible at {track} | {mine} have the drivers for podiums | they expect a podium every week
 double: team results like {track} are the ones they like best | two cars in the points at {track} is exactly what they want | both cars should be scoring every week | both cars in the points is the minimum
 double-2: they won't choose between their drivers after {track} | both of their drivers were good at {track} | the driver in front impressed them more at {track} | their drivers know who impressed them more at {track}
-out: they won't point at anyone after {track} | {mine} will go through {track} calmly | they want answers this week after {track} | they want two cars at the finish, not explanations
+out: they won't point at anyone after {track} | {mine} will go through {track} calmly | they want answers this week after {track} | they want to see two cars at the finish
 out-2: they trust their drivers after {track} | their drivers felt bad enough after {track} | {track} can't happen twice | what was said after {track} stays between them and their drivers
 dry: they can see how hard everyone at {mine} is working | {mine} know why they aren't scoring | they are worried enough to look at everything at {mine} | they will change something if nothing changes at {mine}
 dry-2: they have full faith in their drivers | their drivers need one good result | their drivers have to show it now | their drivers have two rounds to turn things around
@@ -277,7 +277,7 @@ target: holding on to {aim} in the Constructors' Championship is the target | {a
 target-2: holding on to {aim} would make it a good season for {mine} | {aim} in the Constructors' Championship is realistic | both {mine} drivers have been told the target is {aim} | they expect everyone at {mine} to believe in {aim}
 above: {mine} look at themselves before {above} | {mine} need two clean rounds to catch {above} | {above} are within reach | {mine} will catch {above}
 above-2: they have great respect for {above} | {mine} can learn from {above}'s consistency | {above} don't do much better than {mine} | {above} have had it their way for long enough
-below: {below} would deserve to be ahead if they did a better job | {mine} are keeping an eye on {below} | they look up the table, not down at {below} | {below} have to get past {mine} first
+below: {below} would deserve to be ahead if they did a better job | {mine} are keeping an eye on {below} | they only look up the table | {below} have to get past {mine} first
 style: listening comes first as a team boss | they try to be clear with everyone | they ask a lot, of others and of themselves | winning comes before being liked
 style-2: character matters most in a driver | consistency matters most in a driver | speed can't be taught | results are the only thing that matters in a driver
 style-3: drivers get as long as they need at {mine} | a season is a fair chance for a driver at {mine} | a few rounds are enough to judge a driver | one race tells them most of what they need to know about a driver
@@ -285,7 +285,7 @@ break: {mine}'s drivers have earned a rest | {mine}'s drivers will mix rest with
 break-2: {mine} are on the right road ahead of {next} | {mine} have a few details to change before {next} | {mine} have to start their weekends better | the attitude has to change at {mine} before {next}
 @driver
 back-backed: +wants to repay their team boss's trust | their boss's support helps them drive with a clear head | they and their team boss see things the same way | their boss's support is no more than they've earned
-back-backed-2: they couldn't ask for a better team than {mine} | they and their team boss are honest with each other | they give a lot back to {mine} | they judge people by what they do, not by what they say
+back-backed-2: they couldn't ask for a better team than {mine} | they and their team boss are honest with each other | they give a lot back to {mine} | they judge people by what they do
 back-pushed: their team boss is right to expect more | it's fair of their team boss to ask for more | they would have liked to hear it from their team boss first | they expect things from {mine} too
 back-pushed-2: {mine} give them the car and may ask for results | they will talk to their team boss and move on | they see things differently from their team boss | people should look at the whole team before looking at them
 back-pushed-3: they will give everything for {mine} | their answer to their team boss will come on track | pressure doesn't scare them | they know what they're worth, at {mine} or anywhere else
