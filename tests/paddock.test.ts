@@ -65,6 +65,10 @@ describe('the outlets', () => {
     }
     const head = (on: string, l: string) => expect(l, on).not.toMatch(/\b(admits?|insists?|hits? back|slams?|destroy|humiliat|furious|claims?|blasts?|poor|worst|embarrass)\b/i); for (const x of told) if (x.h.line && !/^\+?.*(hit back)/.test(x.h.line)) head(x.on, x.h.line);
   });
+  it('a team mate who was always behind is told in plain numbers', () => {
+    const say = (duel: [number, number]) => spoke({ id: 'a', key: 'k', name: 'Ann Lee', league: 'L1', track: 'Monza', q: '?', text: 'Yes.', at: NOW, kind: 'about', turn: 0, on: 'mate-ahead', line: 'they are happy', team: 'Red', f: { driver: drv({ duel }) } }).text;
+    expect(say([4, 0])).toMatch(/Lee has finished ahead in all four rounds they have both raced/); expect(say([0, 2])).toMatch(/Hill has finished ahead in the two rounds they have both raced/); expect(say([3, 1])).toMatch(/three of the four rounds/);
+  });
   it('CCB News tells more than the others, and a bad evening is told without rubbing it in', () => {
     const f = { driver: drv() }, one = (kind: string, turn: number, x: object = {}) => spoke({ id: 'a', key: 'k', name: 'Ann Lee', league: 'L1', track: 'Monza', q: '?', text: 'Yes.', at: NOW, kind, turn, on: 'win', line: 'they are happy', team: 'Red', f, ...x });
     expect(one('win', 0).text).toBe('Red driver Ann Lee says they are happy.\n\n' + one('win', 0).text.split('\n\n')[1]); expect(one('win', 0).text).toMatch(/third at Monza, their third podium of the season\. .*87 points, 34 behind leader Dee Fox, with four rounds remaining\. .*Spa.*Saturday 16 January\.$/); expect(one('win', 0).text.length).toBeGreaterThan(one('win', 1).text.length);

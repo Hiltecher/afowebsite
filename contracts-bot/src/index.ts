@@ -299,7 +299,7 @@ function deps(env: Env, ctx: ExecutionContext, roles: RoleSet): Deps {
       newsChannel: env.NEWS_CHANNEL_NAME || 'news',
     },
     discord: discordDeps(env),
-    starts: (timeoutMs) => loadStarts(fetch, timeoutMs ?? 1500),
+    starts: (timeoutMs) => loadStarts(fetch, timeoutMs ?? 5000),
   });
 }
 

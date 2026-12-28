@@ -706,7 +706,7 @@ const longDate = (ymd: string) => new Date(ymd + 'T12:00:00Z').toLocaleDateStrin
 const ENDED_BY: Record<EndedBy, string> = { team: 'the team let him go', driver: "at the driver's request", mutual: 'mutual', clause: 'release clause' };
 
 /** Results-tab starts, or null when they can't be read (the checks then warn instead of blocking). */
-export async function loadStarts(d: Deps, timeoutMs = 1500): Promise<Start[] | undefined> {
+export async function loadStarts(d: Deps, timeoutMs = 5000): Promise<Start[] | undefined> {
   if (!d.starts) return undefined;
   try { return (await d.starts(timeoutMs)) ?? undefined; } catch { return undefined; }
 }

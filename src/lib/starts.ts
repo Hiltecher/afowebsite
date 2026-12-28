@@ -59,14 +59,16 @@ export function startsFromResults(rows: string[][], league: League): Start[] {
 export const resultsCsvUrl = (league: League) =>
   `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${league === 'L1' ? GID.l1Results : GID.l2Results}`;
 
-/** Both leagues' starts, or null if either tab can't be read in time. */
-export async function loadStarts(fetcher: typeof fetch = fetch, timeoutMs = 1500): Promise<Start[] | null> {
+/** Both leagues' starts, or null if either tab can't be read in time. Google is slow now and then, so a tab that fails is asked for once more, within the same time. */
+export async function loadStarts(fetcher: typeof fetch = fetch, timeoutMs = 5000): Promise<Start[] | null> {
   try {
-    const get = async (league: League) => {
-      const res = await fetcher(resultsCsvUrl(league), { signal: AbortSignal.timeout(timeoutMs) });
+    const by = Date.now() + timeoutMs;
+    const once = async (league: League, ms: number) => {
+      const res = await fetcher(resultsCsvUrl(league), { signal: AbortSignal.timeout(ms) });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return startsFromResults(parseCsv(await res.text()), league);
     };
+    const get = (league: League) => once(league, Math.round(timeoutMs / 2)).catch((e) => { const left = by - Date.now(); if (left < 200) throw e; return once(league, left); });
     const [l1, l2] = await Promise.all([get('L1'), get('L2')]);
     return [...l1, ...l2];
   } catch (e) {
