@@ -138,6 +138,14 @@ describe('drivers who move', () => {
       hub.grid.teams[1].bosses.push('b-red'); move({ key: 'ann', team: 'Blue', kind: 'in', next: true }); expect(hub.bossStory('Red')!.leaving).toBeUndefined(); hub.grid.teams[1].bosses.pop(); expect(hub.bossStory('Red')!.leaving).toBeDefined();
       hub.grid.racers[0].until = 6; expect(hub.bossStory('Red')!.leaving).toBeUndefined(); delete hub.grid.racers[0].until; time += 5 * DAY; expect(hub.bossStory('Red')!.leaving).toBeUndefined();
     });
+    it('starts with how it feels, also for a boss who was asked something else and has not answered yet', () => {
+      hub.tick(); for (const t of ['Red', 'Blue']) for (const p of hub.view(boss(t)).teams.find((x) => x.name === t)!.press) for (let i = 0; i < p.of; i++) hub.act(boss(t), { do: 'skip', id: p.id });
+      time += DAY; move({ key: 'ann', team: 'Blue', kind: 'in', next: true }); hub.tick(); expect(press('Blue')).toEqual(['How does it feel to sign Ann for next season?']); expect(press('Red')).toEqual(['Ann is leaving Red for Blue at the end of the season. How do you feel about that?']);
+      const h = hub as any, a = h.list('ask', (a: any) => a.deal && a.boss === 'Blue')[0]; h.drop('mark', 'bossed:Blue:ahead-4'); h.save('mark', { id: 'bossed:Blue:ahead-2', at: time }); h.save('ask', { ...a, list: [{ ...a.list[0], id: 'ahead-2', text: 'What does Ann bring to Blue next season?' }] }); notes();
+      hub.tick(); expect(press('Blue')).toEqual(['How does it feel to sign Ann for next season?']); expect(hub.act(boss('Blue'), { do: 'answer', id: a.id, pick: 0 }).ok).toBe(false); expect(notes()).toEqual([]); const n = papers.size; hub.tick(); expect(papers.size).toBe(n);
+      const b = h.list('ask', (a: any) => a.boss === 'Blue' && a.done < a.list.length)[0], { rival: _, ...q } = b.list[0]; h.drop('mark', 'bossed:Blue:ahead-4'); h.save('ask', { ...b, list: [{ ...q, id: 'ahead-3', text: 'What does this signing say to your current drivers?' }] }); hub.tick(); expect(press('Blue')).toEqual(['How does it feel to sign Ann for next season?']);
+      doIt(boss('Blue'), { do: 'answer', id: hub.view(boss('Blue')).teams.find((x) => x.name === 'Blue')!.press[0].id, pick: 1 }); hub.tick(); expect(press('Blue')).toEqual([]);
+    });
     it('a busy day at one team brings two questions at a time', () => {
       hub.tick(); for (const p of hub.view(boss('Red')).teams[0].press) for (let i = 0; i < p.of; i++) hub.act(boss('Red'), { do: 'skip', id: p.id }); hub.grid.racers.push(man('fin', 'Red'), man('gus', 'Red'), man('hal', 'Red')); for (const key of ['fin', 'gus', 'hal']) move({ key, kind: 'in' });
       hub.tick(); expect(press('Red')).toHaveLength(2); doIt(boss('Red'), { do: 'skip', id: hub.view(boss('Red')).teams[0].press[0].id }); hub.tick(); expect(press('Red')).toHaveLength(2); expect(new Set((hub as any).list('ask', (a: any) => a.deal).map((a: any) => a.list[0].rival)).size).toBeGreaterThan(1);
