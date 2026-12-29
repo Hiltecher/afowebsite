@@ -1770,9 +1770,8 @@
       "until": 6,
       "clause": "Mutual agreement",
       "fromSeason": 6,
-      "status": "rumoured",
-      "proposal": "qsvyvd1e",
-      "note": "Proposed for Season 6, but not confirmed yet."
+      "status": "active",
+      "approvedBy": "manobhaga"
     }
   ]
 }
