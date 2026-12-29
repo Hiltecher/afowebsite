@@ -1758,21 +1758,6 @@
       "loanFrom": "Camber Powerhouse",
       "status": "active",
       "approvedBy": "frtfk"
-    },
-    {
-      "id": "s5-145",
-      "driver": "James Knox",
-      "discordId": "1009587971646824528",
-      "team": "Aeron Maserati CF",
-      "league": "L1",
-      "role": "main",
-      "signed": "2026-12-29",
-      "until": 6,
-      "clause": null,
-      "fromSeason": 6,
-      "status": "rumoured",
-      "proposal": "8cruu32y",
-      "note": "Proposed for Season 6, but not confirmed yet."
     }
   ]
 }
