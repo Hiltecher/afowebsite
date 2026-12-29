@@ -130,6 +130,20 @@
             ],
             "by": "darkstar_space",
             "at": "2026-12-25T15:28:33.354Z"
+          },
+          "Manthex": {
+            "drivers": [
+              {
+                "name": "Eduardo Lopez",
+                "discordId": "710616886387408977"
+              },
+              {
+                "name": "Ben Hornby",
+                "discordId": "750321178207322123"
+              }
+            ],
+            "by": "manobhaga",
+            "at": "2026-12-29T18:39:28.083Z"
           }
         },
         "board": {
