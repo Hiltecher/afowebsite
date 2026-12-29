@@ -9,11 +9,11 @@ const DRIVER = {
   // Nothing went well, or somebody else did better. No jokes, and no word about how it went.
   quiet: 'dnf dnf-again drop slid eleventh outside no-points sprint-down pole-lost old-behind mate-behind mate-score-down unsigned back-broken',
   about: 'one-two mate-double mate-ahead mate-score-up rival-front rival-behind above chased jump', leader: 'leads leads-close', champion: 'champion', linked: 'rumour',
-  future: 'signed back-ahead', next: 'next break', joined: 'new-team settling back-joined back-signed back-rookie', stays: 'back-stays', left: 'back-dropped', top: 'back-new back-back',
+  future: 'signed back-ahead back-own', next: 'next break', joined: 'new-team settling back-joined back-signed back-rookie', stays: 'back-stays', left: 'back-dropped', top: 'back-new back-back',
   ran: 'back-handed back-stood back-after', heard: 'back-soft back-hard back-backed back-pushed', solo: 'solo', verdict: 'verdict', day: 'day', after: 'finale opener first-race both reserve back season old-ahead',
 } as const;
 const BOSS = {
-  'boss-new': 'took returned first', 'boss-signed': 'signed ahead stays', 'boss-left': 'released gone', 'boss-about': 'ex-good ex-bad ex-high ex-low cold warm linked open safe keep',
+  'boss-new': 'took returned first', 'boss-signed': 'signed ahead stays', 'boss-left': 'released gone', 'boss-about': 'ex-good ex-bad ex-high ex-low cold warm linked leaving open safe keep',
   'team-good': 'win podium double', quiet: 'out dry', boss: 'drives even above below break style looking target',
 } as const;
 /** `word` and `boss`: anything. The last four come from what a boss's answer binds him to. */

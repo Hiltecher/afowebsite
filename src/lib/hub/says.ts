@@ -239,6 +239,9 @@ signed-3: +wants {name} to enjoy it and learn at {mine} | they expect clean race
 ahead: {name} was signed early so everyone knows where they stand | {mine} saw no reason to wait with signing {name} | good drivers go quickly, which is why they signed {name} early | they took {name} before anyone else did
 ahead-2: {name} brings a great attitude to {mine} | {name} brings the experience and pace {mine} need | {name} will be a real step forward for {mine} | {name} was signed to bring wins
 ahead-3: they spoke to their current drivers before signing {name} | signing {name} shows {mine} are serious about next season | signing {name} brings healthy competition to {mine} | every seat at {mine} has to be earned
+leaving: they are happy for {name} and sad for {mine} | a driver like {name} has to think about the future | they would have liked to keep {name}, but are looking at who comes next | whoever wants to be somewhere else should be somewhere else
+leaving-2: they very much wanted to keep {name}, but respect the choice | they wanted to keep {name}, but you can't hold on to everyone | {name} knew what {mine} could offer and chose something else | they want drivers who want {mine}
+leaving-3: {name} is one of them until the last lap | {mine} all want to finish the season well with {name} | they expect the same effort from {name} until the end of the season | the plans for next season are for the people who will still be at {mine}
 stays: keeping {name} was the easiest decision they had | they know what they have in {name} | keeping {name} was easy once they agreed on what comes next | {name} knows what they expect
 stays-2: they want the same {name} next season, with a little more luck | they think there's another step forward in {name} | they want {name} to lead {mine} from the front | they want {name} to win next season
 stays-3: they never needed to ask whether others wanted {name} | they would be surprised if other teams hadn't noticed {name} | other teams can ask about {name}, but the deal is signed | other teams were too late for {name}
@@ -315,6 +318,8 @@ back-rookie-2: they are looking forward to racing everyone on the grid | they wa
 back-rookie-3: people can expect fair racing from them at {team} | they need a race or two, but learn fast | they don't give up a place easily | people will be hearing their name more often
 back-ahead: {old} deserve everything they've got until the last lap | they will finish the season with {old} professionally | their mind is already on the next step at {team} | {old} will find out what they're losing
 back-ahead-2: choosing {team} over {old} was hard | they need a new challenge at {team} | they can go further at {team} | {team} want to win as badly as they do
+back-own: it's time to learn from others after driving for {old} | it's good to keep running {old} and driving apart | {team} give them the chance to go as far as they can as a driver | {team} want to win, and so do they
+back-own-2: +has thanked everyone at {old} | nothing changes at {old} this season | signing for {team} is purely about their own driving | they expect {old} to make it hard for them on track
 back-stays: {team} is where they belong | staying at {team} felt right | they and {team} are aiming for the same thing | other teams were interested, but {team} made the best case
 back-stays-2: they want to give something back to the people at {team} | they want a step forward with {team} next season | they and {team} can fight at the front next season | they didn't stay at {team} to finish tenth
 back-dropped: they are thankful for their time at {team} | they are disappointed to leave {team}, but will pick themselves up | they don't agree with {team}'s decision | losing them is {team}'s loss

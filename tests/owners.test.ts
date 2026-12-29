@@ -81,7 +81,7 @@ it('a question about a result that turns out to be wrong is taken back, unless i
 });
 
 it('every question a boss or his drivers can get reads well', () => {
-  const who = { key: 'x', name: 'Sam X' }, all: BossStory = { team: 'Red', track: 'Spa', next: 'Baku', left: 3, wait: 14, signed: who, ahead: who, stays: who, released: who, gone: who, linked: { ...who, other: 'Blue' }, openTo: who, cold: { ...who, said: 'No.' }, warm: { ...who, said: 'Yes.' }, win: who, podium: who, double: true, out: true, dry: 4, behind: { ...who, other: 'Kim' }, seats: 2, unsigned: who, pos: 6, above: 'Blue', below: 'Green', took: { ...who, other: 'Kim' }, first: true, drives: true, exGood: { ...who, other: 'Blue', place: 'second' }, exBad: { ...who, other: 'Blue', result: "didn't finish" }, exHigh: { ...who, other: 'Blue', place: 'third' }, exLow: { ...who, other: 'Blue', place: 'eighteenth' } };
+  const who = { key: 'x', name: 'Sam X' }, all: BossStory = { team: 'Red', track: 'Spa', next: 'Baku', left: 3, wait: 14, signed: who, ahead: who, leaving: { ...who, other: 'Blue' }, stays: who, released: who, gone: who, linked: { ...who, other: 'Blue' }, openTo: who, cold: { ...who, said: 'No.' }, warm: { ...who, said: 'Yes.' }, win: who, podium: who, double: true, out: true, dry: 4, behind: { ...who, other: 'Kim' }, seats: 2, unsigned: who, pos: 6, above: 'Blue', below: 'Green', took: { ...who, other: 'Kim' }, first: true, drives: true, exGood: { ...who, other: 'Blue', place: 'second' }, exBad: { ...who, other: 'Blue', result: "didn't finish" }, exHigh: { ...who, other: 'Blue', place: 'third' }, exLow: { ...who, other: 'Blue', place: 'eighteenth' } };
   const seen = new Set([all, { ...all, back: true }, { ...all, win: undefined }, { ...all, win: undefined, podium: undefined, double: false, out: false }].flatMap((s) => bossFair(s).map((x) => { for (const q of x.asks) { expect(q.answers).toHaveLength(4); for (const t of [q.text, ...q.answers.map((a) => a.text)]) { expect(t).not.toMatch(/[{}]|undefined| {2}|[—–]/); expect(t).toMatch(/[.?!"]$/); expect(t.length).toBeLessThan(200); } } return x.of.id; })));
   expect([...seen].sort()).toEqual(BOSS_SITUATIONS.map((x) => x.id).sort());
   for (const k of Object.keys(BACK) as (keyof typeof BACK)[]) BACK[k].lines.forEach((_, i) => { const q = backQuestion(k, 'Red', 'Hello.', i, { name: 'Kim', old: 'Blue' }); for (const t of [q.text, ...q.answers.map((a) => a.text)]) { expect(t).not.toMatch(/[{}]|undefined| {2}|[—–]/); expect(t).toMatch(/[.?!"]$/); } });
@@ -119,6 +119,29 @@ describe('drivers who move', () => {
   it('is asked about a move, a first contract, a new deal and being let go, once each, and never when the reason is private', () => {
     hub.grid.racers.find((r) => r.key === 'cas')!.was = ['Red']; hub.grid.racers.push(man('fin', 'Blue'), man('gus')); move({ key: 'cas', team: 'Blue', kind: 'in' }); move({ key: 'fin', team: 'Blue', kind: 'in' }); move({ key: 'ann', kind: 'stays' }); move({ key: 'gus', kind: 'out', by: 'team' }); move({ key: 'eve', kind: 'out', by: 'team', hush: true }); hub.tick();
     expect(now('cas')).toMatch(/Red/); expect(now('fin')).toMatch(/first contract|new here|first race/); expect(now('ann')).toMatch(/staying|next season/); expect(now('gus')).toMatch(/let you go|What is next/); expect(now('eve')).toBe(''); expect(JSON.stringify(hub.bossStory('Red'))).not.toContain('Eve'); const n1 = papers.size; hub.tick(); expect(papers.size).toBe(n1);
+  });
+  describe('a deal for next season', () => {
+    const press = (team: string, id?: string) => hub.view(boss(team, id)).teams.find((t) => t.name === team)!.press.map((p) => p.q.text), about = (l: string[], who: string) => l.filter((t) => t.includes(who));
+    it('is put to the driver, to the boss who signs, and to the boss who loses a driver', () => {
+      hub.grid.racers.find((r) => r.key === 'ann')!.next = 'Blue'; move({ key: 'ann', team: 'Blue', kind: 'in', next: true }); hub.tick();
+      expect(now('ann')).toMatch(/Blue/); expect(hub.bossStory('Red')!.leaving).toEqual({ key: 'ann', name: 'Ann', other: 'Blue' }); expect(about(press('Red'), 'Ann').join()).toMatch(/Ann (is leaving Red for|has signed for|drives for) Blue/); expect(JSON.stringify((hub as any).list('ask', (a: any) => a.boss === 'Blue'))).toMatch(/"id":"ahead/);
+    });
+    it('gets through when both bosses had their interview this week, and is asked once', () => {
+      hub.tick(); for (const t of ['Red', 'Blue']) for (const p of hub.view(boss(t)).teams.find((x) => x.name === t)!.press) for (let i = 0; i < p.of; i++) hub.act(boss(t), { do: 'skip', id: p.id }); expect([...press('Red'), ...press('Blue')]).toEqual([]);
+      notes(); time += DAY; move({ key: 'ann', team: 'Blue', kind: 'in', next: true }); hub.tick(); expect(press('Red')).toHaveLength(1); expect(press('Blue')).toHaveLength(1); expect(notes().filter((x) => x.user === 'b-red').map((x) => x.text).join()).toMatch(/about Ann leaving after this season/);
+      const id = hub.view(boss('Red')).teams[0].press[0].id; doIt(boss('Red'), { do: 'answer', id, pick: 1 }); expect(hub.open_().quotes[0]).toMatchObject({ boss: true, team: 'Red', about: { key: 'ann' } }); for (let i = 0; i < 3; i++) { time += 3_600_000; hub.tick(); } expect(press('Red')).toEqual([]); expect((hub as any).list('ask', (a: any) => a.deal && a.boss === 'Red')).toHaveLength(1);
+    });
+    it('a boss who drives himself is asked as a driver only, and nobody asks him how it feels to lose himself', () => {
+      move({ key: 'dee', team: 'Red', kind: 'in', next: true }); hub.tick(); expect(now('dee')).toMatch(/You run Blue|the boss of Blue/); expect(hub.bossStory('Blue')!.leaving).toBeUndefined(); expect(about(press('Blue'), 'Dee')).toEqual([]); expect(JSON.stringify((hub as any).list('ask', (a: any) => a.boss === 'Red'))).toMatch(/"id":"ahead/);
+    });
+    it('is no story within one family, after a few days, or when he is staying as well', () => {
+      hub.grid.teams[1].bosses.push('b-red'); move({ key: 'ann', team: 'Blue', kind: 'in', next: true }); expect(hub.bossStory('Red')!.leaving).toBeUndefined(); hub.grid.teams[1].bosses.pop(); expect(hub.bossStory('Red')!.leaving).toBeDefined();
+      hub.grid.racers[0].until = 6; expect(hub.bossStory('Red')!.leaving).toBeUndefined(); delete hub.grid.racers[0].until; time += 5 * DAY; expect(hub.bossStory('Red')!.leaving).toBeUndefined();
+    });
+    it('a busy day at one team brings two questions at a time', () => {
+      hub.tick(); for (const p of hub.view(boss('Red')).teams[0].press) for (let i = 0; i < p.of; i++) hub.act(boss('Red'), { do: 'skip', id: p.id }); hub.grid.racers.push(man('fin', 'Red'), man('gus', 'Red'), man('hal', 'Red')); for (const key of ['fin', 'gus', 'hal']) move({ key, kind: 'in' });
+      hub.tick(); expect(press('Red')).toHaveLength(2); doIt(boss('Red'), { do: 'skip', id: hub.view(boss('Red')).teams[0].press[0].id }); hub.tick(); expect(press('Red')).toHaveLength(2); expect(new Set((hub as any).list('ask', (a: any) => a.deal).map((a: any) => a.list[0].rival)).size).toBeGreaterThan(1);
+    });
   });
   it('racing against an old team is a story of its own', () => { const g = grid(); g.racers.find((r) => r.key === 'cas')!.was = ['Red']; g.rounds.at(-1)!.races[0].place = { cas: 1, ann: 5, bob: 9, dee: 4 }; start(g); expect((hub as any).story(g.rounds.at(-1), 'cas').old).toEqual({ team: 'Red', ahead: true }); g.rounds.at(-1)!.races[0].place.cas = 7; expect((hub as any).story(g.rounds.at(-1), 'cas').old).toBeUndefined(); });
 });

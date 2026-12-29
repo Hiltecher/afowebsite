@@ -13,7 +13,7 @@ export type Ex = Name & { other: string; place?: string; result?: string };
 /** What the results, the contracts and what was said in public tell about a team. */
 export type BossStory = {
   team: string; track: string; next?: string; left: number; /** Days until the next round. */ wait?: number;
-  signed?: Name; /** Signed for next season, not for now. */ ahead?: Name; stays?: Name; released?: Name; /** Went, without the team letting him go. */ gone?: Name;
+  signed?: Name; /** Signed for next season, not for now. */ ahead?: Name; /** Has signed for somebody else for next season. */ leaving?: Name & { other: string }; stays?: Name; released?: Name; /** Went, without the team letting him go. */ gone?: Name;
   linked?: Name & { other: string }; openTo?: Name; cold?: Name & { said: string }; warm?: Name & { said: string };
   win?: Name; podium?: Name; double?: boolean; out?: boolean; /** Rounds in a row without a point. */ dry?: number;
   /** Beaten by his team mate in most rounds. */ behind?: Name & { other: string };
@@ -94,6 +94,11 @@ export const BOSS_SITUATIONS: BossSituation[] = [
     ['{name} joins {team} next season. Why so early?', "So that everyone knows where they stand. That's only fair.", 'We knew what we wanted, so there was no reason to wait.', 'Because good drivers go quickly.', 'Because I saw what I wanted, and I took it before anyone else did.'],
     ['What does {name} bring to {team} next season?', "A great attitude. That's what you build a team on.", 'Experience and pace. We need both.', "A real step forward. We're not signing people to stand still.", 'Wins. That was the whole conversation.'],
     ['What does this signing say to your current drivers?', 'That we plan ahead, and that we always talk to them first.', "That we're serious about next season.", "That there is competition here. That's healthy.", 'That every seat has to be earned.'],
+  ] },
+  { id: 'leaving', topic: 'seat', label: 'A driver has signed elsewhere for next season', big: true, when: (s) => !!s.leaving, who: (s) => s.leaving, lines: [
+    ['{name} is leaving {team} for {other} at the end of the season. How do you feel about that?', "I'm happy for {name}, and sad for us. It can be both.", 'I understand it. A driver has to think about the future.', "I'd have liked to keep {name}. Now I look at who comes next.", "Whoever wants to be somewhere else should be somewhere else."],
+    ['{name} has signed for {other}. Did you want to keep them?', 'Very much. {name} knows that, and I respect the choice.', "Yes, but you can't hold on to everyone.", 'We knew what we could offer. {name} chose something else.', "I want drivers who want {team}. That's the end of it."],
+    ['{name} drives for {other} next season. What changes at {team} until then?', 'Nothing. {name} is one of us until the last lap.', 'Very little. We all want to finish this season well.', 'I expect the same effort as before. I will be watching for that.', "The plans for next season are for the people who'll be here."],
   ] },
   { id: 'stays', topic: 'seat', label: 'Kept a driver', big: true, when: (s) => !!s.stays, who: (s) => s.stays, lines: [
     ['{name} is staying with {team}. Was that an easy decision?', 'The easiest one I had. {name} belongs here.', "Yes. We know what we have, and we're happy with it.", 'It was, once we agreed on what comes next.', 'Yes, because {name} knows what I expect.'],
@@ -204,7 +209,7 @@ export function bossLabel(v: number): string { return v <= -FAR ? 'Endless patie
 // ---------- And what do his drivers make of it? ----------
 type Back = [ask: string, sportsman: string, leans: string, leansShow: string, showman: string];
 /** What a driver is asked about his boss's words, and what each answer does to how he gets on with the team. */
-export const BACK: Record<'backed' | 'pushed' | 'soft' | 'hard' | 'broken' | 'after' | 'new' | 'back' | 'handed' | 'stood' | 'joined' | 'signed' | 'rookie' | 'ahead' | 'stays' | 'dropped', { bond: [number, number, number, number]; lines: Back[] }> = {
+export const BACK: Record<'backed' | 'pushed' | 'soft' | 'hard' | 'broken' | 'after' | 'new' | 'back' | 'handed' | 'stood' | 'joined' | 'signed' | 'rookie' | 'ahead' | 'own' | 'stays' | 'dropped', { bond: [number, number, number, number]; lines: Back[] }> = {
   // The boss spoke about him, and kindly.
   backed: { bond: [2, 1, 1, -1], lines: [
     ['Your team boss was asked about you, and said: "{said}" What does that mean to you?', 'A great deal. I want to repay that trust.', "It's good to hear. It helps you drive with a clear head.", "I'm glad they see it the way I do.", "It's no more than I've earned."],
@@ -278,6 +283,11 @@ export const BACK: Record<'backed' | 'pushed' | 'soft' | 'hard' | 'broken' | 'af
   ahead: { bond: [1, 0, -1, -2], lines: [
     ["You've signed for {team} for next season. How do you finish this one with {old}?", 'By giving everything until the last lap. They deserve that.', 'Professionally. We all know how this works.', 'As well as I can, but my mind is on the next step.', "With results. Then they'll know what they're losing."],
     ['Why {team} next season, and not {old}?', 'It was a hard choice. I have only good things to say about {old}.', "I need a new challenge. It's nothing against anyone.", 'I think I can go further there.', 'Because {team} want to win as badly as I do.'],
+  ] },
+  // He runs {old} himself, and goes to drive for {team} next season.
+  own: { bond: [0, 0, 0, 0], lines: [
+    ["You run {old}, and you've signed to drive for {team} next season. Why?", "I learned a lot in my own car. It's time to learn from others.", "It's good to keep the two jobs apart.", 'As a driver I want to go as far as I can. {team} gives me that chance.', 'Because {team} want to win, and so do I.'],
+    ["You're the boss of {old}, and you'll be driving for {team}. What did you tell your own team?", 'The truth, and my thanks. They deserve both.', 'That nothing changes this season.', 'That this is about my driving, nothing else.', 'That I expect them to make it hard for me on track.'],
   ] },
   // He stays with {team}.
   stays: { bond: [2, 1, 1, 0], lines: [
