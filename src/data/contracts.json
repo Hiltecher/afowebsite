@@ -1,7 +1,7 @@
 {
   "_readme": "Official AFO contracts. Written by the Joao Contracts bot after board approval; edit by hand only to correct a mistake. See README \"Contracts\".",
   "season": 5,
-  "updated": "2026-12-28",
+  "updated": "2026-12-29",
   "source": "Season 5 contracts as posted in #signings up to 20 December 2026, cross-checked against Rounds 1-6 results. Entries marked rumoured are awaiting a board ruling.",
   "aliases": {
     "Church Ortiz": [
@@ -1758,6 +1758,20 @@
       "loanFrom": "Camber Powerhouse",
       "status": "active",
       "approvedBy": "frtfk"
+    },
+    {
+      "id": "s5-145",
+      "driver": "James Knox",
+      "discordId": "1009587971646824528",
+      "team": "Aeron Maserati CF",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-12-29",
+      "until": 6,
+      "clause": "Mutual agreement",
+      "fromSeason": 6,
+      "status": "active",
+      "approvedBy": "manobhaga"
     }
   ]
 }
