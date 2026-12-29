@@ -51,8 +51,6 @@ type Pace = { id: string; session: string; track: string; laps: number; best: nu
 type Chief = { id: string; team: string; key?: string; name: string; old?: string; back?: true; since: string };
 type Papers = { offer: Offer; rumour: Rumour; deal: Deal; talk: Talk; trial: Trial; call: Call; belt: Belt; ask: Ask; quote: Quote; bond: Bond; watch: Watch; chief: Chief; fact: { id: string; f: Facts; v?: number }; said: Said; news: News; note: Note; mute: Mute; mark: Mark; pace: Pace; fake: RoundFacts & { id: string } };
 type Kind = keyof Papers;
-/** The question about a signing, or about losing a driver, that asks a boss how it feels (owners.ts). */
-const FEEL = new Set(['signed-4', 'ahead-4', 'leaving']);
 const KINDS: Kind[] = ['offer', 'rumour', 'deal', 'talk', 'trial', 'call', 'belt', 'ask', 'quote', 'bond', 'watch', 'chief', 'fact', 'said', 'news', 'note', 'mute', 'mark', 'pace', 'fake'];
 export type Store = { all(): { kind: string; id: string; body: string }[]; put(kind: string, id: string, body: string): void; drop(kind: string, id: string): void };
 export type Out = { now(): number; id(): string };
@@ -597,19 +595,10 @@ export class Hub {
     }
     // A deal doesn't wait for next week's interview: whoever signs a driver, or loses one, is asked about it while it is news. Two at a time is plenty.
     for (const t of this.grid.teams) if (t.bosses.length) {
-      // First of all he is asked how it feels, in his weekly interview as well. One who was asked something else, and hasn't answered yet, gets that question instead: under a new id, so an answer to the old one can't land on it.
-      for (const a of this.list('ask', (a) => a.boss === t.name && a.done < a.list.length && now < a.until)) {
-        const list = a.list.map((q, i) => {
-          const on = q.id.replace(/-\d+$/, ''), /* not every question names him */ key = q.rival ?? (on === 'signed' || on === 'ahead' ? this.bossStory(t.name)?.[on]?.key : undefined), other = on === 'leaving' ? this.leaving(t.name).find((m) => m.key === key)?.team : ''; if (i < a.done || !key || FEEL.has(q.id) || !['signed', 'ahead', 'leaving'].includes(on) || other === undefined) return q;
-          const feel = bossFair({ team: t.name, track: '', left: 0, seats: 0, [on]: { key, name: this.nameOf(key), ...(other ? { other } : {}) } }).find((x) => x.of.id === on)!.asks.find((x) => FEEL.has(x.id))!; if (this.p.mark.has(`bossed:${t.name}:${feel.id}`)) return q;
-          this.drop('mark', `bossed:${t.name}:${q.id}`); this.save('mark', { id: `bossed:${t.name}:${feel.id}`, at: now }); return feel;
-        });
-        if (list.some((q, i) => q !== a.list[i])) { this.drop('ask', a.id); this.save('ask', { ...a, id: this.out.id(), list }); }
-      }
       const last = this.rounds(t.league).filter((r) => r.final).at(-1); let open = this.list('ask', (a) => a.boss === t.name && a.done < a.list.length && now < a.until).length;
       for (const d of this.unasked(t.name)) {
         if (open >= 2) break;
-        const asks = bossFair({ team: t.name, track: last?.track ?? '', left: 0, seats: 0, ...d.story }).find((x) => x.of.id === d.on)!.asks, new_ = asks.filter((q) => !this.p.mark.has(`bossed:${t.name}:${q.id}`)), from = new_.length ? new_ : asks, q = new_.find((x) => FEEL.has(x.id)) ?? from[[...d.key].reduce((n, c) => n + c.charCodeAt(0), 0) % from.length];
+        const asks = bossFair({ team: t.name, track: last?.track ?? '', left: 0, seats: 0, ...d.story }).find((x) => x.of.id === d.on)!.asks, new_ = asks.filter((q) => !this.p.mark.has(`bossed:${t.name}:${q.id}`)), from = new_.length ? new_ : asks, q = from[[...d.key].reduce((n, c) => n + c.charCodeAt(0), 0) % from.length];
         for (const id of [`deal:${t.name}:${d.on}:${d.key}`, `bossed:${t.name}:${q.id}`]) this.save('mark', { id, at: now });
         this.save('ask', { id: this.out.id(), key: `team:${t.name}`, boss: t.name, league: t.league, round: last?.round ?? 0, track: '', until: now + this.s.pressDays * DAY, list: [q], done: 0, deal: true }); open++;
         const n = this.nameOf(d.key); this.tell({ team: t.name }, `The press want a word with the boss of ${t.name} about ${({ signed: `signing ${n}`, ahead: `signing ${n} for next season`, stays: `keeping ${n}`, released: `letting ${n} go`, gone: `${n} leaving`, leaving: `${n} leaving after this season` } as Record<string, string>)[d.on]}. One question, and what you say goes into Paddock Talk on the website.`);
