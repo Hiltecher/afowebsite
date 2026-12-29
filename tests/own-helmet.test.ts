@@ -183,6 +183,10 @@ describe('the helmet file', () => {
     const zip = await packSkin(skin([item('rss_helmet.dds', paint(2048, 1024, 'z'))]), { car: L2, folder: 'x', team: '', number: '' }); expect(await find([item('skin.zip', new Uint8Array(await zip.blob.arrayBuffer()))])).toMatchObject({ model: RSS, sure: true });
     await expect(find([item('a.dds', 'x'), item('b.dds', 'y')])).rejects.toThrow(/Choose only that one/); await expect(find([item('a.psd', 'x')])).rejects.toThrow(/working file/); await expect(find([item('notes.txt', 'x')])).rejects.toThrow(/isn't a helmet file/);
   });
+  it('one painted for the paid helmet mod is turned down with the reason, on its own or in a skin, unless there is another one', async () => {
+    const v2 = item('helmet_2023_a.dds', paint(8192, 8192, 'v2')); for (const x of [[v2], [item('s/body.dds', 'x'), v2]]) await expect(find(x)).rejects.toThrow(/ACSPRH V2.*helmet_2019\.dds/);
+    expect(await find([v2, item('helmet_2019.dds', paint(4096, 2048, 'b'))])).toMatchObject({ model: BELL, sure: true });
+  });
   it('has to be twice as wide as it is tall, and big enough', () => { expect(paintProblem(paint(6112, 3057, ''))).toBeNull(); expect(paintProblem(paint(4096, 4096, ''))).toMatch(/twice as wide/); expect(paintProblem(paint(512, 256, ''))).toMatch(/at least 1024/); expect(paintProblem(bytes('hello there, this is not a picture at all'))).toMatch(/isn't a helmet file/); });
   it('the shape is changed where the skin names one, and added where it does not', async () => {
     const had = '; mine\r\n[DRIVER3D_MODEL]\r\nNAME=rh_bell_helmet_driver_19\r\nPOSITION-0.0,0.0,2992\r\n\r\n[DRIVER3D_HIDE_OBJECT_0]\r\nNAME=GEO_RSS_HELMET_SUB1\r\n'; expect(askFor(had, BELL, 'L1')).toBeNull(); expect(askFor(had, RSS, 'L1')).toBe(had.replace(BELL, RSS)); expect(askFor('', RSS, 'L1')).toBeNull();

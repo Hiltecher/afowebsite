@@ -25,6 +25,8 @@ export async function find(items: Item[]): Promise<Lid & { sure: boolean }> {
   if (all.some((x) => /\.(psd|xcf|pdn)$/i.test(x.path)) && all.length === 1) throw new Error('That is the working file. Save the helmet as a .png or .dds and choose that one.');
   const ini = all.find((x) => low(x) === 'ext_config.ini'), named = all.filter((x) => FILES.includes(low(x)));
   const asked = ini && modelIn(iniText(await ini.bytes())), fits = named.find((x) => asked && low(x) === fileFor(asked)) ?? named[0], one = fits ?? (all.filter((x) => /\.(dds|png|jpe?g)$/i.test(x.path)).length === 1 ? all.find((x) => /\.(dds|png|jpe?g)$/i.test(x.path)) : undefined);
+  // The helmets of a paid mod have a layout of their own. Whoever doesn't have that mod can't see them.
+  if (!fits && all.some((x) => /^helmet_202\d.*\.(dds|png|jpe?g)$/.test(low(x)))) throw new Error("This helmet is painted for ACSPRH V2, a paid mod, so drivers without it can't see it. Paint it on the Bell template (helmet_2019.dds) or the RSS one (rss_helmet.dds) and send that.");
   if (!one) throw new Error(all.length > 1 ? "I can't tell which file is the helmet. Choose only that one. It's usually called rss_helmet.dds or helmet_2019.dds." : "That isn't a helmet file. It's a .dds, .png or .jpg.");
   const bytes = await one.bytes(), bad = paintProblem(bytes); if (bad) throw new Error(bad);
   return { bytes, model: asked && low(one) === fileFor(asked) ? asked : low(one) === FILES[1] ? SHAPES[1].model : SHAPES[0].model, sure: !!fits };
