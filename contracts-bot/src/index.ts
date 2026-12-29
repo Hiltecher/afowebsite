@@ -26,6 +26,7 @@ import { ask, marketWeb, mode as marketMode } from './market-web';
 import { marketCommands } from './market-discord';
 export { MarketHub } from './market';
 import { askHub, hubTick, hubWeb } from './hub';
+import { mine } from './helmets';
 import { DM_COMMANDS } from './messages';
 export { HubRoom } from './hub';
 import sync from '../../src/data/server-sync.json';
@@ -367,7 +368,7 @@ export default {
         return Response.json({ error: 'Something went wrong on our side. Please try again.' }, { status: 500, headers: { 'access-control-allow-origin': '*' } });
       });
     }
-    const page = (await marketWeb(req, url, env)) ?? (await hubWeb(req, url, env));
+    const page = (await marketWeb(req, url, env)) ?? (await hubWeb(req, url, env, undefined, (him) => mine(deps(env, ctx, { manager: [], admin: [] }), him)));
     if (page) return page;
     if (req.method !== 'POST') return new Response('Joao Contracts is running.', { status: 200 });
     const body = await req.text();

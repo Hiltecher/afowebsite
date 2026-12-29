@@ -9,7 +9,7 @@ type Meta = { httpMetadata?: { contentType?: string; cacheControl?: string; cont
 export type Bucket = {
   get(key: string, opts?: { range: { suffix: number } | { offset: number; length: number } }): Promise<Stored | null>;
   head(key: string): Promise<{ size: number } | null>;
-  put(key: string, body: string | Uint8Array, opts?: Meta): Promise<unknown>;
+  put(key: string, body: string | Uint8Array | ReadableStream, opts?: Meta): Promise<unknown>;
   delete(keys: string | string[]): Promise<void>;
   list(opts: { cursor?: string }): Promise<{ objects: { key: string; size: number; uploaded: Date }[]; truncated: boolean; cursor?: string }>;
   createMultipartUpload(key: string, opts?: Meta): Promise<{ key: string; uploadId: string }>;

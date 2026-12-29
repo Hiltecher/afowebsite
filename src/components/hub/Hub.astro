@@ -69,6 +69,15 @@ import market from '../../data/market.json';
   .mh-perks.show, .mh-way-h.show { --w: #ff2a2a; } .mh-perks.sport, .mh-way-h.sport { --w: #2f9bff; }
   .mh .mh-way-h { margin-top: 1.4rem; padding-left: .7rem; border-left: 6px solid var(--w); font-family: var(--font-display); font-weight: 900; font-size: 1.6rem; line-height: 1; } .mh-way-h + .mh-picks { margin-top: .7rem; } .mh-jump { margin-top: 1rem; }
   .mh-where { max-width: 34rem; margin-top: 1.5rem; }
+  /* His own helmet */
+  .hm { min-height: 72vh; padding-bottom: 4rem; scroll-margin-top: 8.5rem; } .hm h2:focus { outline: none; } .hm-car { margin-top: 1.5rem; max-width: 44rem; } .hm-now { display: flex; justify-content: center; gap: 1.5rem; margin-top: 1.25rem; } .hm-now img { height: clamp(9rem, 38vw, 13rem); width: auto; } .hm-which { width: 100%; height: auto; margin-top: 1rem; background: #1a1a1a; } .mh .hm-state { margin-top: 1.1rem; } .mh .hm-why { margin-top: .5rem; font-size: 1.0625rem; font-weight: 500; line-height: 1.4; }
+  .mh .hm-drop { display: block; margin-top: 1.1rem; padding: 1.1rem 1.1rem 1.15rem; background: #ff0000; color: #000; cursor: pointer; line-height: 1.35; } .hm-drop b { display: block; font-size: 1.1875rem; } .hm-drop span { display: block; margin-top: .25rem; font-weight: 500; font-size: 1rem; } .hm-drop:is(:hover, .on) { background: #fff; } .hm-drop:focus-within { outline: 3px solid #fff; outline-offset: 3px; }
+  .hm-bad { margin-top: 1.25rem; padding: .85rem 1.1rem; background: #fff; color: #000; font-weight: 600; font-size: 1.0625rem; line-height: 1.4; max-width: 44rem; } .hm-wait { margin-top: 1.5rem; max-width: 34rem; font-size: 1.1875rem; font-weight: 600; } .hm-bar { height: 12px; margin-top: .8rem; background: #333; } .hm-bar i { display: block; height: 100%; width: 0; background: #ff0000; transition: width .25s; }
+  .hm-look { display: grid; gap: 1.75rem; margin-top: 1.25rem; } @media (min-width: 900px) { .hm-look { grid-template-columns: 1fr 1fr; align-items: start; } }
+  .hm-stage { position: relative; height: clamp(18rem, 80vw, 26rem); background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--team) 60%, #000), #0d0d0d 72%); } .hm-stage img { position: absolute; inset: 7%; width: 86%; height: 86%; object-fit: contain; }
+  .hm-sides { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 4px; } .hm-sides button { padding: .55rem .2rem .5rem; background: #1c1c1c; font-weight: 600; font-size: 1rem; } .hm-sides button:hover { background: #333; } .hm-sides button[aria-pressed=true] { background: #fff; color: #000; } .hm-sides img { display: block; height: 3.6rem; width: auto; margin: 0 auto .35rem; }
+  .hm-cars { display: grid; gap: 4px; } .hm-cars img { width: 100%; height: auto; background: #1a1a1a; } .hm-kind { margin-top: 1.4rem; } .hm-kind legend { font-weight: 700; font-size: 1.0625rem; } .hm-shape { min-height: 48px; min-width: 6rem; margin: .5rem 4px 0 0; padding: 0 1.1rem; background: #262626; font-weight: 700; } .hm-shape[aria-pressed=true] { background: #fff; color: #000; } .hm-kind small, .hm-small { display: block; margin-top: .6rem; font-size: 1rem; line-height: 1.4; color: #d0d0d0; }
+  .hm-demo { margin-top: 1.25rem; padding: .9rem 1rem 1rem; background: #ffd500; color: #000; } .hm-demo .mh-row { margin-top: .6rem; } .hm-demo .mh-b { background: #000; color: #fff; } .hm-demo .mh-b.no { background: #000; } .hm-demo .mh-b:hover { background: #333; }
   .mh-end { padding: 2.5rem 0 4rem; } .mh-end a, .mh-end button { font-weight: 600; text-decoration: underline; text-underline-offset: 4px; min-height: 44px; display: inline-flex; align-items: center; }
   .mh-hat { display: flex; align-items: center; gap: .9rem; margin-top: 3.5rem; padding-top: 1.5rem; border-top: 1px solid #333; } .mh-hat:first-child { margin-top: 1rem; padding-top: 0; border: 0; } .mh-hat b { font-size: 1.375rem; } .mh-hat + .mh-sec { margin-top: 1.5rem; } .mh-does { display: inline-block; margin-top: .45rem; margin-left: .6rem; padding: .05rem .5rem; background: #fff; color: #000; font-size: .9375rem !important; font-weight: 700 !important; } [aria-pressed=true] .mh-does { background: #000; color: #fff; } .mh-counts { margin-top: 1rem; font-weight: 600; }
   .mh-test { position: sticky; bottom: 0; z-index: 30; background: #ffd500; color: #000; padding-block: .7rem max(.7rem, env(safe-area-inset-bottom)); } .mh-test .mh-in { display: flex; flex-wrap: wrap; gap: .45rem .75rem; align-items: center; } .mh-test .mh-row { margin: 0; gap: .4rem; } .mh-test label { display: flex; align-items: center; gap: .5rem; } .mh-test select { width: 9rem; margin: 0; padding: .4rem; } .mh-test b { font-weight: 700; } .mh-test .mh-row { flex-wrap: nowrap; } .mh-test button { min-height: 40px; padding: 0 .6rem; background: #000; color: #fff; font-weight: 600; font-size: .9375rem; }
@@ -84,11 +93,12 @@ import market from '../../data/market.json';
   import { PERKS, SILENCE } from '../../lib/hub/fame';
   import { bossLabel } from '../../lib/hub/owners';
   import type { Hub, Person } from '../../lib/hub/engine';
+  import { desk, helmetTab } from '../../scripts/my-helmet';
 
   const root = document.querySelector<HTMLElement>('[data-hub]');
   if (root) {
     const $ = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector<T>(`[data-${s}]`)!, base = root.dataset.api!, hidden = root.dataset.mode === 'hidden', long = Number(root.dataset.long);
-    type D = NonNullable<View['driver']>; type T = View['teams'][number]; type Tab = 'today' | 'feed' | 'calls' | 'moves' | 'press' | 'drivers' | 'said';
+    type D = NonNullable<View['driver']>; type T = View['teams'][number]; type Tab = 'today' | 'feed' | 'calls' | 'moves' | 'press' | 'drivers' | 'helmet' | 'said';
     let v: View | null = null, a: Art, tab: Tab = 'today', asked = '', busy = false;
     /** Saying nothing at all, among the answers. */
     const HUSH = 99;
@@ -252,6 +262,18 @@ import market from '../../data/market.json';
       return out;
     }
 
+    // ---------- His own helmet ----------
+    let lid: { key: string; box: HTMLElement } | null = null;
+    /** Kept while he is there, so that drawing the page again doesn't lose the helmet he is looking at. */
+    function helmet(): Node[] {
+      const key = v!.driver?.key; if (!key) return [];
+      if (lid?.key !== key) {
+        const box = el('div', ''), hub = demo?.hub; lid = { key, box };
+        void (hub ? import('../../scripts/my-helmet-demo').then((m) => m.demoDesk(hub, key)) : Promise.resolve(desk(base, () => ask<any>(base, 'helmet', asked ? { as: asked } : {})))).then((d) => box.append(helmetTab(a, key, d)));
+      }
+      return [lid.box];
+    }
+
     /** Administrators only: everything people have said, word for word, how the press told it, and a way to take it down. It asks once more first. */
     function said(): Node[] {
       const all = v!.said!, told = feed({ ...NOTHING, quotes: all }), time = (t: number) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London' }).format(t);
@@ -266,14 +288,14 @@ import market from '../../data/market.json';
     // ---------- Drawing it ----------
     /** Goes to a place in the Motorhome, or back to the room. The phone's own back button does the same as ours. */
     function show(t: Tab, by: 'him' | 'history' = 'him') {
-      const from = tab; tab = t; rival = ''; line = -1; answer = -1; trialFor = ''; sure = ''; if (by === 'him' && t !== 'today') history.pushState({ mh: t }, ''); say(); draw(); scrollTo({ top: 0, behavior: 'instant' });
+      const from = tab; tab = t; if (t !== 'helmet') lid = null; rival = ''; line = -1; answer = -1; trialFor = ''; sure = ''; if (by === 'him' && t !== 'today') history.pushState({ mh: t }, ''); say(); draw(); scrollTo({ top: 0, behavior: 'instant' });
       if (t !== 'today') $('panel').querySelector<HTMLElement>('h2')?.focus({ preventScroll: true }); else root!.querySelector<HTMLElement>(`[data-tab="${from}"]`)?.focus({ preventScroll: true });
     }
     const back = () => (history.state?.mh ? history.back() : show('today'));
     addEventListener('popstate', (e) => { if (v) show((e.state?.mh as Tab) ?? 'today', 'history'); });
     function panel() {
       const y = scrollY, p = $('panel'), at = [...p.querySelectorAll('button, select, textarea')].indexOf(document.activeElement as HTMLElement);
-      p.replaceChildren(...(tab === 'feed' ? feedTab() : tab === 'calls' ? calls() : tab === 'moves' ? moves() : tab === 'press' ? press() : tab === 'drivers' ? drivers() : tab === 'said' ? said() : today())); if (at >= 0) (p.querySelectorAll('button, select, textarea')[at] as HTMLElement)?.focus({ preventScroll: true }); scrollTo({ top: y, behavior: 'instant' });
+      p.replaceChildren(...(tab === 'feed' ? feedTab() : tab === 'calls' ? calls() : tab === 'moves' ? moves() : tab === 'press' ? press() : tab === 'drivers' ? drivers() : tab === 'helmet' ? helmet() : tab === 'said' ? said() : today())); if (at >= 0) (p.querySelectorAll('button, select, textarea')[at] as HTMLElement)?.focus({ preventScroll: true }); scrollTo({ top: y, behavior: 'instant' });
     }
     /** His own motorhome. The things in it are the menu, and the numbers on them say what is waiting. */
     function top() {

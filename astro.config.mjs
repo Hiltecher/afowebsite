@@ -42,7 +42,7 @@ const motorhome = () => ({
       injectRoute({ pattern: '/motorhome', entrypoint: './src/components/hub/Page.astro', prerender: true });
       injectRoute({ pattern: '/paddock', entrypoint: './src/components/hub/PaddockPage.astro', prerender: true }); // Paddock Talk
       injectRoute({ pattern: '/motorhome/art.json', entrypoint: './src/components/hub/art.json.ts', prerender: true });
-      if (hub.mode === 'hidden' || (process.env.CF_PAGES_BRANCH && process.env.CF_PAGES_BRANCH !== 'main')) injectRoute({ pattern: '/motorhome/demo.json', entrypoint: './src/components/hub/demo.json.ts', prerender: true });
+      if (hub.mode === 'hidden' || (process.env.CF_PAGES_BRANCH && process.env.CF_PAGES_BRANCH !== 'main')) injectRoute({ pattern: '/motorhome/demo.json', entrypoint: './src/components/hub/demo.json.ts', prerender: true }), injectRoute({ pattern: '/motorhome/demo-helmet.json', entrypoint: './src/components/hub/demo-helmet.json.ts', prerender: true });
     },
   },
 });

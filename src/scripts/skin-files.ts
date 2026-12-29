@@ -1,5 +1,6 @@
 // Reads a dropped skin (folder or .zip) and packs it into a zip that Content Manager installs as it is. Runs in the browser.
-import { entries, findList } from '../lib/pack';
+import { crc32, ending, entries, findList, header } from '../lib/pack';
+export { crc32 };
 import { ALLOWED, ext, JUNK, MAX_ZIP, rootOf } from '../lib/skin';
 
 /** One file from a folder or a zip. `path` always uses forward slashes. */
@@ -7,13 +8,6 @@ export type Item = { path: string; bytes: () => Promise<Uint8Array> };
 export type Skin = { name: string; files: Item[] };
 
 const stream = async (b: Uint8Array | Blob, s: CompressionStream | DecompressionStream) => new Response((b instanceof Blob ? b : new Blob([b as BlobPart])).stream().pipeThrough(s as any)).blob();
-
-const TABLE = Uint32Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
-export function crc32(b: Uint8Array): number {
-  let c = 0xffffffff;
-  for (let i = 0; i < b.length; i++) c = TABLE[(c ^ b[i]) & 255] ^ (c >>> 8);
-  return (c ^ 0xffffffff) >>> 0;
-}
 
 export async function readZip(file: Blob): Promise<Item[]> {
   const tail = new Uint8Array(await file.slice(Math.max(0, file.size - 65_557)).arrayBuffer()), at = findList(tail);
@@ -55,27 +49,21 @@ export function findSkins(items: Item[]): Skin[] {
   return dirs.map((r) => ({ name: r.split('/').pop() || 'skin', files: useful.filter((x) => r === '' || x.path.startsWith(`${r}/`)).map((x) => ({ ...x, path: r === '' ? x.path : x.path.slice(r.length + 1) })) }));
 }
 
+/** One file, squeezed if that makes it smaller. */
+export async function pressed(name: string, data: Uint8Array) {
+  const small = await stream(data, new CompressionStream('deflate-raw')), store = small.size >= data.length, body = store ? new Blob([data as BlobPart]) : small;
+  return { name, crc: crc32(data), size: data.length, packed: body.size, method: store ? 0 : 8, body };
+}
 export type Packed = { blob: Blob; list: Uint8Array; picture: Uint8Array | null; /** The driver named in the skin's info file. */ driver: string; fixed: string[]; left: string[] };
 /** Pack a skin as content/cars/<car>/skins/<folder>/…, mending what can be mended. */
 export async function packSkin(skin: Skin, car: { car: string; folder: string; team: string; number: string }, opts: { picture?: Uint8Array; progress?: (share: number) => void } = {}): Promise<Packed> {
   const root = rootOf(car.car, car.folder), fixed: string[] = [], left: string[] = [], out: BlobPart[] = [], heads: Uint8Array[] = [], enc = new TextEncoder();
   let at = 0, picture: Uint8Array | null = null, sawInfo = false, driver = '';
   const add = async (path: string, data: Uint8Array) => {
-    const name = enc.encode(root + path), crc = crc32(data), small = await stream(data, new CompressionStream('deflate-raw'));
-    const store = small.size >= data.length, body = store ? new Blob([data as BlobPart]) : small;
-    const head = (sig: number, extra: number) => {
-      const b = new Uint8Array(extra + name.length), v = new DataView(b.buffer), o = extra === 46 ? 2 : 0;
-      v.setUint32(0, sig, true);
-      if (o) v.setUint16(4, 20, true);
-      v.setUint16(4 + o, 20, true); v.setUint16(6 + o, 0x800, true); v.setUint16(8 + o, store ? 0 : 8, true); v.setUint16(12 + o, 0x5c21, true); // a fixed date, so the same skin always packs the same
-      v.setUint32(14 + o, crc, true); v.setUint32(18 + o, body.size, true); v.setUint32(22 + o, data.length, true); v.setUint16(26 + o, name.length, true);
-      if (o) v.setUint32(42, at, true);
-      b.set(name, extra);
-      return b;
-    };
-    out.push(head(0x04034b50, 30), body);
-    heads.push(head(0x02014b50, 46));
-    at += 30 + name.length + body.size;
+    const f = await pressed(root + path, data);
+    out.push(header(f) as BlobPart, f.body);
+    heads.push(header(f, at));
+    at += 30 + enc.encode(f.name).length + f.packed;
     if (at > MAX_ZIP) throw new Error(`That skin is over ${MAX_ZIP / 1e6} MB even when zipped. Use smaller textures.`);
   };
   const files = [...skin.files].sort((a, b) => (a.path < b.path ? -1 : 1));
@@ -94,10 +82,9 @@ export async function packSkin(skin: Skin, car: { car: string; folder: string; t
   }
   if (!sawInfo) { await add('ui_skin.json', info(car)); fixed.push('The skin had no info file (ui_skin.json), so one was made.'); }
   if (opts.picture) { picture = opts.picture; await add('preview.jpg', picture); }
-  const size = heads.reduce((n, h) => n + h.length, 0), list = new Uint8Array(size), end = new DataView(new ArrayBuffer(22));
+  const size = heads.reduce((n, h) => n + h.length, 0), list = new Uint8Array(size);
   heads.reduce((n, h) => { list.set(h, n); return n + h.length; }, 0);
-  end.setUint32(0, 0x06054b50, true); end.setUint16(8, heads.length, true); end.setUint16(10, heads.length, true); end.setUint32(12, size, true); end.setUint32(16, at, true);
   opts.progress?.(1);
-  return { blob: new Blob([...out, list as BlobPart, end.buffer]), list, picture, driver, fixed, left };
+  return { blob: new Blob([...out, list as BlobPart, ending(heads.length, size, at) as BlobPart]), list, picture, driver, fixed, left };
 }
 const info = (c: { team: string; number: string }) => new TextEncoder().encode(JSON.stringify({ skinname: `${c.team} ${c.number}`.trim(), drivername: '', country: '', team: c.team, number: c.number, priority: 0 }, null, 2));

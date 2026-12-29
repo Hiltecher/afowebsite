@@ -65,6 +65,11 @@ describe('what people get', () => {
     const s = await signIn(ME.discordId), other = desk.hub.grid.racers.find((r) => r.id && r.id !== ME.discordId)!; const v = await post('do', { as: other?.key ?? 'x', action: { do: 'open', level: 'everyone', key: 'somebody-else' } }, s.token); expect(v.driver.name).toBe(ME.name); expect(v.test).toBeUndefined(); expect(v.say).toMatch(/Transfers page/);
     expect((await post('do', { action: { do: 'testRace' } }, s.token)).error).toMatch(/isn't known/); expect((await post('do', { action: { do: 'wipe' } }, s.token)).ok).toBe(false); expect((await post('do', { action: 'x' }, s.token)).ok).toBe(false);
   });
+  it('his helmet: the bot is told who he is by the session, never by what he sends', async () => {
+    const s = await signIn(ME.discordId), told: any[] = [], req = (token?: string, body = {}) => hubWeb(new Request(`${WORKER}/hub/api/helmet`, { method: 'POST', body: JSON.stringify(body), headers: { origin: SITE, 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) } }), new URL(`${WORKER}/hub/api/helmet`), env, mode, async (him) => { told.push(him); return { ok: true, cars: [] }; });
+    expect((await req())!.status).toBe(401); expect((await req(s.token, { as: 'walter-dunk', him: { name: 'X' } }))!.status).toBe(200); expect(told).toHaveLength(1); expect(told[0]).toMatchObject({ id: ME.discordId, name: ME.name, admin: false }); expect(told[0].seats.length).toBeGreaterThan(0); expect(told[0].seats.every((x: any) => ['main', 'loan'].includes(x.role))).toBe(true);
+    expect((await post('helmet', {}, s.token)).status).toBe(404); // and nothing without the part that knows the cars
+  });
   it('old posts can be read a page at a time, and nothing else can be asked for', async () => {
     const r = (await go(`/hub/api/older?before=${Date.now()}`))!; expect(await r.json()).toMatchObject({ ok: true, since: 0, quotes: [], past: { settled: [] } }); expect(r.headers.get('cache-control')).toContain('max-age=300'); expect((await go('/hub/api/older?before=x'))!.status).toBe(404); expect((await go('/hub/api/older'))!.status).toBe(404);
   });

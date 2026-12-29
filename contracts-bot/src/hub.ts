@@ -12,6 +12,7 @@ import { emperorLogin } from './emperor';
 import { displayName, type Role } from './market';
 import { DEFAULT_START, startOf } from './raceweek';
 import { seal, sha, siteOrigin, unseal, type WebEnv } from './market-web';
+import type { mine } from './helmets';
 import type { DriversDoc } from '../../src/lib/driver-rules';
 import type { Race } from '../../src/lib/contract-rules';
 import { londonTime } from '../../src/lib/lineup-rules';
@@ -161,6 +162,7 @@ export class HubDesk {
     const w = await this.who(c.session ?? ''); if (!w.ok) return w;
     if (!this.db.get('grid:at') && !(await this.look())) return bad("I can't read the contracts right now. Please try again in a few minutes.", 503);
     const self = this.hub.person(w.me), me = this.as(self, c.as), test = this.s.mode === 'hidden';
+    if (c.op === 'helmet') { const r = me.key ? this.hub.racer(me.key) : undefined; return { ok: true, him: { id: w.me.id, name: r?.name ?? me.name, admin: w.me.admin, seats: (r?.seats ?? []).filter((s) => s.role === 'main' || s.role === 'loan') } }; }
     if (c.op === 'public') return { ok: true, ...this.hub.open_() };
     if (me === self) this.hub.seen(me.id);
     let said = {};
@@ -222,7 +224,7 @@ export type HubWebEnv = WebEnv & { HUB?: DurableObjectNamespace };
 export const askHub = async (env: HubWebEnv, body: object): Promise<any> => (await env.HUB!.get(env.HUB!.idFromName('hub')).fetch('https://hub/', { method: 'POST', body: JSON.stringify(body) })).json();
 const kept: { at: number; body: any } = { at: 0, body: null }, pages = new Map<string, { at: number; body: any }>();
 /** /hub/api/...: what the pages ask for. Signing in itself is the market's (/market/login?app=hub), because Discord only knows that one address. */
-export async function hubWeb(req: Request, url: URL, env: HubWebEnv, m: Settings['mode'] = mode): Promise<Response | null> {
+export async function hubWeb(req: Request, url: URL, env: HubWebEnv, m: Settings['mode'] = mode, /** Which cars are his, and a key for each (helmets.ts). */ helmets?: (him: Parameters<typeof mine>[1]) => Promise<object>): Promise<Response | null> {
   if (m === 'off' || !env.HUB || !url.pathname.startsWith('/hub/api/')) return null;
   const op = url.pathname.slice(9), origin = req.headers.get('origin');
   if (!siteOrigin(origin, env, m)) return new Response('Not from here.', { status: 403 });
@@ -240,7 +242,7 @@ export async function hubWeb(req: Request, url: URL, env: HubWebEnv, m: Settings
     let p = pages.get(before); if (!p || Date.now() - p.at > 5 * MIN) { const x = await askHub(env, { op, before }); if (!x.ok) return send(x); if (pages.size >= 30) pages.clear(); pages.set(before, (p = { at: Date.now(), body: x })); }
     return send(p.body, { 'cache-control': 'public, max-age=300' });
   }
-  if (req.method !== 'POST' || !['me', 'do', 'session', 'logout', 'public'].includes(op)) return send(bad('Not found.', 404));
+  if (req.method !== 'POST' || !['me', 'do', 'session', 'logout', 'public', 'helmet'].includes(op)) return send(bad('Not found.', 404));
   if (!/^application\/json\b/.test(req.headers.get('content-type') ?? '')) return send(bad('Send JSON.', 415));
   let body: any; try { const t = await req.text(); if (t.length > 4000) throw 0; body = JSON.parse(t); if (!body || typeof body !== 'object' || Array.isArray(body)) throw 0; } catch { return send(bad("That didn't come through properly. Please try again.")); }
   if (op === 'session') {
@@ -250,7 +252,9 @@ export async function hubWeb(req: Request, url: URL, env: HubWebEnv, m: Settings
   }
   const token = await unseal<{ id: string; exp: number }>(env, 'hub-session', (req.headers.get('authorization') ?? '').replace(/^Bearer /, ''));
   if (!token) return send(bad('Please sign in again.', 401));
-  return send(await askHub(env, { op, session: await sha(token.id), as: body.as, action: body.action }));
+  const said = await askHub(env, { op, session: await sha(token.id), as: body.as, action: body.action });
+  if (op !== 'helmet' || !said.ok) return send(said);
+  return send(helmets ? await helmets(said.him).catch((e) => { console.error('helmets failed', e); return bad("I can't look up your car right now. Please try again in a few minutes.", 503); }) : bad('Not found.', 404));
 }
 /** The hub's part of the five-minute timer. */
 export async function hubTick(d: Deps, env: HubWebEnv): Promise<string[]> {

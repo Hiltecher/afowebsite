@@ -11,6 +11,9 @@ describe("the things in the Motorhome's room", () => {
     expect(all.map((t) => t.label)).toEqual(['Press pen', 'Call-outs', 'Moves', 'The feed', 'Your team', 'Your page']); expect(all.every((t) => t.n === 0)).toBe(true);
     expect(all.map((t) => t.tab ?? t.href)).toEqual(['press', 'calls', 'moves', 'feed', '/teams/northstar/', '/drivers/ada/']);
   });
+  it('his helmet opens the place to change it when he has a race seat, his own or on loan, and his page when he is a reserve', () => {
+    const of = (role: string) => by({ driver: driver({ seats: [{ team: 'Northstar', role }] }), teams: [] }).page; for (const r of ['main', 'loan']) expect(of(r)).toMatchObject({ label: 'Your helmet', tab: 'helmet', n: 0 }); expect(of('reserve')).toMatchObject({ label: 'Your page', href: '/drivers/ada/' });
+  });
   it('counts only what waits for him, not what he asked of others', () => {
     const t = by({ driver: driver({ press: [1, 2], calls: [{ state: 'asked', b: { key: 'ada' } }, { state: 'asked', b: { key: 'bo' } }, { state: 'on', b: { key: 'ada' } }], talks: [{ state: 'asked', from: 'boss' }, { state: 'asked', from: 'driver' }], trials: [{ state: 'asked', from: 'boss' }, { state: 'on', from: 'boss' }] }), teams: [] }, { feed: 4 });
     expect([t.press.n, t.calls.n, t.moves.n, t.feed.n]).toEqual([2, 1, 2, 4]);

@@ -66,6 +66,9 @@ const marks = Object.fromEntries(Object.entries(logos as Record<string, { file: 
 
 <script>
   import { findSkins, packSkin, readDrop, readPicked, readZip, type Item, type Packed, type Skin } from '../../scripts/skin-files';
+  import { put, unpackLid } from '../../scripts/own-helmet';
+  import { uplink } from '../../scripts/up';
+  import type { Own } from '../../lib/helmet-file';
   import { problem, slug } from '../../lib/skin';
   import { garage, isDrawn, needsSuit, shot, type Car } from '../../lib/garage';
   import season from '../../data/season5.json';
@@ -74,33 +77,9 @@ const marks = Object.fromEntries(Object.entries(logos as Record<string, { file: 
   const show = (s: string, on: boolean) => $(s).classList.toggle('hidden', !on);
   const api = new URL(document.documentElement.dataset.api ?? garage.pack).origin, token = location.hash.slice(1);
   const fail = (e: any) => { $('error').textContent = String(e?.message ?? e); show('error', true); };
-  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
   const mb = (n: number) => `${Math.max(1, Math.round(n / 1e6))} MB`;
 
-  /** Call the bot. A dropped connection is tried again; a clear "no" is not. */
-  async function call(path: string, init: RequestInit = {}): Promise<any> {
-    for (let tries = 0; ; tries++) {
-      try {
-        const r = await fetch(`${api}/up/${path}`, { ...init, headers: { authorization: `Bearer ${token}`, ...(init.headers ?? {}) } }), x = await r.json();
-        if (r.ok) return x;
-        if (r.status < 500 || r.status === 507 || r.status === 503 || tries >= 4) throw Object.assign(new Error(x.error ?? 'That didn\'t work.'), { final: true });
-      } catch (e: any) { if (e.final) throw e; if (tries >= 4) throw new Error('The connection dropped. Check your internet and try again.'); }
-      await wait(1000 * 2 ** tries);
-    }
-  }
-  const post = (path: string, x: unknown) => call(path, { method: 'POST', body: JSON.stringify(x) });
-  const b64 = (b: Uint8Array) => { let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(s); };
-
-  async function send(p: Packed, id: string | undefined, progress: (share: number) => void): Promise<string> {
-    const s = await post('start', { id, size: p.blob.size, list: b64(p.list) });
-    if (s.have) { progress(1); return s.version; }
-    const parts: unknown[] = [];
-    for (let n = 0; n * s.partSize < p.blob.size; n++) {
-      parts.push((await call(`part?n=${n + 1}`, { method: 'PUT', headers: { 'x-ticket': s.ticket }, body: p.blob.slice(n * s.partSize, (n + 1) * s.partSize) })).part);
-      progress(Math.min(1, ((n + 1) * s.partSize) / p.blob.size));
-    }
-    return (await post('finish', { id, ticket: s.ticket, parts })).version;
-  }
+  const { call, post, get, send, pictures, model } = uplink(api, token);
   /** Any picture as a JPEG or WebP of this size, filling the frame. */
   async function picture(from: Blob, w: number, h: number, type: string, back?: string): Promise<Uint8Array> {
     const im = await createImageBitmap(from).catch(() => { throw new Error('That picture couldn\'t be opened. Try a .jpg or .png.'); });
@@ -110,6 +89,13 @@ const marks = Object.fromEntries(Object.entries(logos as Record<string, { file: 
     return new Uint8Array(await (await new Promise<Blob>((ok) => c.toBlob((b) => ok(b!), type, 0.82))).arrayBuffer());
   }
   const sendPicture = async (jpg: Uint8Array, version: string) => (await call(`picture?v=${version}`, { method: 'PUT', body: (await picture(new Blob([jpg as BlobPart]), 960, 540, 'image/webp')) as BodyInit })).image as string;
+  /** A driver who sent in his own helmet keeps it: it goes on the new skin before anything is drawn. The bot makes sure of it too. */
+  const lids = new Map<string, Promise<Awaited<ReturnType<typeof unpackLid>>>>();
+  async function withOwn(skin: Skin, car: Car, own?: Own): Promise<Skin> {
+    if (!own) return skin;
+    if (!lids.has(own.version)) lids.set(own.version, get(`helmet?v=${own.version}`).then((z) => unpackLid(z, own.model)));
+    return lids.get(own.version)!.then((l) => put(skin, l, car.league)).catch((e) => { console.warn(e); lids.delete(own.version); return skin; });
+  }
   /** Helmet pictures for a skin: null if it has no helmet of its own, undefined if they can't be drawn here (the website then keeps the old one). */
   let shapes: Promise<any> | undefined;
   async function helmet(skin: Skin, car: Car): Promise<{ made?: Blob[] | null; why?: string }> {
@@ -118,21 +104,9 @@ const marks = Object.fromEntries(Object.entries(logos as Record<string, { file: 
     try { return { made: await (await import('../../scripts/helmet')).helmetFor(s, skin, (season.teamColors as Record<string, string>)[car.team] ?? '#ff0000') }; }
     catch (e: any) { console.warn(e); return { why: String(e?.message ?? e) }; }
   }
-  const sendHelmet = async (made: Blob[] | null | undefined, version: string) => made && Promise.all(made.map(async (b) => (await call(`picture?v=${version}`, { method: 'PUT', body: b })).image as string));
+  const sendHelmet = async (made: Blob[] | null | undefined, version: string) => made && pictures(made, version);
   /** Pictures of the car itself, drawn from the skin. Left out if this browser can't do it: an admin can draw it later. */
   const models = new Map<string, Promise<Blob | null>>();
-  async function model(l: 'L1' | 'L2'): Promise<Blob | null> {
-    const at = await call(`car?l=${l}`).catch(() => null);
-    if (!at) return null;
-    const parts: Blob[] = [];
-    for (let n = 1; n <= at.of; n++) for (let tries = 0; ; tries++) {
-      const r = await fetch(`${api}/up/car?l=${l}&b=${at.build}&n=${n}`, { headers: { authorization: `Bearer ${token}` } }).catch(() => null);
-      if (r?.ok) { parts.push(await r.blob()); break; }
-      if (tries >= 3) throw new Error('the car\'s shape didn\'t load');
-      await wait(1000 * 2 ** tries);
-    }
-    return new Blob(parts);
-  }
   async function drawn(skin: Skin, car: Car, progress: (share: number) => void = () => {}): Promise<{ made?: Blob[]; why?: string }> {
     try {
       if (!models.has(car.league)) models.set(car.league, model(car.league));
@@ -154,7 +128,7 @@ const marks = Object.fromEntries(Object.entries(logos as Record<string, { file: 
       return { made: await suitFor(kit, skin, { color, ...(has ? {} : { paint: { name: car.team.replace(SHORT, ''), ...(JSON.parse(page.marks!)[id] ?? {}), afo: '/afologo.png' } }) }) };
     } catch (e: any) { console.warn(e); return { why: String(e?.message ?? e) }; }
   }
-  const sendAll = async (made: Blob[] | undefined, version: string) => { if (!made) return undefined; const out: string[] = []; for (const b of made) out.push((await call(`picture?v=${version}`, { method: 'PUT', body: b })).image); return out; };
+  const sendAll = async (made: Blob[] | undefined, version: string) => made && pictures(made, version);
   const sendSuit = async (made: Blob[] | null | undefined, version: string) => (made === null ? null : sendAll(made, version));
   const meter = (text: string, share: number) => { $('busy-text').textContent = text; $('bar').style.width = `${Math.round(share * 100)}%`; $('meter').setAttribute('aria-valuenow', String(Math.round(share * 100))); };
   let working = false;
@@ -189,14 +163,15 @@ const marks = Object.fromEntries(Object.entries(logos as Record<string, { file: 
   input('zip', (f) => start(() => Promise.all(f.map(file))));
 
   // ---------- A manager's livery ----------
-  function livery(info: { car: Car; round?: number; title: string }) {
+  function livery(info: { car: Car; round?: number; title: string; own?: Own }) {
     $('title').textContent = info.title.replace(/,.*/, '');
     $('intro').textContent = `${info.car.label ?? (info.car.kind === 'reserve' ? 'Reserve car' : 'Season livery')}${info.round ? `, for Round ${info.round}` : ''}. Drop the skin in and check the picture. An admin approves it before drivers get it.`;
     $('hint').textContent = 'It\'s the folder with the .dds files and preview.jpg in it, from the car\'s "skins" folder.';
-    let skin: Skin, shot: Uint8Array | undefined, packed: Packed, lid: Awaited<ReturnType<typeof helmet>> = {}, art: Awaited<ReturnType<typeof drawn>> = {}, artOf: Skin | undefined, wear: Awaited<ReturnType<typeof suit>> = {};
+    let skin: Skin, worn: Skin | undefined, shot: Uint8Array | undefined, packed: Packed, lid: Awaited<ReturnType<typeof helmet>> = {}, art: Awaited<ReturnType<typeof drawn>> = {}, artOf: Skin | undefined, wear: Awaited<ReturnType<typeof suit>> = {};
     const line = (t: string) => { const li = document.createElement('li'); li.textContent = t; $('notes').append(li); };
     const prepare = async () => {
       busy(true); show('which', false); show('review', false);
+      if (skin !== worn) { const plain = skin; skin = await withOwn(plain, info.car, info.own); worn = skin === plain ? undefined : skin; }
       if (artOf !== skin) { meter('Drawing your car.', 0); art = await drawn(skin, info.car, (s) => meter('Drawing your car.', s)); meter('Drawing the race suit.', 1); wear = await suit(skin, info.car); artOf = skin; }
       // A skin with no preview.jpg gets one from the drawing.
       const made = !shot && art.made && !skin.files.some((f) => f.path.toLowerCase() === 'preview.jpg') ? await picture(art.made[0], 1022, 575, 'image/jpeg', '#242424') : shot;
@@ -214,7 +189,7 @@ const marks = Object.fromEntries(Object.entries(logos as Record<string, { file: 
       $('shot-label').classList.toggle('hidden', !!art.made);
       line(`${skin.name}, ${mb(packed.blob.size)}`);
       show('lid', !!lid.made);
-      $('lid-text').textContent = packed.driver ? `This helmet goes on ${packed.driver}'s page. If that's the wrong driver, change "drivername" in the skin's ui_skin.json and drop it again.` : 'This is how the helmet will look on the driver\'s page.';
+      $('lid-text').textContent = info.own ? `${info.own.by} sent in this helmet from the Motorhome, so it stays on the car.` : packed.driver ? `This helmet goes on ${packed.driver}'s page. If that's the wrong driver, change "drivername" in the skin's ui_skin.json and drop it again.` : 'This is how the helmet will look on the driver\'s page.';
       const lidPicture = $<HTMLImageElement>('lid-picture');
       URL.revokeObjectURL(lidPicture.src);
       if (lid.made) lidPicture.src = URL.createObjectURL(lid.made[0]);
@@ -251,7 +226,7 @@ const marks = Object.fromEntries(Object.entries(logos as Record<string, { file: 
       if (working) return;
       show('review', false); busy(true); meter('Sending.', 0);
       const version = await send(packed, undefined, (s) => meter('Sending.', s * 0.95));
-      await post('submit', { version, image: await sendPicture(packed.picture!, version), helmet: await sendHelmet(lid.made, version), driver: packed.driver, shots: await sendAll(art.made, version), suit: await sendSuit(wear.made, version) });
+      await post('submit', { version, image: await sendPicture(packed.picture!, version), helmet: await sendHelmet(lid.made, version), driver: packed.driver, shots: await sendAll(art.made, version), suit: await sendSuit(wear.made, version), ...(worn ? { own: info.own!.version } : {}) });
       busy(false);
       $('title').textContent = 'Sent'; $('intro').textContent = 'An admin will check it, and the bot will message you on Discord either way. You can close this page.';
     }));
@@ -355,12 +330,13 @@ const marks = Object.fromEntries(Object.entries(logos as Record<string, { file: 
       if (!work.length) throw new Error('I can\'t find any AFO skins in there. Drop the "skins" folder from inside the car\'s folder.');
       work.forEach((w) => mark(w.car, 'Waiting'));
       let saved = 0, bad = 0;
-      const ready: { id: string; version: string; image?: string; helmet?: string[] | null; shots?: string[]; suit?: string[] | null }[] = [];
+      const ready: { id: string; version: string; image?: string; helmet?: string[] | null; shots?: string[]; suit?: string[] | null; own?: string }[] = [];
       const save = async () => { if (!ready.length) return; const r = await post('drop', { cars: ready }); r.saved.forEach((id: string) => { saved++; done.add(id); mark(cars.find((c) => c.id === id)!, 'In the Garage'); }); r.bad.forEach((id: string) => { bad++; mark(cars.find((c) => c.id === id)!, 'Failed. Drop it again'); }); ready.length = 0; };
-      for (const [n, { car, skin }] of work.entries()) {
+      for (const [n, { car, skin: plain }] of work.entries()) {
         const name = `${car.team} ${car.number}`.trim();
         try {
           mark(car, 'Packing');
+          const skin = await withOwn(plain, car, car.own);
           meter(`${n + 1} of ${work.length}: packing ${name}`, n / work.length);
           const p = await packSkin(skin, car), why = problem(p.list, p.blob.size, car.car, car.folder, false);
           if (why) throw new Error(why);
@@ -369,7 +345,7 @@ const marks = Object.fromEntries(Object.entries(logos as Record<string, { file: 
           // First time round the Garage keeps the pictures it has. After that, a changed skin brings its own.
           const image = car.ready && version !== car.version && p.picture ? await sendPicture(p.picture, version) : undefined;
           const lid = car.ready && version !== car.version ? await helmet(skin, car) : {}, art = car.ready && version !== car.version ? await drawn(skin, car) : {}, wear = car.ready && version !== car.version ? await suit(skin, car) : {};
-          ready.push({ id: car.id, version, image, helmet: await sendHelmet(lid.made, version), driver: p.driver, shots: await sendAll(art.made, version), suit: await sendSuit(wear.made, version) });
+          ready.push({ id: car.id, version, image, helmet: await sendHelmet(lid.made, version), driver: p.driver, shots: await sendAll(art.made, version), suit: await sendSuit(wear.made, version), ...(skin !== plain ? { own: car.own!.version } : {}) });
           mark(car, 'Uploaded');
           if (ready.length === 36) await save(); // two saves for the whole grid, so the website isn't rebuilt 72 times
         } catch (e: any) { bad++; mark(car, String(e?.message ?? e)); if (/link has expired|storage is full/.test(e?.message)) { await save().catch(() => {}); throw e; } }

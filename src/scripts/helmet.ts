@@ -3,19 +3,17 @@
 // they belong to the mods' makers, so the website itself only ever shows pictures.
 import * as T from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { DEFAULT_MODEL, fileFor, modelIn } from '../lib/helmet-file';
 
 type Mesh = { o: number[]; s: number; p: string; n: string; u: string; i: string };
 export type Shapes = { v: number; models: Record<string, [string, 'paint' | 'visor'][]>; mesh: Record<string, Mesh> };
 
-/** The helmet shape the RSS cars use when a skin doesn't name one. */
-export const DEFAULT_MODEL = 'rss_formula_modern_1';
+export { DEFAULT_MODEL };
 const W = 1000, H = 950;
 
 /** Which helmet a skin wears in the game: its shape and the paint file that goes on it. Null when it keeps the stock paint. */
 export function worn(names: string[], extConfig: string): { model: string; file: string } | null {
-  const block = /\[DRIVER3D_MODEL[^\]]*\]([^[]*)/i.exec(extConfig.replace(/;.*$/gm, ''));
-  const model = /^\s*NAME\s*=\s*(\S+)/im.exec(block?.[1] ?? '')?.[1] ?? DEFAULT_MODEL;
-  const want = /^rss/i.test(model) ? 'rss_helmet.dds' : 'helmet_2019.dds';
+  const model = modelIn(extConfig), want = fileFor(model);
   const file = names.find((n) => n.toLowerCase() === want);
   return file ? { model, file } : null;
 }
@@ -82,8 +80,9 @@ export function smooth(r: T.WebGLRenderer, src: T.Texture) {
   return rt;
 }
 
-/** The helmet facing left and facing right, then a small copy of the left one, as see-through WebP pictures. `glow` is the team's colour. */
-export async function drawHelmet(shapes: Shapes, model: string, file: Uint8Array, glow: string, turn = 0.68): Promise<Blob[]> {
+/** The helmet facing left and facing right, a small copy of the left one, then looking at the camera and from behind with the edge of the visor showing, as see-through WebP pictures.
+ *  `glow` is the team's colour. The last two are turned as in scripts/cars/driver/helmets.py. */
+export async function drawHelmet(shapes: Shapes, model: string, file: Uint8Array, glow: string): Promise<Blob[]> {
   const parts = shapes.models[model];
   if (!parts) throw new Error(`this page doesn't know the helmet "${model}"`);
   const canvas = document.createElement('canvas'), r = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
@@ -101,12 +100,12 @@ export async function drawHelmet(shapes: Shapes, model: string, file: Uint8Array
     scene.add(key, fill);
     for (const x of [-3, 3]) { const l = new T.DirectionalLight(glow, 3.2); l.position.set(x, 0.6, -2.2); scene.add(l); }
     const cam = new T.PerspectiveCamera(20, W / H, 0.01, 10); cam.position.set(0, 0.05, 1.16); cam.lookAt(0, 0, 0);
-    const shot = async (side: -1 | 1, tall = 860) => {
-      pivot.rotation.y = turn * side; key.position.set(2 * side, 3, 2.5); fill.position.set(-3 * side, 1, 1);
+    const shot = async (side: -1 | 1, tall = 860, turn = 0.68, tip = 0) => {
+      pivot.rotation.set(tip, turn * side, 0); key.position.set(2 * side, 3, 2.5); fill.position.set(-3 * side, 1, 1);
       r.render(scene, cam);
       return trimmed(canvas, tall);
     };
-    return [await shot(-1), await shot(1), await shot(-1, 400)];
+    return [await shot(-1), await shot(1), await shot(-1, 400), await shot(-1, 860, 0.16, 0.055), await shot(-1, 860, (-88 * Math.PI) / 180)];
   } finally { r.dispose(); r.forceContextLoss(); }
 }
 

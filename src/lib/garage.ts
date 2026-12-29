@@ -1,6 +1,7 @@
 // The Garage: every car's skin, its picture and where to download it. Data in src/data/garage.json.
 import data from '../data/garage.json';
 import { norm } from './contract-rules';
+import type { Own } from './helmet-file';
 
 export type Car = {
   id: string; league: 'L1' | 'L2'; team: string; number: string;
@@ -10,7 +11,7 @@ export type Car = {
   folder: string; car: string; version: string; size: number; updated: string; image?: string;
   /** Its zip is in the bucket, so it can be downloaded. */
   ready?: boolean;
-  /** The helmet its driver wears, facing left and right, then a small copy of the left one for tiles. Missing when the skin keeps the game's stock helmet. */
+  /** The helmet its driver wears, facing left and right, a small copy of the left one for tiles, then (since 29 December 2026) from the front and from behind. Missing when the skin keeps the game's stock helmet. */
   helmet?: string[];
   /** Pictures of the car drawn from its skin, one per view in VIEWS order, and the skin version they show. When a new livery couldn't be drawn, the old pictures stay but `drawn` no longer matches. */
   shots?: string[]; drawn?: string;
@@ -18,6 +19,8 @@ export type Car = {
   suit?: string[]; /** The skin version last looked at for a suit. */ suited?: string;
   /** Whose helmet it is, from the skin's own info file (ui_skin.json). Two drivers can share a car's number. */
   driver?: string;
+  /** The helmet its driver sent in himself, from the Motorhome. It stays on when a new livery comes in. */
+  own?: Own;
 };
 /** Where the pictures are taken from. right and left: a front corner, one each way. low: the same from the ground. top: from above, nose up. empty: as right, with nobody in the car. New ones go at the end, since cars keep their pictures in this order. */
 export const VIEWS = ['right', 'left', 'side', 'front', 'rear', 'top', 'low', 'empty'] as const;

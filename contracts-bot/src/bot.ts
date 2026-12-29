@@ -11,6 +11,7 @@ import season from '../../src/data/season5.json';
 import { LINEUP_COMMANDS, lineupAutocomplete, lineupButton, lineupCommand } from './lineups';
 import { JOIN_BUTTONS, JOIN_COMMANDS, joinButton, joinCommand, joinModal } from './join';
 import type { DriversDoc, SheetDriver } from '../../src/lib/driver-rules';
+import { HELMET_BUTTONS, helmetButton, helmetModal } from './helmets';
 import { garageAutocomplete, LIVERY_BUTTONS, LIVERY_COMMANDS, liveryButton, liveryCommand, liveryModal } from './liveries';
 import type { Bucket } from './garage';
 import type { GarageDoc } from '../../src/lib/garage';
@@ -186,7 +187,7 @@ export async function handle(i: Interaction, bare: Deps): Promise<unknown> {
 async function route(i: Interaction, d: Deps): Promise<unknown> {
   if (i.type === 2) return command(i, d);
   if (i.type === 3) return button(i, d);
-  if (i.type === 5) { const [a, id] = String(i.data?.custom_id ?? '').split(':'); return a === 'lvr' ? liveryModal(i, d, id) : joinModal(i, d); }
+  if (i.type === 5) { const [a, id, more] = String(i.data?.custom_id ?? '').split(':'); return a === 'lvr' ? liveryModal(i, d, id) : a === 'hmr' ? helmetModal(i, d, id, more) : joinModal(i, d); }
   return reply('Unsupported interaction.');
 }
 
@@ -407,9 +408,10 @@ async function command(i: Interaction, d: Deps) {
 }
 
 async function button(i: Interaction, d: Deps) {
-  const [action, pid] = String(i.data?.custom_id ?? '').split(':');
+  const [action, pid, more] = String(i.data?.custom_id ?? '').split(':');
   if (action === 'lapp' || action === 'lrej') return lineupButton(i, d, action, pid);
   if (JOIN_BUTTONS.includes(action)) return joinButton(i, d, action, pid);
+  if (HELMET_BUTTONS.includes(action)) return helmetButton(i, d, action, pid, more);
   if (LIVERY_BUTTONS.includes(action)) return liveryButton(i, d, action, pid);
   if (action === 'rwgo' || action === 'rwno') return raceweekButton(i, d, action, pid);
   if (SERVER_BUTTONS.includes(action)) return serverButton(i, d, action, pid);
