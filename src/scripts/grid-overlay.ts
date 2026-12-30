@@ -111,7 +111,7 @@ export function gridOverlay(root: HTMLElement) {
       now = r.map((s, k) => side(s, k ? 'r' : 'l', ready[k])); $('.sides').append(...now.map((n) => n.root)); now.forEach((n) => squeeze(n.root, '.w-last strong, .w-first, .e-name'));
       boxes.forEach((b, k) => b.classList.toggle('lit', Math.floor(k / 2) === front));
       lists.forEach((l, k) => { l[front]?.classList.add('in'); l.forEach((o, x) => o.classList.toggle('lit', x === front && !!r[k])); });
-      next = i + 1 < rows.length ? new Promise((ok) => setTimeout(() => ok(run === mine ? films(rows[i + 1]) : []), 2700)) : films([all[0]]); // once they have played
+      next = i + 1 < rows.length ? new Promise((ok) => setTimeout(() => ok(run === mine ? films(rows[i + 1]) : []), 1500)) : films([all[0]]); // once the sides have slid in
       const here = now; setTimeout(() => here.forEach((n, k) => setTimeout(n.play, k && r[0].film?.move === r[1].film?.move ? 260 : 0)), 420); // never quite in step
       const covered = Promise.race([Promise.all(here.map((n) => new Promise((ok) => n.root.addEventListener('animationend', (e) => { if (e.target === n.root) ok(0); })))), new Promise((ok) => setTimeout(ok, 4000))]);
       void covered.then(() => old.forEach((o) => { o.root.remove(); drop(o.film); }));

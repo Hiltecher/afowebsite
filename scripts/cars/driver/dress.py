@@ -17,6 +17,8 @@ def tex(f,n=2048): # read once, kept small on disk
     return _L[a]
 class Kit:
     def __init__(s,o='out'):
+        if os.path.exists(o+'.npz'): # a frame from the render folder on Mano's PC: grey light, and the paint's dots as whole numbers
+            d=np.load(o+'.npz'); al=(d['alpha']/65535.).astype('f4'); s.e={k:np.dstack([d[k].astype('f4')]*3+[al]) for k in('key','keys','rim','rims')}; on=(d['part']>0).astype('f4'); s.uv=np.dstack([d['u']/65535.,d['v']/65535.,d['part'],on]).astype('f4'); s.hel=json.loads(str(d['helmet'])); return
         s.e={k:exr(f'{o}/{k}.exr') for k in('key','keys','rim','rims')}; s.uv=exr(f'{o}/uv.exr'); s.hel=json.load(open(o+'/helmet.json'))
     def dress(s,suit,glove,rim,floor=.012,lift=1.0):
         uv=s.uv; n,m=s.e['key'].shape[:2]; k=uv.shape[0]//n; A=np.zeros((*uv.shape[:2],3),'f4'); on=uv[...,3]>.5; gid=np.rint(uv[...,2])
