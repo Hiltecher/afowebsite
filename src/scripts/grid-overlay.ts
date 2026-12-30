@@ -3,7 +3,7 @@
 import { names, nth, pretend, rowsOf, slots, usable, type GridData, type Slot } from '../lib/overlay/grid';
 import type { Quali } from '../lib/racecentre/quali';
 import type { Update } from '../lib/racecentre/feed';
-import { drop, frames, screen, type Frames } from './overlay/film';
+import { collect, drop, frames, screen, type Frames } from './overlay/film';
 import { el, fetched, fit, gap, img, lap, logo, man, onAir, squeeze } from './overlay/parts';
 
 /** Distance from one grid box to the next, and from one row to the next, on the strip of track. AT: where the row in the picture stands. */
@@ -97,7 +97,7 @@ export function gridOverlay(root: HTMLElement) {
     // The title: the whole grid rushes by underneath, from pole to the back row.
     lane.style.transition = 'none'; lane.style.transform = at(-2); void lane.offsetWidth;
     for (const s of ['.back', '.strip', '.intro']) $(s).classList.add('on');
-    root.classList.add('rush'); let next = films(rows[0]); if (!(await pause(500))) return;
+    root.classList.add('rush'); let next = films(rows[0]); collect(all.map((s) => s.film)); if (!(await pause(500))) return;
     lane.style.transition = 'transform 3.4s cubic-bezier(.45, 0, .1, 1)'; lane.style.transform = at(rows.length - 1);
     if (!(await pause(3500))) return;
     let ready = await next; if (run !== mine) { ready.forEach(drop); return; }

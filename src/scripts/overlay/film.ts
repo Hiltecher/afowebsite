@@ -7,9 +7,13 @@ export type Frames = ImageBitmap[];
 const W = MOVES.w, H = MOVES.h, SMALL = 0.84;
 const soon = <T>(p: Promise<T>, ms: number) => Promise.race([p, new Promise<never>((_, no) => setTimeout(() => no(new Error('too slow')), ms))]);
 
+const files = new Map<string, Promise<Blob>>();
+const file = (url: string) => { let f = files.get(url); if (!f) { f = fetch(url).then((r) => { if (!r.ok) throw new Error(`no film at ${url}`); return r.blob(); }); files.set(url, f); f.catch(() => files.delete(url)); } return f; };
+/** Fetches everybody's films during the title, so that nothing waits for the internet once the grid is running. About half a megabyte each. */
+export const collect = (films: (Film | undefined)[]) => { for (const f of films) if (f) for (const u of [f.body, f.lid]) void file(u).catch(() => {}); };
 async function open(url: string): Promise<HTMLVideoElement> {
-  const r = await fetch(url); if (!r.ok) throw new Error(`no film at ${url}`);
-  const v = document.createElement('video'); v.muted = true; v.preload = 'auto'; v.playsInline = true; v.src = URL.createObjectURL(await r.blob());
+  const r = await file(url);
+  const v = document.createElement('video'); v.muted = true; v.preload = 'auto'; v.playsInline = true; v.src = URL.createObjectURL(r);
   await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = () => no(new Error(`can't read ${url}`)); }); return v;
 }
 type Caught = Map<number, ImageBitmap>;
