@@ -1,0 +1,111 @@
+---
+// The race intro for the stream, while the commentators set the scene: the track, the season so far, both championships and what is at stake.
+// ?league=1 or 2, ?pace= seconds per part, ?scene=track (or another name below) to hold one part on screen, ?solid for a black background.
+import '../../styles/global.css';
+import '../../styles/overlay-intro.css';
+import circuits from '../../data/circuits.json';
+import about from '../../data/track-facts.json';
+import Man from '../../components/OverlayMan.astro';
+import { gridData } from '../../lib/overlay/data';
+import { key } from '../../lib/overlay/grid';
+import { facts, leaders, person, season as rounds, stake } from '../../lib/overlay/intro';
+import { getNextRace, longDate, races, season, shortDate } from '../../lib/season';
+import { getLeague1, getLeague2, getResults } from '../../lib/sheet';
+import { tidy } from '../../lib/title/title';
+import { points } from '../../lib/title/words';
+import { getTitle } from '../../lib/title/data';
+import { surname } from '../../lib/helmets';
+
+const data = await gridData(), { race } = getNextRace(), [l1, l2, results, title] = await Promise.all([getLeague1(), getLeague2(), getResults(), getTitle()]);
+const shape = (track: string) => (circuits as any)[track] as { w: number; h: number; d: string } | undefined, box = (c: { w: number; h: number }, m = 6) => `${-m} ${-m} ${c.w + 2 * m} ${c.h + 2 * m}`;
+const map = shape(race.track), info = (about as any)[race.track];
+const reels = ([['L1', 'League 1', l1, 'league1'], ['L2', 'League 2', l2, 'league2']] as const).map(([id, name, table, clock]) => {
+  const res = results?.[id] ?? [], t = title.find((x) => x.id === id), done = Math.max(0, ...res.map((r) => r.round)), dress = (x: { name: string; team?: string; pts: number; color: string }, team = x.team ?? '') => { const g = data.teams[key(team)]; return { ...x, team: g?.name ?? team, color: g?.color ?? x.color, ink: g?.ink ?? false, logo: g?.logo, filter: g?.filter ?? '' }; };
+  const drivers = (table?.drivers ?? []).slice(0, 10).map((d) => dress(d)), teams = (table?.teams ?? []).slice(0, 10).map((d) => dress(d, d.name)), s = stake(t, race.round);
+  return { id, name, done, drivers, teams, s, on: (table?.drivers[0]?.pts ?? 0) > 0, rounds: rounds(races, res, data, race.round), leaders: leaders(res, table?.drivers ?? [], data, id), first: person(drivers.slice(0, 1).map((d) => ({ name: d.name, team: d.team })), data, id, null)[0],
+    car: teams[0] && data.teams[key(teams[0].team)]?.cars.find((c) => !c.rounds && c.toRight)?.toRight, pair: s ? person(s.pair, data, id, null) : [], facts: facts(info, (t?.races ?? []).filter((r) => r.round === race.round && !r.soon)), clock: season.sessions[clock] };
+});
+const clear = (l: { pts: number }[]) => { const n = tidy(l[0].pts - l[1].pts); return n ? `${points(n)} clear` : 'Level at the top'; };
+const tables = (r: (typeof reels)[number]) => [{ side: 'drivers', words: "Drivers' championship", list: r.drivers }, { side: 'teams', words: "Teams' championship", list: r.teams }].filter((t) => t.list.length > 1);
+const pts = (n: number) => String(n), delay = (i: number) => `--i:${i}`;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" /><meta name="robots" content="noindex" /><title>Race intro | AFO</title>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&family=Big+Shoulders+Display:wght@700;800;900&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <div class="stage">
+      <div class="back"></div>
+      <div class="reel">
+      {reels.map((r) => (
+        <div data-reel={r.id} hidden>
+          <section class="scene s-open" data-scene="open" data-for=".55">
+            <p class="o-top"><img loading="lazy" src="/afologo.png" alt="" /><span>{r.name}</span><span>{longDate(race.date)}</span></p>
+            <div class="o-round"><b>Round {race.round}</b></div>
+            <h1 data-fit data-room="1800">{race.track}</h1>
+          </section>
+          {map && (
+            <section class="scene s-track" data-scene="track" data-for="1.15">
+              <div class="t-map"><div class="t-tilt"><svg viewBox={box(map, 9)}>
+                <g class="t-side">{Array.from({ length: 9 }, (_, i) => <path d={map.d} transform={`translate(0 ${(9 - i) * 0.42})`} />)}</g>
+                <path class="t-road" d={map.d} pathLength="1" /><path class="t-run" d={map.d} pathLength="1" />
+              </svg></div></div>
+              <div class="t-words"><p>{info?.place ?? `Round ${race.round}`}</p><h2 data-fit>{race.track}</h2><dl>{r.facts.map(([k, v], i) => <div style={delay(i)}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></div>
+            </section>
+          )}
+          {r.rounds.some((x) => x.winners.length) && (
+            <section class="scene s-season" data-scene="season" data-for="1.1">
+              <h2>The season so far</h2>
+              <ol>{r.rounds.map((x, i) => (
+                <li class:list={[x.tonight && 'now', !x.winners.length && 'yet']} style={delay(i)}>
+                  <div class="n-top"><b>{x.round}</b><span>{x.track}</span>{shape(x.track) && <svg viewBox={box(shape(x.track)!, 5)}><path d={shape(x.track)!.d} /></svg>}</div>
+                  <div class="n-won">{x.winners.length ? x.winners.map((w) => <div class:list={[w.ink && 'ink']} style={`background:${w.color}`}><strong>{surname(w.name)}</strong><span>{w.team}</span></div>) : <div class="n-date"><strong>{x.tonight ? 'Tonight' : shortDate(x.date)}</strong></div>}</div>
+                </li>))}</ol>
+            </section>
+          )}
+          {r.leaders.length > 1 && (
+            <section class="scene s-lead" data-scene="stats">
+              {r.leaders.map((x, i) => (
+                <div class:list={['lead', x.who.ink && 'ink']} style={`${delay(i)};--team:${x.who.color}`}>
+                  <h3>{x.label}</h3><b class:list={[pts(x.value).length > 1 && 'two', pts(x.value).length > 2 && 'long']} data-count={x.value}>{x.value}</b><Man s={x.who} />
+                  <div class="l-bar"><div class="who"><strong>{x.who.name}</strong><span>{x.also.length ? 'Level with ' + x.also.join(' and ') : x.who.team}</span></div></div>
+                </div>
+              ))}
+            </section>
+          )}
+          {r.on && r.first && tables(r).map(({ side, words, list }) => (
+            <section class={`scene s-table ${side}`} data-scene={side} data-for="1.15">
+              <div class:list={['c-first', list[0].ink && 'ink']} style={`--team:${list[0].color}`}>
+                {side === 'drivers' ? <Man s={r.first} /> : <>{list[0].logo && <img loading="lazy" class="c-logo" src={list[0].logo} alt="" style={`filter:${list[0].filter}`} />}{r.car && <img loading="lazy" class="c-car" src={r.car} alt="" />}</>}
+                <div class="c-name"><strong data-fit>{list[0].name}</strong><span>{side === 'drivers' ? list[0].team : clear(list)}</span></div>
+              </div>
+              <div class="c-list"><h2>{words}</h2><p>After Round {r.done}</p>
+                <ol>{list.map((d, i) => <li style={`${delay(i)};--team:${d.color};--part:${list[0].pts ? d.pts / list[0].pts : 0}`}><b>{d.pos}</b><i class="tile">{d.logo && <img loading="lazy" src={d.logo} alt="" style={`filter:${d.filter}`} />}</i><span class="c-who"><strong>{d.name}</strong></span><em data-count={d.pts}>{pts(d.pts)}</em></li>)}</ol>
+              </div>
+            </section>
+          ))}
+          {r.s && r.pair.length === 2 && (
+            <section class="scene s-stake" data-scene="fight">
+              {r.pair.map((x, i) => <div class:list={['k-half', i ? 'r' : 'l', x.ink && 'ink']} style={`--team:${x.color}`}><div class="k-cut"><Man s={x} /><div class="k-name"><strong>{x.name}</strong><b data-count={r.s!.pair[i].pts}>{pts(r.s!.pair[i].pts)}</b></div></div></div>)}
+              <div class="k-gap">{r.s.gap ? <><b data-count={r.s.gap}>{pts(r.s.gap)}</b><span>{r.s.gap === 1 ? 'point' : 'points'} in it</span></> : <span class="k-level">Level on points</span>}</div>
+              <div class="k-foot"><div><b>{pts(r.s.tonight)}</b><span>to win tonight</span></div><div><b>{pts(r.s.left)}</b><span>left this season</span></div><p><strong>{r.s.line}</strong>{r.s.first && <span>{r.s.first}</span>}</p></div>
+            </section>
+          )}
+          <section class="scene s-next" data-scene="next" data-for=".75">
+            <p class="o-top"><img loading="lazy" src="/afologo.png" alt="" /><span>{r.name}, Round {race.round}, {race.track}</span><span>UK time</span></p>
+            <div class="x-rows"><div style={delay(0)}><h2>Qualifying</h2><b>{r.clock.quali}</b></div><div style={delay(1)}><h2>Race</h2><b>{r.clock.race}</b></div></div>
+          </section>
+        </div>
+      ))}
+      </div>
+      <div class="swipe"><i></i><i></i></div>
+    </div>
+    <script>
+      import { introOverlay } from '../../scripts/intro-overlay';
+      introOverlay(document.querySelector<HTMLElement>('.stage')!);
+    </script>
+  </body>
+</html>

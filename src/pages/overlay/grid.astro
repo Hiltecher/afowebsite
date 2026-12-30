@@ -1,7 +1,9 @@
 ---
 // The starting grid for the stream: a browser source of 1920 by 1080, see-through where nothing is drawn. /overlay says how to use it.
-// ?league=1 or 2, ?demo for a made-up result, ?row= seconds per row, ?board= seconds the whole grid stays up, ?view=board for that alone.
+// ?league=1 or 2, ?style=full or pan for the other two looks, ?demo for a made-up result, ?row= seconds per row, ?board= seconds the whole grid stays up, ?view=board for that alone.
 import '../../styles/global.css';
+import '../../styles/overlay-full.css';
+import '../../styles/overlay-pan.css';
 import { gridData } from '../../lib/overlay/data';
 import { season } from '../../lib/season';
 const data = await gridData();
@@ -21,6 +23,7 @@ const data = await gridData();
         <div class="cards"></div>
         <div class="strip"><div class="plate"><img src="/afologo.png" alt="" /><span data-title>Starting grid</span></div><div class="road"><div class="lane"></div></div></div>
       </div>
+      <div class="full"></div>
       <div class="board"><header><img src="/afologo.png" alt="" /><div><h2>Starting grid</h2><p></p></div></header><ol></ol></div>
     </div>
     <script>
@@ -61,12 +64,12 @@ const data = await gridData();
   .card.l { left: 64px; bottom: 116px; --from: -80px; } .card.r { right: 64px; bottom: 64px; --from: 80px; }
   .body { position: absolute; inset: 0 0 112px; background: var(--team); overflow: hidden; animation: g-open .55s var(--out) both; }
   .l .body { --shut: inset(0 0 0 100%); } .r .body { --shut: inset(0 100% 0 0); }
-  .pos { position: absolute; top: 50%; translate: 0 -50%; font-size: 300px; font-weight: 900 !important; line-height: .74 !important; letter-spacing: -.03em; color: var(--ink); animation: g-rise .6s .12s var(--out) both; font-variant-numeric: lining-nums; }
-  .pos.two { font-size: 236px; } .l .pos { left: 30px; } .r .pos { right: 34px; }
+  .pos { position: absolute; top: calc(50% - 111px); font-size: 300px; font-weight: 900 !important; line-height: .74 !important; letter-spacing: -.03em; color: var(--ink); animation: g-rise .6s .12s var(--out) both; font-variant-numeric: lining-nums; }
+  .pos.two { font-size: 236px; top: calc(50% - 87px); } .l .pos { left: 30px; } .r .pos { right: 34px; }
   .mark { position: absolute; top: 22px; width: 104px; height: 84px; object-fit: contain; animation: g-man .6s .3s var(--out) both; } .l .mark { right: 24px; object-position: 100% 0; } .r .mark { left: 24px; object-position: 0 0; }
   .man { position: absolute; bottom: 112px; height: 470px; aspect-ratio: 1424 / 1120; overflow: hidden; animation: g-man .7s .1s var(--out) both; filter: drop-shadow(0 0 22px rgb(0 0 0 / .45)); }
   .l .man { right: -28px; } .r .man { left: -28px; }
-  .man .suit { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; } .man .lid { position: absolute; translate: -50% -50%; max-width: none; width: auto; }
+  .man .suit { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; } .man .lid { position: absolute; max-width: none; width: auto; }
   .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 112px; background: #000; display: flex; align-items: center; gap: 24px; padding: 0 30px; box-sizing: border-box; animation: g-open .5s .18s var(--out) both; }
   .l .bar { --shut: inset(0 0 0 100%); } .r .bar { --shut: inset(0 100% 0 0); }
   .who { flex: 1; min-width: 0; } .who strong { display: inline-block; font-size: 58px; white-space: nowrap; } .who span { display: block; font-size: 25px; font-weight: 600; line-height: 1.1; margin-top: 4px; white-space: nowrap; }

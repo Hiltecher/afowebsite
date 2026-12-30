@@ -1,0 +1,33 @@
+import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { facts, leaders, season, stake } from '../src/lib/overlay/intro';
+import type { GridData } from '../src/lib/overlay/grid';
+import type { TitleLeague } from '../src/lib/title/data';
+
+const data: GridData = { teams: {}, drivers: {}, demo: { L1: [], L2: [] }, round: 3, track: 'C' };
+const row = (name: string, pos: number | null, points: number) => ({ name, pos, points, team: 'T', status: 'classified' as const, color: '#000' });
+const rounds = [{ round: 1, track: 'A', sessions: [{ session: 'FEATURE', rows: [row('Ann', 1, 20), row('Bob', 2, 16), row('Cat', 3, 14)] }] }, { round: 2, track: 'B', sessions: [{ session: 'SPRINT 1', rows: [row('Bob', 1, 10), row('Ann', 2, 8), row('Dan', null, 0)] }, { session: 'SPRINT 2', rows: [row('Bob', 1, 10), row('Cat', 2, 8), row('Ann', 3, 7)] }] }];
+const table = [['Bob', 36], ['Ann', 35], ['Cat', 22]].map(([name, pts], i) => ({ pos: i + 1, name: name as string, pts: pts as number, color: '#000', team: 'T' }));
+
+describe('the race intro for the stream', () => {
+  it('names every winner so far and marks tonight', () => {
+    const s = season([1, 2, 3, 4].map((round) => ({ round, track: 'ABCD'[round - 1], date: '2027-01-09' })), rounds, data, 3);
+    expect(s.map((x) => [x.winners.map((w) => w.name), x.tonight])).toEqual([[['Ann'], false], [['Bob', 'Bob'], false], [[], true], [[], false]]);
+  });
+  it('says who leads what, and who is level', () => {
+    const l = leaders(rounds, table, data, 'L1'); expect(l.map((x) => [x.label, x.value, x.who.name, x.also])).toEqual([['Most wins', 2, 'Bob', []], ['Most podiums', 3, 'Ann', ['Bob']], ['Most points in the last two rounds', 36, 'Bob', []]]);
+    expect(leaders([], table, data, 'L1')).toEqual([]);
+  });
+  it('works out what is at stake, and stays quiet while a round is being typed in or once it is over', () => {
+    const e = (name: string, pts: number, wins: number) => ({ key: name.toLowerCase(), name, pts, wins }), t = { races: [{ id: '3a', round: 3, track: 'C', label: '', points: [20, 16] }, { id: '4a', round: 4, track: 'D', label: '', points: [20, 16] }], drivers: [e('Ann', 35, 1), e('Bob', 60.5, 2), e('Cat', 5, 0)], teams: [], seats: {}, cars: 2, teamOf: {}, busy: null } as unknown as TitleLeague;
+    const s = stake(t, 3)!; expect([s.pair.map((p) => p.name), s.gap, s.tonight, s.left, s.line]).toEqual([['Bob', 'Ann'], 25.5, 20, 40, '2 drivers can still win']); expect(s.first).toBe('Bob can win the title tonight');
+    expect(stake({ ...t, busy: 2 }, 3)).toBeNull(); expect(stake({ ...t, races: [] }, 3)).toBeNull(); expect(stake(undefined, 3)).toBeNull();
+  });
+  it('only gives facts it has', () => {
+    expect(facts({ km: 3.9 }, [{ label: 'Sprint 1', points: [10] }, { label: 'Sprint 2', points: [10] }])).toEqual([['One lap', '3.9 km'], ['Tonight', 'Two sprints'], ['For a win', '10 points each']]); expect(facts(undefined, [])).toEqual([]);
+  });
+  // OBS 28 to 30 runs Chrome 103.
+  it('keeps to what older versions of OBS can draw', () => {
+    for (const f of ['src/styles/overlay-intro.css', 'src/styles/overlay-full.css', 'src/styles/overlay-pan.css', 'src/pages/overlay/grid.astro', 'src/scripts/overlay/parts.ts', 'src/components/OverlayMan.astro']) expect(readFileSync(f, 'utf8').replace(/^\/\/.*$/gm, ''), f).not.toMatch(/[\s;{](translate|rotate|scale):|color-mix\(|linear\(\s*0/);
+  });
+});

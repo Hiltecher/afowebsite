@@ -1,0 +1,7 @@
+{
+  "_readme": "What the stream's race intro says about a track, by its name in season5.json. km: one lap of the layout the league races on, not always the best-known one. Indianapolis is AFO's own layout, measured from its racing line. Leave a fact out rather than guess it.",
+  "Indianapolis": { "place": "Indiana, United States", "km": 3.9, "way": "Clockwise" },
+  "Abu Dhabi": { "place": "Yas Island, United Arab Emirates", "km": 5.3, "way": "Anti-clockwise" },
+  "Interlagos": { "place": "São Paulo, Brazil", "km": 4.3, "way": "Anti-clockwise" },
+  "Spa": { "place": "Ardennes, Belgium", "km": 7, "way": "Clockwise" }
+}

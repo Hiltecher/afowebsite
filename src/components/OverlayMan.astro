@@ -1,0 +1,7 @@
+---
+// A driver in his suit and helmet, for the stream overlays.
+import { HELMET_SIZE, POSES } from '../lib/poses';
+import type { Slot } from '../lib/overlay/grid';
+const { s } = Astro.props as { s: Slot }, p = POSES[s.pose];
+---
+<div class="man"><img loading="lazy" class="suit" src={s.suit} alt="" /><img loading="lazy" class="lid" src={s.lid} alt="" style={`left:${p.x * 100}%;top:${p.y * 100}%;height:${HELMET_SIZE * 100}%;transform:translate(-50%,-50%) rotate(${p.tilt}deg)`} /></div>

@@ -1,43 +1,62 @@
 ---
-// For whoever runs the stream: the overlay links to paste into OBS. Not in the menu, and search engines are told to stay away.
+// For whoever runs the stream: the overlays to watch, and the links to paste into OBS. Not in the menu, and search engines are told to stay away.
 import Layout from '../../layouts/Layout.astro';
-const base = 'https://afoleague.uk/overlay/grid/';
-const links = [
-  { title: 'League 1', url: `${base}?league=1` },
-  { title: 'League 2', url: `${base}?league=2` },
-];
+const base = 'https://afoleague.uk/overlay/';
+const styles = [['', 'Side by side'], ['full', 'Full screen'], ['pan', 'Down the grid']];
+const parts = [['open', 'Title'], ['track', 'Track'], ['season', 'Season so far'], ['stats', 'Stats'], ['drivers', "Drivers' championship"], ['teams', "Teams' championship"], ['fight', 'Title fight'], ['next', 'Tonight']];
 ---
 <Layout title="Stream overlays" description="Overlays for the AFO broadcast." noindex>
-  <section class="max-w-6xl mx-auto px-5 py-12 md:py-16">
-    <h1 class="display text-[clamp(3rem,9vw,6rem)]">Starting grid</h1>
-    <p class="mt-4 text-lg font-medium max-w-[46ch]">It follows qualifying by itself and locks when the session ends. It plays each time you show the source.</p>
-    <div class="ov mt-8"><iframe src="/overlay/grid/?demo&league=1" title="The starting grid with a made-up result" loading="lazy"></iframe></div>
-    <p class="mt-3 flex flex-wrap gap-3 items-center"><button class="ov-b" data-demo="1">Play League 1</button><button class="ov-b" data-demo="2">Play League 2</button><span class="font-medium">Made-up results.</span></p>
-    <h2 class="display text-5xl mt-14">Links for OBS</h2>
-    <ul class="mt-5 grid gap-3">
-      {links.map((l) => <li class="bg-tarmac p-4 flex flex-wrap gap-x-5 gap-y-3 items-center"><strong class="display text-3xl w-32">{l.title}</strong><code class="grow break-all text-[15px]">{l.url}</code><button class="ov-b" data-copy={l.url}>Copy</button></li>)}
-    </ul>
-    <ol class="mt-8 grid gap-2 list-decimal pl-5 text-lg font-medium max-w-[60ch]">
-      <li>In OBS, add a Browser source and paste the link.</li>
+  <section class="ovs max-w-6xl mx-auto px-5 py-12 md:py-16">
+    <div data-ov="intro">
+      <h1 class="display text-[clamp(3rem,9vw,6rem)]">Race intro</h1>
+      <p class="mt-4 text-lg font-medium max-w-[46ch]">The track, the season and both championships, for the commentators to talk over. It moves on to the next round by itself.</p>
+      <div class="ov mt-8"><iframe title="The race intro" loading="lazy" src="/overlay/intro/?league=1"></iframe></div>
+      <div class="mt-4 flex flex-wrap gap-3" role="group" aria-label="League"><button data-set="league" data-to="1" aria-pressed="true">League 1</button><button data-set="league" data-to="2" aria-pressed="false">League 2</button><button class="again">Play again</button></div>
+      <p class="link"><code></code><button class="copy">Copy</button></p>
+      <details class="mt-5 max-w-[60ch]"><summary class="font-semibold cursor-pointer">More options</summary>
+        <ul class="mt-3 grid gap-2 font-medium">
+          <li><code>&amp;pace=12</code> gives each part about 12 seconds. It is 9 without it.</li>
+          <li><code>&amp;solid</code> makes the background black. Without it the picture behind shows through.</li>
+          <li><code>&amp;scene=track</code> holds one part on screen. The parts are {parts.map(([k, n], i) => <>{i ? ', ' : ''}<code>{k}</code> ({n})</>)}.</li>
+        </ul>
+      </details>
+    </div>
+    <div data-ov="grid" class="mt-20">
+      <h2 class="display text-[clamp(3rem,9vw,6rem)]">Starting grid</h2>
+      <p class="mt-4 text-lg font-medium max-w-[46ch]">It follows qualifying by itself and locks when the session ends. The results below are made up.</p>
+      <div class="ov mt-8"><iframe title="The starting grid with a made-up result" loading="lazy" src="/overlay/grid/?demo&league=1"></iframe></div>
+      <div class="mt-4 flex flex-wrap gap-3" role="group" aria-label="Style">{styles.map(([k, n], i) => <button data-set="style" data-to={k} aria-pressed={i ? 'false' : 'true'}>{n}</button>)}</div>
+      <div class="mt-3 flex flex-wrap gap-3" role="group" aria-label="League"><button data-set="league" data-to="1" aria-pressed="true">League 1</button><button data-set="league" data-to="2" aria-pressed="false">League 2</button><button class="again">Play again</button></div>
+      <p class="link"><code></code><button class="copy">Copy</button></p>
+      <details class="mt-5 max-w-[60ch]"><summary class="font-semibold cursor-pointer">More options</summary>
+        <ul class="mt-3 grid gap-2 font-medium">
+          <li><code>&amp;row=6</code> gives each row 6 seconds. It is 4.5 without it.</li>
+          <li><code>&amp;board=30</code> keeps the full grid up for 30 seconds at the end. It is 12 without it.</li>
+          <li><code>&amp;view=board</code> shows only the full grid, and it stays up.</li>
+          <li><code>&amp;demo</code> plays a made-up result, to put it in the right place.</li>
+        </ul>
+      </details>
+    </div>
+    <h2 class="display text-5xl mt-20">In OBS</h2>
+    <ol class="mt-5 grid gap-2 list-decimal pl-5 text-lg font-medium max-w-[60ch]">
+      <li>Add a Browser source and paste the link.</li>
       <li>Set the width to 1920 and the height to 1080.</li>
-      <li>Hide the source. Show it when you want the grid on screen.</li>
+      <li>Hide the source. It plays each time you show it.</li>
     </ol>
-    <details class="mt-8 max-w-[60ch]"><summary class="font-semibold cursor-pointer">More options</summary>
-      <ul class="mt-3 grid gap-2 font-medium">
-        <li><code>&amp;row=6</code> keeps each row up for 6 seconds. It is 4.5 without it.</li>
-        <li><code>&amp;board=30</code> keeps the full grid up for 30 seconds at the end. It is 12 without it.</li>
-        <li><code>&amp;view=board</code> shows only the full grid, and it stays up.</li>
-        <li><code>&amp;demo</code> plays a made-up result, to put it in the right place.</li>
-      </ul>
-    </details>
   </section>
 </Layout>
-<script>
-  const frame = document.querySelector<HTMLIFrameElement>('.ov iframe')!;
-  for (const b of document.querySelectorAll<HTMLButtonElement>('[data-demo]')) b.addEventListener('click', () => { frame.src = `/overlay/grid/?demo&league=${b.dataset.demo}&t=${Date.now()}`; });
-  for (const b of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) b.addEventListener('click', async () => { try { await navigator.clipboard.writeText(b.dataset.copy!); b.textContent = 'Copied'; } catch { b.textContent = 'Select it'; } setTimeout(() => (b.textContent = 'Copy'), 2000); });
+<script define:vars={{ base }}>
+  for (const box of document.querySelectorAll('[data-ov]')) {
+    const kind = box.dataset.ov, frame = box.querySelector('iframe'), code = box.querySelector('.link code'), copy = box.querySelector('.copy'), now = { league: '1', style: '' };
+    const query = () => `league=${now.league}${now.style ? `&style=${now.style}` : ''}`, link = () => (code.textContent = `${base}${kind}/?${query()}`);
+    const play = () => { frame.src = `/overlay/${kind}/?${kind === 'grid' ? 'demo&' : ''}${query()}&t=${Date.now()}`; link(); }; link();
+    for (const b of box.querySelectorAll('[data-set]')) b.addEventListener('click', () => { now[b.dataset.set] = b.dataset.to; box.querySelectorAll(`[data-set="${b.dataset.set}"]`).forEach((x) => x.setAttribute('aria-pressed', String(x === b))); play(); });
+    box.querySelector('.again').addEventListener('click', play);
+    copy.addEventListener('click', async () => { try { await navigator.clipboard.writeText(code.textContent); copy.textContent = 'Copied'; } catch { copy.textContent = 'Select it'; } setTimeout(() => (copy.textContent = 'Copy'), 2000); });
+  }
 </script>
 <style>
   .ov { aspect-ratio: 16 / 9; background: #3b4148; overflow: hidden; } .ov iframe { width: 100%; height: 100%; border: 0; display: block; }
-  .ov-b { background: #ff0000; color: #000; font-weight: 700; padding: .6rem 1.1rem; cursor: pointer; } .ov-b:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  .ovs button { background: #26262a; color: #fff; font-weight: 700; padding: .65rem 1.1rem; min-height: 44px; cursor: pointer; } .ovs button[aria-pressed='true'], .copy { background: #ff0000 !important; color: #000 !important; } .ovs button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  .link { margin-top: 1rem; background: var(--color-tarmac, #161616); padding: .8rem 1rem; display: flex; flex-wrap: wrap; gap: .7rem 1rem; align-items: center; } .link code { flex: 1 1 16rem; word-break: break-all; font-size: 15px; }
 </style>
