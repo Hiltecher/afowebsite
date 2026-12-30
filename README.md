@@ -91,10 +91,11 @@ The bot needs View Channel and Read Message History on the news channel, and the
 
 ## Stream overlays
 
-`/overlay` has the links for OBS and a preview; it is not in the menu. `/overlay/grid/?league=1` (or `2`) is the starting grid: a see-through page of 1920 by 1080 that plays each time OBS shows the source. Title, two drivers at a time with their real suits, helmets and cars, then the whole grid.
+`/overlay` has the links for OBS and a preview; it is not in the menu. `/overlay/grid/?league=1` (or `2`) is the starting grid: a page of 1920 by 1080 that plays each time OBS shows the source, and is see-through before and after. Title, two drivers at a time from the back of the grid to the front, with the cars from above running down the middle, pole on its own, then the whole grid.
 
 - **The order** is qualifying, remembered by the live hub (`src/lib/racecentre/quali.ts`). It follows the session while it runs ("Provisional grid") and stands still from the moment the server moves on, so the race, a reversed grid or somebody leaving can't change it. Only a new qualifying in which somebody sets a time replaces it. Results older than 12 hours are not shown. Grid penalties are not in it.
 - **Who wears and drives what** is put together when the site is built (`src/lib/overlay/data.ts`) and matched in the browser (`grid.ts`): the team comes from the race server, so a reserve gets the right suit and car.
+- **The drivers move.** Each looks up at the camera in a film of 22 frames, his body and his helmet apart (`public/overlay/move`), put together frame by frame in the browser before he comes on (`src/scripts/overlay/film.ts`). A film is named after the suit or helmet picture it belongs to, so a new one has none and shows as a still picture until it is filmed: `scripts/cars/driver/anim.py` renders the four movements (only again if the driver model changes), `films.py` dresses them.
 - Options: `row` (seconds per row), `board` (seconds the whole grid stays), `view=board`, `demo`.
 
 `/overlay/intro/?league=1` is the race intro for the commentators to talk over: title, track, season so far, stats, both championships, the title fight and tonight's times. It is drawn when the site is built, from the sheet (`src/lib/overlay/intro.ts`, tested), and always for the next round. Track facts are in `src/data/track-facts.json`; a track without any simply shows fewer. A part with nothing true to say is left out, and the title fight waits while a round's results are still being typed in. Options: `pace`, `scene`, `solid`.

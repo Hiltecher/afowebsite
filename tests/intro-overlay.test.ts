@@ -28,6 +28,6 @@ describe('the race intro for the stream', () => {
   });
   // OBS 28 to 30 runs Chrome 103.
   it('keeps to what older versions of OBS can draw', () => {
-    for (const f of ['src/styles/overlay-intro.css', 'src/pages/overlay/grid.astro', 'src/scripts/overlay/parts.ts', 'src/components/OverlayMan.astro']) expect(readFileSync(f, 'utf8').replace(/^\/\/.*$/gm, ''), f).not.toMatch(/[\s;{](translate|rotate|scale):|color-mix\(|linear\(\s*0/);
+    for (const f of ['src/styles/overlay-intro.css', 'src/styles/overlay-grid.css', 'src/scripts/overlay/film.ts', 'src/scripts/overlay/parts.ts', 'src/components/OverlayMan.astro']) expect(readFileSync(f, 'utf8').replace(/^\/\/.*$/gm, ''), f).not.toMatch(/[\s;{](translate|rotate|scale):|color-mix\(|linear\(\s*0/);
   });
 });

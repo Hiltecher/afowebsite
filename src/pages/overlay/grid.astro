@@ -1,7 +1,8 @@
 ---
-// The starting grid for the stream: a browser source of 1920 by 1080, see-through where nothing is drawn. /overlay says how to use it.
+// The starting grid for the stream: a browser source of 1920 by 1080. It fills the screen while it plays, and is see-through before and after. /overlay says how to use it.
 // ?league=1 or 2, ?demo for a made-up result, ?row= seconds per row, ?board= seconds the whole grid stays up, ?view=board for that alone.
 import '../../styles/global.css';
+import '../../styles/overlay-grid.css';
 import { gridData } from '../../lib/overlay/data';
 import { season } from '../../lib/season';
 const data = await gridData();
@@ -16,11 +17,13 @@ const data = await gridData();
   <body>
     <div class="stage" data-url={(season as any).liveUrl}>
       <script type="application/json" data-grid set:html={JSON.stringify(data).replace(/</g, '\\u003c')} />
-      <div class="intro"><div class="i-logo"><img src="/afologo.png" alt="" /></div><div class="i-text"><h1 data-title>Starting grid</h1><p></p></div></div>
-      <div class="show">
-        <div class="cards"></div>
-        <div class="strip"><div class="plate"><img src="/afologo.png" alt="" /><span data-title>Starting grid</span></div><div class="road"><div class="lane"></div></div></div>
-      </div>
+      <div class="back"><img src="/afologo.png" alt="" /></div>
+      <div class="sides"></div>
+      <div class="order l"></div>
+      <div class="strip"><div class="lane"></div></div>
+      <div class="order r"></div>
+      <div class="intro"><img src="/afologo.png" alt="" /><h1 data-title>Starting grid</h1><p></p></div>
+      <div class="pole"></div>
       <div class="board"><header><img src="/afologo.png" alt="" /><div><h2>Starting grid</h2><p></p></div></header><ol></ol></div>
     </div>
     <script>
@@ -29,65 +32,3 @@ const data = await gridData();
     </script>
   </body>
 </html>
-<style is:global>
-  html, body { margin: 0; background: transparent !important; overflow: hidden; }
-  .stage { --lg: #ff0000; --out: cubic-bezier(.16, 1, .3, 1); position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform: scale(var(--fit, 1)); transform-origin: 0 0; overflow: hidden; color: #fff; font-family: var(--font-sans); }
-  .stage[data-league='L2'] { --lg: #00ffb7; }
-  .stage h1, .stage h2, .stage strong, .stage b, .stage em, .plate { font-family: var(--font-display); font-weight: 800; font-style: normal; line-height: .9; }
-  .stage p { margin: 0; }
-
-  /* Title */
-  .intro { position: absolute; left: 64px; bottom: 64px; display: flex; height: 236px; visibility: hidden; transition: visibility 0s .5s; }
-  .intro.on { visibility: visible; transition: none; }
-  .i-logo { width: 330px; background: #000; display: grid; place-items: center; clip-path: inset(100% 0 0 0); transition: clip-path .45s var(--out); } .i-logo img { width: 236px; }
-  .i-text { background: var(--lg); color: #000; padding: 0 64px 0 44px; display: flex; flex-direction: column; justify-content: center; clip-path: inset(0 100% 0 0); transition: clip-path .45s var(--out); }
-  .i-text h1 { margin: 0; font-size: 150px; font-weight: 900; } .i-text p { font-size: 38px; font-weight: 600; margin-top: 10px; }
-  .intro.on .i-logo { clip-path: inset(0); } .intro.on .i-text { clip-path: inset(0); transition: clip-path .8s .3s var(--out); }
-
-  /* The strip of track between the two drivers: the real cars, in their boxes, seen from above */
-  .strip { position: absolute; left: 790px; bottom: 64px; width: 340px; height: 584px; clip-path: inset(100% 0 0 0); transition: clip-path .6s var(--out); }
-  .show.on .strip { clip-path: inset(0); }
-  .plate { height: 64px; background: #000; display: flex; align-items: center; justify-content: center; gap: 16px; font-size: 34px; } .plate img { height: 34px; }
-  .road { position: relative; height: 520px; overflow: hidden; background: #26272a linear-gradient(90deg, #fff 0 6px, transparent 6px 334px, #fff 334px); }
-  .road::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 78%, rgb(0 0 0 / .75)); }
-  .lane { position: absolute; inset: 44px 0 auto; transition: transform 1.1s cubic-bezier(.6, 0, .15, 1); }
-  .lane .line { position: absolute; left: 6px; right: 6px; top: -34px; height: 16px; background: #fff; }
-  .box { position: absolute; width: 132px; height: 130px; border: 6px solid #fff; border-bottom: 0; box-sizing: border-box; } .box.l { left: 24px; } .box.r { right: 24px; }
-  .box img { position: absolute; left: 50%; top: 4px; width: 106px; transform: translateX(-50%); }
-  .box span { display: none; }
-
-  /* A driver. The left one starts ahead, so he sits a little higher. */
-  .card { position: absolute; width: 700px; height: 336px; --ink: #fff; } .card.ink { --ink: #000; }
-  .card.l { left: 64px; bottom: 116px; --from: -80px; } .card.r { right: 64px; bottom: 64px; --from: 80px; }
-  .body { position: absolute; inset: 0 0 112px; background: var(--team); overflow: hidden; animation: g-open .55s var(--out) both; }
-  .l .body { --shut: inset(0 0 0 100%); } .r .body { --shut: inset(0 100% 0 0); }
-  .pos { position: absolute; top: calc(50% - 111px); font-size: 300px; font-weight: 900 !important; line-height: .74 !important; letter-spacing: -.03em; color: var(--ink); animation: g-rise .6s .12s var(--out) both; font-variant-numeric: lining-nums; }
-  .pos.two { font-size: 236px; top: calc(50% - 87px); } .l .pos { left: 30px; } .r .pos { right: 34px; }
-  .mark { position: absolute; top: 22px; width: 104px; height: 84px; object-fit: contain; animation: g-man .6s .3s var(--out) both; } .l .mark { right: 24px; object-position: 100% 0; } .r .mark { left: 24px; object-position: 0 0; }
-  .man { position: absolute; bottom: 112px; height: 470px; aspect-ratio: 1424 / 1120; overflow: hidden; animation: g-man .7s .1s var(--out) both; filter: drop-shadow(0 0 22px rgb(0 0 0 / .45)); }
-  .l .man { right: -28px; } .r .man { left: -28px; }
-  .man .suit { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; } .man .lid { position: absolute; max-width: none; width: auto; }
-  .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 112px; background: #000; display: flex; align-items: center; gap: 24px; padding: 0 30px; box-sizing: border-box; animation: g-open .5s .18s var(--out) both; }
-  .l .bar { --shut: inset(0 0 0 100%); } .r .bar { --shut: inset(0 100% 0 0); }
-  .who { flex: 1; min-width: 0; } .who strong { display: inline-block; font-size: 58px; white-space: nowrap; } .who span { display: block; font-size: 25px; font-weight: 600; line-height: 1.1; margin-top: 4px; white-space: nowrap; }
-  .time { text-align: right; font-variant-numeric: tabular-nums; } .time strong { display: block; font-size: 58px; } .time span { display: block; font-size: 25px; font-weight: 600; line-height: 1.1; margin-bottom: 0; } .time { display: flex; flex-direction: column-reverse; gap: 4px; }
-  .time.none strong { font-size: 40px; }
-  .card.off { animation: g-off .38s cubic-bezier(.5, 0, .9, .4) both; }
-  @keyframes g-open { from { clip-path: var(--shut); } to { clip-path: inset(0); } }
-  @keyframes g-rise { from { transform: translateY(110%); } }
-  @keyframes g-man { from { opacity: 0; transform: translateX(var(--from)); } }
-  @keyframes g-off { to { opacity: 0; transform: translateX(var(--from)); } }
-
-  /* The whole grid */
-  .board { position: absolute; left: 250px; right: 250px; top: 50px; bottom: 50px; background: rgb(0 0 0 / .93); display: flex; flex-direction: column; visibility: hidden; clip-path: inset(0 0 100% 0); transition: clip-path .5s var(--out), visibility 0s .5s; }
-  .board.on { visibility: visible; clip-path: inset(0); transition: clip-path .7s var(--out); }
-  .board header { display: flex; align-items: center; gap: 36px; height: 150px; padding: 0 48px; background: var(--lg); color: #000; flex: none; } .board header img { height: 84px; background: #000; padding: 18px 22px; }
-  .board h2 { margin: -4px 0 0; font-size: 78px; font-weight: 900; } .board header p { font-size: 29px; font-weight: 600; line-height: 1.1; margin-top: 8px; }
-  .board ol { --h: calc((100% - 28px) / var(--n) * 2); flex: 1; position: relative; list-style: none; margin: 0; padding: 0; }
-  .board li { position: absolute; width: calc(50% - 60px); height: calc(var(--h) - 8px); top: calc(16px + var(--i) * var(--h) / 2); display: flex; align-items: center; gap: 18px; background: #1b1b1d; font-size: 40px; padding-right: 22px; box-sizing: border-box; animation: g-in .5s calc(.35s + var(--i) * 45ms) var(--out) both; }
-  .still li { animation: none; }
-  .board li.l { left: 40px; } .board li.r { right: 40px; }
-  .board li b { width: 74px; text-align: right; font-size: 1.15em; } .tile { height: 100%; aspect-ratio: 1.15; display: grid; place-items: center; } .tile img { max-width: 78%; max-height: 74%; object-fit: contain; }
-  .li-who { flex: 1; min-width: 0; } .li-name { display: inline-block; font-size: 1em; white-space: nowrap; } .board em { font-size: .9em; font-variant-numeric: tabular-nums; font-weight: 700; }
-  @keyframes g-in { from { opacity: 0; transform: translateY(24px); } }
-</style>
