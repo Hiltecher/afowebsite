@@ -7,6 +7,7 @@
 
 import lines from '../../data/track-lines.json';
 import { Memory } from './note';
+import { follow, type Quali } from './quali';
 
 export type Kind = 'practice' | 'qualifying' | 'race' | 'other';
 /** One sector of the lap in hand, in track order. best: 2 = fastest of anyone, 1 = the driver's own best, 0 = neither. ms 0 = the server has no time for it. */
@@ -103,6 +104,8 @@ export class Feed {
   /** Goes up when the drawn track has changed enough to send again. */
   lineAt = 0;
 
+  /** Qualifying, kept as it ended. */
+  quali: Quali | null = null;
   /** The race's starting order and stops. */
   memory = new Memory();
   /** Each driver's best lap, and the lap just done, for as long as we saw them driven. */
@@ -154,6 +157,7 @@ export class Feed {
     s.cars.sort((a, b) => (a.pos || 999) - (b.pos || 999) || Number(b.on) - Number(a.on));
     s.live = here.size > 0;
     this.tick(now);
+    this.quali = follow(this.quali, s, now);
     if (race) this.memory.see(s.key, now - s.elapsed, s.cars, null, now, false);
     return ask || (fell > 0 && fell * 2 >= here.size);
   }
@@ -197,6 +201,7 @@ export class Feed {
       track: text(m.TrackInfo?.name) || text(s.Track), laps: num(s.Laps), mins: num(s.Time), elapsed: Math.max(0, num(s.ElapsedMilliseconds)),
       air: num(s.AmbientTemp), road: num(s.RoadTemp), best: ms(m.BestLap), live: cars.some((c) => c.on), cars, at: now, ...(secs > 1 && { secs }),
     };
+    this.quali = follow(this.quali, this.session, now);
     this.settle(on); this.pictured = now;
     if (this.session.kind === 'race') this.memory.see(key, now - this.session.elapsed, cars, new Map(on.map((d) => [text(d.CarInfo?.DriverName), num(d.NormalisedSplinePos)])), now, live);
     else for (const c of cars) this.confirm(c);
@@ -317,7 +322,7 @@ export class Feed {
 }
 
 export type Update =
-  | { t: 'session'; league: 'L1' | 'L2'; session: Session | null; last: Session | null; line: Point[] | null }
+  | { t: 'session'; league: 'L1' | 'L2'; session: Session | null; last: Session | null; line: Point[] | null; quali?: Quali | null }
   | { t: 'cars'; league: 'L1' | 'L2'; cars: Dot[] }
   | { t: 'down'; league: 'L1' | 'L2' };
 

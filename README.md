@@ -89,6 +89,14 @@ The bot needs View Channel and Read Message History on the news channel, and the
 - `liveUrl` in `src/data/season5.json` is the hub's address. Empty it to take the Race Centre out of the menu. The menu link turns red from half an hour before League 1 qualifying until League 2's race is over.
 - Emperor's live feed isn't a documented API, so an update on their side could change it. Results and points still come from the Sheet.
 
+## Stream overlays
+
+`/overlay` has the links for OBS and a preview; it is not in the menu. `/overlay/grid/?league=1` (or `2`) is the starting grid: a see-through page of 1920 by 1080 that plays each time OBS shows the source. Title, two drivers at a time with their real suits, helmets and cars, then the whole grid.
+
+- **The order** is qualifying, remembered by the live hub (`src/lib/racecentre/quali.ts`). It follows the session while it runs ("Provisional grid") and stands still from the moment the server moves on, so the race, a reversed grid or somebody leaving can't change it. Only a new qualifying in which somebody sets a time replaces it. Results older than 12 hours are not shown. Grid penalties are not in it.
+- **Who wears and drives what** is put together when the site is built (`src/lib/overlay/data.ts`) and matched in the browser (`grid.ts`): the team comes from the race server, so a reserve gets the right suit and car.
+- Options: `row` (seconds per row), `board` (seconds the whole grid stays), `view=board`, `demo`.
+
 ## The Motorhome
 
 The drivers' own area at `/motorhome`, and the team bosses'. The switch is `mode` in `src/data/hub.json`: `off` (nothing exists), `hidden` (administrators only, in a test book that never counts, and nobody else gets a message) or `open` (in the menu, for every member). Going from hidden to open starts with an empty book.

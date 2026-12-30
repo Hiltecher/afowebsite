@@ -311,3 +311,30 @@ describe('Race Centre feed', () => {
   });
   it('writes the gap to a tenth, with a sign', () => { expect([-312, 280, 40, -40, 1250].map(byText)).toEqual(['−0.3', '+0.3', '0.0', '0.0', '+1.3']); });
 });
+
+describe('the grid from qualifying', () => {
+  const who = (id: number, name: string, best: number | null, more = {}) => driver(id, name, id, best ? 3 : 0, 0.5, { Cars: { m: { BestLap: (best ?? 0) * 1e6 } }, ...more });
+  const say = (f: Feed, type: number, on: any[], t: number, off: any[] = [], elapsed = t) => f.take(full(type, on, off, { ElapsedMilliseconds: elapsed }), t);
+  const grid = (f: Feed) => f.quali!.order.map((e) => [e.name, e.best]);
+  const Q = [who(1, 'Ann', 75000), who(2, 'Bob', 74500), who(3, 'Cat', null)];
+  it('follows qualifying, then stands still whatever the race does', () => {
+    const f = new Feed(); say(f, 1, Q, 1000); expect(f.quali).toBeNull();
+    say(f, 2, Q, 2000); expect(grid(f)).toEqual([['Bob', 74500], ['Ann', 75000], ['Cat', null]]); expect(f.quali).toMatchObject({ round: 7, open: true });
+    say(f, 2, [who(1, 'Ann', 74100), Q[1], Q[2]], 60_000); const end = grid(f); expect(end[0]).toEqual(['Ann', 74100]);
+    say(f, 3, [who(3, 'Cat', 70000), who(2, 'Bob', null), who(1, 'Ann', null)], 61_000, [], 0); expect(f.quali!.open).toBe(false); expect(grid(f)).toEqual(end);
+    const at = f.quali!.at; say(f, 3, [who(3, 'Cat', 69000)], 900_000, [], 840_000); say(f, 1, Q, 2_000_000, [], 0); expect(grid(f)).toEqual(end); expect(f.quali!.at).toBe(at);
+  });
+  it('keeps a driver who left, and his time if the server forgets it', () => {
+    const f = new Feed(); say(f, 2, Q, 1000); say(f, 2, [who(1, 'Ann', null), Q[2]], 2000); expect(grid(f)).toEqual([['Bob', 74500], ['Ann', 75000], ['Cat', null]]);
+    say(f, 2, [Q[0]], 3000, [who(2, 'Bob', 74500)]); expect(grid(f).map((g) => g[0])).toEqual(['Bob', 'Ann', 'Cat'].slice(0, 2));
+  });
+  it('a new qualifying only takes over once somebody has a time', () => {
+    const f = new Feed(); say(f, 2, Q, 1000); say(f, 3, Q, 900_000, [], 0); const old = grid(f), blank = Q.map((_, i) => who(i + 1, ['Ann', 'Bob', 'Cat'][i], null));
+    say(f, 2, blank, 5_000_000, [], 0); expect(grid(f)).toEqual(old); say(f, 2, [blank[0], who(2, 'Bob', 80000), blank[2]], 5_060_000, [], 60_000); expect(grid(f)).toEqual([['Bob', 80000], ['Ann', null], ['Cat', null]]);
+  });
+  it('works the same on the official feed', () => {
+    const f = new Feed(), page = (type: number, on: any[]) => ({ ServerName: 'Round 7', Track: 't', Type: type, ElapsedMilliseconds: 0, ConnectedDrivers: on, DisconnectedDrivers: [] });
+    f.board(page(2, Q), 0); f.basic({ ConnectedDrivers: [{ DriverName: 'Ann', Position: 1, BestLap: 74000e6, NumLaps: 4 }, { DriverName: 'Bob', Position: 2, BestLap: 74500e6, NumLaps: 4 }] }, 5000); expect(grid(f).slice(0, 2)).toEqual([['Ann', 74000], ['Bob', 74500]]);
+    f.board(page(3, [who(2, 'Bob', null), who(1, 'Ann', null)]), 9000); expect(f.quali!.open).toBe(false); expect(grid(f).slice(0, 2)).toEqual([['Ann', 74000], ['Bob', 74500]]);
+  });
+});

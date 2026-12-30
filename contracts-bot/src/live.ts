@@ -7,6 +7,7 @@
 // The page connects to wss://<worker>/live. Nothing it sends is acted on; it can only listen.
 import { emperorLogin } from './emperor';
 import { Feed, PER, leanUntil, type Update } from '../../src/lib/racecentre/feed';
+import { sigOf, type Quali } from '../../src/lib/racecentre/quali';
 import { londonTime } from '../../src/lib/lineup-rules';
 import season from '../../src/data/season5.json';
 import sync from '../../src/data/server-sync.json';
@@ -32,7 +33,7 @@ export const raceNight = (t: number) => QUALI.some((q) => t >= q - EARLY && t < 
 const KEEP = 11 * 60_000;
 const today = (t: number) => Math.floor(t / DAY);
 
-type Link = { feed: Feed; ws: WebSocket | null; opening: boolean; heard: number; retry: number; wait: number; sent: number; line: number; lineSent: number; lastSaved: string; noted: string;
+type Link = { feed: Feed; ws: WebSocket | null; opening: boolean; heard: number; retry: number; wait: number; sent: number; line: number; lineSent: number; lastSaved: string; noted: string; gridded: string;
   /** When the socket was lost. */
   lost: number;
   /** Official feed: the login, when the full page was last asked for, and misses in a row. */
@@ -56,7 +57,7 @@ export class LiveHub {
   private born = Date.now();
 
   constructor(private state: DurableObjectState, private env: LiveEnv) {
-    const link = (): Link => ({ feed: new Feed(place), ws: null, opening: false, heard: 0, retry: 0, wait: 2000, sent: 0, line: 0, lineSent: 0, lastSaved: '', noted: '', lost: 0, cookie: '', boardAt: 0, misses: 0 });
+    const link = (): Link => ({ feed: new Feed(place), ws: null, opening: false, heard: 0, retry: 0, wait: 2000, sent: 0, line: 0, lineSent: 0, lastSaved: '', noted: '', gridded: '', lost: 0, cookie: '', boardAt: 0, misses: 0 });
     this.links = { L1: link(), L2: link() };
     // What it learned before it last slept: the shape of the track, the last race, and the start and stops of the race that may still be on.
     state.blockConcurrencyWhile(async () => {
@@ -65,6 +66,8 @@ export class LiveHub {
         const f = this.links[l].feed, line = await state.storage.get<{ key: string; line: Feed['line'] }>(`line:${l}`), last = await state.storage.get<Feed['last']>(`last:${l}`), note = await state.storage.get<Feed['memory']['note']>(`note:${l}`);
         if (line) { f.line = line.line; f.lineKey = line.key; }
         if (last) { f.last = last; this.links[l].lastSaved = last.key; }
+        const quali = await state.storage.get<Quali>(`quali:${l}`);
+        if (quali) { f.quali = quali; this.links[l].gridded = sigOf(quali); }
         if (note) { f.memory.note = note; this.links[l].noted = f.memory.sig(); }
       }
     });
@@ -104,7 +107,7 @@ export class LiveHub {
   private all(u: Update) { const s = JSON.stringify(u); for (const ws of this.viewers) { try { ws.send(s); } catch { this.viewers.delete(ws); } } }
   private picture(l: League, line: boolean): Update {
     const { feed } = this.links[l], s = feed.session, now = Date.now(), last = feed.last && Date.now() - feed.last.at < 2 * DAY ? feed.last : null;
-    return { t: 'session', league: l, session: s && { ...s, elapsed: s.elapsed + now - s.at, at: now }, last, line: line ? feed.outline() : null };
+    return { t: 'session', league: l, session: s && { ...s, elapsed: s.elapsed + now - s.at, at: now }, last, line: line ? feed.outline() : null, quali: feed.quali };
   }
 
   private beat() {
@@ -133,7 +136,7 @@ export class LiveHub {
     }
   }
   /** The last race is kept, so its order is still there tomorrow. So are the start and the stops of this one, each time they change. */
-  private keep(l: League) { const k = this.links[l], last = k.feed.last, sig = k.feed.memory.sig(); if (sig !== k.noted) { k.noted = sig; if (sig) this.state.waitUntil(this.state.storage.put(`note:${l}`, k.feed.memory.note)); } if (last && last.key !== k.lastSaved) { k.lastSaved = last.key; this.state.waitUntil(this.state.storage.put(`last:${l}`, last)); } }
+  private keep(l: League) { const k = this.links[l], last = k.feed.last, sig = k.feed.memory.sig(), grid = sigOf(k.feed.quali); if (grid !== k.gridded) { k.gridded = grid; this.state.waitUntil(this.state.storage.put(`quali:${l}`, k.feed.quali)); } if (sig !== k.noted) { k.noted = sig; if (sig) this.state.waitUntil(this.state.storage.put(`note:${l}`, k.feed.memory.note)); } if (last && last.key !== k.lastSaved) { k.lastSaved = last.key; this.state.waitUntil(this.state.storage.put(`last:${l}`, last)); } }
 
   /**
    * Official feed. Cloudflare allows 50 outside requests per run, so the asking is done in runs of 20 seconds, one after the other,
