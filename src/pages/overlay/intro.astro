@@ -20,7 +20,7 @@ const data = await gridData(), { race } = getNextRace(), [l1, l2, results, title
 const shape = (track: string) => (circuits as any)[track] as { w: number; h: number; d: string } | undefined, box = (c: { w: number; h: number }, m = 6) => `${-m} ${-m} ${c.w + 2 * m} ${c.h + 2 * m}`;
 const map = shape(race.track), info = (about as any)[race.track];
 const reels = ([['L1', 'League 1', l1, 'league1'], ['L2', 'League 2', l2, 'league2']] as const).map(([id, name, table, clock]) => {
-  const res = results?.[id] ?? [], t = title.find((x) => x.id === id), done = Math.max(0, ...res.map((r) => r.round)), dress = (x: { name: string; team?: string; pts: number; color: string }, team = x.team ?? '') => { const g = data.teams[key(team)]; return { ...x, team: g?.name ?? team, color: g?.color ?? x.color, ink: g?.ink ?? false, logo: g?.logo, filter: g?.filter ?? '' }; };
+  const res = results?.[id] ?? [], t = title.find((x) => x.id === id), done = Math.max(0, ...res.map((r) => r.round)), dress = (x: { name: string; team?: string; pts: number; color: string }, team = x.team ?? '') => { const g = data.teams[key(team)]; return { ...x, name: data.drivers[key(x.name)]?.name ?? x.name, team: g?.name ?? team, color: g?.color ?? x.color, ink: g?.ink ?? false, logo: g?.logo, filter: g?.filter ?? '' }; };
   const drivers = (table?.drivers ?? []).slice(0, 10).map((d) => dress(d)), teams = (table?.teams ?? []).slice(0, 10).map((d) => dress(d, d.name)), s = stake(t, race.round);
   return { id, name, done, drivers, teams, s, on: (table?.drivers[0]?.pts ?? 0) > 0, rounds: rounds(races, res, data, race.round), leaders: leaders(res, table?.drivers ?? [], data, id), first: person(drivers.slice(0, 1).map((d) => ({ name: d.name, team: d.team })), data, id, null)[0],
     car: teams[0] && data.teams[key(teams[0].team)]?.cars.find((c) => !c.rounds && c.toRight)?.toRight, pair: s ? person(s.pair, data, id, null) : [], facts: facts(info, (t?.races ?? []).filter((r) => r.round === race.round && !r.soon)), clock: season.sessions[clock] };
@@ -62,16 +62,17 @@ const pts = (n: number) => String(n), delay = (i: number) => `--i:${i}`;
               <ol>{r.rounds.map((x, i) => (
                 <li class:list={[x.tonight && 'now', !x.winners.length && 'yet']} style={delay(i)}>
                   <div class="n-top"><b>{x.round}</b><span>{x.track}</span>{shape(x.track) && <svg viewBox={box(shape(x.track)!, 5)}><path d={shape(x.track)!.d} /></svg>}</div>
-                  <div class="n-won">{x.winners.length ? x.winners.map((w) => <div class:list={[w.ink && 'ink']} style={`background:${w.color}`}><strong>{surname(w.name)}</strong><span>{w.team}</span></div>) : <div class="n-date"><strong>{x.tonight ? 'Tonight' : shortDate(x.date)}</strong></div>}</div>
+                  <div class="n-won">{x.winners.length ? x.winners.map((w) => <div class:list={[w.ink && 'ink']} style={`background:${w.color}`}><strong>{surname(w.name)}</strong><span>{w.both ? `${w.team}, both sprints` : w.team}</span></div>) : <div class="n-date"><strong>{x.tonight ? 'Tonight' : shortDate(x.date)}</strong></div>}</div>
                 </li>))}</ol>
             </section>
           )}
-          {r.leaders.length > 1 && (
-            <section class="scene s-lead" data-scene="stats">
+          {r.leaders.length > 0 && (
+            <section class={`scene s-lead of-${r.leaders.length}`} data-scene="stats">
               {r.leaders.map((x, i) => (
                 <div class:list={['lead', x.who.ink && 'ink']} style={`${delay(i)};--team:${x.who.color}`}>
-                  <h3>{x.label}</h3><b class:list={[pts(x.value).length > 1 && 'two', pts(x.value).length > 2 && 'long']} data-count={x.value}>{x.value}</b><Man s={x.who} />
-                  <div class="l-bar"><div class="who"><strong>{x.who.name}</strong><span>{x.also.length ? 'Level with ' + x.also.join(' and ') : x.who.team}</span></div></div>
+                  <div class="l-stats">{x.stats.map((n, j) => <div style={`--j:${j}`}><h3>{n.label}</h3><b class:list={[pts(n.value).length > 1 && 'two', pts(n.value).length > 2 && 'long']} data-count={n.value}>{n.value}</b>{n.also.length > 0 && <span>{'Level with ' + n.also.join(' and ')}</span>}</div>)}</div>
+                  <Man s={x.who} />
+                  <div class="l-bar"><div class="who"><strong>{x.who.name}</strong><span>{x.who.team}</span></div></div>
                 </div>
               ))}
             </section>

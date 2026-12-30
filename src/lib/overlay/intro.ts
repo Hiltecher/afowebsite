@@ -8,17 +8,21 @@ import { key, slots, type GridData, type Slot } from './grid';
 
 type L = 'L1' | 'L2';
 export type Day = { round: number; track: string; date: string };
-export type Won = { name: string; team: string; color: string; ink: boolean };
-export type Leader = { label: string; value: number; who: Slot; also: string[] };
+export type Won = { name: string; team: string; color: string; ink: boolean; /** Won both of the round's sprints. */ both?: boolean };
+/** One driver and everything he leads. */
+export type Leader = { who: Slot; stats: { label: string; value: number; also: string[] }[] };
 const person = (order: { name: string; team: string }[], d: GridData, l: L, round: number | null) => slots({ round, order: order.map((o) => ({ ...o, no: null, best: 1 })) }, d, l);
 const dress = (name: string, team: string, d: GridData): Won => { const t = d.teams[key(team)]; return { name: d.drivers[key(name)]?.name ?? name, team: t?.name ?? team, color: t?.color ?? '#3a3a3a', ink: t?.ink ?? false }; };
 
 /** Every round of the season, with who won what. A round counts as run when it has a winner. */
 export function season(days: Day[], results: RoundResult[], d: GridData, next: number) {
-  return days.map((x) => ({ ...x, tonight: x.round === next, winners: x.round === next ? [] : (results.find((r) => r.round === x.round)?.sessions ?? []).flatMap((s) => s.rows.filter((r) => r.pos === 1).map((r) => dress(r.name, r.team, d))) }));
+  return days.map((x) => {
+    const all = x.round === next ? [] : (results.find((r) => r.round === x.round)?.sessions ?? []).flatMap((s) => s.rows.filter((r) => r.pos === 1).map((r) => dress(r.name, r.team, d)));
+    return { ...x, tonight: x.round === next, winners: all.length === 2 && all[0].name === all[1].name && all[0].team === all[1].team ? [{ ...all[0], both: true }] : all };
+  });
 }
 
-/** Most wins, most podiums, and most points from the last three rounds. A tie names the others too, unless too many are level to mean anything. */
+/** Most wins, most podiums, and most points from the last three rounds, put together by driver: one who leads the lot gets the screen to himself. A tie names the others too, unless too many are level to mean anything. */
 export function leaders(results: RoundResult[], standings: Row[], d: GridData, l: L): Leader[] {
   const wins = new Map<string, number>(), podiums = new Map<string, number>(), form = new Map<string, number>(), last = new Map<string, { name: string; team: string }>(), up = (m: Map<string, number>, k: string, n = 1) => m.set(k, (m.get(k) ?? 0) + n);
   const recent = results.slice(-3);
@@ -31,8 +35,8 @@ export function leaders(results: RoundResult[], standings: Row[], d: GridData, l
     const who = level.find((k) => !seen.has(k)) ?? level[0]; seen.add(who);
     return [{ label, value: tidy(top), k: who, also: level.filter((k) => k !== who).map((k) => d.drivers[k]?.name ?? last.get(k)!.name) }];
   });
-  const men = person(picks.map((p) => { const s = standings.find((x) => key(x.name) === p.k), x = last.get(p.k)!; return { name: x.name, team: s?.team || x.team }; }), d, l, null);
-  return picks.map(({ label, value, also }, i) => ({ label, value, also, who: men[i] }));
+  const people = [...new Set(picks.map((p) => p.k))], men = person(people.map((k) => { const x = last.get(k)!; return { name: x.name, team: standings.find((s) => key(s.name) === k)?.team || x.team }; }), d, l, null);
+  return people.map((k, i) => ({ who: men[i], stats: picks.filter((p) => p.k === k).map(({ label, value, also }) => ({ label, value, also })) }));
 }
 
 /** What tonight and the rest of the season can still give, and who can still win. Nothing while a round is still being typed in, or once it is all over. */

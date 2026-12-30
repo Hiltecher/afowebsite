@@ -12,10 +12,10 @@ const table = [['Bob', 36], ['Ann', 35], ['Cat', 22]].map(([name, pts], i) => ({
 describe('the race intro for the stream', () => {
   it('names every winner so far and marks tonight', () => {
     const s = season([1, 2, 3, 4].map((round) => ({ round, track: 'ABCD'[round - 1], date: '2027-01-09' })), rounds, data, 3);
-    expect(s.map((x) => [x.winners.map((w) => w.name), x.tonight])).toEqual([[['Ann'], false], [['Bob', 'Bob'], false], [[], true], [[], false]]);
+    expect(s.map((x) => [x.winners.map((w) => w.name), x.tonight])).toEqual([[['Ann'], false], [['Bob'], false], [[], true], [[], false]]); expect(s[1].winners[0].both).toBe(true);
   });
-  it('says who leads what, and who is level', () => {
-    const l = leaders(rounds, table, data, 'L1'); expect(l.map((x) => [x.label, x.value, x.who.name, x.also])).toEqual([['Most wins', 2, 'Bob', []], ['Most podiums', 3, 'Ann', ['Bob']], ['Most points in the last two rounds', 36, 'Bob', []]]);
+  it('says who leads what, and who is level, with each driver once', () => {
+    const l = leaders(rounds, table, data, 'L1'); expect(l.map((x) => [x.who.name, x.stats.map((n) => [n.label, n.value, n.also])])).toEqual([['Bob', [['Most wins', 2, []], ['Most points in the last two rounds', 36, []]]], ['Ann', [['Most podiums', 3, ['Bob']]]]]);
     expect(leaders([], table, data, 'L1')).toEqual([]);
   });
   it('works out what is at stake, and stays quiet while a round is being typed in or once it is over', () => {
