@@ -2,8 +2,9 @@
 // A film is named after the picture it goes with, so a new suit or helmet has none until it has been filmed, and the still pictures are used instead.
 import at from '../../data/overlay-moves.json';
 
-/** Mano's own four: arms crossed and the head comes up, a turn to the camera with one finger raised, come on with both hands, two thumps on the heart. */
-export const NAMES = ['arms', 'finger', 'come-on', 'thump'] as const;
+/** Mano's own eight: arms crossed and the head comes up, a turn to the camera with one finger raised, come on with both hands, two thumps on the heart,
+ * a fist smacked into the open hand, a hand to the ear, a two-finger salute, pulling a glove tight. A new one at the end changes who does what, and those helmets need filming again. */
+export const NAMES = ['arms', 'finger', 'come-on', 'thump', 'clap', 'hear', 'salute', 'glove'] as const;
 export type Move = (typeof NAMES)[number];
 export type Film = { body: string; lid: string; move: Move };
 /** Where the middle of his helmet is in every frame, as shares of the picture, and how large the helmet's film is drawn. */
