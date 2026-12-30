@@ -7,7 +7,7 @@
 // A driver with no Steam ID waits: his team mate goes in without him, and he follows by himself once he fills in the signup form
 // (recheckDriver). Once an hour, both servers are compared with the lineups and any difference is put right (hourly).
 //
-// Cars are fixed for the season, so only the driver's name and Steam ID change (src/lib/server-list.ts). Each send keeps a backup,
+// Cars are fixed for the season, so a lineup only changes the driver's name and Steam ID (src/lib/server-list.ts). Skins follow the Garage (server-skins.ts). Each send keeps a backup,
 // reads the list back and compares it. No AI is involved.
 import { isAdmin, loadStarts, newId, opts, races, reply, rules, teamName, today, type Deps, type Interaction } from './bot';
 import { later, plainly, trouble } from './answer';
@@ -18,18 +18,20 @@ import { apply, nextRound, plan, seatsOf, split, undo, verify, type Change, type
 import { banApplies, checkLineup } from '../../src/lib/lineup-rules';
 import { inForce, raceOnOrAfter, roleOn, samePerson, type League, type Race } from '../../src/lib/contract-rules';
 import sync from '../../src/data/server-sync.json';
+import { offerSkins, trySkins, skinButton, skinsTick } from './server-skins';
 
-const EPHEMERAL = 64, RED = 0xe2001a, GREEN = 0x1a9b4b, GREY = 0x6b7280, HOUR = 3600, DAY = 24 * HOUR;
+export const RED = 0xe2001a, GREEN = 0x1a9b4b, GREY = 0x6b7280;
+const EPHEMERAL = 64, HOUR = 3600, DAY = 24 * HOUR;
 export const SERVER_COMMANDS = ['server'];
-export const SERVER_BUTTONS = ['srvgo', 'srvno', 'srvun', 'srvbk', 'srvrs', 'srvry'];
-const leagueName = (l: League) => (l === 'L1' ? 'League 1' : 'League 2');
-const bullets = (xs: string[]) => xs.map((x) => `• ${x}`).join('\n');
-const button = (custom_id: string, label: string, style: number) => ({ type: 2, style, label, custom_id });
-const row = (...b: unknown[]) => [{ type: 1, components: b }];
+export const SERVER_BUTTONS = ['srvgo', 'srvno', 'srvun', 'srvbk', 'srvrs', 'srvry', 'skgo', 'skno', 'skun'];
+export const leagueName = (l: League) => (l === 'L1' ? 'League 1' : 'League 2');
+export const bullets = (xs: string[]) => xs.map((x) => `• ${x}`).join('\n');
+export const button = (custom_id: string, label: string, style: number) => ({ type: 2, style, label, custom_id });
+export const row = (...b: unknown[]) => [{ type: 1, components: b }];
 type Offer = { league: League; round: number; changes: Change[]; why: string };
 type Sent = Offer & { by: string; at: string };
 
-const where = (d: Deps, l: League) => `${leagueName(l)} server${d.server?.target(l)?.test ? ' (BOT TEST copy)' : ''}`;
+export const where = (d: Deps, l: League) => `${leagueName(l)} server${d.server?.target(l)?.test ? ' (BOT TEST copy)' : ''}`;
 const who = (x: { name: string }) => x.name || '*empty*';
 const lines = (cs: Change[]) => cs.map((c) => (c.from.name === c.to.name && c.to.name
   ? `**${c.team}** \`${c.skin}\`: ${c.to.name}, new Steam ID` : `**${c.team}** \`${c.skin}\`: ${who(c.from)} ➜ **${who(c.to)}**`)).join('\n');
@@ -86,10 +88,10 @@ const cardOf = (d: Deps, race: Race, o: Offer, id: string, w: { fix: Problem[]; 
   components: row(button(`srvgo:${id}`, 'Send to server', 3), button(`srvno:${id}`, 'Cancel', 2)),
   allowed_mentions: { parse: [] as string[] },
 });
-const plain = (title: string, description: string, color = GREY, components: unknown[] = []) => ({ content: '', embeds: [{ title, color, description: description.slice(0, 3900) }], components, allowed_mentions: { parse: [] as string[] } });
+export const plain = (title: string, description: string, color = GREY, components: unknown[] = []) => ({ content: '', embeds: [{ title, color, description: description.slice(0, 3900) }], components, allowed_mentions: { parse: [] as string[] } });
 
 /** Routine posts go in #logs. Only what needs somebody to step in goes in #admins. */
-const LOGS = 'logs';
+export const LOGS = 'logs';
 
 /** Post the changes in #logs with a Send button. Says so, rather than posting a button, when there is nothing to send. */
 export async function offerList(d: Deps, race: Race, league: League, why: string): Promise<string> {
@@ -113,14 +115,16 @@ export async function serverCommand(i: Interaction, d: Deps) {
   const o = opts(i), league = o.league as League;
   const race = o.round ? races.find((r) => r.round === Number(o.round)) : raceOnOrAfter(today(d), races);
   if (!race || race.date < today(d)) return reply(o.round ? `Round ${o.round} isn't an upcoming round.` : 'There are no rounds left this season.');
+  if (o.what === 'skins') return later(i, d, () => offerSkins(d, race, league), { check: '#logs' });
+  if (o.what === 'trial') return later(i, d, () => trySkins(d, race, league), { check: 'the BOT TEST championship' });
   return later(i, d, () => offerList(d, race, league, `/server by ${i.member!.user.username}`), { check: '#logs' });
 }
 
 /** The card for a send that didn't check out. Automatic updates stop for that league until an administrator has looked. */
-async function badCard(d: Deps, o: Offer, id: string, bad: string[], by: string) {
+export async function badCard(d: Deps, o: Offer, id: string, bad: string[], by: string) {
   await d.kv.put(`srvs:${id}`, JSON.stringify({ ...o, by, at: d.now().toISOString() } satisfies Sent), { expirationTtl: HOUR });
   await d.kv.put(`srvp:${o.league}`, d.now().toISOString());
-  return plain(`⚠️ Round ${o.round} drivers for the ${where(d, o.league)}: check the server`, `The list was sent, but afterwards ${bad.join(', and ')}.\n\nLook at the championship on the server. **Restore backup** puts the whole championship back as it was just before this, results included. It works for an hour.\n\nAutomatic updates for ${leagueName(o.league)} are paused until an administrator sends a list with \`/server\`.`, RED, row(button(`srvbk:${id}`, 'Restore backup', 4)));
+  return plain(`⚠️ ${o.why === 'skins' ? 'Skins' : `Round ${o.round} drivers`} for the ${where(d, o.league)}: check the server`, `The list was sent, but afterwards ${bad.join(', and ')}.\n\nLook at the championship on the server. **Restore backup** puts the whole championship back as it was just before this, results included. It works for an hour.\n\nAutomatic updates for ${leagueName(o.league)} are paused until an administrator sends a list with \`/server\`.`, RED, row(button(`srvbk:${id}`, 'Restore backup', 4)));
 }
 
 /** After an undo: don't send those teams' current lineups again. A new /lineup from the team, or /server, does. */
@@ -148,6 +152,7 @@ async function send(d: Deps, league: League, id: string, text: string, changes: 
 
 export async function serverButton(i: Interaction, d: Deps, action: string, id: string) {
   if (!isAdmin(i.member, d)) return reply('Only administrators can send drivers to the race servers.');
+  if (action.startsWith('sk')) return skinButton(i, d, action, id);
   if (action === 'srvrs' || action === 'srvry') return restartButton(i, d, id as League, action === 'srvry');
   const by = i.member!.user.username, key = action === 'srvgo' || action === 'srvno' ? `srv:${id}` : `srvs:${id}`;
   const s = await d.kv.get(key);
@@ -218,7 +223,7 @@ const waitKey = (l: League) => `srvr:${l}`;
 const saveWait = (d: Deps, l: League, w: Waiting) => d.kv.put(waitKey(l), JSON.stringify(w), { expirationTtl: 3 * DAY });
 
 /** After a new list has been sent: line up one restart, and say what will happen. */
-async function queueRestart(d: Deps, league: League, tell: Record<string, string> = {}): Promise<{ queued: boolean; text: string }> {
+export async function queueRestart(d: Deps, league: League, tell: Record<string, string> = {}): Promise<{ queued: boolean; text: string }> {
   const old = JSON.parse((await d.kv.get(waitKey(league))) ?? '{}') as Partial<Waiting>;
   const wait = (empty: number) => saveWait(d, league, { since: d.now().toISOString(), empty, failed: 0, tell: { ...old.tell, ...tell } });
   if (d.server!.target(league)?.test) return { queued: false, text: "**Practice:** left alone, because this is the test copy." };
@@ -356,7 +361,7 @@ export async function serverTick(d: Deps, leagues: League[] = ['L1', 'L2']): Pro
   for (const key of await d.kv.list('srvq:')) { const s = await d.kv.get(key); if (s) waiting.push({ key, job: JSON.parse(s) }); }
   for (const l of leagues) {
     const mine = waiting.filter((w) => w.job.league === l), clear = () => Promise.all(mine.map((w) => d.kv.delete(w.key)));
-    if (!mine.length) { const out = await hourly(d, race, l).catch((e) => { console.error('hourly check failed', e); return plainly(e); }); if (out) log.push(`${l} hourly check: ${out}`); continue; }
+    if (!mine.length) { const out = await hourly(d, race, l).catch((e) => { console.error('hourly check failed', e); return plainly(e); }); if (out) log.push(`${l} hourly check: ${out}`); const skins = await skinsTick(d, race, l).catch((e) => { console.error('skins failed', e); return plainly(e); }); if (skins) log.push(`${l} skins: ${skins}`); continue; }
     if (!d.server.target(l)) { await clear(); continue; }
     try {
       if (await d.kv.get(`srvp:${l}`)) { log.push(`${l} server: paused`); await clear(); await Promise.all(mine.filter((w) => w.job.team).map((w) => tellManager(d, w.job, `Your Round ${w.job.round} lineup is saved, but server updates are paused while an administrator checks something.`))); continue; }

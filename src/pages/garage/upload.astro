@@ -175,7 +175,7 @@ const marks = Object.fromEntries(Object.entries(logos as Record<string, { file: 
       if (artOf !== skin) { meter('Drawing your car.', 0); art = await drawn(skin, info.car, (s) => meter('Drawing your car.', s)); meter('Drawing the race suit.', 1); wear = await suit(skin, info.car); artOf = skin; }
       // A skin with no preview.jpg gets one from the drawing.
       const made = !shot && art.made && !skin.files.some((f) => f.path.toLowerCase() === 'preview.jpg') ? await picture(art.made[0], 1022, 575, 'image/jpeg', '#242424') : shot;
-      packed = await packSkin(skin, info.car, { picture: made, progress: (s) => meter('Checking and packing your skin.', s) });
+      packed = await packSkin(skin, info.car, { named: info.car.label ?? '', picture: made, progress: (s) => meter('Checking and packing your skin.', s) });
       const bad = packed.picture ? problem(packed.list, packed.blob.size, info.car.car, info.car.folder) : null;
       if (bad) throw new Error(bad);
       meter('Drawing the helmet.', 1);

@@ -830,7 +830,7 @@
   },
   {
     "name": "server",
-    "description": "Administrators only: put a round's drivers on the race server.",
+    "description": "Administrators only: put a round's drivers, or the cars' skins, on the race server.",
     "default_member_permissions": "0",
     "options": [
       {
@@ -853,6 +853,25 @@
         "type": 4,
         "name": "round",
         "description": "Round (default: the next one)"
+      },
+      {
+        "type": 3,
+        "name": "what",
+        "description": "Drivers from the lineups, or skins from the Garage (default: drivers)",
+        "choices": [
+          {
+            "name": "Drivers",
+            "value": "drivers"
+          },
+          {
+            "name": "Skins",
+            "value": "skins"
+          },
+          {
+            "name": "Skins, trial run on the test copy",
+            "value": "trial"
+          }
+        ]
       }
     ]
   },

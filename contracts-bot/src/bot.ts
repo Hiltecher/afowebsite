@@ -50,6 +50,8 @@ export type Deps = {
   lineups?: { read(): Promise<{ doc: LineupsDoc; sha: string }>; write(doc: LineupsDoc, sha: string, message: string): Promise<void> };
   /** The race servers' websites, for sending lineups to them (server.ts). */
   server?: ServerClient;
+  /** The hidden test championships, for trying skins out (server-skins.ts). */
+  serverCopy?: ServerClient;
   /** This league's YouTube stream for a round, once it is on the channel. */
   stream?: (round: number, league: 'L1' | 'L2') => Promise<string | null>;
   /** Signed-up drivers (src/data/drivers.json), everyone in the entry sheets, and Steam profile lookups, for join.ts. */

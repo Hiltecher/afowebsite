@@ -265,6 +265,7 @@ function deps(env: Env, ctx: ExecutionContext, roles: RoleSet): Deps {
     github: github(env),
     lineups: github<LineupsDoc>(env, LINEUPS_PATH),
     server: emperor((u, o) => reach('The race server', () => fetch(u, o)), sync.servers, env.SERVER_USERNAME, env.SERVER_PASSWORD),
+    serverCopy: emperor((u, o) => reach('The race server', () => fetch(u, o)), sync.copies, env.SERVER_USERNAME, env.SERVER_PASSWORD),
     stream: async (round, league) => (env.YOUTUBE_CHANNEL_ID ? findStream(fetch, env.YOUTUBE_CHANNEL_ID, round, league) : null),
     drivers: github<DriversDoc>(env, DRIVERS_PATH),
     garage: github<GarageDoc>(env, GARAGE_PATH),

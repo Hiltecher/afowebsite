@@ -56,7 +56,7 @@ export async function pressed(name: string, data: Uint8Array) {
 }
 export type Packed = { blob: Blob; list: Uint8Array; picture: Uint8Array | null; /** The driver named in the skin's info file. */ driver: string; fixed: string[]; left: string[] };
 /** Pack a skin as content/cars/<car>/skins/<folder>/…, mending what can be mended. */
-export async function packSkin(skin: Skin, car: { car: string; folder: string; team: string; number: string }, opts: { picture?: Uint8Array; progress?: (share: number) => void } = {}): Promise<Packed> {
+export async function packSkin(skin: Skin, car: { car: string; folder: string; team: string; number: string }, opts: { picture?: Uint8Array; progress?: (share: number) => void; /** Name the skin the league's way in its info file. Not for skins drivers already have: they would all have to download them again. */ named?: string } = {}): Promise<Packed> {
   const root = rootOf(car.car, car.folder), fixed: string[] = [], left: string[] = [], out: BlobPart[] = [], heads: Uint8Array[] = [], enc = new TextEncoder();
   let at = 0, picture: Uint8Array | null = null, sawInfo = false, driver = '';
   const add = async (path: string, data: Uint8Array) => {
@@ -76,15 +76,16 @@ export async function packSkin(skin: Skin, car: { car: string; folder: string; t
     if (low === 'preview.jpg') { picture = data; path = low; }
     if (low === 'ui_skin.json') {
       sawInfo = true; path = low;
-      try { const x = JSON.parse(new TextDecoder().decode(data).replace(/^\uFEFF/, '')); if (typeof x !== 'object') throw 0; driver = String(x?.drivername ?? '').trim(); } catch { data = info(car); fixed.push('The skin\'s info file (ui_skin.json) was broken, so it was rewritten.'); }
+      try { const x = JSON.parse(new TextDecoder().decode(data).replace(/^\uFEFF/, '')); if (typeof x !== 'object') throw 0; driver = String(x?.drivername ?? '').trim(); if (opts.named !== undefined) data = info(car, x, opts.named); } catch { data = info(car, {}, opts.named); fixed.push('The skin\'s info file (ui_skin.json) was broken, so it was rewritten.'); }
     }
     await add(path, data);
   }
-  if (!sawInfo) { await add('ui_skin.json', info(car)); fixed.push('The skin had no info file (ui_skin.json), so one was made.'); }
+  if (!sawInfo) { await add('ui_skin.json', info(car, {}, opts.named)); fixed.push('The skin had no info file (ui_skin.json), so one was made.'); }
   if (opts.picture) { picture = opts.picture; await add('preview.jpg', picture); }
   const size = heads.reduce((n, h) => n + h.length, 0), list = new Uint8Array(size);
   heads.reduce((n, h) => { list.set(h, n); return n + h.length; }, 0);
   opts.progress?.(1);
   return { blob: new Blob([...out, list as BlobPart, ending(heads.length, size, at) as BlobPart]), list, picture, driver, fixed, left };
 }
-const info = (c: { team: string; number: string }) => new TextEncoder().encode(JSON.stringify({ skinname: `${c.team} ${c.number}`.trim(), drivername: '', country: '', team: c.team, number: c.number, priority: 0 }, null, 2));
+/** ui_skin.json. The team and number always follow the Garage; the driver's name stays what the team wrote, because it says whose helmet is painted on it. */
+const info = (c: { team: string; number: string }, had: object, label = '') => new TextEncoder().encode(JSON.stringify({ drivername: '', country: '', priority: 0, ...had, skinname: `${c.team} ${c.number}${label ? ` ${label}` : ''}`.trim(), team: c.team, number: c.number }, null, 2));
