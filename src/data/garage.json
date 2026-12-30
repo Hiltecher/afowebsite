@@ -1113,28 +1113,38 @@
       "kind": "season",
       "folder": "triple8_AngelArevalo_8",
       "car": "rss_formula_rss_3_v6_2026",
-      "version": "fce445a6",
-      "size": 102952256,
-      "updated": "2026-12-22",
+      "version": "5d4e6681",
+      "size": 102738673,
+      "updated": "2026-12-30",
       "image": "/garage/888-vauxhall-8-27014b32.webp",
       "ready": true,
       "helmet": [
-        "/helmets/888-vauxhall-8-58461a10-l.webp",
-        "/helmets/888-vauxhall-8-58461a10-r.webp",
-        "/helmets/888-vauxhall-8-58461a10-s.webp"
+        "https://files.afoleague.uk/pics/3dbe243e-rw6DKZvf6w3k.webp",
+        "https://files.afoleague.uk/pics/3dbe243e-ytqG97ETiZf6.webp",
+        "https://files.afoleague.uk/pics/3dbe243e-Hl6TlwGQtUgg.webp",
+        "https://files.afoleague.uk/pics/3dbe243e-nHE5mdufEy9I.webp",
+        "https://files.afoleague.uk/pics/3dbe243e-SOZPUAuB-L0z.webp"
       ],
       "driver": "Angel Arevalo",
       "shots": [
-        "/cars/888-vauxhall-8/right.webp",
-        "/cars/888-vauxhall-8/left.webp",
-        "/cars/888-vauxhall-8/side.webp",
-        "/cars/888-vauxhall-8/front.webp",
-        "/cars/888-vauxhall-8/rear.webp",
-        "/cars/888-vauxhall-8/top.webp",
-        "/cars/888-vauxhall-8/low.webp",
-        "/cars/888-vauxhall-8/empty.webp"
+        "https://files.afoleague.uk/pics/3dbe243e-ox1oAngY2KfB.webp",
+        "https://files.afoleague.uk/pics/3dbe243e-39KmqQIFhoDR.webp",
+        "https://files.afoleague.uk/pics/3dbe243e-6LHsNIIjVTAV.webp",
+        "https://files.afoleague.uk/pics/3dbe243e-eukccp5j_2oA.webp",
+        "https://files.afoleague.uk/pics/3dbe243e-HjtRDBOSS982.webp",
+        "https://files.afoleague.uk/pics/3dbe243e-A1DcaD-wLrFs.webp",
+        "https://files.afoleague.uk/pics/3dbe243e-8-5ePVKTSelH.webp",
+        "https://files.afoleague.uk/pics/3dbe243e-SEmdYZo2nFw2.webp"
       ],
-      "drawn": "fce445a6"
+      "drawn": "5d4e6681",
+      "own": {
+        "by": "Angel Arevalo",
+        "version": "3dbe243e",
+        "crc": 4000561654,
+        "size": 8388736,
+        "model": "rh_bell_helmet_driver_19",
+        "since": "2026-12-30"
+      }
     },
     {
       "id": "vega-sport-gp-38",
