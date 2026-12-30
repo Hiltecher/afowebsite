@@ -4,7 +4,7 @@ html, body { margin: 0; background: transparent !important; overflow: hidden; }
 .stage[data-league='L2'] { --lg: #00ffb7; }
 .stage h1, .stage h2, .stage h3, .stage strong, .stage b, .stage em, .stage dd { font-family: var(--font-display); font-weight: 900; font-style: normal; line-height: .86; margin: 0; }
 .stage p, .stage ol, .stage dl { margin: 0; padding: 0; list-style: none; } .stage img { max-width: none; }
-.back, .scene { position: absolute; inset: 0; visibility: hidden; } .back { background: rgb(6 6 8 / .87); } .stage[data-solid] .back { background: #060608; } .back.on, .scene.on { visibility: visible; }
+.back, .scene { position: absolute; inset: 0; visibility: hidden; } .back { background: #08080a; } .back.on, .scene.on { visibility: visible; }
 .scene:not(.on) * { animation: none !important; }
 .swipe { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 5; } .swipe i { position: absolute; top: -10px; bottom: -10px; left: 0; width: 2900px; background: var(--lg); transform: translateX(-3300px) skewX(-14deg); } .swipe i + i { background: #000; width: 2500px; }
 .swipe.go i { animation: i-wipe .95s cubic-bezier(.6, 0, .35, 1) both; } .swipe.go i + i { animation-delay: .07s; animation-duration: .85s; }
@@ -15,10 +15,13 @@ html, body { margin: 0; background: transparent !important; overflow: hidden; }
 .who strong { display: inline-block; white-space: nowrap; } .who span { display: block; white-space: nowrap; font-weight: 600; line-height: 1.1; }
 
 /* Opening */
-.s-open { background: var(--lg); color: #000; }
+.s-open { background: #08080a; overflow: hidden; } .o-bar { position: absolute; left: -200px; right: -200px; top: 50%; height: 560px; margin-top: -280px; background: var(--lg); transform: skewY(-7deg); animation: o-sweep 1s cubic-bezier(.7, 0, .15, 1) both; } .o-bar + .o-bar { height: 500px; margin-top: -250px; background: #000; animation-delay: .12s; } @keyframes o-sweep { from { transform: translateX(-2400px) skewY(-7deg); } to { transform: skewY(-7deg); } }
+.o-mid { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; animation: o-push 5s linear both; } @keyframes o-push { from { transform: scale(1); } to { transform: scale(1.045); } } .o-mid img { height: 92px; animation: i-fade .5s .6s both; } .o-mid h1 { font-size: 214px; white-space: nowrap; letter-spacing: -.01em; margin-top: 34px; animation: i-rise .8s .5s var(--out) both; } .o-mid p { font-size: 56px; font-weight: 600; line-height: 1; margin-top: 40px; animation: i-rise .8s .7s var(--out) both; }
+
+/* The globe, down to tonight's track */
+.scene canvas { position: absolute; inset: 0; width: 1920px; height: 1080px; } .s-globe, .s-track.solid { background: #08080a; }
+.g-words { position: absolute; left: 72px; bottom: 84px; } .g-words::before { content: ''; position: absolute; left: -72px; bottom: -84px; width: 1300px; height: 900px; background: radial-gradient(ellipse at 0 100%, rgb(8 8 10 / .92) 30%, transparent 70%); animation: i-fade .8s 3.9s both; } .g-words > * { position: relative; display: block; } .g-words b { font-size: 92px; color: var(--lg); animation: i-left .7s 4s var(--out) both; } .g-words h2 { font-size: 300px; white-space: nowrap; width: max-content; letter-spacing: -.02em; margin: 6px 0 26px -8px; animation: i-left .8s 4.1s var(--out) both; } .g-words p { font-size: 46px; font-weight: 600; line-height: 1.22; animation: i-left .7s 4.3s var(--out) both; }
 .o-top { position: absolute; left: 0; right: 0; top: 0; height: 132px; background: #000; color: #fff; display: flex; align-items: center; gap: 60px; padding: 0 72px !important; font-size: 44px; font-weight: 600; z-index: 1; } .o-top img { height: 62px; } .o-top span:last-child { margin-left: auto; }
-.o-round { position: absolute; left: 72px; top: 200px; overflow: hidden; } .o-round b { display: block; font-size: 250px; line-height: .92; animation: i-up .8s .4s var(--out) both; }
-.s-open h1 { position: absolute; left: 60px; width: max-content; bottom: 24px; font-size: 640px; letter-spacing: -.02em; line-height: .92; white-space: nowrap; animation: i-rise 1s .55s var(--out) both; }
 
 /* The track */
 .t-map { position: absolute; left: 60px; top: 60px; width: 1000px; height: 960px; perspective: 1700px; } .t-tilt { position: absolute; inset: 0; transform: rotateX(30deg) rotateZ(-7deg); animation: t-open 2.6s .3s cubic-bezier(.3, 0, .1, 1) both, t-drift 14s 2.9s linear both; }
@@ -29,6 +32,12 @@ html, body { margin: 0; background: transparent !important; overflow: hidden; }
 @keyframes t-open { from { transform: rotateX(82deg) rotateZ(38deg) scale(.7); } to { transform: rotateX(30deg) rotateZ(-7deg); } } @keyframes t-drift { from { transform: rotateX(30deg) rotateZ(-7deg); } to { transform: rotateX(22deg) rotateZ(6deg); } } @keyframes t-lap { from { stroke-dashoffset: .09; } to { stroke-dashoffset: -.91; } }
 .t-words { position: absolute; left: 1120px; right: 72px; top: 96px; } .t-words > p { font-size: 40px; font-weight: 600; animation: i-right .7s .6s var(--out) both; } .t-words h2 { font-size: 230px; white-space: nowrap; width: max-content; margin-top: 14px; color: var(--lg); animation: i-right .7s .7s var(--out) both; }
 .t-words dl { margin-top: 52px; display: grid; } .t-words dl div { display: flex; align-items: center; justify-content: space-between; height: 138px; border-top: 4px solid #fff; animation: i-rise .6s calc(1.7s + var(--i) * .35s) var(--out) both; } .t-words dt { font-size: 38px; font-weight: 600; } .t-words dd { font-size: 92px; white-space: nowrap; }
+
+/* In 3D: the panel on the right shows one thing at a time */
+.s-track.solid { animation: i-fade .5s both; } .s-track.solid .t-map { display: none; } .solid .t-words { left: 1270px; right: 64px; } .solid .t-words h2 { font-size: 170px; color: #fff; } .t-panels { position: relative; } .t-panels dl { transition: opacity .3s, transform .45s var(--out); }
+.t-sectors, .t-drs { display: none !important; } .solid .t-sectors, .solid .t-drs { display: grid !important; position: absolute; left: 0; right: 0; top: 0; opacity: 0; transform: translateX(80px); } .s-track[data-part^='s'] .t-sectors, .s-track[data-part='drs'] .t-drs { opacity: 1; transform: none; } .s-track.solid:not([data-part='facts']) .t-facts { opacity: 0; transform: translateX(-60px); }
+.solid .t-panels dl > div { height: 116px; border-top-width: 3px; } .solid .t-words dt { font-size: 34px; } .solid .t-words dd { font-size: 74px; font-variant-numeric: tabular-nums; } .t-sectors > div, .t-drs > div { animation: none !important; border-color: var(--c) !important; padding: 0 22px; transition: background .3s, color .3s, opacity .3s; } .t-sectors > div { opacity: .35; } .t-drs > div { background: var(--c); color: #000; margin-bottom: 14px; }
+.s-track[data-part='s1'] .t-sectors > :nth-child(1), .s-track[data-part='s2'] .t-sectors > :nth-child(2), .s-track[data-part='s3'] .t-sectors > :nth-child(3) { background: var(--c); color: #000; opacity: 1; } .s-track[data-part='s2'] .t-sectors > :nth-child(1), .s-track[data-part='s3'] .t-sectors > :nth-child(-n + 2) { opacity: 1; }
 
 /* The season so far */
 .s-season h2, .c-list h2 { font-size: 124px; } .s-season h2 { position: absolute; left: 72px; top: 62px; animation: i-left .7s .3s var(--out) both; }

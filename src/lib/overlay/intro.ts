@@ -49,8 +49,10 @@ export function stake(t: TitleLeague | undefined, round: number) {
     line: headline(lines, 'drivers', false, false), first: a.status === 'champion' ? null : first ? (first.round === round ? `${a.name} can win the title tonight` : `Round ${first.round} is the earliest it can be won`) : null };
 }
 
-export const facts = (f: { km?: number; way?: string } | undefined, races: { label: string; points: number[] }[]) => [
-  ...(f?.km ? [['One lap', `${f.km} km`]] : []), ...(f?.way ? [['Direction', f.way]] : []),
+/** Lap length, direction and hills, read off the track itself. x runs east and z south, so a lap that turns the clock's way has a positive area. */
+export const measured = (t: { length: number; rise: number; line: number[][] } | undefined) => (t ? { km: t.length / 1000, way: t.line.reduce((n, a, i) => { const b = t.line[(i + 1) % t.line.length]; return n + a[0] * b[2] - b[0] * a[2]; }, 0) > 0 ? 'Clockwise' : 'Anti-clockwise', hills: t.rise >= 15 ? Math.round(t.rise) : 0 } : undefined);
+export const facts = (f: { km?: number; way?: string; hills?: number } | undefined, races: { label: string; points: number[] }[]) => [
+  ...(f?.km ? [['One lap', `${f.km.toFixed(1)} km`]] : []), ...(f?.way ? [['Direction', f.way]] : []), ...(f?.hills ? [['Top to bottom', `${f.hills} m`]] : []),
   ...(races.length ? [['Tonight', races.length === 2 ? 'Two sprints' : races.length === 1 ? 'Feature race' : `${races.length} races`], ['For a win', `${races[0].points[0]} points${races.length > 1 ? ' each' : ''}`]] : []),
 ] as [string, string][];
 export { person };

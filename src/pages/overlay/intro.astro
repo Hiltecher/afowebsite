@@ -1,14 +1,16 @@
 ---
 // The race intro for the stream, while the commentators set the scene: the track, the season so far, both championships and what is at stake.
-// ?league=1 or 2, ?pace= seconds per part, ?scene=track (or another name below) to hold one part on screen, ?solid for a black background.
+// The globe and the 3D track are drawn live (src/scripts/overlay/globe.ts and track.ts); without a track in track-3d.json, or without WebGL, the flat map stands in.
+// ?league=1 or 2, ?pace= seconds per part, ?scene=track (or another name below) to hold one part on screen.
 import '../../styles/global.css';
 import '../../styles/overlay-intro.css';
 import circuits from '../../data/circuits.json';
+import shapes from '../../data/track-3d.json';
 import about from '../../data/track-facts.json';
 import Man from '../../components/OverlayMan.astro';
 import { gridData } from '../../lib/overlay/data';
 import { key } from '../../lib/overlay/grid';
-import { facts, leaders, person, season as rounds, stake } from '../../lib/overlay/intro';
+import { facts, leaders, measured, person, season as rounds, stake } from '../../lib/overlay/intro';
 import { getNextRace, longDate, races, season, shortDate } from '../../lib/season';
 import { getLeague1, getLeague2, getResults } from '../../lib/sheet';
 import { tidy } from '../../lib/title/title';
@@ -18,15 +20,18 @@ import { surname } from '../../lib/helmets';
 
 const data = await gridData(), { race } = getNextRace(), [l1, l2, results, title] = await Promise.all([getLeague1(), getLeague2(), getResults(), getTitle()]);
 const shape = (track: string) => (circuits as any)[track] as { w: number; h: number; d: string } | undefined, box = (c: { w: number; h: number }, m = 6) => `${-m} ${-m} ${c.w + 2 * m} ${c.h + 2 * m}`;
-const map = shape(race.track), info = (about as any)[race.track];
+const map = shape(race.track), info = (about as any)[race.track], solid = (shapes as any)[race.track];
+const stops = JSON.stringify(races.flatMap((r) => { const f = (about as any)[r.track]; return f?.at ? [{ round: r.round, track: r.track, at: f.at, on: f.on }] : []; })), model = JSON.stringify(solid ?? null), where = info?.at ? races.length : 0;
+const cuts: [number, number][] = solid?.sectors ? [[0, solid.sectors[0]], [solid.sectors[0], solid.sectors[1]], [solid.sectors[1], 1]] : [], metres = ([a, b]: number[]) => `${Math.round((((b - a + 1) % 1) || 1) * solid.length).toLocaleString('en-GB')} m`;
 const reels = ([['L1', 'League 1', l1, 'league1'], ['L2', 'League 2', l2, 'league2']] as const).map(([id, name, table, clock]) => {
   const res = results?.[id] ?? [], t = title.find((x) => x.id === id), done = Math.max(0, ...res.map((r) => r.round)), dress = (x: { name: string; team?: string; pts: number; color: string }, team = x.team ?? '') => { const g = data.teams[key(team)]; return { ...x, name: data.drivers[key(x.name)]?.name ?? x.name, team: g?.name ?? team, color: g?.color ?? x.color, ink: g?.ink ?? false, logo: g?.logo, filter: g?.filter ?? '' }; };
   const drivers = (table?.drivers ?? []).slice(0, 10).map((d) => dress(d)), teams = (table?.teams ?? []).slice(0, 10).map((d) => dress(d, d.name)), s = stake(t, race.round);
   return { id, name, done, drivers, teams, s, on: (table?.drivers[0]?.pts ?? 0) > 0, rounds: rounds(races, res, data, race.round), leaders: leaders(res, table?.drivers ?? [], data, id), first: person(drivers.slice(0, 1).map((d) => ({ name: d.name, team: d.team })), data, id, null)[0],
-    car: teams[0] && data.teams[key(teams[0].team)]?.cars.find((c) => !c.rounds && c.toRight)?.toRight, pair: s ? person(s.pair, data, id, null) : [], facts: facts(info, (t?.races ?? []).filter((r) => r.round === race.round && !r.soon)), clock: season.sessions[clock] };
+    car: teams[0] && data.teams[key(teams[0].team)]?.cars.find((c) => !c.rounds && c.toRight)?.toRight, pair: s ? person(s.pair, data, id, null) : [], facts: facts({ ...measured(solid), ...info }, (t?.races ?? []).filter((r) => r.round === race.round && !r.soon)), clock: season.sessions[clock] };
 });
 const clear = (l: { pts: number }[]) => { const n = tidy(l[0].pts - l[1].pts); return n ? `${points(n)} clear` : 'Level at the top'; };
 const tables = (r: (typeof reels)[number]) => [{ side: 'drivers', words: "Drivers' championship", list: r.drivers }, { side: 'teams', words: "Teams' championship", list: r.teams }].filter((t) => t.list.length > 1);
+const SECTOR = ['#ff3b30', '#2f8bff', '#ffd21f'];
 const pts = (n: number) => String(n), delay = (i: number) => `--i:${i}`;
 ---
 <!doctype html>
@@ -37,23 +42,35 @@ const pts = (n: number) => String(n), delay = (i: number) => `--i:${i}`;
     <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&family=Big+Shoulders+Display:wght@700;800;900&display=swap" rel="stylesheet" />
   </head>
   <body>
-    <div class="stage">
+    <div class="stage" data-round={race.round}>
       <div class="back"></div>
       <div class="reel">
       {reels.map((r) => (
         <div data-reel={r.id} hidden>
-          <section class="scene s-open" data-scene="open" data-for=".55">
-            <p class="o-top"><img loading="lazy" src="/afologo.png" alt="" /><span>{r.name}</span><span>{longDate(race.date)}</span></p>
-            <div class="o-round"><b>Round {race.round}</b></div>
-            <h1 data-fit data-room="1800">{race.track}</h1>
+          <section class="scene s-open" data-scene="open" data-secs="4.2">
+            <i class="o-bar"></i><i class="o-bar"></i>
+            <div class="o-mid"><img src="/afologo.png" alt="" /><h1>Assetto Formula Open</h1><p>{r.name}, Round {race.round}</p></div>
           </section>
+          {where > 0 && (
+            <section class="scene s-globe" data-scene="globe" data-secs="8.2" data-gl="globe">
+              <canvas></canvas>
+              <div class="g-words"><b>Round {race.round}</b><h2 data-fit data-room="1100">{race.track}</h2><p>{info.place}</p><p>{longDate(race.date)}</p></div>
+            </section>
+          )}
           {map && (
-            <section class="scene s-track" data-scene="track" data-for="1.15">
+            <section class="scene s-track" data-scene="track" data-secs={solid ? (cuts.length ? (r.id === 'L1' && solid.drs?.length ? '17' : '13') : '12') : '10'} data-gl="track" data-drs={r.id === 'L1' ? '' : null} data-cut={where ? 'fade' : null}>
+              {solid ? <canvas></canvas> : null}
               <div class="t-map"><div class="t-tilt"><svg viewBox={box(map, 9)}>
                 <g class="t-side">{Array.from({ length: 9 }, (_, i) => <path d={map.d} transform={`translate(0 ${(9 - i) * 0.42})`} />)}</g>
                 <path class="t-road" d={map.d} pathLength="1" /><path class="t-run" d={map.d} pathLength="1" />
               </svg></div></div>
-              <div class="t-words"><p>{info?.place ?? `Round ${race.round}`}</p><h2 data-fit>{race.track}</h2><dl>{r.facts.map(([k, v], i) => <div style={delay(i)}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></div>
+              <div class="t-words"><p>{info?.place ?? `Round ${race.round}`}</p><h2 data-fit>{race.track}</h2>
+                <div class="t-panels">
+                  <dl class="t-facts">{r.facts.map(([k, v], i) => <div style={delay(i)}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+                  {cuts.length > 0 && <dl class="t-sectors">{cuts.map((c, i) => <div style={`--c:${SECTOR[i]}`}><dt>Sector {i + 1}</dt><dd>{metres(c)}</dd></div>)}</dl>}
+                  {r.id === 'L1' && solid?.drs?.length > 0 && <dl class="t-drs">{solid.drs.map((z: number[], i: number) => <div style={`${delay(i)};--c:#19e06f`}><dt>{solid.drs.length > 1 ? `DRS zone ${i + 1}` : 'DRS zone'}</dt><dd>{metres(z)}</dd></div>)}</dl>}
+                </div>
+              </div>
             </section>
           )}
           {r.rounds.some((x) => x.winners.length) && (
@@ -102,6 +119,7 @@ const pts = (n: number) => String(n), delay = (i: number) => `--i:${i}`;
         </div>
       ))}
       </div>
+      <script is:inline type="application/json" id="i-stops" set:html={stops}></script><script is:inline type="application/json" id="i-track" set:html={model}></script>
       <div class="swipe"><i></i><i></i></div>
     </div>
     <script>

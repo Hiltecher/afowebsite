@@ -1,7 +1,85 @@
 {
-  "_readme": "What the stream's race intro says about a track, by its name in season5.json. km: one lap of the layout the league races on, not always the best-known one. Indianapolis is AFO's own layout, measured from its racing line. Leave a fact out rather than guess it.",
-  "Indianapolis": { "place": "Indiana, United States", "km": 3.9, "way": "Clockwise" },
-  "Abu Dhabi": { "place": "Yas Island, United Arab Emirates", "km": 5.3, "way": "Anti-clockwise" },
-  "Interlagos": { "place": "São Paulo, Brazil", "km": 4.3, "way": "Anti-clockwise" },
-  "Spa": { "place": "Ardennes, Belgium", "km": 7, "way": "Clockwise" }
+  "_readme": "What the stream's race intro says about a track, by its name in season5.json. km: one lap of the layout the league races on, not always the best-known one. on and at: the country as src/data/world.json calls it, and latitude, longitude. Leave a fact out rather than guess it.",
+  "Indianapolis": {
+    "place": "Speedway, Indiana",
+    "km": 4.0,
+    "way": "Clockwise",
+    "on": "United States of America",
+    "at": [
+      39.79,
+      -86.23
+    ]
+  },
+  "Abu Dhabi": {
+    "place": "Yas Island, United Arab Emirates",
+    "km": 5.3,
+    "way": "Anti-clockwise",
+    "on": "United Arab Emirates",
+    "at": [
+      24.47,
+      54.6
+    ]
+  },
+  "Interlagos": {
+    "place": "São Paulo, Brazil",
+    "km": 4.3,
+    "way": "Anti-clockwise",
+    "on": "Brazil",
+    "at": [
+      -23.7,
+      -46.7
+    ]
+  },
+  "Spa": {
+    "place": "Ardennes, Belgium",
+    "km": 7,
+    "way": "Clockwise",
+    "on": "Belgium",
+    "at": [
+      50.44,
+      5.97
+    ]
+  },
+  "Bahrain": {
+    "on": "Bahrain",
+    "at": [
+      26.03,
+      50.51
+    ]
+  },
+  "Miami": {
+    "on": "United States of America",
+    "at": [
+      25.96,
+      -80.24
+    ]
+  },
+  "Istanbul": {
+    "on": "Turkey",
+    "at": [
+      40.95,
+      29.41
+    ]
+  },
+  "Jeddah": {
+    "on": "Saudi Arabia",
+    "at": [
+      21.63,
+      39.1
+    ]
+  },
+  "Sepang": {
+    "on": "Malaysia",
+    "at": [
+      2.76,
+      101.74
+    ]
+  },
+  "Silverstone": {
+    "on": "United Kingdom",
+    "at": [
+      52.08,
+      -1.02
+    ]
+  }
 }

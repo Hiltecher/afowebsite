@@ -36,7 +36,7 @@ export function slots(q: Pick<Quali, 'order' | 'round'>, d: GridData, league: 'L
   return rows.map(({ e, k, t }, i) => {
     const who = d.drivers[k], lid = who?.lid ?? t?.lid ?? { left: '/helmets/plain-l.webp', right: '/helmets/plain-r.webp' }, can = (i % 2 ? RIGHT : LEFT).filter((p) => HEAD[p] !== 'front' || lid.front), pose = can[hash(k) % can.length];
     const suit = (who?.suit && t && who.at === key(t.name) ? who.suit : t?.suit)?.[pose] ?? `/drivers/afo-${league.toLowerCase()}-${pose}.webp`;
-    const body = suitId(suit), head = lidId(lid.left), move = moveFor(head, i % 2 === 1), film = films.has(`${body}-${move}`) && films.has(`${head}-${move}`) ? { body: `/overlay/move/${body}-${move}.webm`, lid: `/overlay/move/${head}-${move}.webm`, move } : undefined;
+    const body = suitId(suit), head = lidId(lid.left), move = moveFor(head), film = films.has(`${body}-${move}`) && films.has(`${head}-${move}`) ? { body: `/overlay/move/${body}-${move}.webm`, lid: `/overlay/move/${head}-${move}.webm`, move } : undefined;
     return { pos: i + 1, name: who?.name ?? e.name, team: t?.name ?? e.team, color: t?.color ?? '#3a3a3a', ink: t?.ink ?? false, say: t?.say ?? '#ffffff', logo: t?.logo, filter: t?.filter ?? '', no: who?.no ?? '', pose, suit, lid: lid[HEAD[pose]] ?? lid.left, car: cars.get(k)?.top ?? '', nose: cars.get(k)?.toRight ?? '', time: e.best, gap: i && e.best && pole ? e.best - pole : null, ...(film ? { film } : {}) };
   });
 }

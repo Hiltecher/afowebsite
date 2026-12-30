@@ -48,8 +48,8 @@ export function gridOverlay(root: HTMLElement) {
     c.append(el('div', 'glow')); if (s.logo) c.append(logo({ logo: s.logo, filter: 'brightness(0) invert(1)' }, 'ghost'));
     if (s.logo) edge.append(logo(s, 'e-logo')); edge.append(team);
     pos.append(el('sup', '', nth(s.pos))); foot.append(el('strong', '', s.time ? lap(s.time) : 'No time')); const under = s.gap !== null ? gap(s.gap) : s.pos === 1 && s.time ? 'Pole position' : ''; if (under) foot.append(el('span', '', under));
-    const last = el('div', 'w-last'); last.append(el('strong', '', n.last)); words.append(pos, el('span', 'w-first', n.first), last, foot);
-    c.append(him.f, el('div', 'shade'), words, edge); return { root: c, play: him.play, stop: him.stop, film };
+    const last = el('div', 'w-last'); last.append(el('strong', '', n.last)); words.append(el('span', 'w-first', n.first), last, foot);
+    c.append(him.f, el('div', 'shade'), pos, words, edge); return { root: c, play: him.play, stop: him.stop, film };
   };
   /** The strip of track with everyone's car on it, and beside it the order as it fills in. */
   const track = (all: Slot[]) => {
@@ -111,8 +111,8 @@ export function gridOverlay(root: HTMLElement) {
       now = r.map((s, k) => side(s, k ? 'r' : 'l', ready[k])); $('.sides').append(...now.map((n) => n.root)); now.forEach((n) => squeeze(n.root, '.w-last strong, .w-first, .e-name'));
       boxes.forEach((b, k) => b.classList.toggle('lit', Math.floor(k / 2) === front));
       lists.forEach((l, k) => { l[front]?.classList.add('in'); l.forEach((o, x) => o.classList.toggle('lit', x === front && !!r[k])); });
-      next = i + 1 < rows.length ? new Promise((ok) => setTimeout(() => ok(run === mine ? films(rows[i + 1]) : []), 1800)) : films([all[0]]); // after his own film has played
-      const here = now; setTimeout(() => here.forEach((n) => n.play()), 520);
+      next = i + 1 < rows.length ? new Promise((ok) => setTimeout(() => ok(run === mine ? films(rows[i + 1]) : []), 2700)) : films([all[0]]); // once they have played
+      const here = now; setTimeout(() => here.forEach((n, k) => setTimeout(n.play, k && r[0].film?.move === r[1].film?.move ? 260 : 0)), 420); // never quite in step
       const covered = Promise.race([Promise.all(here.map((n) => new Promise((ok) => n.root.addEventListener('animationend', (e) => { if (e.target === n.root) ok(0); })))), new Promise((ok) => setTimeout(ok, 4000))]);
       void covered.then(() => old.forEach((o) => { o.root.remove(); drop(o.film); }));
       if (!(await pause(700))) { void next.then((f) => f.forEach(drop)); return; }

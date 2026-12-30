@@ -33,7 +33,7 @@ describe('the starting grid for the stream', () => {
   });
   it('plays a film only when both the suit and the helmet have been filmed', () => {
     expect([lidId('/helmets/kv-group-7-9de843eb-l.webp'), lidId('/helmets/plain-vsdda-l.webp?v=2'), lidId('https://files.afoleague.uk/pics/0795d019-1B4itPGcOnuN.webp'), suitId('/drivers/team-kv-group-crossed.webp'), suitId('https://files.afoleague.uk/pics/x-crossed.webp')]).toEqual(['kv-group-7-9de843eb', 'plain-vsdda', '0795d019-1b4itpgconun', 'team-kv-group', '']);
-    const S = Object.fromEntries(Object.keys(suit).map((p) => [p, `/drivers/team-alpha-${p}.webp`])), lid = { left: '/helmets/ann-l.webp', right: '/helmets/ann-r.webp', front: '/helmets/ann-f.webp' }, m = moveFor('ann', false);
+    const S = Object.fromEntries(Object.keys(suit).map((p) => [p, `/drivers/team-alpha-${p}.webp`])), lid = { left: '/helmets/ann-l.webp', right: '/helmets/ann-r.webp', front: '/helmets/ann-f.webp' }, m = moveFor('ann');
     const d = (films: string[]): GridData => ({ ...data, films, teams: { alpha: { ...A, suit: S } }, drivers: { 'ann one': { name: 'Ann One', no: '7', lid } } }), one = { round: 7, order: [e('Ann One', 'Alpha', 70000)] };
     expect(slots(one, d([`team-alpha-${m}`, `ann-${m}`]), 'L1')[0].film).toEqual({ body: `/overlay/move/team-alpha-${m}.webm`, lid: `/overlay/move/ann-${m}.webm`, move: m }); expect(slots(one, d([`team-alpha-${m}`]), 'L1')[0].film).toBeUndefined();
   });

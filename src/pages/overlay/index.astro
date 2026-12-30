@@ -2,20 +2,19 @@
 // For whoever runs the stream: the overlays to watch, and the links to paste into OBS. Not in the menu, and search engines are told to stay away.
 import Layout from '../../layouts/Layout.astro';
 const base = 'https://afoleague.uk/overlay/';
-const parts = [['open', 'Title'], ['track', 'Track'], ['season', 'Season so far'], ['stats', 'Stats'], ['drivers', "Drivers' championship"], ['teams', "Teams' championship"], ['fight', 'Title fight'], ['next', 'Tonight']];
+const parts = [['open', 'Title'], ['globe', 'Globe'], ['track', 'Track'], ['season', 'Season so far'], ['stats', 'Stats'], ['drivers', "Drivers' championship"], ['teams', "Teams' championship"], ['fight', 'Title fight'], ['next', 'Tonight']];
 ---
 <Layout title="Stream overlays" description="Overlays for the AFO broadcast." noindex>
   <section class="ovs max-w-6xl mx-auto px-5 py-12 md:py-16">
     <div data-ov="intro">
       <h1 class="display text-[clamp(3rem,9vw,6rem)]">Race intro</h1>
-      <p class="mt-4 text-lg font-medium max-w-[46ch]">The track, the season and both championships, for the commentators to talk over. It moves on to the next round by itself.</p>
+      <p class="mt-4 text-lg font-medium max-w-[46ch]">The globe, the track in 3D, the season and both championships, for the commentators to talk over. It moves on to the next round by itself.</p>
       <div class="ov mt-8"><iframe title="The race intro" loading="lazy" src="/overlay/intro/?league=1"></iframe></div>
       <div class="mt-4 flex flex-wrap gap-3" role="group" aria-label="League"><button data-set="league" data-to="1" aria-pressed="true">League 1</button><button data-set="league" data-to="2" aria-pressed="false">League 2</button><button class="again">Play again</button></div>
       <p class="link"><code></code><button class="copy">Copy</button></p>
       <details class="mt-5 max-w-[60ch]"><summary class="font-semibold cursor-pointer">More options</summary>
         <ul class="mt-3 grid gap-2 font-medium">
-          <li><code>&amp;pace=12</code> gives each part about 12 seconds. It is 9 without it.</li>
-          <li><code>&amp;solid</code> makes the background black. Without it the picture behind shows through.</li>
+          <li><code>&amp;pace=12</code> gives each part after the track about 12 seconds. It is 9 without it.</li>
           <li><code>&amp;scene=track</code> holds one part on screen. The parts are {parts.map(([k, n], i) => <>{i ? ', ' : ''}<code>{k}</code> ({n})</>)}.</li>
         </ul>
       </details>
