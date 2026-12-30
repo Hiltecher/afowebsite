@@ -35,7 +35,7 @@ export async function frames(f: Film | undefined, most = 9000): Promise<Frames |
   try {
     return await soon((async () => {
       [body, lid] = await Promise.all([open(f.body), open(f.lid)]);
-      const c = document.createElement('canvas'), g = c.getContext('2d')!, [w, h] = MOVES.lid, path = MOVES.at[f.move]; caught = await Promise.all([body, lid].map((v) => catchAll(v, path.length, () => over)));
+      const c = document.createElement('canvas'), g = c.getContext('2d')!, [w, h] = MOVES.lid.map((v) => v * (MOVES.size?.[f.move] ?? 1)), path = MOVES.at[f.move]; caught = await Promise.all([body, lid].map((v) => catchAll(v, path.length, () => over)));
       for (let i = 0; i < path.length; i++) {
         const k = i < path.length - 1 ? SMALL : 1; if (c.width !== Math.round(W * k)) { c.width = Math.round(W * k); c.height = Math.round(H * k); g.setTransform(k, 0, 0, k, 0, 0); }
         const [b, l] = await Promise.all([body, lid].map(async (v, j) => caught[j].get(i) ?? (await to(v, i), v))); if (over) throw new Error('given up');

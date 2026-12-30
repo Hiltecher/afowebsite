@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lidId, moveFor, suitId } from '../src/lib/overlay/moves';
+import { lidId, movesFor, NAMES, suitId } from '../src/lib/overlay/moves';
 import { key, names, nth, onBlack, pretend, rowsOf, slots, usable, type GridData, type GridTeam } from '../src/lib/overlay/grid';
 
 const suit = Object.fromEntries(['crossed', 'one', 'fist', 'relaxed', 'hips', 'thumb', 'gloves'].map((p) => [p, `s-${p}`]));
@@ -31,9 +31,16 @@ describe('the starting grid for the stream', () => {
   it('lightens a dark team colour until it can be read on black, and leaves the others', () => {
     expect(onBlack('#ff9900')).toBe('#ff9900'); expect(onBlack('#000014')).toBe('#ffffff'); expect(onBlack('#003380')).not.toBe('#003380');
   });
+  it('never lets two side by side move alike', () => {
+    const names = Array.from({ length: 60 }, (_, i) => `d${i}`), S = Object.fromEntries(Object.keys(suit).map((p) => [p, `/drivers/team-alpha-${p}.webp`])), same = names.filter((n) => movesFor(n)[0] === 'hear').slice(0, 4); expect(same.length).toBe(4);
+    const lid = (n: string) => ({ left: `/helmets/${n}-l.webp`, right: `/helmets/${n}-r.webp` }), d = (films: string[]): GridData => ({ ...data, films, teams: { alpha: { ...A, suit: S } }, drivers: Object.fromEntries(same.map((n) => [n, { name: n, no: '', lid: lid(n) }])) }), body = NAMES.map((m) => `team-alpha-${m}`), order = { round: 7, order: same.map((n, i) => e(n, 'Alpha', 70000 + i)) };
+    const all = slots(order, d([...body, ...same.flatMap((n) => movesFor(n).map((m) => `${n}-${m}`))]), 'L1').map((x) => x.film?.move); expect(all).toEqual(['hear', movesFor(same[1])[1], 'hear', movesFor(same[3])[1]]);
+    expect(slots(order, d([...body, ...same.map((n) => `${n}-hear`), `${same[0]}-${movesFor(same[0])[1]}`]), 'L1').map((x) => x.film?.move)).toEqual([movesFor(same[0])[1], 'hear', 'hear', undefined]);
+    for (const n of names) { const [a, b] = movesFor(n); expect(a).not.toBe(b); }
+  });
   it('plays a film only when both the suit and the helmet have been filmed', () => {
     expect([lidId('/helmets/kv-group-7-9de843eb-l.webp'), lidId('/helmets/plain-vsdda-l.webp?v=2'), lidId('https://files.afoleague.uk/pics/0795d019-1B4itPGcOnuN.webp'), suitId('/drivers/team-kv-group-crossed.webp'), suitId('https://files.afoleague.uk/pics/x-crossed.webp')]).toEqual(['kv-group-7-9de843eb', 'plain-vsdda', '0795d019-1b4itpgconun', 'team-kv-group', '']);
-    const S = Object.fromEntries(Object.keys(suit).map((p) => [p, `/drivers/team-alpha-${p}.webp`])), lid = { left: '/helmets/ann-l.webp', right: '/helmets/ann-r.webp', front: '/helmets/ann-f.webp' }, m = moveFor('ann');
+    const S = Object.fromEntries(Object.keys(suit).map((p) => [p, `/drivers/team-alpha-${p}.webp`])), lid = { left: '/helmets/ann-l.webp', right: '/helmets/ann-r.webp', front: '/helmets/ann-f.webp' }, m = movesFor('ann')[0];
     const d = (films: string[]): GridData => ({ ...data, films, teams: { alpha: { ...A, suit: S } }, drivers: { 'ann one': { name: 'Ann One', no: '7', lid } } }), one = { round: 7, order: [e('Ann One', 'Alpha', 70000)] };
     expect(slots(one, d([`team-alpha-${m}`, `ann-${m}`]), 'L1')[0].film).toEqual({ body: `/overlay/move/team-alpha-${m}.webm`, lid: `/overlay/move/ann-${m}.webm`, move: m }); expect(slots(one, d([`team-alpha-${m}`]), 'L1')[0].film).toBeUndefined();
   });

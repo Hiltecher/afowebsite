@@ -1,7 +1,7 @@
 // The starting grid as rows of two, ready to draw. Pure functions, shared by the page (src/scripts/grid-overlay.ts) and the tests.
 import type { Quali } from '../racecentre/quali';
 import { surname } from '../names';
-import { lidId, moveFor, suitId, type Film } from './moves';
+import { lidId, movesFor, suitId, type Film } from './moves';
 
 type Lid = { left: string; right: string; front?: string };
 export type GridTeam = { name: string; color: string; ink: boolean; /** The team's colour, light enough to read on black. */ say?: string; logo?: string; filter: string; suit: Record<string, string>; lid: Lid; cars: { no: string; top: string; who: string; /** From the front, with its nose to the right. */ toRight?: string; /** A special livery, and the rounds it is for. */ rounds?: number[] }[] };
@@ -33,12 +33,15 @@ export function slots(q: Pick<Quali, 'order' | 'round'>, d: GridData, league: 'L
     give((r) => free().find((c) => c.who === r.k)); give((r) => free().find((c) => c.no !== '' && Number(c.no) === Number(r.e.no ?? d.drivers[r.k]?.no ?? NaN))); give(() => free()[0] ?? season[0]);
   }
   const pole = rows[0]?.e.best ?? null, films = new Set(d.films ?? []);
-  return rows.map(({ e, k, t }, i) => {
+  const second: (Film | undefined)[] = [], list = rows.map(({ e, k, t }, i): Slot => {
     const who = d.drivers[k], lid = who?.lid ?? t?.lid ?? { left: '/helmets/plain-l.webp', right: '/helmets/plain-r.webp' }, can = (i % 2 ? RIGHT : LEFT).filter((p) => HEAD[p] !== 'front' || lid.front), pose = can[hash(k) % can.length];
     const suit = (who?.suit && t && who.at === key(t.name) ? who.suit : t?.suit)?.[pose] ?? `/drivers/afo-${league.toLowerCase()}-${pose}.webp`;
-    const body = suitId(suit), head = lidId(lid.left), move = moveFor(head), film = films.has(`${body}-${move}`) && films.has(`${head}-${move}`) ? { body: `/overlay/move/${body}-${move}.webm`, lid: `/overlay/move/${head}-${move}.webm`, move } : undefined;
+    const body = suitId(suit), head = lidId(lid.left), [film, other] = movesFor(head).map((move): Film | undefined => (films.has(`${body}-${move}`) && films.has(`${head}-${move}`) ? { body: `/overlay/move/${body}-${move}.webm`, lid: `/overlay/move/${head}-${move}.webm`, move } : undefined)); second.push(other);
     return { pos: i + 1, name: who?.name ?? e.name, team: t?.name ?? e.team, color: t?.color ?? '#3a3a3a', ink: t?.ink ?? false, say: t?.say ?? '#ffffff', logo: t?.logo, filter: t?.filter ?? '', no: who?.no ?? '', pose, suit, lid: lid[HEAD[pose]] ?? lid.left, car: cars.get(k)?.top ?? '', nose: cars.get(k)?.toRight ?? '', time: e.best, gap: i && e.best && pole ? e.best - pole : null, ...(film ? { film } : {}) };
   });
+  // Two side by side never move alike: the one on the right does something else, or the one on the left if he can't. If neither can, one stands still.
+  for (let i = 1; i < list.length; i += 2) if (list[i].film && list[i].film?.move === list[i - 1].film?.move) { if (second[i]) list[i].film = second[i]; else if (second[i - 1]) list[i - 1].film = second[i - 1]; else delete list[i].film; }
+  return list;
 }
 export const rowsOf = <T>(s: T[]): T[][] => Array.from({ length: Math.ceil(s.length / 2) }, (_, i) => s.slice(i * 2, i * 2 + 2));
 /** 1st, 2nd, 3rd, 11th. */
