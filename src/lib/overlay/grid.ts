@@ -2,7 +2,7 @@
 import type { Quali } from '../racecentre/quali';
 
 type Lid = { left: string; right: string; front?: string };
-export type GridTeam = { name: string; color: string; ink: boolean; logo?: string; filter: string; suit: Record<string, string>; lid: Lid; cars: { no: string; top: string; who: string; /** From the side, and from the front with its nose to the right or to the left. */ side?: string; toRight?: string; toLeft?: string; /** A special livery, and the rounds it is for. */ rounds?: number[] }[] };
+export type GridTeam = { name: string; color: string; ink: boolean; logo?: string; filter: string; suit: Record<string, string>; lid: Lid; cars: { no: string; top: string; who: string; /** From the front, with its nose to the right. */ toRight?: string; /** A special livery, and the rounds it is for. */ rounds?: number[] }[] };
 export type GridData = {
   teams: Record<string, GridTeam>;
   /** suit: only for a driver with a suit of his own, at that team. */
@@ -13,7 +13,7 @@ export type GridData = {
 export const LEFT = ['crossed', 'one', 'fist', 'relaxed'], RIGHT = ['crossed', 'one', 'fist', 'hips', 'thumb', 'gloves'];
 const HEAD: Record<string, 'left' | 'right' | 'front'> = { crossed: 'front', one: 'front', fist: 'front', relaxed: 'right', hips: 'left', thumb: 'left', gloves: 'left' };
 export const key = (n: string) => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-export type Slot = { pos: number; name: string; team: string; color: string; ink: boolean; logo?: string; filter: string; no: string; pose: string; suit: string; lid: string; /** From above. */ car: string; side: string; /** Three quarters from the front, looking to the middle of the screen. */ nose: string; time: number | null; gap: number | null };
+export type Slot = { pos: number; name: string; team: string; color: string; ink: boolean; logo?: string; filter: string; no: string; pose: string; suit: string; lid: string; /** From above. */ car: string; time: number | null; gap: number | null };
 
 const hash = (s: string) => { let h = 7; for (const c of s) h = (h * 31 + c.codePointAt(0)!) >>> 0; return h; };
 /** Everyone in qualifying order. Race Control's car is not on the grid. */
@@ -30,9 +30,9 @@ export function slots(q: Pick<Quali, 'order' | 'round'>, d: GridData, league: 'L
   }
   const pole = rows[0]?.e.best ?? null;
   return rows.map(({ e, k, t }, i) => {
-    const who = d.drivers[k], car = cars.get(k), lid = who?.lid ?? t?.lid ?? { left: '/helmets/plain-l.webp', right: '/helmets/plain-r.webp' }, can = (i % 2 ? RIGHT : LEFT).filter((p) => HEAD[p] !== 'front' || lid.front), pose = can[hash(k) % can.length];
+    const who = d.drivers[k], lid = who?.lid ?? t?.lid ?? { left: '/helmets/plain-l.webp', right: '/helmets/plain-r.webp' }, can = (i % 2 ? RIGHT : LEFT).filter((p) => HEAD[p] !== 'front' || lid.front), pose = can[hash(k) % can.length];
     const suit = (who?.suit && t && who.at === key(t.name) ? who.suit : t?.suit)?.[pose] ?? `/drivers/afo-${league.toLowerCase()}-${pose}.webp`;
-    return { pos: i + 1, name: who?.name ?? e.name, team: t?.name ?? e.team, color: t?.color ?? '#3a3a3a', ink: t?.ink ?? false, logo: t?.logo, filter: t?.filter ?? '', no: who?.no ?? '', pose, suit, lid: lid[HEAD[pose]] ?? lid.left, car: car?.top ?? '', side: car?.side ?? '', nose: (i % 2 ? car?.toLeft : car?.toRight) ?? '', time: e.best, gap: i && e.best && pole ? e.best - pole : null };
+    return { pos: i + 1, name: who?.name ?? e.name, team: t?.name ?? e.team, color: t?.color ?? '#3a3a3a', ink: t?.ink ?? false, logo: t?.logo, filter: t?.filter ?? '', no: who?.no ?? '', pose, suit, lid: lid[HEAD[pose]] ?? lid.left, car: cars.get(k)?.top ?? '', time: e.best, gap: i && e.best && pole ? e.best - pole : null };
   });
 }
 export const rowsOf = <T>(s: T[]): T[][] => Array.from({ length: Math.ceil(s.length / 2) }, (_, i) => s.slice(i * 2, i * 2 + 2));

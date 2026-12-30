@@ -2,7 +2,6 @@
 // For whoever runs the stream: the overlays to watch, and the links to paste into OBS. Not in the menu, and search engines are told to stay away.
 import Layout from '../../layouts/Layout.astro';
 const base = 'https://afoleague.uk/overlay/';
-const styles = [['', 'Side by side'], ['full', 'Full screen'], ['pan', 'Down the grid']];
 const parts = [['open', 'Title'], ['track', 'Track'], ['season', 'Season so far'], ['stats', 'Stats'], ['drivers', "Drivers' championship"], ['teams', "Teams' championship"], ['fight', 'Title fight'], ['next', 'Tonight']];
 ---
 <Layout title="Stream overlays" description="Overlays for the AFO broadcast." noindex>
@@ -25,8 +24,7 @@ const parts = [['open', 'Title'], ['track', 'Track'], ['season', 'Season so far'
       <h2 class="display text-[clamp(3rem,9vw,6rem)]">Starting grid</h2>
       <p class="mt-4 text-lg font-medium max-w-[46ch]">It follows qualifying by itself and locks when the session ends. The results below are made up.</p>
       <div class="ov mt-8"><iframe title="The starting grid with a made-up result" loading="lazy" src="/overlay/grid/?demo&league=1"></iframe></div>
-      <div class="mt-4 flex flex-wrap gap-3" role="group" aria-label="Style">{styles.map(([k, n], i) => <button data-set="style" data-to={k} aria-pressed={i ? 'false' : 'true'}>{n}</button>)}</div>
-      <div class="mt-3 flex flex-wrap gap-3" role="group" aria-label="League"><button data-set="league" data-to="1" aria-pressed="true">League 1</button><button data-set="league" data-to="2" aria-pressed="false">League 2</button><button class="again">Play again</button></div>
+      <div class="mt-4 flex flex-wrap gap-3" role="group" aria-label="League"><button data-set="league" data-to="1" aria-pressed="true">League 1</button><button data-set="league" data-to="2" aria-pressed="false">League 2</button><button class="again">Play again</button></div>
       <p class="link"><code></code><button class="copy">Copy</button></p>
       <details class="mt-5 max-w-[60ch]"><summary class="font-semibold cursor-pointer">More options</summary>
         <ul class="mt-3 grid gap-2 font-medium">
@@ -47,8 +45,8 @@ const parts = [['open', 'Title'], ['track', 'Track'], ['season', 'Season so far'
 </Layout>
 <script define:vars={{ base }}>
   for (const box of document.querySelectorAll('[data-ov]')) {
-    const kind = box.dataset.ov, frame = box.querySelector('iframe'), code = box.querySelector('.link code'), copy = box.querySelector('.copy'), now = { league: '1', style: '' };
-    const query = () => `league=${now.league}${now.style ? `&style=${now.style}` : ''}`, link = () => (code.textContent = `${base}${kind}/?${query()}`);
+    const kind = box.dataset.ov, frame = box.querySelector('iframe'), code = box.querySelector('.link code'), copy = box.querySelector('.copy'), now = { league: '1' };
+    const query = () => `league=${now.league}`, link = () => (code.textContent = `${base}${kind}/?${query()}`);
     const play = () => { frame.src = `/overlay/${kind}/?${kind === 'grid' ? 'demo&' : ''}${query()}&t=${Date.now()}`; link(); }; link();
     for (const b of box.querySelectorAll('[data-set]')) b.addEventListener('click', () => { now[b.dataset.set] = b.dataset.to; box.querySelectorAll(`[data-set="${b.dataset.set}"]`).forEach((x) => x.setAttribute('aria-pressed', String(x === b))); play(); });
     box.querySelector('.again').addEventListener('click', play);

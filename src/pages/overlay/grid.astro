@@ -1,9 +1,7 @@
 ---
 // The starting grid for the stream: a browser source of 1920 by 1080, see-through where nothing is drawn. /overlay says how to use it.
-// ?league=1 or 2, ?style=full or pan for the other two looks, ?demo for a made-up result, ?row= seconds per row, ?board= seconds the whole grid stays up, ?view=board for that alone.
+// ?league=1 or 2, ?demo for a made-up result, ?row= seconds per row, ?board= seconds the whole grid stays up, ?view=board for that alone.
 import '../../styles/global.css';
-import '../../styles/overlay-full.css';
-import '../../styles/overlay-pan.css';
 import { gridData } from '../../lib/overlay/data';
 import { season } from '../../lib/season';
 const data = await gridData();
@@ -23,7 +21,6 @@ const data = await gridData();
         <div class="cards"></div>
         <div class="strip"><div class="plate"><img src="/afologo.png" alt="" /><span data-title>Starting grid</span></div><div class="road"><div class="lane"></div></div></div>
       </div>
-      <div class="full"></div>
       <div class="board"><header><img src="/afologo.png" alt="" /><div><h2>Starting grid</h2><p></p></div></header><ol></ol></div>
     </div>
     <script>

@@ -1,21 +1,18 @@
 // Plays the starting grid on the stream (/overlay/grid). Everything from the race server is written as text, never as HTML.
 // It listens to the live hub, which locks the order when qualifying ends (src/lib/racecentre/quali.ts), and plays each time OBS shows it.
-// ?style= picks how: the lower third with a strip of track (as it was first made), full screen (full.ts) or one long pan along the cars (pan.ts).
 import { pretend, rowsOf, slots, usable, type GridData, type Slot } from '../lib/overlay/grid';
 import type { Quali } from '../lib/racecentre/quali';
 import type { Update } from '../lib/racecentre/feed';
 import { el, fetched, fit, gap, img, lap, logo, man, onAir, squeeze } from './overlay/parts';
-import { full } from './overlay/full';
-import { pan } from './overlay/pan';
 
 /** Distance from one grid box to the next, and from one row to the next, on the strip of track. */
 const STEP = 176, ROW = STEP * 2;
 
 export function gridOverlay(root: HTMLElement) {
   const data = JSON.parse(root.querySelector('[data-grid]')!.textContent!) as GridData, ask = new URLSearchParams(location.search), $ = (s: string) => root.querySelector<HTMLElement>(s)!;
-  const league = /2/.test(ask.get('league') ?? '') ? 'L2' : 'L1', demo = ask.has('demo'), only = ask.get('view') === 'board', style = ({ full, pan } as Record<string, typeof full>)[ask.get('style') ?? ''], sec = (k: string, d: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Number(ask.get(k)) || d)) * 1000;
+  const league = /2/.test(ask.get('league') ?? '') ? 'L2' : 'L1', demo = ask.has('demo'), only = ask.get('view') === 'board', sec = (k: string, d: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Number(ask.get(k)) || d)) * 1000;
   const EACH = sec('row', 4.5, 2, 20), HOLD = sec('board', 12, 3, 600);
-  root.dataset.league = league; if (style) root.dataset.style = ask.get('style')!; fit(root);
+  root.dataset.league = league; fit(root);
 
   // ---------- The result ----------
   let q: Quali | null = demo ? pretend(data, league) : null, ws: WebSocket | null = null, again = 0, fresh: (() => void)[] = [];
@@ -65,12 +62,12 @@ export function gridOverlay(root: HTMLElement) {
     }));
     b.classList.toggle('still', !moving); b.classList.add('on'); squeeze(list);
   };
-  const called = () => (q?.open ? 'Provisional grid' : 'Starting grid'), title = (e: Element) => { e.textContent = called(); };
+  const title = (e: Element) => { e.textContent = q?.open ? 'Provisional grid' : 'Starting grid'; };
   const where = () => [league === 'L1' ? 'League 1' : 'League 2', q?.round ? `Round ${q.round}` : '', q?.track ?? ''].filter(Boolean).join(', ');
 
   // ---------- Playing ----------
   let run = 0;
-  const clear = () => { for (const s of ['.intro', '.show', '.board']) $(s).classList.remove('on'); $('.cards').replaceChildren(); $('.full').className = 'full'; $('.full').replaceChildren(); };
+  const clear = () => { for (const s of ['.intro', '.show', '.board']) $(s).classList.remove('on'); $('.cards').replaceChildren(); };
   const play = async () => {
     const mine = ++run, pause = (t: number) => new Promise<boolean>((r) => setTimeout(() => r(run === mine), t));
     clear(); await newest();
@@ -80,14 +77,8 @@ export function gridOverlay(root: HTMLElement) {
     const all = slots(q, data, league), rows = rowsOf(all);
     root.querySelectorAll('[data-title]').forEach(title); $('.intro p').textContent = where();
     // Every picture is fetched before the first one is shown.
-    await fetched(all.flatMap((s) => [...(ask.get('style') === 'pan' ? [s.side] : [s.suit, s.lid, style ? s.nose : s.car]), s.logo ?? '']));
+    await fetched(all.flatMap((s) => [s.suit, s.lid, s.car, s.logo ?? '']));
     if (!(await pause(150))) return;
-    if (style) {
-      const at = $('.full'); if (!(await style(at, { all, each: EACH, title: called(), where: where(), pause })) || run !== mine) return;
-      board(); if (!(await pause(700))) return;
-      at.replaceChildren(); if (await pause(HOLD)) $('.board').classList.remove('on');
-      return;
-    }
     track(all); const lane = $('.lane'); lane.style.transition = 'none'; lane.style.transform = 'translateY(130px)'; void lane.offsetWidth;
     $('.intro').classList.add('on'); if (!(await pause(3400))) return;
     $('.intro').classList.remove('on'); if (!(await pause(450))) return;
@@ -96,7 +87,7 @@ export function gridOverlay(root: HTMLElement) {
       lane.style.transition = ''; lane.style.transform = `translateY(${-i * ROW}px)`;
       const old = [...$('.cards').children]; old.forEach((c) => c.classList.add('off')); setTimeout(() => old.forEach((c) => c.remove()), 420);
       if (old.length && !(await pause(260))) return;
-      const now = r.map((s, k) => card(s, k ? 'r' : 'l')); $('.cards').append(...now); now.forEach(squeeze);
+      const now = r.map((s, k) => card(s, k ? 'r' : 'l')); $('.cards').append(...now); now.forEach((c) => squeeze(c));
       if (!(await pause(EACH))) return;
     }
     [...$('.cards').children].forEach((c) => c.classList.add('off')); $('.show').classList.remove('on'); if (!(await pause(600))) return;

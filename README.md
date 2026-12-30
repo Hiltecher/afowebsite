@@ -95,7 +95,6 @@ The bot needs View Channel and Read Message History on the news channel, and the
 
 - **The order** is qualifying, remembered by the live hub (`src/lib/racecentre/quali.ts`). It follows the session while it runs ("Provisional grid") and stands still from the moment the server moves on, so the race, a reversed grid or somebody leaving can't change it. Only a new qualifying in which somebody sets a time replaces it. Results older than 12 hours are not shown. Grid penalties are not in it.
 - **Who wears and drives what** is put together when the site is built (`src/lib/overlay/data.ts`) and matched in the browser (`grid.ts`): the team comes from the race server, so a reserve gets the right suit and car.
-- **Three styles**: side by side (no `style`), `style=full` (full screen, `src/scripts/overlay/full.ts`) and `style=pan` (one look along the cars from the back to pole, `pan.ts`).
 - Options: `row` (seconds per row), `board` (seconds the whole grid stays), `view=board`, `demo`.
 
 `/overlay/intro/?league=1` is the race intro for the commentators to talk over: title, track, season so far, stats, both championships, the title fight and tonight's times. It is drawn when the site is built, from the sheet (`src/lib/overlay/intro.ts`, tested), and always for the next round. Track facts are in `src/data/track-facts.json`; a track without any simply shows fewer. A part with nothing true to say is left out, and the title fight waits while a round's results are still being typed in. Options: `pace`, `scene`, `solid`.

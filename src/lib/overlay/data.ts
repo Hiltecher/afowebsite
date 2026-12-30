@@ -21,7 +21,7 @@ export async function gridData(): Promise<GridData> {
   for (const [k, t] of Object.entries(live.teams)) {
     const cars = garage.cars.filter((c) => norm(c.team) === norm(t.name)), league = cars[0]?.league ?? 'L1', rounds = (c: Car) => Object.entries(garage.rounds).flatMap(([r, x]) => (x.specials?.includes(c.id) ? [Number(r)] : []));
     const logo = teamLogo(t.name), src = logo && (await getImage({ src: logo.src, width: 256, format: 'webp', quality: 88 })).src;
-    teams[k] = { ...t, logo: src || undefined, suit: suits('', t.name, league), lid: lids(helmetOf({ name: '', number: '', team: t.name, league })), cars: cars.filter((c) => shot(c, 'top') && c.kind !== 'reserve').map((c) => ({ no: c.number, top: shot(c, 'top')!, side: shot(c, 'side'), toRight: shot(c, 'left'), toLeft: shot(c, 'right'), who: c.driver ? norm(c.driver) : '', ...(c.kind === 'special' ? { rounds: rounds(c) } : {}) })) };
+    teams[k] = { ...t, logo: src || undefined, suit: suits('', t.name, league), lid: lids(helmetOf({ name: '', number: '', team: t.name, league })), cars: cars.filter((c) => shot(c, 'top') && c.kind !== 'reserve').map((c) => ({ no: c.number, top: shot(c, 'top')!, toRight: shot(c, 'left'), who: c.driver ? norm(c.driver) : '', ...(c.kind === 'special' ? { rounds: rounds(c) } : {}) })) };
   }
   for (const [server, ours] of names) { const t = teams[norm(ours)] ?? Object.values(teams).find((x) => norm(x.name) === norm(ours)); if (t) teams[norm(server)] ??= t; }
   const out: GridData['drivers'] = {};
