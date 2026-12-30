@@ -18,7 +18,8 @@ import { apply, nextRound, plan, seatsOf, split, undo, verify, type Change, type
 import { banApplies, checkLineup } from '../../src/lib/lineup-rules';
 import { inForce, raceOnOrAfter, roleOn, samePerson, type League, type Race } from '../../src/lib/contract-rules';
 import sync from '../../src/data/server-sync.json';
-import { offerSkins, trySkins, skinButton, skinsTick } from './server-skins';
+import { dueSkins, keepSkins, offerSkins, skinButton, skinField, skinsBeforeRestart, skinsTick, trySkins } from './server-skins';
+import { applySkins, type SkinChange } from '../../src/lib/server-skins';
 
 export const RED = 0xe2001a, GREEN = 0x1a9b4b, GREY = 0x6b7280;
 const EPHEMERAL = 64, HOUR = 3600, DAY = 24 * HOUR;
@@ -39,11 +40,11 @@ const section = (name: string, xs: string[]) => (xs.length ? [{ name, value: bul
 
 /** Compare the round's lineups with the cars on the server now. lineupsOnly: leave every other team's cars alone, banned drivers included. */
 async function work(d: Deps, race: Race, league: League, held: Record<string, string> = {}, lineupsOnly = false) {
-  const [text, { doc: cdoc }, { doc }, roster, entries, cars, last] = await Promise.all([
+  const [text, { doc: cdoc }, { doc }, roster, entries, shed, last] = await Promise.all([
     d.server!.read(league), d.github.read(), d.lineups!.read(), d.roster?.() ?? null, d.entries?.() ?? null,
-    d.garage?.read().then((g) => g.doc.cars, () => []) ?? [], d.kv.get(`srvh:${league}`),
+    d.garage?.read().then((g) => g.doc, () => null) ?? null, d.kv.get(`srvh:${league}`),
   ]);
-  const { aliases, contracts, season } = cdoc;
+  const { aliases, contracts, season } = cdoc, cars = shed?.cars ?? [];
   const teams = rules.teams.filter((t) => t.league === league).map((t) => t.name), entered = doc.rounds[race.round]?.[league]?.teams ?? {};
   const lineups: TeamLineup[] = [], none: string[] = [], sent: Record<string, string> = {};
   // A lineup entered before the last round was run: count League 1 rounds again (3.9.3), because that round may have used one up.
@@ -71,7 +72,7 @@ async function work(d: Deps, race: Race, league: League, held: Record<string, st
     owner: (skin) => cars.find((c) => c.league === league && c.folder === skin)?.driver,
   });
   // unread: a sheet couldn't be read, so a missing Steam ID or a used-up League 1 limit may not be what it seems.
-  return { ...out, text, none, seats, entered: lineups.length, sent, unread: { ids: (!!d.roster && !roster) || (!!d.entries && !entries), starts: starts === null } };
+  return { ...out, shed, aliases, text, none, seats, entered: lineups.length, sent, unread: { ids: (!!d.roster && !roster) || (!!d.entries && !entries), starts: starts === null } };
 }
 
 const cardOf = (d: Deps, race: Race, o: Offer, id: string, w: { fix: Problem[]; notes: string[]; none: string[] }, changed = false) => ({
@@ -136,9 +137,9 @@ async function hold(d: Deps, o: Offer) {
 }
 
 /** Back up, send, read back, compare. Returns what's wrong with the result, if anything. */
-async function send(d: Deps, league: League, id: string, text: string, changes: Change[]): Promise<string[]> {
+async function send(d: Deps, league: League, id: string, text: string, changes: Change[], skins: SkinChange[] = []): Promise<string[]> {
   if ((await d.server!.state(league)).racing) throw new Error('A qualifying or race session is running on that server. Nothing was sent. Try again when it has finished.');
-  const next = apply(text, changes);
+  const drivers = apply(text, changes), next = skins.length ? applySkins(drivers, skins) : drivers;
   await d.kv.put(`srvb:${id}`, text, { expirationTtl: 30 * DAY });
   await d.server!.write(league, next);
   const saved = await d.server!.read(league).catch((e) => { throw new Error(`The list was sent, but I couldn't read it back to check it (${plainly(e)}). Please look at the server.`); });
@@ -259,7 +260,7 @@ async function restartPractice(d: Deps, league: League, kick: boolean): Promise<
 }
 
 /** Every five minutes: restart practice where a new list is waiting and the server has been empty for two checks. */
-async function practiceTick(d: Deps, leagues: League[]): Promise<string[]> {
+async function practiceTick(d: Deps, leagues: League[], race: Race, busy: League[]): Promise<string[]> {
   const log: string[] = [];
   for (const l of leagues) {
     const raw = d.server?.target(l) ? await d.kv.get(waitKey(l)) : null;
@@ -270,6 +271,8 @@ async function practiceTick(d: Deps, leagues: League[]): Promise<string[]> {
       // The race loads the new list itself, and so does whatever is started next.
       if (s.racing || !s.practice) { await d.kv.delete(waitKey(l)); log.push(`${l} practice: no restart needed`); continue; }
       if (s.drivers) { if (w.empty) await saveWait(d, l, { ...w, empty: 0 }); continue; }
+      // Empty for the first time: put any new skins on now, so the restart in five minutes brings them in too.
+      if (w.empty + 1 < EMPTY_CHECKS && !busy.includes(l)) { const s = await skinsBeforeRestart(d, race, l).catch((e) => { console.error('skins failed', e); return plainly(e); }); if (s) log.push(`${l} skins: ${s}`); }
       if (w.empty + 1 < EMPTY_CHECKS) { await saveWait(d, l, { ...w, empty: w.empty + 1 }); continue; }
       const why = await restartPractice(d, l, false);
       if (why && /joined just now/.test(why)) { await saveWait(d, l, { ...w, empty: 0 }); continue; }
@@ -357,12 +360,14 @@ export async function serverTick(d: Deps, leagues: League[] = ['L1', 'L2']): Pro
     await queueCheck(d, race, l);
     await d.kv.put(`srvl:${l}`, String(race.round));
   }
-  const waiting: { key: string; job: Job }[] = [];
+  const waiting: { key: string; job: Job }[] = [], busy: League[] = []; // busy: already talked to that server a lot in this run
+
   for (const key of await d.kv.list('srvq:')) { const s = await d.kv.get(key); if (s) waiting.push({ key, job: JSON.parse(s) }); }
   for (const l of leagues) {
     const mine = waiting.filter((w) => w.job.league === l), clear = () => Promise.all(mine.map((w) => d.kv.delete(w.key)));
-    if (!mine.length) { const out = await hourly(d, race, l).catch((e) => { console.error('hourly check failed', e); return plainly(e); }); if (out) log.push(`${l} hourly check: ${out}`); const skins = await skinsTick(d, race, l).catch((e) => { console.error('skins failed', e); return plainly(e); }); if (skins) log.push(`${l} skins: ${skins}`); continue; }
+    if (!mine.length) { const out = await hourly(d, race, l).catch((e) => { console.error('hourly check failed', e); return plainly(e); }); if (out) { log.push(`${l} hourly check: ${out}`); busy.push(l); } const skins = await skinsTick(d, race, l).catch((e) => { console.error('skins failed', e); return plainly(e); }); if (skins) log.push(`${l} skins: ${skins}`); continue; }
     if (!d.server.target(l)) { await clear(); continue; }
+    busy.push(l);
     try {
       if (await d.kv.get(`srvp:${l}`)) { log.push(`${l} server: paused`); await clear(); await Promise.all(mine.filter((w) => w.job.team).map((w) => tellManager(d, w.job, `Your Round ${w.job.round} lineup is saved, but server updates are paused while an administrator checks something.`))); continue; }
       if ((await d.server.state(l)).racing) { log.push(`${l} server: a race is running, waiting`); continue; }
@@ -378,7 +383,7 @@ export async function serverTick(d: Deps, leagues: League[] = ['L1', 'L2']): Pro
       await Promise.all(mine.filter((w) => w.job.team).map((w) => tellManager(d, w.job, `Your Round ${w.job.round} lineup is saved, but I couldn't reach the race server. The administrators know.`)));
     }
   }
-  return [...log, ...(await practiceTick(d, leagues))];
+  return [...log, ...(await practiceTick(d, leagues, race, busy))];
 }
 
 const CHECK_AT = 40, QUIET = 3 * HOUR; // minutes past the hour, away from the race-week jobs; and seconds before qualifying
@@ -427,7 +432,9 @@ async function autoSend(d: Deps, race: Race, league: League, jobs: Job[], hourly
 
   if (w.changes.length) {
     const id = newId(), o: Offer = { league, round: race.round, changes: w.changes, why: hourly ? 'the hourly check' : 'automatic' };
-    const bad = await send(d, league, id, w.text, w.changes).catch(async (e) => {
+    // The cars' skins go along if any are due, so it's one update and one restart.
+    const skins = await dueSkins(d, race, league, w.text, w.shed, w.aliases).catch((e) => { console.error('skins failed', e); return []; });
+    const bad = await send(d, league, id, w.text, w.changes, skins).catch(async (e) => {
       // A lineup is tried again in five minutes, and this in an hour, so say so once a day at most.
       if (hourly && !(await d.kv.get(`srvx:${league}`))) {
         await d.kv.put(`srvx:${league}`, '1', { expirationTtl: DAY });
@@ -440,6 +447,7 @@ async function autoSend(d: Deps, race: Race, league: League, jobs: Job[], hourly
       await Promise.all(teams.map((j) => tellManager(d, j, `Your Round ${race.round} lineup went to the race server, but something didn't look right, so an administrator is checking it.`)));
       return `sent, but ${bad.join(', ')}`;
     }
+    const skinId = skins.length ? await keepSkins(d, race, league, skins) : '';
     await d.kv.put(`srvs:${id}`, JSON.stringify({ ...o, by: 'the bot', at: d.now().toISOString() } satisfies Sent), { expirationTtl: 7 * DAY });
     const tell: Record<string, string> = {};
     for (const j of [...teams, ...arrived]) if (j.by && seated(j.team!)) tell[j.by] = tell[j.by] ? `${tell[j.by]}, ${seated(j.team!)}` : seated(j.team!);
@@ -459,8 +467,8 @@ async function autoSend(d: Deps, race: Race, league: League, jobs: Job[], hourly
     const why = hourly ? "The hourly check found that the server didn't match the lineups, and put it right. If somebody changed it on purpose, press **Undo** and the bot leaves it until the team sends a new lineup.\n\n" : '';
     const also = [...new Set(jobs.map((j) => j.why).filter(Boolean))].map((x) => `\n\n${x}`).join('');
     await d.discord!.post(LOGS, {
-      ...plain(`✅ ${title}: ${hourly ? 'put right by the hourly check' : 'updated'}`, `${why}${lines(w.changes)}${w.notes.length ? `\n${bullets(w.notes)}` : ''}\n\nRead back and checked. Results and settings are unchanged.\n\n${practice}${teams.length ? `\n\nSent in by ${teams.map((j) => `<@${j.by}> (${teamName(j.team!)})`).join(', ')}.` : ''}${also}`, GREEN,
-        row(...(queued ? [button(`srvrs:${league}`, 'Restart practice now', 2)] : []), button(`srvun:${id}`, 'Undo', 2))),
+      ...plain(`✅ ${title}: ${hourly ? 'put right by the hourly check' : 'updated'}`, `${why}${lines(w.changes)}${w.notes.length ? `\n${bullets(w.notes)}` : ''}${skins.length ? `\n\n${skinField(skins)}` : ''}\n\nRead back and checked. Results and settings are unchanged.\n\n${practice}${teams.length ? `\n\nSent in by ${teams.map((j) => `<@${j.by}> (${teamName(j.team!)})`).join(', ')}.` : ''}${also}`, GREEN,
+        row(...(queued ? [button(`srvrs:${league}`, 'Restart practice now', 2)] : []), button(`srvun:${id}`, skinId ? 'Undo drivers' : 'Undo', 2), ...(skinId ? [button(`skun:${skinId}`, 'Undo skins', 2)] : []))),
     });
     out = `${w.changes.length} changed`;
   }

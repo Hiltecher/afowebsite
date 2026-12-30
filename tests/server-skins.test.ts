@@ -81,7 +81,7 @@ describe('the skin\'s own info file', () => {
 });
 
 describe('/server skins', () => {
-  let site: { text: string; racing: boolean; imports: number; drivers: number; starts: string[]; spoil: boolean }, store: Map<string, string>, posts: any[], edits: any[], work: Promise<unknown>[], doc: ReturnType<typeof garage>;
+  let site: { text: string; racing: boolean; imports: number; drivers: number; starts: string[]; spoil: boolean }, store: Map<string, string>, posts: any[], edits: any[], work: Promise<unknown>[], doc: ReturnType<typeof garage>, contracts: any[], lineups: any;
   const fake = (async (url: string, o: any = {}) => {
     const path = url.replace(U, ''), res = (status: number, body = '', headers: Record<string, string> = {}) => new Response(body || null, { status, headers });
     if (path === '/healthcheck.json') return res(200, JSON.stringify({ EventIsCritical: site.racing, EventIsPractice: !site.racing, EventIsChampionship: true, EventInProgress: true, NumConnectedDrivers: site.drivers }));
@@ -94,8 +94,8 @@ describe('/server skins', () => {
   const servers = { L1: { url: 'https://one.example', championship: null, test: true }, L2: { url: U, championship: ID, test: false } };
   const deps = (now: string): Deps => ({
     kv: { get: async (k: string) => store.get(k) ?? null, put: async (k: string, v: string) => void store.set(k, v), delete: async (k: string) => void store.delete(k), list: async (p: string) => [...store.keys()].filter((k) => k.startsWith(p)) },
-    github: { read: async () => ({ doc: { season: 5, updated: '', aliases: {}, contracts: [] } as unknown as ContractsDoc, sha: 'c' }), write: async () => {} },
-    lineups: { read: async () => ({ doc: { season: 5, rounds: {}, bans: [] }, sha: '1' }), write: async () => {} }, garage: { read: async () => ({ doc: structuredClone(doc) as any, sha: 'g' }), write: async () => {} },
+    github: { read: async () => ({ doc: { season: 5, updated: '', aliases: {}, contracts } as unknown as ContractsDoc, sha: 'c' }), write: async () => {} },
+    lineups: { read: async () => ({ doc: { season: 5, rounds: lineups, bans: [] }, sha: '1' }), write: async () => {} }, garage: { read: async () => ({ doc: structuredClone(doc) as any, sha: 'g' }), write: async () => {} },
     server: emperor(fake, servers, 'bot', 'pw', 0), serverCopy: emperor(fake, { ...servers, L2: { ...servers.L2, test: true } }, 'bot', 'pw', 0), editOriginal: async (_t: string, b: any) => void edits.push(b), defer: (p: Promise<unknown>) => void work.push(p), now: () => new Date(now),
     config: { managerRoleIds: ['mgr'], boardRoleIds: ['board'], adminRoleIds: ['adm'], siteUrl: 'x' }, discord: { post: async (c: string, b: any) => void posts.push({ c, ...b }), dm: async () => {}, followup: async () => {}, roles: async () => [] } as any,
   }) as unknown as Deps;
@@ -103,7 +103,7 @@ describe('/server skins', () => {
   const cmd = async (role = 'adm', what = 'skins') => { const r: any = await handle({ type: 2, token: 't', member: who(role), data: { name: 'server', options: [{ name: 'league', type: 3, value: 'L2' }, { name: 'what', type: 3, value: what }] } } as unknown as Interaction, deps(NOW)); await Promise.all(work); return r.type === 4 ? r.data.content : edits.at(-1).content; };
   const press = async (id: string, role = 'adm') => { const r: any = await handle({ type: 3, token: 't', member: who(role), data: { custom_id: id } } as unknown as Interaction, deps(NOW)); await Promise.all(work); return r.type === 6 || r.type === 5 ? edits.at(-1) : r.data; };
   const id = (p: any, n = 0) => p.components[0].components[n].custom_id as string, tick = (t = '2026-12-30T10:52:00Z') => serverTick(deps(t), ['L2']);
-  beforeEach(() => { site = { text: champ(), racing: false, imports: 0, drivers: 2, starts: [], spoil: false }; posts = []; edits = []; work = []; doc = garage(); store = new Map([['srvl:L2', '7'], ['managers', JSON.stringify(Object.fromEntries(rules.teams.map((t) => [t.name, ['x']])))]]); });
+  beforeEach(() => { site = { text: champ(), racing: false, imports: 0, drivers: 2, starts: [], spoil: false }; posts = []; edits = []; work = []; doc = garage(); lineups = {}; contracts = ['Ann One', 'Bob Two', 'Ivy Nine'].map((driver, i) => ({ id: `${i}`, driver, team: 'Northstar Racing', league: 'L2', role: i > 1 ? 'reserve' : 'main', signed: '2026-10-01', until: 5, clause: null, status: 'active', discordId: `d${i}` })); store = new Map<string, string>([['steam:d2', '76561198000009999'], ['srvl:L2', '7'], ['managers', JSON.stringify(Object.fromEntries(rules.teams.map((t) => [t.name, ['x']])))]]); });
 
   it('shows the list first, sends on the button, and can undo it', async () => {
     expect(await cmd('mgr')).toMatch(/Only administrators/); const before = site.text;
@@ -120,6 +120,22 @@ describe('/server skins', () => {
     await tick(); expect(site.imports).toBe(n); expect(posts).toEqual([]);
     doc.rounds[9] = { specials: ['nr_81_xmas'] }; doc.rounds[10] = { specials: ['nr_81_xmas'] }; await tick('2026-12-30T11:20:00Z'); expect(site.imports).toBe(n); await tick('2026-12-30T11:52:00Z'); expect(site.imports).toBe(n + 1); expect(skins(site.text, 'e10')[0]).toBe('NR_81_Xmas');
     expect(posts[0].embeds[0].title).toMatch(/updated from the Garage/); expect(posts[0].embeds[0].description).toMatch(/isn't affected/);
+  });
+  /** Ivy replaces Ann in the next round. */
+  const lineup = async () => { const { queueCheck } = await import('../contracts-bot/src/server'); lineups = { 7: { L2: { teams: { 'Northstar Racing': { drivers: [{ name: 'Ivy Nine', discordId: 'd2' }, { name: 'Bob Two', discordId: 'd1' }], by: 'm', at: '2026-12-30T10:00:00Z' } } } } }; await queueCheck(deps(NOW), { round: 7, date: '2027-01-09', track: 'x' } as any, 'L2'); };
+  it('new skins go in with a lineup: one update, one restart, and each can be undone', async () => {
+    await cmd(); await press(id(posts[0])); store.delete('srvr:L2'); posts.length = 0; site.drivers = 0; const n = site.imports, was = skins(site.text, 'e7');
+    doc.rounds[7] = { specials: ['nr_26_gold'] }; await lineup(); await tick('2026-12-30T10:22:00Z');
+    expect([site.imports, site.starts.length]).toEqual([n + 1, 1]); expect(skins(site.text, 'e7').slice(0, 2)).toEqual(['NR_81', 'NR_26_Gold']); expect(site.text).toContain('"Name": "Ivy Nine"');
+    expect(posts).toHaveLength(1); expect(posts[0].embeds[0].description).toMatch(/Ann One ➜ \*\*Ivy Nine[\s\S]*\*\*Skins\*\*[\s\S]*`NR_26_Gold` \(Round 7\)/); expect(posts[0].components[0].components.map((c: any) => c.label)).toEqual(['Undo drivers', 'Undo skins']);
+    await press(id(posts[0], 1)); expect(skins(site.text, 'e7')).toEqual(was); expect(site.text).toContain('"Name": "Ivy Nine"');
+  });
+  it('a lineup on its own leaves the skins alone until they were sent once', async () => { site.drivers = 0; const was = skins(site.text, 'e7'); await lineup(); await tick('2026-12-30T10:22:00Z'); expect(site.text).toContain('"Name": "Ivy Nine"'); expect(skins(site.text, 'e7')).toEqual(was); });
+  it('a restart that is waiting for an empty server takes new skins along', async () => {
+    await cmd(); await press(id(posts[0])); await lineup(); await tick('2026-12-30T10:22:00Z'); expect(site.starts).toEqual([]); // two drivers on
+    doc.rounds[7] = {}; const n = site.imports; await tick('2026-12-30T10:27:00Z'); expect(site.imports).toBe(n);
+    site.drivers = 0; await tick('2026-12-30T10:32:00Z'); expect([site.imports, site.starts.length]).toEqual([n + 1, 0]); expect(skins(site.text, 'e7')[0]).toBe('NR_81');
+    await tick('2026-12-30T10:37:00Z'); expect(site.starts).toHaveLength(1); await tick('2026-12-30T10:42:00Z'); await tick('2026-12-30T10:52:00Z'); expect([site.imports, site.starts.length]).toEqual([n + 1, 1]);
   });
   it('can be tried on the test copy first, which is put back afterwards', async () => {
     const before = site.text, keys = [...store.keys()]; const r = await cmd('adm', 'trial'); expect(r).toMatch(/✅ \*\*It works on League 2's test copy.\*\* 7 cars got their skin/); expect(r.length).toBeLessThan(2000);

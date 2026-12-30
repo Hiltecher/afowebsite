@@ -6,7 +6,7 @@
 import { isAdmin, newId, races, reply, rules, teamName, today, type Deps, type Interaction } from './bot';
 import { later, plainly, trouble } from './answer';
 import { startOf } from './raceweek';
-import { applySkins, misnamed, planSkins, toCome, undoSkins, type SkinChange } from '../../src/lib/server-skins';
+import { applySkins, misnamed, planSkins, toCome, undoSkins, type SkinChange, type SkinInput } from '../../src/lib/server-skins';
 import { apply, verify } from '../../src/lib/server-list';
 import type { League, Race } from '../../src/lib/contract-rules';
 import sync from '../../src/data/server-sync.json';
@@ -32,10 +32,27 @@ export function skinLines(cs: SkinChange[]): string[] {
 const clip = (xs: string[], max: number) => { const out: string[] = []; let n = 0; for (const x of xs) { if ((n += x.length + 3) > max - 20) { out.push(`and ${xs.length - out.length} more`); break; } out.push(x); } return out; };
 const field = (name: string, xs: string[]) => (xs.length ? [{ name, value: bullets(clip(xs, 1000)) }] : []);
 
+const asked = (race: Race, league: League, text: string, doc: SkinInput['doc'], aliases: SkinInput['aliases']): SkinInput => ({ text, league, doc, rounds: races.filter((r) => r.round >= race.round).map((r) => r.round), teams: rules.teams.filter((t) => t.league === league).map((t) => t.name), names: sync.teams, aliases, label: teamName });
+/** From three hours before qualifying the server is left alone. */
+const quiet = async (d: Deps, race: Race, l: League) => d.now().getTime() >= (await startOf(d, race, l)).getTime() - QUIET * 1000;
+
+/** The skins that can go along with a lineup that's being sent anyway. None until a league has been sent once. */
+export async function dueSkins(d: Deps, race: Race, league: League, text: string, doc: SkinInput['doc'] | null, aliases: SkinInput['aliases']): Promise<SkinChange[]> {
+  if (!doc || !(await d.kv.get(on(league))) || (await quiet(d, race, league))) return [];
+  const keep = JSON.parse((await d.kv.get(heldKey(league))) ?? '[]') as Held;
+  return planSkins(asked(race, league, text, doc, aliases)).changes.filter((c) => !keep.includes(mark(c)));
+}
+/** Remember what was sent, for its Undo button. */
+export async function keepSkins(d: Deps, race: Race, league: League, changes: SkinChange[]): Promise<string> {
+  const id = newId();
+  await d.kv.put(`srvs-skin:${id}`, JSON.stringify({ league, round: race.round, changes } satisfies Offer), { expirationTtl: 7 * DAY });
+  return id;
+}
+export const skinField = (cs: SkinChange[]) => `**Skins**\n${clip(skinLines(cs), 1500).join('\n')}`;
+
 async function look(d: Deps, race: Race, league: League) {
   const [text, { doc }, { doc: cdoc }, held] = await Promise.all([d.server!.read(league), d.garage!.read(), d.github.read(), d.kv.get(heldKey(league))]);
-  const input = { text, league, doc, rounds: races.filter((r) => r.round >= race.round).map((r) => r.round), teams: rules.teams.filter((t) => t.league === league).map((t) => t.name), names: sync.teams, aliases: cdoc.aliases, label: teamName }, p = planSkins(input);
-  const keep = JSON.parse(held ?? '[]') as Held;
+  const input = asked(race, league, text, doc, cdoc.aliases), p = planSkins(input), keep = JSON.parse(held ?? '[]') as Held;
   return { ...p, input, text, all: p.changes, changes: p.changes.filter((c) => !keep.includes(mark(c))), aliases: cdoc.aliases };
 }
 type Look = Awaited<ReturnType<typeof look>>;
@@ -139,19 +156,28 @@ export async function skinButton(i: Interaction, d: Deps, action: string, id: st
 
 /** On the five-minute timer, ten minutes after the hourly look at the drivers. Off until an administrator has sent a league's skins once. */
 export async function skinsTick(d: Deps, race: Race, l: League): Promise<string> {
-  const now = d.now(), late = now.getUTCMinutes() - LOOK_AT;
+  const late = d.now().getUTCMinutes() - LOOK_AT;
   if (late < 0 || late >= 5 || !d.server?.target(l) || !d.garage || !d.discord || !(await d.kv.get(on(l)))) return '';
-  if (now.getTime() >= (await startOf(d, race, l)).getTime() - QUIET * 1000 || (await d.kv.get(`srvp:${l}`))) return '';
-  const { doc } = await d.garage.read(), seen = JSON.stringify([today(d), race.round, doc.rounds, doc.cars.filter((c) => c.league === l).map((c) => [c.id, c.folder, c.ready])]);
+  return update(d, race, l);
+}
+
+/** A restart is waiting and the server has just emptied: put new skins on first, so that restart is the only one. */
+export async function skinsBeforeRestart(d: Deps, race: Race, l: League): Promise<string> {
+  return d.garage && (await d.kv.get(on(l))) ? update(d, race, l) : '';
+}
+
+async function update(d: Deps, race: Race, l: League): Promise<string> {
+  if ((await quiet(d, race, l)) || (await d.kv.get(`srvp:${l}`))) return '';
+  const { doc } = await d.garage!.read(), seen = JSON.stringify([today(d), race.round, doc.rounds, doc.cars.filter((c) => c.league === l).map((c) => [c.id, c.folder, c.ready])]);
   const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(seen)))].slice(0, 8).join('.');
   if ((await d.kv.get(seenKey(l))) === hash) return '';
-  if ((await d.server.state(l)).racing) return 'a race is running, left alone';
+  if ((await d.server!.state(l)).racing) return 'a race is running, left alone';
   const w = await look(d, race, l), title = `Skins for the ${where(d, l)}`;
   if (w.changes.length) {
     const id = newId(), r = await send(d, l, id, w.text, w.changes);
-    if (r.bad.length) { await d.discord.post('admins', await wrong(d, l, race.round, id, r.bad, 'the bot')); return `sent, but ${r.bad.join(', ')}`; }
-    await d.kv.put(`srvs-skin:${id}`, JSON.stringify({ league: l, round: race.round, changes: w.changes } satisfies Offer), { expirationTtl: 7 * DAY });
-    await d.discord.post(LOGS, sent(`✅ ${title}: updated from the Garage`, w.changes, `${w.notes.length ? `${bullets(clip(w.notes, 400))}\n\n` : ''}${r.practice}`, id));
+    if (r.bad.length) { await d.discord!.post('admins', await wrong(d, l, race.round, id, r.bad, 'the bot')); return `sent, but ${r.bad.join(', ')}`; }
+    const undoId = await keepSkins(d, race, l, w.changes);
+    await d.discord!.post(LOGS, sent(`✅ ${title}: updated from the Garage`, w.changes, `${w.notes.length ? `${bullets(clip(w.notes, 400))}\n\n` : ''}${r.practice}`, undoId));
   }
   await d.kv.put(seenKey(l), hash, { expirationTtl: 2 * DAY });
   return w.changes.length ? `${w.changes.length} changed` : 'all right';
