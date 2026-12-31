@@ -1113,10 +1113,10 @@
       "kind": "season",
       "folder": "triple8_AngelArevalo_8",
       "car": "rss_formula_rss_3_v6_2026",
-      "version": "5d4e6681",
-      "size": 102738673,
-      "updated": "2026-12-30",
-      "image": "/garage/888-vauxhall-8-27014b32.webp",
+      "version": "5a9b6c8d",
+      "size": 103047249,
+      "updated": "2026-12-31",
+      "image": "https://files.afoleague.uk/pics/5a9b6c8d-xlAPV_XVlZLu.webp",
       "ready": true,
       "helmet": [
         "https://files.afoleague.uk/pics/3dbe243e-rw6DKZvf6w3k.webp",
@@ -1126,17 +1126,6 @@
         "https://files.afoleague.uk/pics/3dbe243e-SOZPUAuB-L0z.webp"
       ],
       "driver": "Angel Arevalo",
-      "shots": [
-        "https://files.afoleague.uk/pics/3dbe243e-ox1oAngY2KfB.webp",
-        "https://files.afoleague.uk/pics/3dbe243e-39KmqQIFhoDR.webp",
-        "https://files.afoleague.uk/pics/3dbe243e-6LHsNIIjVTAV.webp",
-        "https://files.afoleague.uk/pics/3dbe243e-eukccp5j_2oA.webp",
-        "https://files.afoleague.uk/pics/3dbe243e-HjtRDBOSS982.webp",
-        "https://files.afoleague.uk/pics/3dbe243e-A1DcaD-wLrFs.webp",
-        "https://files.afoleague.uk/pics/3dbe243e-8-5ePVKTSelH.webp",
-        "https://files.afoleague.uk/pics/3dbe243e-SEmdYZo2nFw2.webp"
-      ],
-      "drawn": "5d4e6681",
       "own": {
         "by": "Angel Arevalo",
         "version": "3dbe243e",
@@ -1144,7 +1133,18 @@
         "size": 8388736,
         "model": "rh_bell_helmet_driver_19",
         "since": "2026-12-30"
-      }
+      },
+      "shots": [
+        "https://files.afoleague.uk/pics/5a9b6c8d-2cGTF1wiUJQz.webp",
+        "https://files.afoleague.uk/pics/5a9b6c8d-QZlyOFB-fZ9Y.webp",
+        "https://files.afoleague.uk/pics/5a9b6c8d-i4kd6kKKBwHi.webp",
+        "https://files.afoleague.uk/pics/5a9b6c8d-q5ieoYlWeHKh.webp",
+        "https://files.afoleague.uk/pics/5a9b6c8d-7JYd2CLrBiJe.webp",
+        "https://files.afoleague.uk/pics/5a9b6c8d-MA1FMvclwaP_.webp",
+        "https://files.afoleague.uk/pics/5a9b6c8d-CaG4m7EkeyzD.webp",
+        "https://files.afoleague.uk/pics/5a9b6c8d-LcaeadNRfgA7.webp"
+      ],
+      "drawn": "5a9b6c8d"
     },
     {
       "id": "vega-sport-gp-38",
