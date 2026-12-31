@@ -1072,22 +1072,11 @@
       "kind": "season",
       "folder": "triple8_ArdaSimsek_6",
       "car": "rss_formula_rss_3_v6_2026",
-      "version": "5c7ae5e7",
-      "size": 105460028,
-      "updated": "2026-12-29",
-      "image": "https://files.afoleague.uk/pics/e28331f4-j3k5gwUEUCQR.webp",
+      "version": "d8180ebc",
+      "size": 109519766,
+      "updated": "2026-12-31",
+      "image": "https://files.afoleague.uk/pics/d8180ebc-k63FU4KYdBCA.webp",
       "ready": true,
-      "shots": [
-        "https://files.afoleague.uk/pics/50566a81-80UdIZl-vM2H.webp",
-        "https://files.afoleague.uk/pics/50566a81-6I_0LCo8t6Mx.webp",
-        "https://files.afoleague.uk/pics/50566a81-4s-sy6TMas0X.webp",
-        "https://files.afoleague.uk/pics/50566a81-OXauvPqEH35u.webp",
-        "https://files.afoleague.uk/pics/50566a81-8v-RkzyLUZC1.webp",
-        "https://files.afoleague.uk/pics/50566a81-2XeW-l5RiBAB.webp",
-        "https://files.afoleague.uk/pics/50566a81-FN7w6uKxxeRo.webp",
-        "https://files.afoleague.uk/pics/50566a81-PheeIYyxRIYN.webp"
-      ],
-      "drawn": "5c7ae5e7",
       "helmet": [
         "https://files.afoleague.uk/pics/50566a81-jkEgjpCmax6b.webp",
         "https://files.afoleague.uk/pics/50566a81-RfCYmsuMPz73.webp",
@@ -1103,7 +1092,18 @@
         "size": 5592552,
         "model": "rh_bell_helmet_driver_19",
         "since": "2026-12-29"
-      }
+      },
+      "shots": [
+        "https://files.afoleague.uk/pics/d8180ebc-mX7i2ZEfFJR_.webp",
+        "https://files.afoleague.uk/pics/d8180ebc-VDKgKMGqMg6m.webp",
+        "https://files.afoleague.uk/pics/d8180ebc-ROSlIVsibCBn.webp",
+        "https://files.afoleague.uk/pics/d8180ebc-ZFTLAO48_KRQ.webp",
+        "https://files.afoleague.uk/pics/d8180ebc-7b3Hw7cqYFs6.webp",
+        "https://files.afoleague.uk/pics/d8180ebc-w6DYC1TnnsmP.webp",
+        "https://files.afoleague.uk/pics/d8180ebc-9k6HZRmjXf9Z.webp",
+        "https://files.afoleague.uk/pics/d8180ebc-G9L8xrQZCvd0.webp"
+      ],
+      "drawn": "d8180ebc"
     },
     {
       "id": "888-vauxhall-8",
