@@ -1785,9 +1785,8 @@
         7
       ],
       "clause": null,
-      "status": "rumoured",
-      "proposal": "uwhmrj61",
-      "note": "Proposed, but not confirmed yet."
+      "status": "active",
+      "approvedBy": "manobhaga"
     }
   ]
 }
