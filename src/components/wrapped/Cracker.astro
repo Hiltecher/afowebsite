@@ -1,0 +1,13 @@
+---
+// A cracker pulled between two drivers, each end in their team's colour.
+import type { Look } from '../../lib/wrapped';
+const { you, them } = Astro.props as { you: Look; them: Look };
+---
+<svg class="cracker" viewBox="0 0 640 300" aria-hidden="true">
+  {[[you, 'l'], [them, 'r']].map(([w, side]) => { const p = w as Look; return <g class={`half ${side}`}><g transform={side === 'r' ? 'translate(640 0) scale(-1 1)' : ''}>
+    <path d="M8 84l26 18-20 20 24 20-24 24 20 16-26 18c44-10 72-18 92-34V118C80 102 52 94 8 84z" fill={p.color} /><path d="M98 116l18 10v48l-18 10z" fill="#ffd500" />
+    <path d="M114 118c14-18 26-24 40-24h112l-16 22 18 20-20 20 20 22-18 28H154c-14 0-26-8-40-26z" fill={p.color} /><rect x="160" y="94" width="14" height="112" fill="#fff" />
+    {Array.from({ length: 8 }, (_, i) => <rect x={160 + (i % 2) * 7} y={94 + i * 14} width="7" height="14" fill="#000" />)}
+  </g><text x={side === 'l' ? 214 : 426} y="180" text-anchor="middle" font-family="var(--font-display)" font-weight="900" font-size="76" fill={p.textOn === 'ink' ? '#000' : '#fff'}>{p.number}</text></g>; })}
+  <g class="bang"><path d="M320 40l12 54 34-40-8 56 50-22-36 44 52 18-52 18 36 44-50-22 8 56-34-40-12 54-12-54-34 40 8-56-50 22 36-44-52-18 52-18-36-44 50 22-8-56 34 40z" fill="#ffd500" /><path d="M320 96l8 34 24-20-12 30 32 10-32 10 12 30-24-20-8 34-8-34-24 20 12-30-32-10 32-10-12-30 24 20z" fill="#fff" /></g>
+</svg>

@@ -1,0 +1,221 @@
+---
+// Transfers: every signing, release and role change this season, and on the other side of the switch next season's line-ups with the seats still open.
+// The rumour mill and every team's contracts are under the moves.
+// Data: src/data/contracts.json, written by the Joao Contracts bot once the board approves a move.
+import Layout from '../layouts/Layout.astro';
+import PageHeader from '../components/PageHeader.astro';
+import Seen from '../components/hub/Seen.astro';
+import TeamLogo from '../components/TeamLogo.astro';
+import Lineups from '../components/Lineups.astro';
+import LogoMark from '../components/LogoMark.astro';
+import { textOn } from '../lib/profiles';
+import { photos } from '../lib/photos';
+import { getProfiles } from '../lib/profiles';
+import { norm } from '../lib/contract-rules';
+import { keyOf } from '../lib/market/data';
+import {
+  moves, teamSheet, teamsWithContracts, onLeave, teamName, teamColor, termLabel, roleLabel, leagueName, shortDate, nextRace, SEASON, updated, moveLine,
+  type Contract,
+} from '../lib/contracts';
+
+const profiles = await getProfiles();
+const driverIds = new Map((profiles?.drivers ?? []).map((d) => [norm(d.name), d.id]));
+const teamIds = new Map((profiles?.teams ?? []).map((t) => [norm(t.name), t.id]));
+const driverHref = (name: string) => {
+  const id = driverIds.get(norm(name)) ?? (norm(name) === 'church ortiz' ? driverIds.get('chuch ortiz') : undefined);
+  return id ? `/drivers/${id}` : undefined;
+};
+const teamHref = (name: string) => { const id = teamIds.get(norm(name)) ?? teamIds.get(norm(teamName(name))); return id ? `/teams/${id}` : undefined; };
+
+const all = moves();
+const confirmed = all.filter((m) => m.kind !== 'rumour');
+const rumours = all.filter((m) => m.kind === 'rumour');
+const leave = onLeave();
+const next = nextRace();
+const teams = teamsWithContracts().map((t) => ({ ...t, sheet: teamSheet(t.name) }));
+import rulesJson from '../data/contract-rules.json';
+const MAX = { main: rulesJson.maxMains, reserve: rulesJson.maxReserves };
+// Group confirmed moves by date.
+const days: { date: string; items: typeof confirmed }[] = [];
+for (const m of confirmed) {
+  const last = days[days.length - 1];
+  if (last && last.date === m.date) last.items.push(m); else days.push({ date: m.date, items: [m] });
+}
+const longDay = (ymd: string) => new Date(`${ymd}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+const on = (team: string) => textOn(teamColor(team));
+const edge = (l: string) => (l === 'L1' ? '#ff0000' : '#00ffb7');
+const line = (c: Contract) => [roleLabel(c.role), termLabel(c), c.clause ? `Release clause: ${c.clause}` : 'No release clause'].join(' · ');
+---
+
+<Layout title="Transfers" description={`Every Season ${SEASON} signing, release and loan in Assetto Formula Open, and every team's contracts.`}>
+  <PageHeader photo={photos.bankedSepang} title="Transfers" intro={`Every move this season, and who is signed for Season ${SEASON + 1}.`} tone="black" />
+
+  <div class="tf-switch bg-black"><div class="max-w-6xl mx-auto px-5" role="tablist" aria-label="What to show">
+    <button type="button" role="tab" id="tab-moves" aria-controls="moves" aria-selected="true" data-view="moves">Moves</button>
+    <button type="button" role="tab" id="tab-lineups" aria-controls="lineups" aria-selected="false" data-view="lineups">Season {SEASON + 1} line-ups</button>
+  </div></div>
+
+  <div id="moves" role="tabpanel" aria-labelledby="tab-moves">
+
+  {leave.length > 0 && next && (
+    <section class="bg-flag-red text-ink">
+      <div class="max-w-6xl mx-auto px-5 py-6 flex flex-wrap items-baseline gap-x-6 gap-y-2">
+        <p class="display text-3xl">Gardening leave, Round {next.round} {next.track}</p>
+        <p class="text-lg font-semibold">{leave.map(({ c }) => `${c.driver} (${teamName(c.team)})`).join(', ')} cannot race this round under Sparks Law.</p>
+      </div>
+    </section>
+  )}
+
+  <section class="plane bg-white text-ink">
+    <div class="max-w-6xl mx-auto px-5 py-14 md:py-20" data-transfers>
+      <div class="flex flex-wrap items-end justify-between gap-6 mb-8">
+        <h2 class="display text-5xl md:text-7xl">Latest moves</h2>
+        <div class="flex gap-6" role="tablist" aria-label="League">
+          {[['ALL', 'Both leagues'], ['L1', 'League 1'], ['L2', 'League 2']].map(([k, label], i) => (
+            <button type="button" role="tab" class="tab-btn" data-filter={k} aria-selected={i === 0 ? 'true' : 'false'}>{label}</button>
+          ))}
+        </div>
+      </div>
+
+      {days.length === 0 && <p class="text-xl font-semibold">No moves yet this season.</p>}
+      <ol>
+        {days.map((d, i) => (
+          <li class="mt-7 first:mt-0" data-day data-older={i >= 10 ? '1' : undefined} hidden={i >= 10 ? true : undefined}>
+            <h3 class="num text-[2rem] pb-2 border-b-2 border-black">{longDay(d.date)}</h3>
+            <ul>
+              {d.items.map((m) => { const { tag, text } = moveLine(m), dh = driverHref(m.contract.driver); return (
+                <li class="tf-move" data-league={m.contract.league} data-move={m.kind} data-who={keyOf(m.contract.driver)} data-team={teamName(m.contract.team)} data-date={m.date}>
+                  <TeamLogo team={teamName(m.contract.team)} size="sm" alt="" />
+                  <p><b>{dh ? <a href={dh}>{m.contract.driver}</a> : m.contract.driver}</b><span>{text}</span></p>
+                  <span class:list={['tf-tag', tag.toLowerCase()]}>{tag}</span>
+                </li>
+              ); })}
+            </ul>
+          </li>
+        ))}
+      </ol>
+      {days.length > 10 && <button type="button" class="btn btn-black mt-8" data-more>Show all {confirmed.length} moves</button>}
+      <p class="mt-6 text-[15px] font-medium text-black/70">Updated {shortDate(updated)}. Moves appear here once the board has approved them in #signings.</p>
+    </div>
+  </section>
+
+  {rumours.length > 0 && (
+    <section class="bg-ink text-white">
+      <div class="max-w-6xl mx-auto px-5 py-14 md:py-20">
+        <h2 class="display text-5xl md:text-7xl">The rumour mill</h2>
+        <p class="mt-4 text-xl font-medium max-w-[52ch] text-white/80">Signings that have been proposed but not confirmed. Until they are approved, none of these count.</p>
+        <ul class="mt-10 grid grid-cols-1 md:grid-cols-2 gap-4" data-transfers-rumours>
+          {rumours.map((m) => (
+            <li class="bg-tarmac p-5" style={`border-left:6px solid ${edge(m.contract.league)}`} data-league={m.contract.league}>
+              <p class="flex items-center gap-3">
+                <TeamLogo team={teamName(m.contract.team)} size="xs" alt="" />
+                <span class="text-[13px] font-bold uppercase tracking-[0.12em] text-white/60">{leagueName(m.contract.league)} · {shortDate(m.date)}</span>
+              </p>
+              <p class="mt-3 text-2xl font-bold leading-tight">{m.contract.driver} <span class="font-medium text-white/70">to</span> {teamName(m.contract.team)}</p>
+              {m.contract.note && <p class="mt-2 text-[17px] text-white/80">{m.contract.note}</p>}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )}
+
+  <Seen kind="moves" />
+
+  <section class="plane bg-white text-ink">
+    <div class="max-w-6xl mx-auto px-5 py-14 md:py-20">
+      <h2 class="display text-5xl md:text-7xl mb-3">Every contract</h2>
+      <p class="text-xl font-medium mb-10 max-w-[52ch]">Who is signed where right now, until when, and on what release clause.</p>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+        {teams.map((t) => {
+          const href = teamHref(t.name);
+          const rows = [...t.sheet.mains, ...t.sheet.reserves, ...t.sheet.short];
+          return (
+            <article class="bg-chalk" data-league={t.league}>
+              <header class="relative overflow-hidden flex items-center gap-4 px-4 py-4 min-h-[76px]" style={`background:${teamColor(t.name)};color:${on(t.name) === 'ink' ? '#0a0a0a' : '#ffffff'}`}>
+                {/* The logo again, oversized and faint, as a livery mark bleeding off the right edge. */}
+                <LogoMark team={teamName(t.name)} on={teamColor(t.name)} height={120} ghost class="absolute -right-6 top-1/2 pointer-events-none max-w-[40%]" style="transform:translateY(-50%) rotate(-12deg);opacity:.14" />
+                <span class="relative shrink-0 w-[72px] flex justify-center"><LogoMark team={teamName(t.name)} on={teamColor(t.name)} height={44} class="max-w-[72px] drop-shadow-[0_2px_6px_rgba(0,0,0,0.25)]" /></span>
+                <div class="relative min-w-0">
+                  <h3 class="text-xl font-bold leading-tight">{href ? <a href={href} class="hover:underline underline-offset-4">{teamName(t.name)}</a> : teamName(t.name)}</h3>
+                  <p class="text-[14px] font-semibold opacity-80">{leagueName(t.league)} · Mains {t.sheet.mains.length}/{MAX.main} · Reserves {t.sheet.reserves.length}/{MAX.reserve}
+                    {t.sheet.mains.length < MAX.main && <span class="ml-1 text-[11px] font-bold uppercase tracking-[0.1em] px-1.5 py-0.5 bg-black text-white align-middle">Main seat open</span>}
+                  </p>
+                </div>
+              </header>
+              {rows.length === 0 && <p class="px-4 py-3 font-semibold">No drivers under contract.</p>}
+              <ul class="divide-y divide-black/15">
+                {rows.map(({ c, role, ext }) => {
+                  const dh = driverHref(c.driver);
+                  return (
+                    <li class="px-4 py-2.5">
+                      <p class="font-bold text-[17px] flex flex-wrap items-center gap-x-2">
+                        {dh ? <a href={dh} class="hover:underline underline-offset-4">{c.driver}</a> : c.driver}
+                        <span class="text-[13px] font-bold uppercase tracking-[0.1em] text-black/60">{roleLabel(role)}</span>
+                        {ext && <span class="text-[12px] font-bold bg-black text-white px-1.5 uppercase tracking-[0.1em]" title={`Extension signed ${shortDate(ext.signed)}`}>Extended</span>}
+                        {c.gardeningLeave?.some((r) => next && r >= next.round) && <span class="text-[12px] font-bold bg-flag-red text-ink px-1.5">Sits out R{c.gardeningLeave.join(', R')}</span>}
+                      </p>
+                      <p class="text-[15px] font-medium text-black/70">{termLabel(c, ext)}{c.loanFrom ? ` · from ${teamName(c.loanFrom)}` : ''} · {c.clause ? `Release clause: ${c.clause}` : 'No release clause'}{ext && (ext.clause ?? null) !== (c.clause ?? null) ? ` (Season ${ext.fromSeason}: ${ext.clause ?? 'none'})` : ''}</p>
+                    </li>
+                  );
+                })}
+                {t.sheet.future.map((c) => (
+                  <li class="px-4 py-2.5">
+                    <p class="font-bold text-[17px] flex flex-wrap items-center gap-x-2">{c.driver}<span class="text-[12px] font-bold bg-black text-white px-1.5 uppercase tracking-[0.1em]">Joins for Season {c.fromSeason}</span></p>
+                    <p class="text-[15px] font-medium text-black/70">{roleLabel(c.role)} · {termLabel(c)} · {c.clause ? `Release clause: ${c.clause}` : 'No release clause'}</p>
+                  </li>
+                ))}
+                {t.sheet.rumoured.map((c) => (
+                  <li class="px-4 py-2.5 hatch">
+                    <p class="font-bold text-[17px] flex flex-wrap items-center gap-x-2">{c.driver}<span class="text-[12px] font-bold bg-black text-white px-1.5 uppercase tracking-[0.1em]">Rumoured</span></p>
+                    <p class="text-[15px] font-medium text-black/70">{line(c)}</p>
+                  </li>
+                ))}
+              </ul>
+            </article>
+          );
+        })}
+      </div>
+    </div>
+  </section>
+  </div>
+
+  <div id="lineups" role="tabpanel" aria-labelledby="tab-lineups" hidden><Lineups /></div>
+</Layout>
+
+<style is:global>
+  .tf-switch > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } @media (min-width: 640px) { .tf-switch > div { grid-template-columns: repeat(2, 230px); } }
+  .tf-switch button { min-height: 58px; padding: .5rem; font-size: 1.125rem; font-weight: 700; line-height: 1.15; color: #fff; background: #2b2b2b; } .tf-switch button:hover { background: #3a3a3a; } .tf-switch button[aria-selected="true"] { background: #fff; color: #000; }
+  .tf-move { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .25rem .85rem; align-items: center; padding: .65rem 0; border-bottom: 1px solid rgb(0 0 0 / .18); } .tf-move[hidden] { display: none; }
+  .tf-move p { line-height: 1.25; } .tf-move b { font-size: 1.1875rem; font-weight: 700; } .tf-move a:hover { text-decoration: underline; text-underline-offset: 3px; } .tf-move p span { display: block; font-size: 1rem; color: rgb(0 0 0 / .72); }
+  .tf-move .tf-said { grid-column: 2 / -1; margin-top: .15rem; padding: .35rem .7rem; border-left: 5px solid #ff0000; background: #f1f1f1; font-weight: 600; }
+  .tf-tag { min-width: 3.1rem; padding: .15rem .5rem; border: 2px solid transparent; font-size: .9375rem; font-weight: 700; text-align: center; } .tf-tag.in { background: #000; color: #fff; } .tf-tag.out { border-color: #000; }
+</style>
+
+<script>
+  // The switch between the moves and next season's line-ups. #line-ups in the address opens the second one, so it can be shared.
+  const views = document.querySelectorAll<HTMLButtonElement>('[data-view]'), open = (v: string) => views.forEach((b) => { const on = b.dataset.view === v; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; document.getElementById(b.dataset.view!)!.hidden = !on; });
+  views.forEach((b, i) => { b.addEventListener('click', () => { open(b.dataset.view!); history.replaceState(null, '', b.dataset.view === 'lineups' ? '#line-ups' : location.pathname + location.search); }); b.addEventListener('keydown', (e) => { if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; const o = views[(i + 1) % views.length]; o.click(); o.focus(); }); });
+  const fromAddress = () => open(location.hash === '#line-ups' ? 'lineups' : 'moves'); addEventListener('hashchange', fromAddress); if (location.hash === '#line-ups') { fromAddress(); scrollTo({ top: 0, behavior: 'instant' }); }
+
+  const root = document.querySelector('[data-transfers]');
+  let all = false;
+  root?.querySelector<HTMLButtonElement>('[data-more]')?.addEventListener('click', (e) => {
+    all = true; (e.currentTarget as HTMLElement).remove();
+    root.querySelectorAll<HTMLElement>('[data-older]').forEach((d) => { d.dataset.older = ''; });
+    (root.querySelector<HTMLButtonElement>('[data-filter][aria-selected="true"]'))?.click();
+  });
+  const tabs = root?.querySelectorAll<HTMLButtonElement>('[data-filter]') ?? [];
+  tabs.forEach((tab) => tab.addEventListener('click', () => {
+    const f = tab.dataset.filter;
+    tabs.forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
+    root?.querySelectorAll<HTMLElement>('[data-day]').forEach((day) => {
+      let shown = 0;
+      day.querySelectorAll<HTMLElement>('[data-league]').forEach((row) => {
+        const on = f === 'ALL' || row.dataset.league === f;
+        row.hidden = !on; if (on) shown++;
+      });
+      day.hidden = shown === 0 || (!all && day.dataset.older === '1');
+    });
+  }));
+</script>

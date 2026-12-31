@@ -1,0 +1,14 @@
+---
+// Wrapping paper: snowflakes, tyres and the driver's own number, in tones of their team's colour.
+const { number = '26', tone = '#fff', strength = 0.2, id, scale = 1 } = Astro.props as { number?: string; tone?: string; strength?: number; id: string; scale?: number };
+const arm = 'M0 0V-22M0 -13l-6 -5M0 -13l6 -5M0 -18l-4 -4M0 -18l4 -4';
+const Flake = [0, 60, 120, 180, 240, 300];
+---
+<svg class="wp" aria-hidden="true"><defs><pattern id={id} width="180" height="180" patternUnits="userSpaceOnUse" patternTransform={`rotate(-14) scale(${scale})`}>
+  <g fill="none" stroke={tone} stroke-width="3.2" stroke-linecap="round" opacity={strength}>
+    {[[45, 45], [135, 135]].map(([x, y]) => <g transform={`translate(${x} ${y})`}>{Flake.map((a) => <path d={arm} transform={`rotate(${a})`} />)}</g>)}
+    <circle cx="0" cy="90" r="11" stroke-width="7" /><circle cx="180" cy="90" r="11" stroke-width="7" /><circle cx="90" cy="0" r="11" stroke-width="7" /><circle cx="90" cy="180" r="11" stroke-width="7" />
+  </g>
+  <g fill={tone} opacity={strength} font-family="var(--font-display)" font-weight="900" font-size="58" text-anchor="middle"><text x="135" y="65">{number}</text><text x="45" y="155">{number}</text></g>
+</pattern></defs><rect width="100%" height="100%" fill={`url(#${id})`} /></svg>
+<style>.wp { position: absolute; inset: 0; width: 100%; height: 100%; }</style>

@@ -1,0 +1,48 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Paper from '../../components/wrapped/Paper.astro';
+import Bow from '../../components/wrapped/Bow.astro';
+import Snow from '../../components/wrapped/Snow.astro';
+import { getWrapped, YEAR } from '../../lib/wrapped';
+const w = await getWrapped(), everyone = [...(w?.drivers ?? []), ...(w?.waiting ?? [])].sort((a, b) => a.name.localeCompare(b.name)), n = (x: number) => x.toLocaleString('en-GB');
+// Ribbon: red, or green where the box is already red, orange or pink.
+const light = (hex: string) => { const [r, g] = [1, 3].map((i) => parseInt(hex.slice(i, i + 2), 16)); return r > 150 && g < 120 ? '#15794a' : '#e00000'; };
+---
+<Layout title={`AFO Wrapped ${YEAR}`} description={`Your ${YEAR} in AFO: races, rivals and the moments that made it. Pick your name.`}>
+  <section class="xp relative overflow-hidden text-white"><Paper id="top" number={String(YEAR).slice(2)} strength={0.15} /><Snow back="#ffc9c9" /><div class="relative z-[1] max-w-6xl mx-auto px-5 pt-12 pb-32 md:pt-16 md:pb-40">
+    <h1 class="display text-[clamp(4.5rem,16vw,12rem)]">AFO Wrapped</h1>
+    {w && <p class="mt-6 max-w-[40ch] text-xl md:text-2xl font-semibold leading-snug">{w.league.drivers} drivers, {w.league.races} races and {n(w.league.laps)} laps. That was {YEAR}. There's a present here for each of you.</p>}
+  </div></section>
+  <section class="bg-paper text-ink"><div class="max-w-6xl mx-auto px-5 py-12 md:py-16">
+    {!w && <p class="font-bold">Wrapped isn't available right now. Check back soon.</p>}
+    {w && <>
+      <label for="who" class="display block text-[clamp(2.75rem,7vw,5rem)]">Which driver are you?</label>
+      <input id="who" type="search" autocomplete="off" placeholder="Type your name" class="mt-5 w-full max-w-xl border-4 border-black bg-white px-4 py-3 text-xl font-medium" />
+      <ul class="mt-10 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-3 gap-y-10 sm:gap-x-5 pt-8" data-list>
+        {everyone.map((d, i) => <li data-name={`${d.name} ${d.team} ${d.number}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()}>
+          <a href={`/wrapped/${d.id}`} class="xg group" style={`--team:${d.color};--rib:${light(d.color)}`}>
+            <span class="xb"><span class="xr" aria-hidden="true"></span><Bow color={light(d.color)} class="xbow" /><img src={d.helmet.small} alt="" width="358" height="400" loading={i < 10 ? 'eager' : 'lazy'} decoding="async" /></span>
+            <span class="xt display group-hover:underline">{d.name}</span>
+          </a></li>)}
+      </ul>
+      <p class="mt-8 text-lg font-bold" data-none hidden>No one by that name yet. Try your surname, or just your number.</p>
+      <p class="mt-10 max-w-[70ch] text-[15px] font-medium text-black/70">Results cover Season 3, Season 4 and Season 5 up to the winter break. Laps are from the race servers since 4 March.</p>
+    </>}
+  </div></section>
+</Layout>
+<style>
+  .xp { background: radial-gradient(110% 90% at 70% 10%, #ee0000, #b00000); }
+  .xg { display: flex; height: 100%; flex-direction: column; }
+  /* Each driver is a box in their team's colour, with their helmet as the label */
+  .xb { position: relative; display: block; background: var(--team); aspect-ratio: 1 / 1.02; margin: 0 6px; } .xb::before { content: ''; position: absolute; left: -6px; right: -6px; top: 0; height: 13%; background: var(--team); filter: brightness(.84); z-index: 1; }
+  .xr { position: absolute; z-index: 1; top: 0; bottom: 0; left: 50%; width: 17%; transform: translateX(-50%); background: var(--rib); opacity: .92; }
+  .xb :global(.xbow) { position: absolute; z-index: 2; left: 50%; top: 0; width: 52%; transform: translate(-50%, -62%); filter: drop-shadow(0 2px 2px rgb(0 0 0 / .25)); transition: transform .2s; }
+  .xg:hover .xb :global(.xbow) { transform: translate(-50%, -78%) rotate(-5deg); }
+  .xb img { position: absolute; z-index: 3; left: 50%; bottom: 4%; height: 78%; width: auto; max-width: 92%; object-fit: contain; transform: translateX(-50%); filter: drop-shadow(0 6px 8px rgb(0 0 0 / .4)); }
+  .xt { flex: 1; background: #000; color: #fff; padding: .7rem .75rem .75rem; font-size: 1.625rem; line-height: 1; text-decoration-thickness: 3px; text-underline-offset: 4px; }
+</style>
+<script>
+  const q = document.querySelector<HTMLInputElement>('#who'), items = [...document.querySelectorAll<HTMLElement>('[data-list] li')], none = document.querySelector<HTMLElement>('[data-none]');
+  q?.addEventListener('input', () => { const v = q.value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(); let n = 0; items.forEach((li) => { const on = v.split(/\s+/).every((w) => li.dataset.name!.includes(w)); li.hidden = !on; if (on) n++; }); none!.hidden = n > 0; });
+  q?.addEventListener('keydown', (e) => { if (e.key !== 'Enter') return; const on = items.filter((li) => !li.hidden); if (on.length === 1) on[0].querySelector('a')!.click(); });
+</script>

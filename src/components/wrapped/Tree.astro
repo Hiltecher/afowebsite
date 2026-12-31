@@ -1,0 +1,25 @@
+---
+// One bauble for every race, in order from the top. The tree stands in a tyre.
+import type { Mark } from '../../lib/wrapped';
+const { marks, color, label } = Astro.props as { marks: Mark[]; color: string; label: string };
+const half = (y: number) => 14 + (y - 78) * 0.42; // how wide the tree is at this height
+const n = marks.length, rows: number[] = [];
+const R = n > 24 ? 12.5 : n > 12 ? 15 : n > 5 ? 18 : 22, gap = R * 2.9;
+for (let y = 128, left = n; left > 0 && y < 470; y += R * 2.75) { const fit = Math.max(1, Math.floor((half(y) * 2 - R * 2) / gap) + 1), take = Math.min(left, fit); rows.push(take); left -= take; }
+// Few races: spread the rows down the whole tree.
+const step = Math.max(R * 2.75, Math.min(96, 330 / Math.max(1, rows.length)));
+let i = 0;
+const balls = rows.flatMap((k, row) => { const y = 132 + row * step, w = Math.max(0, half(y) * 2 - R * 3), s = k > 1 ? Math.min(w / (k - 1), gap * 1.5) : 0; return Array.from({ length: k }, (_, c) => ({ x: 200 + (k > 1 ? -((k - 1) * s) / 2 + c * s : (row % 2 ? -1 : 1) * Math.min(26, w / 4)), y: y + (c % 2 ? 7 : 0), m: marks[i], i: i++ })); });
+const fill = { win: '#ffd500', podium: '#e9eef2', top10: color, race: '#e00000' } as const;
+---
+<svg class="tree" viewBox="8 8 384 548" role="img" aria-label={label}>
+  <rect x="180" y="470" width="40" height="56" fill="#5b3420" />
+  {[[330, 482, 186], [240, 398, 152], [158, 306, 116], [78, 214, 80]].map(([t, b, w], k) => <g>
+    <path d={`M200 ${t - 14}L${200 + w} ${b}q-${w * 0.2} 16-${w * 0.4} 2q-${w * 0.2} 18-${w * 0.4} 2q-${w * 0.2} 16-${w * 0.4} 0q-${w * 0.2} 16-${w * 0.4} -2q-${w * 0.2} 14-${w * 0.4} -2z`} fill={k % 2 ? '#15794a' : '#106339'} />
+    <path d={`M200 ${t - 14}L${200 - w} ${b}q${w * 0.2} 16 ${w * 0.4} 2q${w * 0.16} 14 ${w * 0.32} 0z`} fill="#000" opacity=".16" />
+  </g>)}
+  <path d="M200 14l12.6 27.6 30 3.4-22.400 20.400 6.200 29.800-26.400-15-26.400 15 6.200-29.800-22.400-20.400 30-3.400z" fill="#ffd500" />
+  <ellipse cx="200" cy="528" rx="86" ry="25" fill="#1c1c1e" /><ellipse cx="200" cy="521" rx="86" ry="25" fill="#2d2d31" /><ellipse cx="200" cy="521" rx="64" ry="16" fill="none" stroke="#ff0000" stroke-width="4" /><ellipse cx="200" cy="521" rx="40" ry="10" fill="#111" />
+  <rect x="184" y="470" width="32" height="52" fill="#6b3f28" />
+  {balls.map((b) => <g class="ball" style={`--i:${b.i}`}><rect x={b.x - 3} y={b.y - R - 5} width="6" height="7" fill="#c9a227" /><circle cx={b.x} cy={b.y} r={R} fill={fill[b.m]} stroke="#04120c" stroke-opacity=".35" stroke-width="2" /><path d={`M${b.x - R * 0.55} ${b.y - R * 0.1}a${R * 0.6} ${R * 0.6} 0 0 1 ${R * 0.5} ${-R * 0.5}`} stroke="#fff" stroke-width={R * 0.18} stroke-linecap="round" fill="none" opacity=".75" /></g>)}
+</svg>

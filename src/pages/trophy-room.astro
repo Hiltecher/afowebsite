@@ -1,0 +1,166 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Trophy from '../components/Trophy.astro';
+import { Image } from 'astro:assets';
+import jaap from '../assets/seasons/jaap-wagenvoort.jpg';
+import { getLeagueRecords, getLeague1, slug, type DriverRecord } from '../lib/sheet';
+import { getProfiles } from '../lib/profiles';
+import { getHistory } from '../lib/history';
+import { helmetOf } from '../lib/helmets';
+import { SEASON } from '../lib/contracts';
+
+const [records, history, profiles, l1] = await Promise.all([getLeagueRecords(), getHistory(), getProfiles(), getLeague1()]);
+const byId = new Map((profiles?.drivers ?? []).map((d) => [d.id, d]));
+const seasons = (history?.seasons ?? []).filter((s) => s.drivers[0]);
+const reigning = seasons[seasons.length - 1];
+const champ = reigning?.drivers[0];
+const titles = champ ? seasons.filter((s) => s.drivers[0].name === champ.name).length : 0;
+// Titles won back to back, ending with the reigning champion's latest.
+let streak = 0;
+for (let i = seasons.length - 1; i >= 0 && seasons[i].drivers[0].name === champ?.name; i--) streak++;
+const word = (n: number) => ['', 'one', 'two', 'three', 'four', 'five', 'six'][n] ?? String(n);
+const leader = l1?.drivers[0], leadTeam = l1?.teams[0];
+const url = (name: string) => (byId.has(slug(name)) ? `/drivers/${slug(name)}` : (history?.drivers ?? []).some((d) => d.legend && d.id === slug(name)) ? `/history/drivers/${slug(name)}` : null);
+
+type Row = { name: string; value: string; rank: number };
+// Everyone with at least one win / podium; ties share a rank (1, 2, 2, 4).
+const ranked = (rows: { name: string; value: string; score: number }[]): Row[] => {
+  let shown = 0;
+  return rows.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name)).map((r, i, all) => { if (i === 0 || r.score !== all[i - 1].score) shown = i + 1; return { name: r.name, value: r.value, rank: shown }; });
+};
+const boardsFor = (rows: DriverRecord[], min: number) => [
+  { title: 'Most wins', unit: 'wins', rows: ranked(rows.filter((d) => d.wins > 0).map((d) => ({ name: d.name, value: String(d.wins), score: d.wins }))) },
+  { title: 'Most podiums', unit: 'podiums', rows: ranked(rows.filter((d) => d.podiums > 0).map((d) => ({ name: d.name, value: String(d.podiums), score: d.podiums }))) },
+  { title: 'Best win rate', unit: `of races won, ${min} or more starts`, rows: ranked(rows.filter((d) => d.wins > 0 && d.races >= min).map((d) => ({ name: d.name, value: `${Math.round((d.wins / d.races) * 100)}%`, score: Math.round((d.wins / d.races) * 1000) }))) },
+];
+const TOP = 5;
+// League 2 only has this season so far, so its win-rate bar is lower than the all-time 10 races.
+const scopes = records ? [
+  { key: 'all', label: 'All leagues', note: 'Both leagues, every season.', boards: boardsFor(records.all, 10) },
+  { key: 'L1', label: 'League 1', note: 'League 1 results from every season.', boards: boardsFor(records.L1, 10) },
+  { key: 'L2', label: 'League 2', note: 'League 2 began in Season 5, so these records cover this season only.', boards: boardsFor(records.L2, 3) },
+] : [];
+const face = (name: string) => { const d = byId.get(slug(name)); return d ? helmetOf(d).small : null; };
+---
+
+<Layout title="Trophy Room" description="Every Assetto Formula Open champion, and every driver with a race win or a podium.">
+  <div class="room text-white">
+    <section class="relative overflow-hidden">
+      <div class="beam" aria-hidden="true"></div>
+      <div class="relative max-w-6xl mx-auto px-5 pt-12 md:pt-16 grid grid-cols-1 md:grid-cols-12 gap-x-10 items-end">
+        <div class="md:col-span-7 pb-8 md:pb-24 self-center">
+          <h1 class="display text-[clamp(4.5rem,13vw,10rem)] text-[#f0c25a]">Trophy Room</h1>
+          {champ && (
+            <div class="mt-8 md:mt-12">
+              <p class="text-xl md:text-2xl font-semibold text-white/75">Reigning champion</p>
+              <p class="display text-5xl md:text-7xl mt-1">{url(champ.name) ? <a href={url(champ.name)!} class="hover:underline decoration-4 underline-offset-8">{champ.name}</a> : champ.name}</p>
+              <p class="mt-4 text-xl font-medium max-w-[38ch] leading-snug text-white/85">{streak > 1 ? `${word(streak)[0].toUpperCase()}${word(streak).slice(1)} titles in a row, the last of them` : titles > 1 ? `${titles} titles, the last of them` : 'Won the title'} in Season {reigning.season} with {champ.team}, on {champ.pts} points.</p>
+            </div>
+          )}
+        </div>
+        {champ && <div class="md:col-span-5 max-w-[17rem] sm:max-w-[21rem] md:max-w-none mx-auto w-full -mb-[6.5%]"><Trophy top={`Season ${reigning.season} champion`} name={champ.name} sub={champ.team} eager /></div>}
+      </div>
+      <div class="ledge" aria-hidden="true"></div>
+    </section>
+
+    {seasons.length > 0 && (
+      <section class="max-w-6xl mx-auto px-5 pt-20 md:pt-28">
+        <h2 class="display text-[clamp(3.5rem,8vw,6rem)]">The cabinet</h2>
+        <p class="mt-3 text-xl font-medium text-white/75 max-w-[48ch]">Gold for the drivers' championship, silver for the constructors'.</p>
+        <ol class="mt-10 md:mt-14 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-14">
+          {seasons.map((s) => (
+            <li class="case">
+              <div class="grid grid-cols-2 items-end">
+                <Trophy small top={`Season ${s.season}`} name={s.drivers[0].name.split(' ').slice(1).join(' ') || s.drivers[0].name} />
+                {s.teams[0] && <Trophy small kind="teams" top={`Season ${s.season}`} name={s.teams[0].name} />}
+              </div>
+              <div class="shelf" aria-hidden="true"></div>
+              <h3 class="display text-3xl mt-5">Season {s.season}</h3>
+              <p class="mt-2 text-lg leading-snug"><span class="font-bold">{url(s.drivers[0].name) ? <a href={url(s.drivers[0].name)!} class="underline decoration-white/30 hover:decoration-white decoration-2 underline-offset-4">{s.drivers[0].name}</a> : s.drivers[0].name}</span><span class="block text-white/70 font-medium text-[16px]">{s.drivers[0].team}, {s.drivers[0].pts} points</span></p>
+              {s.teams[0] && <p class="mt-3 text-lg leading-snug"><span class="font-bold">{s.teams[0].name}</span><span class="block text-white/70 font-medium text-[16px]">Constructors' champions, {s.teams[0].pts} points</span></p>}
+            </li>
+          ))}
+        </ol>
+        <div class="mt-16 md:mt-20 grid grid-cols-1 md:grid-cols-[minmax(0,15rem)_1fr] gap-x-12 gap-y-6 items-center border-t border-white/15 pt-10">
+          <div class="overflow-hidden max-w-[13rem] mx-auto md:mx-0 aspect-[8/4.2] flex items-end"><Trophy small kind="empty" top={`Season ${SEASON}`} name="Your name" class="w-full" /></div>
+          <div>
+            <h3 class="display text-4xl md:text-5xl">Season {SEASON} is still to be won</h3>
+            {leader && leadTeam && leader.pts > 0 && <p class="mt-3 text-xl font-medium text-white/80 max-w-[52ch] leading-snug">{leader.name} leads League 1 on {leader.pts} points, and {leadTeam.name} lead the constructors on {leadTeam.pts}. <a href="/standings" class="underline decoration-2 underline-offset-4 whitespace-nowrap">See the standings</a></p>}
+          </div>
+        </div>
+      </section>
+    )}
+
+    <section class="relative mt-20 md:mt-28">
+      <Image src={jaap} alt="Jaap Wagenvoort's dark red Sonny GP car, number 1, in Season 3" widths={[768, 1280, 1920]} sizes="100vw" format="webp" quality={65} loading="lazy" class="w-full aspect-[4/3] md:aspect-[21/9] object-cover object-[60%_55%]" />
+      <div class="absolute inset-0 bg-gradient-to-t from-[#0d0a06] via-transparent to-[#0d0a06]/60" aria-hidden="true"></div>
+      <p class="absolute bottom-0 inset-x-0 max-w-6xl mx-auto px-5 pb-6 text-lg font-medium">The number 1 on the wing: Jaap Wagenvoort defending his title for Sonny GP in Season 3.</p>
+    </section>
+
+    {records && (
+      <section class="max-w-6xl mx-auto px-5 pt-20 pb-24 md:pt-28 md:pb-32" data-trophies>
+        <div class="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
+          <h2 class="display text-[clamp(3.5rem,8vw,6rem)]">Honours board</h2>
+          <div class="flex flex-wrap gap-x-6" role="tablist" aria-label="Records for">
+            {scopes.map((sc, i) => <button type="button" role="tab" data-scope={sc.key} aria-selected={i === 0 ? 'true' : 'false'} class="board-tab">{sc.label}</button>)}
+          </div>
+        </div>
+        {scopes.map((sc, idx) => (
+          <div data-league-panel={sc.key} hidden={idx !== 0}>
+            <p class="mt-3 text-xl font-medium text-white/75">{sc.note}</p>
+            <div class="mt-10 grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+              {sc.boards.map((b) => (
+                <div class="board">
+                  <h3 class="display text-4xl">{b.title}</h3>
+                  {b.rows.length === 0 && <p class="mt-4 text-[17px] font-medium text-white/70">No one qualifies yet.</p>}
+                  {b.rows[0] && (
+                    <div class="flex items-end justify-between gap-3 mt-4 pb-5 border-b border-[#f0c25a]/50">
+                      <div class="min-w-0">
+                        <p class="num text-8xl text-[#f0c25a] !leading-[.85]">{b.rows[0].value}</p>
+                        <p class="mt-2 text-xl font-bold leading-tight">{url(b.rows[0].name) ? <a href={url(b.rows[0].name)!} class="hover:underline decoration-2 underline-offset-4">{b.rows[0].name}</a> : b.rows[0].name}</p>
+                        <p class="text-[15px] font-medium text-white/70">{b.unit}</p>
+                      </div>
+                      {face(b.rows[0].name) && <img src={face(b.rows[0].name)!} alt="" width="104" height="116" loading="lazy" class="w-[104px] h-[116px] object-contain shrink-0" />}
+                    </div>
+                  )}
+                  <ol>{b.rows.slice(1, TOP).map((r) => <li class="honour"><span>{r.rank}</span>{url(r.name) ? <a href={url(r.name)!}>{r.name}</a> : <b>{r.name}</b>}<strong>{r.value}</strong></li>)}</ol>
+                  {b.rows.length > TOP && (
+                    <details class="group">
+                      <summary class="cursor-pointer list-none mt-4 font-semibold underline decoration-2 underline-offset-4 [&::-webkit-details-marker]:hidden"><span class="group-open:hidden">Show all {b.rows.length}</span><span class="hidden group-open:inline">Show fewer</span></summary>
+                      <ol class="mt-3">{b.rows.slice(TOP).map((r) => <li class="honour"><span>{r.rank}</span>{url(r.name) ? <a href={url(r.name)!}>{r.name}</a> : <b>{r.name}</b>}<strong>{r.value}</strong></li>)}</ol>
+                    </details>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </section>
+    )}
+    {!records && <p class="max-w-6xl mx-auto px-5 py-20 text-xl font-semibold">Records are not available right now. Check back soon.</p>}
+  </div>
+</Layout>
+
+<style>
+  .room { background: #0d0a06 radial-gradient(120% 60rem at 72% -8rem, #4a3512 0%, #21170a 38%, transparent 72%) no-repeat; }
+  .beam { position: absolute; top: -6rem; right: max(-4rem, calc(50vw - 38rem)); width: 38rem; height: 62rem; background: linear-gradient(to bottom, rgb(255 214 130 / .3), transparent 80%); clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%); filter: blur(22px); pointer-events: none; }
+  .ledge { position: relative; z-index: -0; height: 58px; background: linear-gradient(#3a2b14, #17110a); border-top: 2px solid #8a6a2c; }
+  .case > div:first-child { background: radial-gradient(70% 62% at 50% 38%, rgb(255 208 120 / .2), transparent 100%); padding-inline: 2%; }
+  .shelf { height: 12px; margin-top: -3.2%; background: linear-gradient(#5c4520, #20170b); border-top: 1px solid #a07c36; }
+  .board { background: #17120b; border-top: 5px solid #f0c25a; padding: 1.5rem; }
+  .board-tab { font-size: 1.125rem; font-weight: 700; padding: .35rem 0; border-bottom: 5px solid transparent; color: rgb(255 255 255 / .65); cursor: pointer; }
+  .board-tab[aria-selected="true"] { color: #fff; border-color: #f0c25a; } .board-tab:hover { color: #fff; }
+  .honour { display: flex; align-items: baseline; gap: .75rem; padding: .6rem 0; border-bottom: 1px solid rgb(255 255 255 / .13); font-size: 1.0625rem; }
+  .honour span { width: 2rem; color: rgb(255 255 255 / .65); } .honour span, .honour strong { font-family: var(--font-display); font-weight: 800; font-size: 1.5rem; line-height: 1; }
+  .honour a, .honour b { font-weight: 700; } .honour a:hover { text-decoration: underline; text-underline-offset: 4px; } .honour strong { margin-left: auto; }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-trophies]').forEach((root) => {
+    const tabs = root.querySelectorAll<HTMLButtonElement>('[data-scope]'), panels = root.querySelectorAll<HTMLElement>('[data-league-panel]');
+    const show = (key: string) => { panels.forEach((p) => { p.hidden = p.dataset.leaguePanel !== key; }); tabs.forEach((t) => t.setAttribute('aria-selected', String(t.dataset.scope === key))); };
+    tabs.forEach((t) => t.addEventListener('click', () => { show(t.dataset.scope!); history.replaceState(null, '', `#${t.dataset.scope}`); }));
+    // Deep link: /trophy-room#L2 opens the League 2 view.
+    if (['all', 'L1', 'L2'].includes(location.hash.slice(1))) { show(location.hash.slice(1)); root.scrollIntoView(); }
+  });
+</script>

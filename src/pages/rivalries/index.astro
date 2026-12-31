@@ -1,0 +1,90 @@
+---
+// Rivalries: the belts and the call-outs from the Motorhome, the driver rivalries the results show by themselves, any two drivers against each other,
+// and the team rivalries written up in src/data/rivalries.json.
+import Layout from '../../layouts/Layout.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import TeamLogo from '../../components/TeamLogo.astro';
+import RivalryBar from '../../components/RivalryBar.astro';
+import Seen from '../../components/hub/Seen.astro';
+import Look from '../../components/hub/Look.astro';
+import Duel from '../../components/hub/Duel.astro';
+import Picker from '../../components/hub/Picker.astro';
+import { driverRivalries, pickerData, rivalKey, type Who } from '../../lib/driver-rivals';
+import { hubMode } from '../../lib/hub/art';
+import { photos } from '../../lib/photos';
+import { getProfiles } from '../../lib/profiles';
+import { getRivalries, TIERS } from '../../lib/rivalries';
+import { getTeamRaceLog } from '../../lib/sheet';
+import { SEASON } from '../../lib/contracts';
+
+const [rivalries, log, profiles] = await Promise.all([getRivalries(), getTeamRaceLog(), getProfiles()]);
+const racing = (profiles?.drivers ?? []).filter((d) => d.team), people = new Map(racing.map((d) => [rivalKey(d.name), d]));
+const who: Who[] = racing.map((d) => { const e = d.entries.find((x) => x.league === d.league); return { key: rivalKey(d.name), name: d.name, team: d.team, league: d.league, pos: e?.pos ?? null, pts: e?.pts ?? 0 }; });
+const duels = (['L1', 'L2'] as const).map((l) => ({ league: l, list: log ? driverRivalries(log, who, l, SEASON) : [] })).filter((x) => x.list.length);
+const top = duels[0]?.list[0], order = (t: string) => TIERS.findIndex((x) => x.key === t);
+const teams = [...(rivalries ?? [])].sort((x, y) => order(x.tier) - order(y.tier) || (x.best ?? 99) - (y.best ?? 99)), now = teams.filter((r) => r.status === 'active' && r.tier !== 'paper'), rest = teams.filter((r) => !now.includes(r));
+---
+
+<Layout title="Rivalries" description={`Who is fighting whom in Assetto Formula Open: ${hubMode === 'open' ? 'the belts, the call-outs, ' : ''}the closest drivers and the great team rivalries.`}>
+  <PageHeader photo={photos.istanbul} intro="Who is fighting whom, and who has the upper hand." title="Rivalries" tone="black" />
+  <Look />
+  <Seen kind="belts" />
+  <Seen kind="calls" past />
+
+  {duels.length > 0 && (
+    <section class="bg-white text-ink">
+      <div class="max-w-6xl mx-auto px-5 py-14 md:py-20">
+        <h2 class="display text-5xl md:text-7xl">Too close to call</h2>
+        <p class="mt-4 text-xl font-medium max-w-[52ch] text-black/75">The drivers who keep finding each other on track. The number is how often each has finished ahead this season.</p>
+        {duels.map((x) => (
+          <Fragment>
+            <h3 class="rv-lg" style={`--lg:${x.league === 'L1' ? '#ff0000' : '#00ffb7'}`}>{x.league === 'L1' ? 'League 1' : 'League 2'}</h3>
+            <div class="rv-row" tabindex="0" role="group" aria-label={`${x.league === 'L1' ? 'League 1' : 'League 2'} driver rivalries`}>{x.list.map((r) => <Duel r={r} people={people} />)}</div>
+          </Fragment>
+        ))}
+      </div>
+    </section>
+  )}
+
+  {log && who.length > 1 && hubMode !== 'off' && (
+    <section class="bg-chalk text-ink">
+      <div class="max-w-6xl mx-auto px-5 py-14 md:py-20">
+        <h2 class="display text-5xl md:text-7xl">Any two drivers</h2>
+        <p class="mt-4 mb-7 text-xl font-medium max-w-[52ch] text-black/75">Pick two and see how it has gone every time they raced, back to Season 1.</p>
+        <Picker data={pickerData(log, who)} first={top && [top.a.key, top.b.key]} />
+      </div>
+    </section>
+  )}
+
+  <section class="bg-ink text-white">
+    <div class="max-w-6xl mx-auto px-5 py-14 md:py-20">
+      <h2 class="display text-5xl md:text-7xl">Team against team</h2>
+      {!rivalries && <p class="mt-6 text-xl font-semibold">The team rivalries are not available right now. Check back soon.</p>}
+      {rivalries && <p class="mt-4 text-xl font-medium max-w-[52ch] text-white/80">The feuds that run through whole seasons. Open one for the full story.</p>}
+      {[{ list: now }, { list: rest, fold: true }].filter((g) => g.list.length).map((g) => {
+        const cards = (
+          <ul class="grid grid-cols-1 lg:grid-cols-2 gap-5 mt-8">
+            {g.list.map((r) => (
+              <li><a href={`/rivalries/${r.id}`} class="rt group">
+                <span class="rt-top">
+                  {[r.a, r.b].map((t, i) => <span class:list={['rt-side', i && 'b']} style={`background:${t.color}`}><TeamLogo team={t.name} size="sm" alt={t.name} /></span>)}
+                  <span class="rt-score num">{r.score.meetings.length ? `${r.score.a}–${r.score.b}` : 'VS'}</span>
+                </span>
+                <RivalryBar r={r} />
+                <span class="rt-text"><b class="display">{r.title}</b><span>{r.a.name} against {r.b.name}</span><small>{r.tagline}</small></span>
+              </a></li>
+            ))}
+          </ul>
+        );
+        return g.fold ? <details class="mt-8"><summary class="inline-flex items-center min-h-11 cursor-pointer text-lg font-semibold underline underline-offset-4 decoration-2">Quieter ones, and teams in different leagues ({g.list.length})</summary>{cards}</details> : cards;
+      })}
+    </div>
+  </section>
+</Layout>
+<style>
+  .rv-lg { margin: 2.75rem 0 1.25rem; padding-left: .8rem; border-left: 8px solid var(--lg); font-size: 1.5rem; font-weight: 700; line-height: 1.2; }
+  /* Side by side on a computer; on a phone they slide, with the next one peeking in. */
+  .rv-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2.5rem 1.5rem; } @media (max-width: 767px) { .rv-row { display: flex; gap: 1rem; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-left: 1.25rem; margin-inline: -1.25rem; padding-inline: 1.25rem; scrollbar-width: none; } .rv-row::-webkit-scrollbar { display: none; } .rv-row > :global(.dr) { flex: 0 0 86%; scroll-snap-align: start; } }
+  .rt { display: block; height: 100%; background: #161616; } .rt:hover b { text-decoration: underline; text-decoration-thickness: 4px; text-underline-offset: 4px; } .rt-top { position: relative; display: grid; grid-template-columns: 1fr 1fr; } .rt-side { display: grid; place-items: center start; padding: 1.1rem 1.25rem; min-height: 6.25rem; } .rt-side.b { place-items: center end; }
+  .rt-score { position: absolute; left: 50%; top: 50%; translate: -50% -50%; padding: .35rem .8rem .3rem; background: #000; color: #fff; font-size: 2.5rem; white-space: nowrap; } .rt-text { display: block; padding: 1.1rem 1.25rem 1.35rem; } .rt-text b { display: block; font-size: 2.25rem; line-height: .95; } .rt-text > span { display: block; margin-top: .5rem; font-weight: 600; } .rt-text small { display: block; margin-top: .35rem; font-size: 1.0625rem; line-height: 1.4; color: #d0d0d0; }
+</style>

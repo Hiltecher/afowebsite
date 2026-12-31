@@ -1,0 +1,38 @@
+---
+// Second, first, third: helmets on steps in their team colours.
+import type { ResultRow } from '../lib/sheet';
+import { slug } from '../lib/sheet';
+import { canon, type Feats } from '../lib/podium';
+import { textOn } from '../lib/profiles';
+const { rows, face, has, feats = {} } = Astro.props as { rows: ResultRow[]; face: (r: ResultRow) => string; has: (name: string) => boolean; feats?: Feats };
+const three = [1, 2, 3].map((p) => rows.find((r) => r.pos === p)).filter((r): r is ResultRow => !!r);
+---
+<ol class="podium">
+  {three.map((r) => (
+    <li class={`p${r.pos}`}>
+      <img src={face(r)} alt="" width="132" height="147" loading="lazy" decoding="async" />
+      <div class="step" style={`--c:${r.color};color:${textOn(r.color) === 'ink' ? '#000' : '#fff'}`}>
+        <span class="place">{r.pos}</span>
+        <span class="who">{has(r.name) ? <a href={`/drivers/${slug(r.name)}`}>{r.name}</a> : r.name}</span>
+        <span class="team">{r.team}</span>
+        <span class="pts">{r.points} pts</span>
+        {(feats[canon(r.name)] ?? []).map((f) => <span class="feat">{f}</span>)}
+      </div>
+    </li>
+  ))}
+</ol>
+<style>
+  .podium { display: grid; grid-template-columns: 1fr 1.12fr 1fr; align-items: end; gap: 6px; }
+  li { display: flex; flex-direction: column; align-items: center; min-width: 0; order: 2; }
+  .p2 { order: 1; } .p3 { order: 3; }
+  img { width: min(74%, 132px); height: auto; margin-bottom: -10px; position: relative; z-index: 1; }
+  .p1 img { width: min(84%, 156px); }
+  .step { width: 100%; background: var(--c); box-shadow: inset 0 0 0 1px rgb(128 128 128 / .35); padding: 18px 12px 14px; display: flex; flex-direction: column; min-height: 214px; }
+  .p1 .step { min-height: 280px; } .p3 .step { min-height: 176px; }
+  .place { font-family: var(--font-display); font-weight: 900; font-size: 4.25rem; line-height: .85; } .p1 .place { font-size: 6.5rem; }
+  .who { font-weight: 700; font-size: 1.125rem; line-height: 1.15; margin-top: .5rem; overflow-wrap: break-word; } .p1 .who { font-size: 1.375rem; }
+  .who a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .team, .pts { font-size: .9375rem; font-weight: 500; line-height: 1.3; }
+  .feat { align-self: flex-start; background: #000; color: #fff; font-weight: 700; font-size: .8125rem; line-height: 1.2; padding: 3px 8px; margin-top: .45rem; }
+  @media (max-width: 520px) { .podium { gap: 3px; } .step { padding: 14px 8px 10px; } .who, .p1 .who { font-size: 1rem; } .team, .pts { font-size: .8125rem; } .place { font-size: 3.25rem; } .p1 .place { font-size: 4.75rem; } .feat { font-size: .75rem; padding: 3px 6px; } }
+</style>

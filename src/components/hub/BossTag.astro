@@ -1,0 +1,17 @@
+---
+// What kind of boss a team has, in a word or two, for a driver who is choosing where to sign: patient, ruthless or in between.
+// It comes from what the boss has told the press, so there is nothing to see until they have spoken. The whole bar is on the team's page.
+import '../../styles/boss-tag.css';
+import { hubApi, hubMode } from '../../lib/hub/art';
+const { team, lead = 'Boss: ', to } = Astro.props as { team: string; /** What goes in front of it. */ lead?: string; to?: string };
+const As = to ? 'a' : 'span';
+---
+{hubMode !== 'off' && <As class="bt" href={to} data-boss-tag={team} data-lead={lead} data-api={hubApi} data-mode={hubMode} hidden />}
+<script>
+  import { bossTag, everyone, onSite } from '../../scripts/hub';
+  const all = [...document.querySelectorAll<HTMLElement>('[data-boss-tag]')];
+  if (all.length && (all[0].dataset.mode === 'open' || !onSite())) (async () => {
+    const p = await everyone(all[0].dataset.api!, all[0].dataset.mode!); if (!p) return;
+    for (const s of all) { const m = p.bosses.find((x) => x.team === s.dataset.bossTag); if (m) { bossTag(m, s.dataset.lead, s); s.hidden = false; } }
+  })();
+</script>

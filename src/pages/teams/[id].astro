@@ -1,0 +1,177 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { Image } from 'astro:assets';
+import BigStats from '../../components/BigStats.astro';
+import Facts from '../../components/Facts.astro';
+import MarkKey from '../../components/MarkKey.astro';
+import SeasonTable from '../../components/directory/SeasonTable.astro';
+import CarStage from '../../components/directory/CarStage.astro';
+import DriverCard from '../../components/directory/DriverCard.astro';
+import { hasStarted } from '../../lib/profiles';
+import { helmetOf, pairOf, surname } from '../../lib/helmets';
+import { longest, teamCareer } from '../../lib/careers';
+import { canon } from '../../lib/elo';
+import { SEASON } from '../../lib/contracts';
+import { getProfiles, ordinal } from '../../lib/profiles';
+import TeamLogo from '../../components/TeamLogo.astro';
+import Contracts from '../../components/Contracts.astro';
+import { teamSheet } from '../../lib/contracts';
+import FormChips from '../../components/FormChips.astro';
+import BossTag from '../../components/hub/BossTag.astro';
+import BossSays from '../../components/hub/BossSays.astro';
+import CarCard from '../../components/CarCard.astro';
+import { isOpen, teamCars } from '../../lib/garage';
+import { raceCars } from '../../lib/carshots';
+import { getRivalries, perspective } from '../../lib/rivalries';
+
+export async function getStaticPaths() {
+  const data = await getProfiles();
+  const everyone = Object.fromEntries((data?.drivers ?? []).map((d) => [canon(d.name), { id: d.id, name: d.name, entries: d.entries }]));
+  return (data?.teams ?? []).map((team) => ({ params: { id: team.id }, props: { team, everyone } }));
+}
+const { team, everyone } = Astro.props;
+const l1 = team.league === 'L1';
+const ink = team.textOn === 'ink';
+const sheet = teamSheet(team.name);
+const raced = raceCars(team);
+const cars = isOpen ? teamCars(team.name) : [];
+const contractRows = [...sheet.mains, ...sheet.reserves, ...sheet.short, ...sheet.future.map((c) => ({ c, role: c.role, joins: true }))];
+const rivalries = ((await getRivalries()) ?? []).filter((r) => r.a.id === team.id || r.b.id === team.id);
+const run = await teamCareer(team);
+const T = run?.totals;
+// This season's race drivers. Their helmets are in the hero until the team's cars have been drawn.
+const shown = pairOf(team, hasStarted);
+const plain = helmetOf({ team: team.name, league: team.league, number: '' });
+const kit = shown.length ? shown : [{ d: null, h: plain }];
+const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const flagHex = l1 ? '#ff0000' : '#00ffb7';
+const plate = Math.hypot(...rgb(team.color).map((v, i) => v - rgb(flagHex)[i])) < 110 ? `background-color:#000;color:${flagHex}` : `background-color:${flagHex};color:#000`;
+const marker = ink ? 'brightness(0)' : 'brightness(0) invert(1)';
+const joined = run?.seasons.length ? run.seasons[run.seasons.length - 1].season : team.seasons[0]?.season ?? SEASON;
+const won = team.seasons.filter((s) => s.pos === 1).map((s) => s.season);
+const times = (n: number) => (n === 1 ? '' : n === 2 ? ', twice' : `, ${n} times`);
+const facts: [string, string | null][] = [
+  ['Drivers', shown.map(({ d }) => `${d!.number} ${surname(d!.name)}`.trim()).join(', ') || 'To be announced'],
+  ['Joined', `Season ${joined}`],
+  won.length ? ['Constructors titles', `${won.length}, in Season ${won.join(' and ')}`] : ['Best constructors finish', team.seasons.length ? ordinal(Math.min(...team.seasons.map((s) => s.pos))) : 'None yet, first season'],
+  ['Best race result', T?.best ? `${ordinal(T.best)}${times(T.bestCount)}` : 'Still to come'],
+];
+// A line per driver, with their helmet and, this season, the points they scored for this team.
+const table = (s: NonNullable<typeof run>['seasons'][number]) => {
+  const current = s.season === SEASON && s.league === team.league, past = team.seasons.find((x) => x.season === s.season);
+  return { season: s.season, league: s.league, rounds: s.drivers[0].rounds, pos: current ? team.pos : past?.pos, pts: current ? team.pts : past?.pts, lines: s.drivers.map((r) => {
+    const p = everyone[r.key], name = p?.name ?? r.name, mine = s.season === SEASON ? p?.entries.find((x) => x.league === s.league) : undefined;
+    return { name, color: team.color, cells: r.cells, href: p && `/drivers/${p.id}`, img: helmetOf({ name, number: team.drivers.find((d) => canon(d.name) === r.key)?.number ?? '', league: s.league, team: team.name }).small,
+      pts: s.season === SEASON ? r.rounds.reduce((n, g, i) => n + (g.cells.some((c) => c.mark !== null && c.mark !== 'next') ? mine?.rounds[i]?.pts ?? 0 : 0), 0) : undefined }; // only the rounds they drove for this team
+  }) };
+};
+const seasons = run?.seasons.map(table) ?? [], live = seasons.some((s) => s.season === SEASON);
+const totals = team.rounds.map((r) => r.pts);
+---
+
+<Layout title={`${team.name} | Team`} description={`${team.name}: Season 5 line-up, constructors' standing and results in Assetto Formula Open.`}>
+  {raced.length > 0 ? <CarStage team={team} car={raced[0].car} /> : (
+  <section class:list={['stage', ink ? 'text-black' : 'text-white']} style={`background-color:${team.color};--long:${longest(team.name)};--share:0.46`}>
+    {team.logo && <Image src={team.logo.src} alt="" aria-hidden="true" width={900} format="webp" quality={80} loading="eager" class="absolute left-1/2 -translate-x-1/2 md:translate-x-0 md:ml-10 top-6 md:top-[-40px] h-[330px] md:h-[660px] w-auto max-w-none object-contain pointer-events-none select-none" style={`filter:${team.logo.colour ? 'none' : marker};opacity:0.16`} />}
+    <div class="stage-row">
+      <div class="stage-text">
+        <a href="/teams" class="stage-back font-semibold underline underline-offset-4 decoration-2 self-start">The Teams</a>
+        <div class="stage-id">
+          <h1 class="display stage-name">{team.name}</h1>
+          <div class="mt-5 md:mt-7 flex flex-wrap items-center gap-x-4 gap-y-3 text-lg md:text-[21px] font-semibold">
+            <span class="px-3 py-1 font-bold ring-2 ring-black" style={plate}>{l1 ? 'League 1' : 'League 2'}{team.pos && team.pts ? `, ${ordinal(team.pos)}` : ''}</span>
+            {team.principal && <span>Principal: {team.principal}</span>}
+            <BossTag team={team.name} to="#boss" />
+          </div>
+        </div>
+      </div>
+      <div class:list={['stage-kit', kit.length > 1 && 'two']}>
+        {kit.map(({ d, h }, i) => <img src={i ? h.right : h.left} alt={d && h.own ? `${d.name}'s helmet` : ''} width="770" height="860" fetchpriority="high" />)}
+      </div>
+    </div>
+    <div class="stage-shelf" aria-hidden="true"></div>
+  </section>
+  )}
+  <Facts items={facts} />
+  <BossSays team={team.name} principal={team.principal} />
+
+  <section class="bg-white text-black">
+    <div class="max-w-6xl mx-auto px-5 py-14 md:py-[72px] space-y-16 md:space-y-[84px]">
+      {T && <BigStats items={[['Seasons', T.seasons], ['Titles', won.length], ['Races', T.races], ['Wins', T.wins], ['Podiums', T.podiums], ['Points', T.points]]} />}
+
+      <div>
+        <h2 class="display text-[54px] md:text-7xl mb-6 md:mb-8">The drivers</h2>
+        {team.drivers.length > 0
+          ? <div class="grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-3">{team.drivers.map((d) => <DriverCard d={d} as={team.league} />)}</div>
+          : <p class="text-xl font-medium">Line-up to be announced.</p>}
+      </div>
+
+      {seasons.length > 0 && (
+        <div>
+          <div class="flex flex-wrap items-end justify-between gap-5">
+            <h2 class="display text-[54px] md:text-7xl">Every race</h2>
+            <MarkKey next={live} />
+          </div>
+          <div class="mt-6 md:mt-9">{seasons.map((s, i) => <SeasonTable row={s} team fold={i > 0} totals={s.season === SEASON && s.league === team.league && totals.length === s.rounds.length ? totals : undefined} />)}</div>
+        </div>
+      )}
+    </div>
+  </section>
+
+  <section class="bg-white text-black">
+    <div class="max-w-6xl mx-auto px-5 space-y-20 pb-16 md:pb-24">
+      {cars.length > 0 && (
+        <div>
+          <div class="flex flex-wrap items-end justify-between gap-4 mb-8">
+            <h2 class="display text-5xl md:text-6xl">The cars</h2>
+            <a href="/garage" class="font-semibold underline underline-offset-4 decoration-2">The whole grid</a>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">{cars.map((c) => <CarCard car={c} teamName={team.name} />)}</div>
+        </div>
+      )}
+
+      {(contractRows.length > 0 || sheet.rumoured.length > 0) && (
+        <div>
+          <div class="flex flex-wrap items-end justify-between gap-4 mb-8">
+            <h2 class="display text-5xl md:text-6xl">Contracts</h2>
+            <a href="/transfers" class="font-semibold underline underline-offset-4 decoration-2">All transfers</a>
+          </div>
+          <Contracts rows={contractRows} rumoured={sheet.rumoured} />
+        </div>
+      )}
+
+      <div>
+        <h2 class="display text-5xl md:text-6xl mb-8">The story</h2>
+        <div class="max-w-[62ch] text-[1.2rem] leading-[1.6] space-y-5">
+          {team.bio ? team.bio.map((p) => <p>{p}</p>) : <p>{team.intro}</p>}
+          {team.now && <p class="font-semibold">{team.now}</p>}
+        </div>
+      </div>
+
+      {rivalries.length > 0 && (
+        <div>
+          <h2 class="display text-5xl md:text-6xl mb-8">Rivalries</h2>
+          <ul class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {rivalries.map((r) => {
+              const p = perspective(r, team.id);
+              return (
+                <li>
+                  <a href={`/rivalries/${r.id}`} class="group flex items-center gap-4 border-2 border-black p-4 h-full" style={`border-left:12px solid ${p.opponent.color}`}>
+                    <TeamLogo team={p.opponent.name} size="sm" />
+                    <span class="min-w-0 flex-1">
+                      <span class="block text-[13px] font-bold tracking-[0.14em] uppercase text-black/60">v {p.opponent.name}</span>
+                      <span class="block display text-3xl leading-[0.95] group-hover:underline decoration-[3px] underline-offset-4">{r.title}</span>
+                      <span class="mt-2 flex flex-wrap items-center gap-3 text-[16px] font-semibold">{p.verdict} <FormChips r={r} /></span>
+                    </span>
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+
+      <p class="text-[17px] font-medium text-black/70 max-w-[60ch]">Wins and podiums count every race finish by the team's cars across all seasons, under the team's current name. A race with two podium finishes counts as two.</p>
+    </div>
+  </section>
+</Layout>

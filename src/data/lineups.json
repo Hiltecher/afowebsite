@@ -1,0 +1,249 @@
+{
+  "_readme": "Race lineups, written by the Joao Contracts bot (/lineup). See README \"Lineups\".",
+  "season": 5,
+  "rounds": {
+    "7": {
+      "L1": {
+        "teams": {
+          "Camber Powerhouse": {
+            "drivers": [
+              {
+                "name": "Gabriel Jones",
+                "discordId": "992221197402112020"
+              },
+              {
+                "name": "Gabriele Grossi",
+                "discordId": "995337317202010145"
+              }
+            ],
+            "by": "manobhaga",
+            "at": "2026-12-24T19:43:55.734Z"
+          },
+          "Inforward Racing": {
+            "drivers": [
+              {
+                "name": "Simon Wagenvoort",
+                "discordId": "1201509597366714479"
+              },
+              {
+                "name": "Nico Zeilinger",
+                "discordId": "717640150879830128"
+              }
+            ],
+            "by": "jaapwgt",
+            "at": "2026-12-24T15:22:36.643Z"
+          },
+          "Banked GP": {
+            "drivers": [
+              {
+                "name": "Bastien Woud",
+                "discordId": "762690156011716618"
+              },
+              {
+                "name": "Jayden Lloyd",
+                "discordId": "1454540812577935550"
+              }
+            ],
+            "by": "haxyite_",
+            "at": "2026-12-31T15:53:28.762Z"
+          },
+          "Maryland Simsport": {
+            "drivers": [
+              {
+                "name": "Murat Goodman",
+                "discordId": "1292761114643402803"
+              },
+              {
+                "name": "Petar Prentić",
+                "discordId": "526743564328108032"
+              }
+            ],
+            "by": "chestaa_",
+            "at": "2026-12-24T17:56:07.170Z"
+          },
+          "KV Group": {
+            "drivers": [
+              {
+                "name": "Ryan Hawk",
+                "discordId": "662296091760394260"
+              },
+              {
+                "name": "Eliott Roeckel-Zimpfer",
+                "discordId": "812376201083093003"
+              }
+            ],
+            "by": "frtfk",
+            "at": "2026-12-24T20:06:04.715Z"
+          },
+          "FOX eSports": {
+            "drivers": [
+              {
+                "name": "James Knox",
+                "discordId": "1009587971646824528"
+              },
+              {
+                "name": "Anthony Smith",
+                "discordId": "321037609189113856"
+              }
+            ],
+            "by": "knofox",
+            "at": "2026-12-24T20:16:56.160Z"
+          },
+          "888 Vauxhall": {
+            "drivers": [
+              {
+                "name": "Angel Arevalo",
+                "discordId": "722988952218238986"
+              },
+              {
+                "name": "Arda Simsek",
+                "discordId": "336834921144516608"
+              }
+            ],
+            "by": "chestaa_",
+            "at": "2026-12-25T07:18:09.224Z"
+          },
+          "SKY CLAN SIM eSPORTS": {
+            "drivers": [
+              {
+                "name": "Frederick Nicholls",
+                "discordId": "555471100213985311"
+              },
+              {
+                "name": "Jettz Logimi",
+                "discordId": "823934125911965737"
+              }
+            ],
+            "by": "sky_tsunami.",
+            "at": "2026-12-25T14:14:15.577Z"
+          },
+          "Kuiper-Darkstar Racing": {
+            "drivers": [
+              {
+                "name": "Jacob Ordoñez",
+                "discordId": "718719442263212102"
+              },
+              {
+                "name": "Jacob Formy",
+                "discordId": "1127675412521164830"
+              }
+            ],
+            "by": "darkstar_space",
+            "at": "2026-12-25T15:28:33.354Z"
+          },
+          "Manthex": {
+            "drivers": [
+              {
+                "name": "Eduardo Lopez",
+                "discordId": "710616886387408977"
+              },
+              {
+                "name": "Ben Hornby",
+                "discordId": "750321178207322123"
+              }
+            ],
+            "by": "manobhaga",
+            "at": "2026-12-29T18:39:28.083Z"
+          }
+        },
+        "board": {
+          "channel": "1585665555531042990",
+          "message": "1585665555531042990"
+        }
+      },
+      "L2": {
+        "teams": {
+          "Prenticality": {
+            "drivers": [
+              {
+                "name": "David Xiong",
+                "discordId": "1507503477054767265"
+              },
+              {
+                "name": "Dimitrije Badjevic",
+                "discordId": "1185871387957665835"
+              }
+            ],
+            "by": "pyotr5602",
+            "at": "2026-12-24T23:12:59.067Z"
+          },
+          "Insideways Racing": {
+            "drivers": [
+              {
+                "name": "Martijn van 't Land",
+                "discordId": "324299526519259136"
+              },
+              {
+                "name": "Jettz Logimi",
+                "discordId": "823934125911965737"
+              }
+            ],
+            "by": "jaapwgt",
+            "at": "2026-12-24T17:13:33.673Z"
+          },
+          "Mantis GP": {
+            "drivers": [
+              {
+                "name": "Piotr Syldatk",
+                "discordId": "610496919185260548"
+              },
+              {
+                "name": "Matt Gringo",
+                "discordId": "726804294409519155"
+              }
+            ],
+            "by": "cuff34",
+            "at": "2026-12-24T18:10:12.162Z"
+          },
+          "Mandelbaum Motorsport": {
+            "drivers": [
+              {
+                "name": "Church Ortiz",
+                "discordId": "511940335161835540"
+              },
+              {
+                "name": "Joshi Mandelbaum",
+                "discordId": "460941776627433482"
+              }
+            ],
+            "by": "joshi.yamamoto",
+            "at": "2026-12-27T03:47:17.024Z"
+          },
+          "Redline Motorsports": {
+            "drivers": [
+              {
+                "name": "Aiden Closiraid",
+                "discordId": "1223653736480510104"
+              },
+              {
+                "name": "Patricio Arroyo",
+                "discordId": "1299918880638111784"
+              }
+            ],
+            "by": "cshmny65",
+            "at": "2026-12-28T16:43:21.581Z"
+          },
+          "Northstar Racing": {
+            "drivers": [
+              {
+                "name": "Mano Manikandan",
+                "discordId": "333220215217192971"
+              },
+              {
+                "name": "Beckham Littleton",
+                "discordId": "916476567092342806"
+              }
+            ],
+            "by": "manobhaga",
+            "at": "2026-12-28T18:49:39.081Z"
+          }
+        },
+        "board": {
+          "channel": "1585687683617914891",
+          "message": "1585687683617914891"
+        }
+      }
+    }
+  },
+  "bans": []
+}

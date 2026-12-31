@@ -1,0 +1,1536 @@
+{
+  "_readme": "Official AFO contracts. Written by the Joao Contracts bot after board approval; edit by hand only to correct a mistake. See README \"Contracts\".",
+  "season": 5,
+  "updated": "2026-12-20",
+  "source": "Season 5 contracts as posted in #signings up to 20 December 2026, cross-checked against Rounds 1-6 results. Entries marked rumoured are awaiting a board ruling.",
+  "aliases": {
+    "Church Ortiz": [
+      "Chuch Ortiz"
+    ]
+  },
+  "contracts": [
+    {
+      "id": "s5-001",
+      "driver": "Arda Simsek",
+      "team": "888 Vauxhall",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-09-06",
+      "until": 5,
+      "clause": "Mutual agreement or poor performance",
+      "status": "active"
+    },
+    {
+      "id": "s5-002",
+      "driver": "Angel Arevalo",
+      "team": "888 Vauxhall",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-09-07",
+      "until": 5,
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-003",
+      "driver": "Pasquale Fabozzi",
+      "team": "Aeron Maserati CF",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-09-12",
+      "until": 5,
+      "clause": null,
+      "status": "ended",
+      "ended": "2026-12-10",
+      "endReason": "Released"
+    },
+    {
+      "id": "s5-004",
+      "driver": "Eliot Vega",
+      "team": "Aeron Maserati CF",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-10-01",
+      "until": 5,
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-005",
+      "driver": "Leonidas Buyo",
+      "team": "Aeron Maserati CF",
+      "league": "L1",
+      "role": "one-off",
+      "signed": "2026-10-28",
+      "rounds": [
+        1
+      ],
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-006",
+      "driver": "Leonidas Buyo",
+      "team": "Aeron Maserati CF",
+      "league": "L1",
+      "role": "one-off",
+      "signed": "2026-11-13",
+      "rounds": [
+        2
+      ],
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-007",
+      "driver": "Church Ortiz",
+      "team": "Aeron Maserati CF",
+      "league": "L1",
+      "role": "one-off",
+      "signed": "2026-11-13",
+      "rounds": [
+        2
+      ],
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-008",
+      "driver": "Leonidas Buyo",
+      "team": "Aeron Maserati CF",
+      "league": "L1",
+      "role": "one-off",
+      "signed": "2026-11-21",
+      "rounds": [
+        3
+      ],
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-009",
+      "driver": "Church Ortiz",
+      "team": "Aeron Maserati CF",
+      "league": "L1",
+      "role": "one-off",
+      "signed": "2026-11-21",
+      "rounds": [
+        3
+      ],
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-010",
+      "driver": "Leonidas Buyo",
+      "team": "Aeron Maserati CF",
+      "league": "L1",
+      "role": "one-off",
+      "signed": "2026-12-05",
+      "rounds": [
+        4
+      ],
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-011",
+      "driver": "Church Ortiz",
+      "team": "Aeron Maserati CF",
+      "league": "L1",
+      "role": "one-off",
+      "signed": "2026-12-05",
+      "rounds": [
+        4
+      ],
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-012",
+      "driver": "Alex Cochrane",
+      "team": "Aeron Maserati CF",
+      "league": "L1",
+      "role": "one-off",
+      "signed": "2026-12-10",
+      "rounds": [
+        5
+      ],
+      "clause": "Mutual agreement",
+      "status": "active"
+    },
+    {
+      "id": "s5-013",
+      "driver": "Church Ortiz",
+      "team": "Aeron Maserati CF",
+      "league": "L1",
+      "role": "one-off",
+      "signed": "2026-12-11",
+      "rounds": [
+        5
+      ],
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-014",
+      "driver": "Leonidas Buyo",
+      "team": "Aeron Maserati CF",
+      "league": "L1",
+      "role": "one-off",
+      "signed": "2026-12-12",
+      "rounds": [
+        5
+      ],
+      "clause": null,
+      "status": "rumoured",
+      "note": "Raced for Aeron at Sepang, but his only contract for that round was a Vega Sport GP one-off. Awaiting a board ruling."
+    },
+    {
+      "id": "s5-015",
+      "driver": "Leonidas Buyo",
+      "team": "Aeron Maserati CF",
+      "league": "L1",
+      "role": "one-off",
+      "signed": "2026-12-18",
+      "rounds": [
+        6
+      ],
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-016",
+      "driver": "Leonidas Buyo",
+      "team": "Aeron Maserati CF",
+      "league": "L1",
+      "role": "reserve",
+      "signed": "2026-12-20",
+      "until": 5,
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-017",
+      "driver": "Hax Fatasch",
+      "team": "Banked GP",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-09-19",
+      "until": 6,
+      "clause": "Mutual agreement",
+      "status": "active"
+    },
+    {
+      "id": "s5-018",
+      "driver": "Cash Aiello",
+      "team": "Banked GP",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-09-22",
+      "until": 5,
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-019",
+      "driver": "Tonio",
+      "team": "Banked GP",
+      "league": "L1",
+      "role": "one-off",
+      "signed": "2026-12-05",
+      "rounds": [
+        4
+      ],
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-020",
+      "driver": "Talut Çiftçi",
+      "team": "Banked GP",
+      "league": "L1",
+      "role": "one-off",
+      "signed": "2026-12-11",
+      "rounds": [
+        5
+      ],
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-021",
+      "driver": "Talut Çiftçi",
+      "team": "Banked GP",
+      "league": "L1",
+      "role": "reserve",
+      "signed": "2026-12-12",
+      "until": 5,
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-022",
+      "driver": "Bastien Woud",
+      "team": "Banked GP",
+      "league": "L1",
+      "role": "one-off",
+      "signed": "2026-12-18",
+      "rounds": [
+        6
+      ],
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-023",
+      "driver": "Bastien Woud",
+      "team": "Banked GP",
+      "league": "L1",
+      "role": "reserve",
+      "signed": "2026-12-19",
+      "until": 5,
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-024",
+      "driver": "Walter Dunk",
+      "team": "Camber Powerhouse",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-09-12",
+      "until": 5,
+      "clause": "Mutual agreement (option to extend two seasons)",
+      "status": "active"
+    },
+    {
+      "id": "s5-025",
+      "driver": "Alex Quansah",
+      "team": "Camber Powerhouse",
+      "league": "L1",
+      "role": "reserve",
+      "signed": "2026-09-08",
+      "until": 5,
+      "clause": "Mutual agreement",
+      "status": "active"
+    },
+    {
+      "id": "s5-026",
+      "driver": "Gabriele Grossi",
+      "team": "Camber Powerhouse",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-09-27",
+      "until": 5,
+      "clause": "As set out in the signing screenshot",
+      "status": "active"
+    },
+    {
+      "id": "s5-027",
+      "driver": "Tonio",
+      "team": "Camber Powerhouse",
+      "league": "L1",
+      "role": "reserve",
+      "signed": "2026-10-05",
+      "until": 5,
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-028",
+      "driver": "Gabriel Jones",
+      "team": "Camber Powerhouse",
+      "league": "L1",
+      "role": "reserve",
+      "signed": "2026-10-31",
+      "until": 5,
+      "clause": null,
+      "status": "rumoured",
+      "note": "Raced for Camber at Bahrain and Miami with no signing on record. Awaiting a board ruling."
+    },
+    {
+      "id": "s5-029",
+      "driver": "Patricio Arroyo",
+      "team": "Camber Powerhouse",
+      "league": "L1",
+      "role": "reserve",
+      "signed": "2026-12-19",
+      "until": 5,
+      "clause": "As set out in the signing screenshot",
+      "status": "active"
+    },
+    {
+      "id": "s5-030",
+      "driver": "Mackenzie Thompson",
+      "team": "FOX eSports",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-08-30",
+      "until": 5,
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-031",
+      "driver": "Kowandoh Badu",
+      "team": "FOX eSports",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-09-08",
+      "until": 5,
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-032",
+      "driver": "Yuichi Katagiri",
+      "team": "FOX eSports",
+      "league": "L1",
+      "role": "reserve",
+      "signed": "2026-10-30",
+      "until": 5,
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-033",
+      "driver": "Charlton Burtoni",
+      "team": "FOX eSports",
+      "league": "L1",
+      "role": "reserve",
+      "signed": "2026-11-10",
+      "until": 5,
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-034",
+      "driver": "Simon Wagenvoort",
+      "team": "Inforward Racing",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-10-14",
+      "until": 5,
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-035",
+      "driver": "Nico Zeilinger",
+      "team": "Inforward Racing",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-10-31",
+      "until": 5,
+      "clause": null,
+      "status": "rumoured",
+      "note": "Has raced every League 1 round for Inforward, but his only signing is with Insideways Racing in League 2. Awaiting a board ruling."
+    },
+    {
+      "id": "s5-036",
+      "driver": "Alec Beedie",
+      "team": "KV Group",
+      "league": "L1",
+      "role": "reserve",
+      "signed": "2026-09-15",
+      "until": 5,
+      "clause": "Mutual agreement",
+      "status": "active"
+    },
+    {
+      "id": "s5-037",
+      "driver": "Noah Sparks",
+      "team": "KV Group",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-09-15",
+      "until": 5,
+      "clause": "Mutual agreement (one-season extension option)",
+      "status": "active"
+    },
+    {
+      "id": "s5-038",
+      "driver": "Ryan Hawk",
+      "team": "KV Group",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-10-01",
+      "until": 5,
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-039",
+      "driver": "Giga Trulli",
+      "team": "KV Group",
+      "league": "L1",
+      "role": "reserve",
+      "signed": "2026-10-05",
+      "until": 5,
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-040",
+      "driver": "Eliott Roeckel-Zimpfer",
+      "team": "KV Group",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-12-19",
+      "until": 5,
+      "clause": "Mutual agreement",
+      "status": "rumoured",
+      "note": "Still a League 2 main driver at K2 Vortex, and KV already have two main drivers. Awaiting a board ruling."
+    },
+    {
+      "id": "s5-041",
+      "driver": "Jacob Ordoñez",
+      "team": "Kuiper-Darkstar Racing",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-09-08",
+      "until": 5,
+      "clause": "Mutual agreement, with notice to the principal 5 days before Round 1",
+      "status": "active"
+    },
+    {
+      "id": "s5-042",
+      "driver": "Jacob Formy",
+      "team": "Kuiper-Darkstar Racing",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-10-01",
+      "until": 5,
+      "clause": "Mutual agreement",
+      "status": "active"
+    },
+    {
+      "id": "s5-043",
+      "driver": "Simon Pavlik",
+      "team": "Kuiper-Darkstar Racing",
+      "league": "L1",
+      "role": "reserve",
+      "signed": "2026-10-01",
+      "until": 5,
+      "clause": "Mutual agreement",
+      "status": "active"
+    },
+    {
+      "id": "s5-044",
+      "driver": "Beckham Littleton",
+      "team": "Kuiper-Darkstar Racing",
+      "league": "L1",
+      "role": "reserve",
+      "signed": "2026-12-14",
+      "until": 5,
+      "clause": "Mutual agreement (may be loaned to another team)",
+      "status": "rumoured",
+      "note": "Still a reserve at Manthex. Awaiting a board ruling."
+    },
+    {
+      "id": "s5-045",
+      "driver": "Federico Latini",
+      "team": "Manthex",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-10-01",
+      "until": 5,
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-046",
+      "driver": "Karol Wieczyński",
+      "team": "Manthex",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-10-01",
+      "until": 5,
+      "clause": null,
+      "status": "active",
+      "moves": [
+        {
+          "date": "2026-11-17",
+          "role": "reserve"
+        }
+      ]
+    },
+    {
+      "id": "s5-047",
+      "driver": "Beckham Littleton",
+      "team": "Manthex",
+      "league": "L1",
+      "role": "reserve",
+      "signed": "2026-10-01",
+      "until": 5,
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-048",
+      "driver": "Riccardo Bozzon",
+      "team": "Manthex",
+      "league": "L1",
+      "role": "reserve",
+      "signed": "2026-10-16",
+      "until": 5,
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-049",
+      "driver": "Kordian Krzymiński",
+      "team": "Manthex",
+      "league": "L1",
+      "role": "reserve",
+      "signed": "2026-11-10",
+      "until": 5,
+      "clause": null,
+      "status": "active",
+      "moves": [
+        {
+          "date": "2026-11-17",
+          "role": "main"
+        }
+      ]
+    },
+    {
+      "id": "s5-050",
+      "driver": "Eduardo Lopez",
+      "team": "Manthex",
+      "league": "L1",
+      "role": "reserve",
+      "signed": "2026-12-17",
+      "until": 5,
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-051",
+      "driver": "Murat Goodman",
+      "team": "Maryland Simsport",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-09-08",
+      "until": 5,
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-052",
+      "driver": "Petar Prentić",
+      "team": "Maryland Simsport",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-09-18",
+      "until": 5,
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-053",
+      "driver": "Joshua Cerreto",
+      "team": "Maryland Simsport",
+      "league": "L1",
+      "role": "reserve",
+      "signed": "2026-10-06",
+      "until": 5,
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-054",
+      "driver": "Milo Takahashi",
+      "team": "Maryland Simsport",
+      "league": "L1",
+      "role": "loan",
+      "signed": "2026-10-30",
+      "rounds": [
+        1
+      ],
+      "clause": null,
+      "status": "active",
+      "loanFrom": "SKY CLAN SIM eSPORTS"
+    },
+    {
+      "id": "s5-055",
+      "driver": "Petar Prentić",
+      "team": "Maryland Simsport",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-12-20",
+      "until": 6,
+      "clause": null,
+      "status": "active",
+      "fromSeason": 6
+    },
+    {
+      "id": "s5-056",
+      "driver": "Murat Goodman",
+      "team": "Maryland Simsport",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-12-20",
+      "until": 6,
+      "clause": null,
+      "status": "active",
+      "fromSeason": 6
+    },
+    {
+      "id": "s5-057",
+      "driver": "Mason Clark",
+      "team": "SKY CLAN SIM eSPORTS",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-09-15",
+      "until": 5,
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-058",
+      "driver": "Frederick Nicholls",
+      "team": "SKY CLAN SIM eSPORTS",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-10-01",
+      "until": 5,
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-059",
+      "driver": "Paul Meißner",
+      "team": "SKY CLAN SIM eSPORTS",
+      "league": "L1",
+      "role": "reserve",
+      "signed": "2026-10-01",
+      "until": 5,
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-060",
+      "driver": "Simon Pavlik",
+      "team": "SKY CLAN SIM eSPORTS",
+      "league": "L1",
+      "role": "reserve",
+      "signed": "2026-10-01",
+      "until": 5,
+      "clause": null,
+      "status": "ended",
+      "ended": "2026-10-05",
+      "endReason": "Contract dissolved"
+    },
+    {
+      "id": "s5-061",
+      "driver": "Milo Takahashi",
+      "team": "SKY CLAN SIM eSPORTS",
+      "league": "L1",
+      "role": "reserve",
+      "signed": "2026-10-17",
+      "until": 5,
+      "clause": "Mutual agreement",
+      "status": "active"
+    },
+    {
+      "id": "s5-062",
+      "driver": "Gazi Yıldırım",
+      "team": "SKY CLAN SIM eSPORTS",
+      "league": "L1",
+      "role": "reserve",
+      "signed": "2026-12-11",
+      "until": 5,
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-063",
+      "driver": "Jettz Logimi",
+      "team": "SKY CLAN SIM eSPORTS",
+      "league": "L1",
+      "role": "reserve",
+      "signed": "2026-12-13",
+      "until": 5,
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-064",
+      "driver": "Dan Thyn",
+      "team": "Vega Sport GP",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-10-14",
+      "until": 5,
+      "clause": "Mutual agreement",
+      "status": "active"
+    },
+    {
+      "id": "s5-065",
+      "driver": "Alex Tudorie",
+      "team": "Vega Sport GP",
+      "league": "L1",
+      "role": "main",
+      "signed": "2026-10-14",
+      "until": 7,
+      "clause": "Mutual agreement",
+      "status": "active"
+    },
+    {
+      "id": "s5-066",
+      "driver": "Andy Park",
+      "team": "Vega Sport GP",
+      "league": "L1",
+      "role": "reserve",
+      "signed": "2026-10-15",
+      "until": 5,
+      "clause": "Mutual agreement",
+      "status": "active"
+    },
+    {
+      "id": "s5-067",
+      "driver": "Yuichi Katagiri",
+      "team": "Vega Sport GP",
+      "league": "L1",
+      "role": "one-off",
+      "signed": "2026-11-14",
+      "rounds": [
+        2
+      ],
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-068",
+      "driver": "Mike van Doorn",
+      "team": "Vega Sport GP",
+      "league": "L1",
+      "role": "reserve",
+      "signed": "2026-11-21",
+      "until": 5,
+      "clause": null,
+      "status": "rumoured",
+      "note": "Raced for Vega Sport GP at Istanbul and Silverstone, but is only signed to VSDDA in League 2. Awaiting a board ruling."
+    },
+    {
+      "id": "s5-069",
+      "driver": "Yuichi Katagiri",
+      "team": "Vega Sport GP",
+      "league": "L1",
+      "role": "one-off",
+      "signed": "2026-12-05",
+      "rounds": [
+        4
+      ],
+      "clause": "Mutual agreement",
+      "status": "active"
+    },
+    {
+      "id": "s5-070",
+      "driver": "Yuichi Katagiri",
+      "team": "Vega Sport GP",
+      "league": "L1",
+      "role": "one-off",
+      "signed": "2026-12-12",
+      "rounds": [
+        5
+      ],
+      "clause": "Mutual agreement",
+      "status": "rumoured",
+      "note": "A one-off extended into a second round, while still a FOX eSports reserve. Awaiting a board ruling."
+    },
+    {
+      "id": "s5-071",
+      "driver": "Leonidas Buyo",
+      "team": "Vega Sport GP",
+      "league": "L1",
+      "role": "one-off",
+      "signed": "2026-12-12",
+      "rounds": [
+        5
+      ],
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-072",
+      "driver": "Jaden Neal",
+      "team": "Vega Sport GP",
+      "league": "L1",
+      "role": "one-off",
+      "signed": "2026-12-13",
+      "rounds": [
+        6
+      ],
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-073",
+      "driver": "Simon Pavlik",
+      "team": "Clark 7 Motorsport",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-01",
+      "until": 5,
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-074",
+      "driver": "Alex Quansah",
+      "team": "Clark 7 Motorsport",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-14",
+      "until": 5,
+      "clause": "Mutual agreement",
+      "status": "active"
+    },
+    {
+      "id": "s5-075",
+      "driver": "Payton Helmic",
+      "team": "Clark 7 Motorsport",
+      "league": "L2",
+      "role": "reserve",
+      "signed": "2026-11-10",
+      "until": 5,
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-076",
+      "driver": "Jake Payne",
+      "team": "Hawk GP",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-02",
+      "until": 5,
+      "clause": "Mutual agreement",
+      "status": "active"
+    },
+    {
+      "id": "s5-077",
+      "driver": "Ben Mertes",
+      "team": "Hawk GP",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-09",
+      "until": 5,
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-078",
+      "driver": "Aanaa Adam",
+      "team": "Hawk GP",
+      "league": "L2",
+      "role": "reserve",
+      "signed": "2026-10-18",
+      "until": 5,
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-079",
+      "driver": "Martijn van 't Land",
+      "team": "Insideways Racing",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-14",
+      "until": 5,
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-080",
+      "driver": "Nico Zeilinger",
+      "team": "Insideways Racing",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-14",
+      "until": 5,
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-081",
+      "driver": "Jettz Logimi",
+      "team": "Insideways Racing",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-29",
+      "until": 5,
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-082",
+      "driver": "Giga Trulli",
+      "team": "K2 Vortex",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-05",
+      "until": 5,
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-083",
+      "driver": "Tonio",
+      "team": "K2 Vortex",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-14",
+      "until": 5,
+      "clause": null,
+      "status": "active",
+      "moves": [
+        {
+          "date": "2026-11-22",
+          "role": "reserve"
+        }
+      ]
+    },
+    {
+      "id": "s5-084",
+      "driver": "Eliott Roeckel-Zimpfer",
+      "team": "K2 Vortex",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-11-22",
+      "until": 5,
+      "clause": "Mutual agreement",
+      "status": "active"
+    },
+    {
+      "id": "s5-085",
+      "driver": "Joshua Cerreto",
+      "team": "Maier GP",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-02",
+      "until": 5,
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-086",
+      "driver": "Church Ortiz",
+      "team": "Maier GP",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-02",
+      "until": 5,
+      "clause": null,
+      "status": "ended",
+      "ended": "2026-10-13",
+      "endReason": "Released for personal reasons"
+    },
+    {
+      "id": "s5-087",
+      "driver": "Talut Çiftçi",
+      "team": "Maier GP",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-13",
+      "until": 5,
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-088",
+      "driver": "Finn Jansen",
+      "team": "Maier GP",
+      "league": "L2",
+      "role": "reserve",
+      "signed": "2026-10-14",
+      "until": 5,
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-089",
+      "driver": "Gabriel Jones",
+      "team": "Maier GP",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-24",
+      "until": 5,
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-090",
+      "driver": "Miles Brown",
+      "team": "Maier GP",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-11-08",
+      "until": 5,
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-091",
+      "driver": "Aiden Closiraid",
+      "team": "Mandelbaum Motorsport",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-14",
+      "until": 5,
+      "clause": "Mutual agreement",
+      "status": "ended",
+      "ended": "2026-10-27",
+      "endReason": "Released by mutual agreement"
+    },
+    {
+      "id": "s5-092",
+      "driver": "Church Ortiz",
+      "team": "Mandelbaum Motorsport",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-28",
+      "until": 5,
+      "clause": "Mutual agreement",
+      "status": "active"
+    },
+    {
+      "id": "s5-093",
+      "driver": "Max Shipwreck",
+      "team": "Mandelbaum Motorsport",
+      "league": "L2",
+      "role": "loan",
+      "signed": "2026-12-16",
+      "rounds": [
+        6
+      ],
+      "clause": null,
+      "status": "active",
+      "loanFrom": "VSDDA"
+    },
+    {
+      "id": "s5-094",
+      "driver": "Leonidas Buyo",
+      "team": "Mandelbaum Motorsport",
+      "league": "L2",
+      "role": "one-off",
+      "signed": "2026-12-16",
+      "rounds": [
+        6
+      ],
+      "clause": null,
+      "status": "ended",
+      "ended": "2026-12-19",
+      "endReason": "Released by mutual agreement"
+    },
+    {
+      "id": "s5-095",
+      "driver": "Cole Trickle",
+      "team": "Mandelbaum Motorsport",
+      "league": "L2",
+      "role": "one-off",
+      "signed": "2026-12-19",
+      "rounds": [
+        6
+      ],
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-096",
+      "driver": "Beckham Littleton",
+      "team": "Mantis GP",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-01",
+      "until": 5,
+      "clause": null,
+      "status": "ended",
+      "ended": "2026-12-13",
+      "endReason": "Contract terminated by the team"
+    },
+    {
+      "id": "s5-097",
+      "driver": "Piotr Syldatk",
+      "team": "Mantis GP",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-05",
+      "until": 5,
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-098",
+      "driver": "Matt Gringo",
+      "team": "Mantis GP",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-12-13",
+      "until": 5,
+      "clause": "Poor performance",
+      "status": "active"
+    },
+    {
+      "id": "s5-099",
+      "driver": "Mano Manikandan",
+      "team": "Northstar Racing",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-01",
+      "until": 5,
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-100",
+      "driver": "Lennox Mangold",
+      "team": "Northstar Racing",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-03",
+      "until": 5,
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-101",
+      "driver": "Gazi Yıldırım",
+      "team": "Northstar Racing",
+      "league": "L2",
+      "role": "one-off",
+      "signed": "2026-12-12",
+      "rounds": [
+        5
+      ],
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-102",
+      "driver": "Beckham Littleton",
+      "team": "Northstar Racing",
+      "league": "L2",
+      "role": "loan",
+      "signed": "2026-12-16",
+      "until": 5,
+      "clause": "Race priority to Kuiper-Darkstar Racing if needed",
+      "status": "rumoured",
+      "note": "Signed three days after leaving Mantis GP; whether Sparks Law applies is awaiting a board ruling.",
+      "loanFrom": "Kuiper-Darkstar Racing"
+    },
+    {
+      "id": "s5-103",
+      "driver": "Max Shipwreck",
+      "team": "Redline Motorsports",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-01",
+      "until": 5,
+      "clause": null,
+      "status": "ended",
+      "ended": "2026-10-03",
+      "endReason": "Released at the driver's request"
+    },
+    {
+      "id": "s5-104",
+      "driver": "Aiden Closiraid",
+      "team": "Redline Motorsports",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-01",
+      "until": 5,
+      "clause": null,
+      "status": "ended",
+      "ended": "2026-10-08",
+      "endReason": "Released at the driver's request"
+    },
+    {
+      "id": "s5-105",
+      "driver": "Jannes Störmer",
+      "team": "Redline Motorsports",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-07",
+      "until": 5,
+      "clause": null,
+      "status": "ended",
+      "ended": "2026-11-16",
+      "endReason": "Released for inactivity"
+    },
+    {
+      "id": "s5-106",
+      "driver": "Milo Takahashi",
+      "team": "Redline Motorsports",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-17",
+      "until": 5,
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-107",
+      "driver": "Jettz Logimi",
+      "team": "Redline Motorsports",
+      "league": "L2",
+      "role": "reserve",
+      "signed": "2026-10-21",
+      "until": 5,
+      "clause": "Mutual agreement",
+      "status": "ended",
+      "ended": "2026-10-29",
+      "endReason": "Released at the driver's request"
+    },
+    {
+      "id": "s5-108",
+      "driver": "Nando Norris",
+      "team": "Redline Motorsports",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-11-16",
+      "until": 5,
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-109",
+      "driver": "Bastien Woud",
+      "team": "Redline Motorsports",
+      "league": "L2",
+      "role": "one-off",
+      "signed": "2026-12-17",
+      "rounds": [
+        6
+      ],
+      "clause": null,
+      "status": "ended",
+      "ended": "2026-12-18",
+      "endReason": "Moved to Banked GP"
+    },
+    {
+      "id": "s5-110",
+      "driver": "Oliver Ames",
+      "team": "Redwing Racing",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-01",
+      "until": 5,
+      "clause": null,
+      "status": "ended",
+      "ended": "2026-11-15",
+      "endReason": "Released for medical reasons"
+    },
+    {
+      "id": "s5-111",
+      "driver": "Nam Khánh Nguyễn",
+      "team": "Redwing Racing",
+      "league": "L2",
+      "role": "reserve",
+      "signed": "2026-10-02",
+      "until": 5,
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-112",
+      "driver": "Apostolos Liberatos",
+      "team": "Redwing Racing",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-03",
+      "until": 5,
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-113",
+      "driver": "Vitor Rodrigues",
+      "team": "Redwing Racing",
+      "league": "L2",
+      "role": "reserve",
+      "signed": "2026-10-03",
+      "until": 5,
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-114",
+      "driver": "Alec Beedie",
+      "team": "Redwing Racing",
+      "league": "L2",
+      "role": "reserve",
+      "signed": "2026-10-03",
+      "until": 5,
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-115",
+      "driver": "Jorge Diez",
+      "team": "Redwing Racing",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-11-15",
+      "until": 5,
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-116",
+      "driver": "Max Shipwreck",
+      "team": "VSDDA",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-14",
+      "until": 5,
+      "clause": "Mutual agreement",
+      "status": "active",
+      "moves": [
+        {
+          "date": "2026-10-28",
+          "role": "reserve"
+        }
+      ]
+    },
+    {
+      "id": "s5-117",
+      "driver": "Church Ortiz",
+      "team": "VSDDA",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-14",
+      "until": 5,
+      "clause": "Mutual agreement",
+      "status": "ended",
+      "ended": "2026-10-28",
+      "endReason": "Released by mutual agreement"
+    },
+    {
+      "id": "s5-118",
+      "driver": "Thor Skramstad",
+      "team": "VSDDA",
+      "league": "L2",
+      "role": "reserve",
+      "signed": "2026-10-16",
+      "until": 5,
+      "clause": "Mutual agreement",
+      "status": "active"
+    },
+    {
+      "id": "s5-119",
+      "driver": "Yuichi Katagiri",
+      "team": "VSDDA",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-28",
+      "until": 5,
+      "clause": "Mutual agreement",
+      "status": "active"
+    },
+    {
+      "id": "s5-120",
+      "driver": "Mike van Doorn",
+      "team": "VSDDA",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-10-28",
+      "until": 5,
+      "clause": "Mutual agreement",
+      "status": "active"
+    },
+    {
+      "id": "s5-121",
+      "driver": "WTG",
+      "team": "VSDDA",
+      "league": "L2",
+      "role": "one-off",
+      "signed": "2026-12-16",
+      "rounds": [
+        6
+      ],
+      "clause": null,
+      "status": "active"
+    },
+    {
+      "id": "s5-122",
+      "driver": "Samuel Gomez",
+      "team": "VSDDA",
+      "league": "L2",
+      "role": "one-off",
+      "signed": "2026-12-19",
+      "rounds": [
+        6
+      ],
+      "clause": null,
+      "status": "rumoured",
+      "note": "Raced for VSDDA at Silverstone with no signing on record. Awaiting a board ruling."
+    },
+    {
+      "id": "s5-123",
+      "driver": "TheBolt95",
+      "team": "Prenticality",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-11-02",
+      "until": 5,
+      "clause": "Mutual agreement",
+      "status": "active"
+    },
+    {
+      "id": "s5-124",
+      "driver": "David Xiong",
+      "team": "Prenticality",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-11-03",
+      "until": 5,
+      "clause": "Mutual agreement",
+      "status": "active"
+    },
+    {
+      "id": "s5-125",
+      "driver": "Dimitrije Badjevic",
+      "team": "Prenticality",
+      "league": "L2",
+      "role": "main",
+      "signed": "2026-11-21",
+      "until": 5,
+      "clause": null,
+      "status": "rumoured",
+      "note": "Raced for Prenticality at Istanbul and Silverstone with no signing on record. Awaiting a board ruling."
+    },
+    {
+      "id": "s5-126",
+      "driver": "Paul Meißner",
+      "team": "Prenticality",
+      "league": "L2",
+      "role": "loan",
+      "signed": "2026-12-02",
+      "rounds": [
+        4
+      ],
+      "clause": null,
+      "status": "active",
+      "loanFrom": "SKY CLAN SIM eSPORTS"
+    },
+    {
+      "id": "s5-127",
+      "driver": "Paul Meißner",
+      "team": "Prenticality",
+      "league": "L2",
+      "role": "reserve",
+      "signed": "2026-12-05",
+      "until": 5,
+      "clause": "Mutual agreement",
+      "status": "rumoured",
+      "note": "No release from SKY CLAN has been posted yet. Gardening leave served at Jeddah.",
+      "gardeningLeave": [
+        4
+      ]
+    }
+  ]
+}

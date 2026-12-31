@@ -1,0 +1,82 @@
+---
+// Who can still win the title. The first view is drawn here at build time; src/scripts/title.ts takes over in the browser.
+import { getLiveMap } from '../../lib/livemap';
+import { season, provisionalRound } from '../../lib/season';
+import { getTitle } from '../../lib/title/data';
+import { firstGap, table } from '../../lib/title/title';
+import { firstWho, PARTS, pickable, render, type Data, type State } from '../../lib/title/view';
+import Provisional from '../Provisional.astro';
+
+const [leagues, map] = await Promise.all([getTitle(), getLiveMap()]);
+const teams = Object.fromEntries(leagues.flatMap((l) => l.teams.map((t) => { const x = map.teams[t.key]; return [t.key, { color: x?.color ?? l.colors[t.name], ink: x?.ink ?? false, logo: x?.logo, filter: x?.filter ?? 'none' }]; })));
+const data: Data = { season: season.season, leagues, teams, provisional: provisionalRound }, l = leagues[0], race = l && pickable(l)[0];
+const state: State = { league: l?.id ?? 'L1', side: 'drivers', picks: { L1: {}, L2: {} }, race: race?.id ?? '', at: race ? firstGap(race, {}) : -1, who: l ? firstWho(table(l, 'drivers')) : '', more: false, rest: false };
+const html = l ? render(data, state) : null, waiting = provisionalRound !== null && leagues.some((x) => x.after.round === provisionalRound);
+---
+{!html ? <section class="bg-white text-ink"><div class="max-w-6xl mx-auto px-5 py-14 md:py-20"><p class="text-xl font-semibold">The title calculator needs the standings, and they are not available right now. Check back soon.</p></div></section> : (
+<div class="tc" data-title style={`--lg:${l.color}`}>
+  <script type="application/json" data-title-data set:html={JSON.stringify(data).replace(/</g, '\\u003c')} />
+  <section class="tc-top"><div class="tc-in">
+    <div class="tc-leagues" role="group" aria-label="League" data-part="tabs" hidden={!html.tabs} set:html={html.tabs} />
+    <p class="tc-note" data-part="note" role="status" hidden></p>
+    <div data-part="head" set:html={html.head} />
+    <noscript><p class="tc-note">Picking results needs JavaScript. The points are on the <a href="/standings">Standings page</a> too.</p></noscript>
+  </div></section>
+  <section class="tc-main"><div class="tc-in tc-cols">
+    <div class="tc-left" data-part="picks" hidden={!html.places}>
+      <h2 class="display">Pick the results</h2>
+      <p class="tc-how">Tap drivers in finishing order. Tap a name again to undo it.</p>
+      <div class="tc-races" role="group" aria-label="Race" data-part="races" hidden={!html.races} set:html={html.races} />
+      <div data-part="places" set:html={html.places} />
+      <p class="tc-msg sr-only" data-part="msg" role="status"></p>
+      <div data-part="pool" set:html={html.pool} />
+      <p class="tc-bar" data-part="bar" hidden></p>
+    </div>
+    <div class="tc-right" data-part="result">
+      <div class="tc-h"><h2 class="display">Standings</h2><div data-part="side" set:html={html.side} /></div>
+      {waiting && <Provisional>Round {provisionalRound} is still provisional, so these points may change.</Provisional>}
+      <div data-part="table" set:html={html.table} />
+      <p class="tc-share"><button type="button" class="btn btn-black" data-share>Share this</button><span data-part="copied" role="status"></span></p>
+    </div>
+  </div></section>
+  <section class="tc-needs"><div class="tc-in" data-part="needs" hidden={!html.needs} set:html={html.needs} /></section>
+</div>)}
+
+<style is:global>
+  .tc [hidden] { display: none !important; } .tc-in { max-width: 72rem; margin: 0 auto; padding: 0 1.25rem; } .tc button { cursor: pointer; } .tc button:disabled { opacity: .4; cursor: default; }
+  .tc-top { background: #000; color: #fff; padding: .5rem 0 2.5rem; } .tc-leagues { display: flex; gap: 0 2rem; border-bottom: 2px solid rgb(255 255 255 / .35); margin-bottom: 2rem; }
+  .tc-league { font-size: clamp(2.5rem, 7vw, 4.5rem); padding: 0 0 .55rem; border-bottom: 8px solid transparent; margin-bottom: -2px; color: rgb(255 255 255 / .6); } .tc-league[aria-pressed=true] { color: #fff; border-color: var(--e); } .tc-league:hover { color: #fff; }
+  .tc-note { background: #fff; color: #000; font-weight: 700; padding: .6rem .9rem; margin-bottom: 1.25rem; max-width: 62ch; } .tc-note a { text-decoration: underline; }
+  .tc-kick { font-size: 1.125rem; font-weight: 600; } .tc-top h2 { font-size: clamp(3rem, 9vw, 6.5rem); margin-top: .5rem; overflow-wrap: break-word; } .tc-sub { margin-top: 1rem; font-size: 1.25rem; font-weight: 500; line-height: 1.35; max-width: 48ch; }
+  .tc-sides { display: inline-flex; border: 2px solid currentColor; } .tc-top .tc-sides { margin-top: 1.5rem; } .tc-side { min-height: 44px; padding: .35rem 1.1rem; font-weight: 700; } .tc-top .tc-side[aria-pressed=true] { background: #fff; color: #000; } .tc-main .tc-side[aria-pressed=true] { background: #000; color: #fff; }
+  .tc-main { background: #fff; color: #000; padding: 2.75rem 0 3.5rem; } .tc-cols { display: grid; gap: 3.5rem; } .tc-cols > * { min-width: 0; } .tc-main h2 { font-size: clamp(2.75rem, 7vw, 4.25rem); }
+  @media (min-width: 1024px) { .tc-cols { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 3.5rem; align-items: start; } .tc-left[hidden] + .tc-right { grid-column: 1 / -1; } }
+  .tc-how { margin-top: .75rem; font-size: 1.0625rem; font-weight: 500; }
+  .tc-races { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.6rem, 1fr)); gap: 4px; margin-top: 1.25rem; scroll-margin-top: 5rem; }
+  .tc-race { text-align: left; background: #ececec; padding: .55rem .6rem .5rem; border-bottom: 6px solid transparent; min-width: 0; } .tc-race b { font-size: 1.875rem; display: block; } .tc-race small { font-size: 1.125rem; margin-left: .3rem; } .tc-race span { display: block; margin-top: .3rem; font-size: .9375rem; font-weight: 700; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; } .tc-race i { font-style: normal; font-size: .8125rem; font-weight: 500; }
+  .tc-race[aria-pressed=true] { background: #000; color: #fff; border-color: var(--lg); } .tc-race:hover { border-color: #000; } .tc-race[aria-pressed=true]:hover { border-color: var(--lg); }
+  .tc-rh { margin-top: 1.5rem; } .tc-rh h3 { font-size: 2.25rem; } .tc-rh p { margin-top: .3rem; font-weight: 500; }
+  .tc-places { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(var(--rows), auto); grid-auto-flow: column; gap: 4px; margin-top: .75rem; } .tc-places li { min-width: 0; }
+  .tc-place { display: flex; align-items: center; gap: .5rem; width: 100%; height: 3rem; padding: 0 .55rem; text-align: left; border: 2px dashed #a8a8a8; } .tc-place b { font-size: 1.5rem; min-width: 1.4rem; } .tc-place > span:not(.tc-tab) { flex: 1; min-width: 0; font-weight: 700; font-size: .9375rem; line-height: 1.1; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; } .tc-place small { font-size: .8125rem; font-weight: 500; }
+  .tc-place.full { border: 2px solid #000; background: #000; color: #fff; } .tc-place[aria-pressed=true] { border: 3px solid var(--lg); background: #fff; } .tc-two .tc-place[aria-pressed=true] { background: #00ffb7; } .tc-place[aria-pressed=true] span { font-weight: 600; } .tc-tab { width: 5px; height: 1.6rem; flex: none; } .tc-tab img { display: none; }
+  .tc-msg:not(.sr-only) { background: #000; color: #fff; font-weight: 700; padding: .55rem .8rem; margin-top: .5rem; position: sticky; top: 4rem; z-index: 4; }
+  .tc-tools { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin: .4rem 0 .5rem; } .tc-link { min-height: 44px; font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; text-align: left; } .tc-more { display: block; }
+  .tc-pool { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 4px; }
+  .tc-chip { display: flex; align-items: center; gap: .55rem; min-height: 48px; padding: .25rem .5rem .25rem .25rem; background: #ececec; text-align: left; min-width: 0; } .tc-chip > span:last-of-type { flex: 1; min-width: 0; font-weight: 700; font-size: .9375rem; line-height: 1.1; overflow-wrap: anywhere; } .tc-chip:hover { background: #d9d9d9; } .tc-chip[aria-pressed=true] { background: #000; color: #fff; } .tc-chip b { font-size: 1.625rem; } .tc-chip[aria-disabled=true] { opacity: .45; }
+  .tc-logo { flex: none; width: 2.5rem; height: 2.5rem; display: grid; place-items: center; padding: .35rem; } .tc-logo img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .tc-next { margin-top: 1rem; }
+  .tc-right { scroll-margin-top: 5rem; } .tc-h { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: .75rem 1.5rem; margin-bottom: 1rem; }
+  .tc-tower th, .tc-tower td { padding-inline: .5rem; } .tc-tower .pos { width: 3rem; border-left-color: transparent; padding-left: .2rem; } .tc-tower .pos small { font-size: 1rem; margin-left: 1px; } .tc-tower .tc-mv { width: 2.2rem; font-size: .875rem; font-weight: 700; white-space: nowrap; padding-inline: 0; } .tc-tower .name { position: relative; padding-left: 1.4rem; overflow-wrap: anywhere; } .tc-tower .tab { position: absolute; left: .4rem; top: .75rem; margin: 0; } .tc-tower .gap { opacity: .75; font-weight: 600; }
+  .tc-badge { display: block; font-size: .875rem; font-weight: 600; } .tc-badge[data-s=in]::before { content: ''; display: inline-block; width: .6em; height: .6em; background: var(--lg); outline: 1px solid rgb(0 0 0 / .5); margin-right: .4em; } .tc-badge[data-s=champion] { display: table; background: #ffd500; padding: 0 .4rem; font-weight: 700; } .tc-gone .tc-badge { font-weight: 500; opacity: .7; }
+  .tc-tower th.tc-n { padding-left: 1.4rem; } .tc-foot { margin-top: .9rem; font-size: 1rem; font-weight: 500; max-width: 60ch; }
+  .tc-share { margin-top: 1.5rem; display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; font-weight: 700; } .tc-share input { border: 2px solid #000; padding: .5rem; width: min(20rem, 80vw); font-weight: 500; }
+  .tc-needs { background: var(--lg); color: #000; } .tc-needs .tc-in { padding-block: 3.5rem 4rem; } .tc-needs h2 { font-size: clamp(3rem, 8vw, 6rem); } .tc-pick { margin-top: 1.25rem; font-weight: 700; } .tc-pick select { display: block; margin-top: .35rem; width: min(24rem, 100%); min-height: 48px; background: #000; color: #fff; font-weight: 700; padding: 0 .8rem; border: 0; border-radius: 0; }
+  @media (min-width: 1024px) { .tc-needs .tc-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 3.5rem; } .tc-needs .tc-say { margin-top: .5rem; } }
+  .tc-say { margin-top: 1.5rem; display: grid; gap: .8rem; font-size: clamp(1.25rem, 2.4vw, 1.625rem); font-weight: 600; line-height: 1.3; max-width: 46ch; }
+  @media (max-width: 700px) { .tc-tower th, .tc-tower td:not(.name) { padding-inline: .35rem; } .tc-tower .pos { width: 2.5rem; } .tc-tower .tc-mv { width: 1.9rem; padding-inline: 0; } }
+  /* On a phone the top of the table stays in sight while you pick */
+  .tc-bar { position: sticky; bottom: 0; z-index: 4; margin: 1.5rem -1.25rem 0; background: #000; color: #fff; padding: .6rem 1.25rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; font-size: .9375rem; line-height: 1.3; } .tc-bar .btn { padding: .55rem .8rem; flex: none; } @media (min-width: 1024px) { .tc-bar { display: none; } }
+</style>
+<script>
+  import '../../scripts/title';
+</script>

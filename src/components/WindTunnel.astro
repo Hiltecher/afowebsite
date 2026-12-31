@@ -1,0 +1,47 @@
+---
+// A team's car in the wind tunnel, with their engineers at work behind the glass. Everything follows the team: the car is its current livery with nobody
+// in it, and the lights, stripes, signs and shirts take its colour and logo. The room is a picture taken from the same spot as the cars' "right" and
+// "empty" pictures (scripts/cars/tunnel). Layers, back to front: the room, the team's paint and then its lights through masks, the logos, then the car.
+import room1 from '../assets/tunnel/l1-room.webp';
+import paint1 from '../assets/tunnel/l1-paint.avif';
+import glow1 from '../assets/tunnel/l1-glow.avif';
+import at1 from '../assets/tunnel/l1.json';
+import room2 from '../assets/tunnel/l2-room.webp';
+import paint2 from '../assets/tunnel/l2-paint.avif';
+import glow2 from '../assets/tunnel/l2-glow.avif';
+import at2 from '../assets/tunnel/l2.json';
+import type { TeamProfile } from '../lib/profiles';
+import { teamLogo } from '../lib/logos';
+import { lights } from '../lib/teamlight';
+const { team, car, alt } = Astro.props as { team: TeamProfile; car: string; alt: string };
+const [room, paint, glow, at] = team.league === 'L1' ? [room1, paint1, glow1, at1] : [room2, paint2, glow2, at2];
+const mark = teamLogo(team.name), logo = mark && `/garage/logo/${team.id}.webp`;
+const color = mark?.bg ?? team.color;
+const glowing = await lights(team.name, color);
+const box = (on: string) => (on === 'sign' ? { width: 270, height: 100 } : { width: 160, height: 90 });
+---
+<div class="tunnel" style={`--team:${color};--lit:${glowing}`}>
+  <div class="stage">
+    <img src={room.src} alt="" width="1760" height="1360" decoding="async" />
+    <span class="paint" style={`--m:url(${paint.src})`}></span>
+    <span class="paint glow" style={`--m:url(${glow.src})`}></span>
+    {logo && <svg viewBox="0 0 1760 1360" aria-hidden="true">{at.map((l) => <image href={logo} {...box(l.on)} transform={`matrix(${l.m.join(' ')})`} opacity={l.on === 'sign' ? 0.96 : 0.86} />)}</svg>}
+    <img class="car" src={car} alt={alt} width="1200" height="570" fetchpriority="high" decoding="async" />
+  </div>
+</div>
+<style>
+  /* It fills the section it's in from the bottom up, and fades into black above and below, so the page carries on out of the room.
+     --w is the width of the whole picture. Narrow screens see the part around the car. */
+  .tunnel { --w: max(100vw, 60rem); position: absolute; inset: 0; z-index: -1; overflow: hidden; background: #000; }
+  .stage { position: absolute; bottom: 0; left: 50%; width: var(--w); aspect-ratio: 1760 / 1360; translate: -50%; -webkit-mask: linear-gradient(transparent, #000 26%, #000 89%, transparent 99.5%); mask: linear-gradient(transparent, #000 26%, #000 89%, transparent 99.5%); }
+  .stage > * { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
+  .paint { background: var(--team); -webkit-mask: var(--m) 0 0 / 100% 100%; mask: var(--m) 0 0 / 100% 100%; }
+  .glow { background: var(--lit); }
+  /* Exactly where the room's camera has it. Its own soft shadow fades out before the picture's edge. */
+  .stage > .car { inset: auto; left: 37.78%; top: 53.09%; width: 51.14%; height: auto; --fade: linear-gradient(#000 88%, transparent), linear-gradient(90deg, transparent, #000 3% 97%, transparent); -webkit-mask: var(--fade); -webkit-mask-composite: source-in; mask: var(--fade); mask-composite: intersect; }
+  /* The light falls away under the site's menu and behind the name. */
+  .tunnel::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#000, transparent) top / 100% 7rem no-repeat, radial-gradient(100% 100% at 0 0, rgb(0 0 0 / .7), rgb(0 0 0 / .45) 45%, transparent) 0 0 / 78% calc(var(--w) * .36) no-repeat; pointer-events: none; }
+  @media (max-width: 959px) { .tunnel { --w: 60rem; } .stage { left: auto; right: 0; translate: none; } .tunnel::after { background: linear-gradient(rgb(0 0 0 / .6), transparent) top / 100% 60% no-repeat; } }
+  @media (max-width: 639px) { .tunnel { --w: calc(100vw * 1760 / 1010); } .stage { right: auto; left: 50%; translate: -63.35%; } }
+  @media (min-width: 1921px) { .tunnel { --w: 120rem; } .stage { -webkit-mask: linear-gradient(transparent, #000 26%, #000 89%, transparent 99.5%), linear-gradient(90deg, transparent, #000 12% 88%, transparent); -webkit-mask-composite: source-in; mask: linear-gradient(transparent, #000 26%, #000 89%, transparent 99.5%), linear-gradient(90deg, transparent, #000 12% 88%, transparent); mask-composite: intersect; } }
+</style>

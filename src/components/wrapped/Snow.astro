@@ -1,0 +1,6 @@
+---
+// Snow on the ground, drawn as two drifts. Falling snow is in Story.astro.
+const { back = '#d5e4ec' } = Astro.props as { back?: string };
+---
+<svg class="drift" viewBox="0 0 1200 160" preserveAspectRatio="none" aria-hidden="true"><path d="M0 70C160 10 330 20 520 66S900 120 1200 34V160H0z" fill={back} /><path d="M0 104C220 130 360 60 600 84s380 62 600 10V160H0z" fill="#fff" /></svg>
+<style>.drift { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: clamp(4.5rem, 13svh, 8rem); }</style>

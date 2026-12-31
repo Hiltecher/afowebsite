@@ -1,0 +1,9 @@
+---
+// One place for image settings: responsive WebP via Astro's pipeline, lazy unless it's above the fold.
+import { Image } from 'astro:assets';
+const { photo, class: cls = '', sizes = '100vw', widths = [640, 1024, 1600], eager = false, quality = 62, alt, pos, style = '' } = Astro.props;
+const position = pos ?? photo.pos ?? '50% 50%';
+---
+<Image src={photo.src} alt={alt ?? photo.alt} widths={widths} sizes={sizes} format="webp" quality={quality}
+  loading={eager ? 'eager' : 'lazy'} fetchpriority={eager ? 'high' : undefined} decoding="async"
+  class={cls} style={`object-position:${position};${style}`} />

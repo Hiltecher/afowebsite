@@ -1,0 +1,1333 @@
+{
+ "_readme": "AFO Wrapped 2026: what only the race servers know, per driver. Read once from both Emperor servers on 24 Dec 2026: 757 sessions since 4 March (laps, minutes, home), and grids, qualifying and laps from the league races on them (Season 3 Bahrain and Imola, all of Season 4, Season 5 to Round 6). close.ms is the gap at the flag, before penalties. No Steam IDs.",
+ "drivers": {
+  "Murat Goodman": {
+   "poles": 0,
+   "fastest": 1,
+   "led": 9,
+   "laps": 5666,
+   "mins": 14705,
+   "charge": {
+    "from": 21,
+    "to": 6,
+    "season": 5,
+    "track": "Jeddah"
+   },
+   "close": {
+    "ms": 8,
+    "with": "Jay Kirkham",
+    "season": 4,
+    "track": "Montreal"
+   },
+   "home": "Istanbul"
+  },
+  "Arda Simsek": {
+   "poles": 1,
+   "fastest": 2,
+   "led": 5,
+   "laps": 4093,
+   "mins": 10213,
+   "charge": {
+    "from": 16,
+    "to": 10,
+    "season": 4,
+    "track": "Miami"
+   },
+   "close": {
+    "ms": 197,
+    "with": "Leonidas Buyo",
+    "season": 5,
+    "track": "Miami"
+   },
+   "home": "Istanbul"
+  },
+  "Ryan Hawk": {
+   "poles": 3,
+   "fastest": 2,
+   "led": 20,
+   "laps": 3749,
+   "mins": 9526,
+   "charge": {
+    "from": 18,
+    "to": 6,
+    "season": 5,
+    "track": "Istanbul"
+   },
+   "close": {
+    "ms": 13,
+    "with": "Murat Goodman",
+    "season": 5,
+    "track": "Jeddah"
+   },
+   "home": "Miami"
+  },
+  "Simon Wagenvoort": {
+   "poles": 2,
+   "fastest": 3,
+   "led": 28,
+   "laps": 2828,
+   "mins": 5827,
+   "charge": {
+    "from": 10,
+    "to": 3,
+    "season": 4,
+    "track": "Donington"
+   },
+   "close": {
+    "ms": 361,
+    "with": "Frederick Nicholls",
+    "season": 4,
+    "track": "Valencia"
+   },
+   "home": "Istanbul"
+  },
+  "Petar Prentic": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 4,
+   "laps": 2064,
+   "mins": 4772,
+   "charge": {
+    "from": 9,
+    "to": 4,
+    "season": 5,
+    "track": "Miami"
+   },
+   "close": {
+    "ms": 3,
+    "with": "Jorge Caro",
+    "season": 3,
+    "track": "Bahrain"
+   },
+   "home": "Tsukuba"
+  },
+  "Jaap Wagenvoort": {
+   "poles": 5,
+   "fastest": 9,
+   "led": 98,
+   "laps": 2033,
+   "mins": 4348,
+   "charge": {
+    "from": 6,
+    "to": 1,
+    "season": 3,
+    "track": "Imola"
+   },
+   "close": {
+    "ms": 314,
+    "with": "Arda Simsek",
+    "season": 4,
+    "track": "Valencia"
+   },
+   "home": "Dubai"
+  },
+  "Hax Fatasch": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 0,
+   "laps": 1646,
+   "mins": 4571,
+   "charge": {
+    "from": 17,
+    "to": 12,
+    "season": 4,
+    "track": "Istanbul"
+   },
+   "close": {
+    "ms": 1055,
+    "with": "Noah Sparks",
+    "season": 5,
+    "track": "Bahrain"
+   },
+   "home": "Jeddah"
+  },
+  "Eliot Vega": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 0,
+   "laps": 1649,
+   "mins": 4501,
+   "charge": {
+    "from": 15,
+    "to": 8,
+    "season": 4,
+    "track": "the Nürburgring"
+   },
+   "close": {
+    "ms": 254,
+    "with": "Dan Thyn",
+    "season": 5,
+    "track": "Bahrain"
+   },
+   "home": "Bahrain"
+  },
+  "Martijn van't Land": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 7,
+   "laps": 1807,
+   "mins": 4310,
+   "charge": {
+    "from": 17,
+    "to": 8,
+    "season": 4,
+    "track": "Valencia"
+   },
+   "close": {
+    "ms": 39,
+    "with": "Thor Skramstad",
+    "season": 5,
+    "track": "Bahrain"
+   },
+   "home": "Tsukuba"
+  },
+  "Jacob Formy": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 0,
+   "laps": 1267,
+   "mins": 2713,
+   "charge": {
+    "from": 23,
+    "to": 10,
+    "season": 5,
+    "track": "Miami"
+   },
+   "close": {
+    "ms": 19,
+    "with": "Murat Goodman",
+    "season": 3,
+    "track": "Imola"
+   },
+   "home": "Donington"
+  },
+  "Gabriele Grossi": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 1,
+   "laps": 1163,
+   "mins": 2892,
+   "charge": {
+    "from": 14,
+    "to": 7,
+    "season": 4,
+    "track": "Valencia"
+   },
+   "close": {
+    "ms": 109,
+    "with": "Walter Dunk",
+    "season": 4,
+    "track": "Montreal"
+   },
+   "home": "Donington"
+  },
+  "Frederick Nicholls": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 0,
+   "laps": 1057,
+   "mins": 2525,
+   "charge": {
+    "from": 17,
+    "to": 10,
+    "season": 5,
+    "track": "Istanbul"
+   },
+   "close": {
+    "ms": 361,
+    "with": "Simon Wagenvoort",
+    "season": 4,
+    "track": "Valencia"
+   },
+   "home": "Donington"
+  },
+  "Joshi Mandelbaum": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 0,
+   "laps": 1278,
+   "mins": 2970,
+   "charge": {
+    "from": 15,
+    "to": 8,
+    "season": 4,
+    "track": "Istanbul"
+   },
+   "close": {
+    "ms": 153,
+    "with": "Giga Trulli",
+    "season": 5,
+    "track": "Istanbul"
+   },
+   "home": "Bahrain"
+  },
+  "Dan Thyn": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 0,
+   "laps": 990,
+   "mins": 2410,
+   "charge": {
+    "from": 10,
+    "to": 4,
+    "season": 4,
+    "track": "Valencia"
+   },
+   "close": {
+    "ms": 209,
+    "with": "Alec Beedie",
+    "season": 4,
+    "track": "Valencia"
+   },
+   "home": "Spa"
+  },
+  "Alex Tudorie": {
+   "poles": 2,
+   "fastest": 5,
+   "led": 57,
+   "laps": 962,
+   "mins": 2010,
+   "charge": {
+    "from": 21,
+    "to": 11,
+    "season": 5,
+    "track": "Miami"
+   },
+   "close": {
+    "ms": 201,
+    "with": "Ryan Hawk",
+    "season": 4,
+    "track": "Le Mans"
+   },
+   "home": "Donington"
+  },
+  "Kowandoh Badu": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 4,
+   "laps": 875,
+   "mins": 2176,
+   "charge": {
+    "from": 17,
+    "to": 7,
+    "season": 4,
+    "track": "Albert Park"
+   },
+   "close": {
+    "ms": 49,
+    "with": "Walter Dunk",
+    "season": 4,
+    "track": "Miami"
+   },
+   "home": "Donington"
+  },
+  "Leonidas Buyo": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 0,
+   "laps": 929,
+   "mins": 2177,
+   "charge": {
+    "from": 20,
+    "to": 13,
+    "season": 5,
+    "track": "Jeddah"
+   },
+   "close": {
+    "ms": 197,
+    "with": "Arda Simsek",
+    "season": 5,
+    "track": "Miami"
+   },
+   "home": "Miami"
+  },
+  "Angel Arevalo": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 0,
+   "laps": 783,
+   "mins": 1733,
+   "charge": {
+    "from": 18,
+    "to": 5,
+    "season": 4,
+    "track": "Albert Park"
+   },
+   "close": {
+    "ms": 81,
+    "with": "Eduardo Lopez",
+    "season": 5,
+    "track": "Silverstone"
+   },
+   "home": "Dubai"
+  },
+  "Nico Zeilinger": {
+   "poles": 1,
+   "fastest": 1,
+   "led": 16,
+   "laps": 757,
+   "mins": 1845,
+   "charge": {
+    "from": 5,
+    "to": 1,
+    "season": 5,
+    "track": "Bahrain"
+   },
+   "close": {
+    "ms": 446,
+    "with": "Walter Dunk",
+    "season": 5,
+    "track": "Sepang"
+   },
+   "home": "Bahrain"
+  },
+  "Pasquale Fabozzi": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 2,
+   "laps": 723,
+   "mins": 1558,
+   "charge": {
+    "from": 9,
+    "to": 1,
+    "season": 4,
+    "track": "Valencia"
+   },
+   "close": {
+    "ms": 233,
+    "with": "Auge Rimkunas",
+    "season": 4,
+    "track": "Miami"
+   },
+   "home": "Istanbul"
+  },
+  "Evan Pardy": {
+   "poles": 0,
+   "fastest": 1,
+   "led": 0,
+   "laps": 704,
+   "mins": 1473,
+   "charge": {
+    "from": 11,
+    "to": 9,
+    "season": 3,
+    "track": "Bahrain"
+   },
+   "close": {
+    "ms": 755,
+    "with": "Jaap Wagenvoort",
+    "season": 4,
+    "track": "Donington"
+   },
+   "home": "Donington"
+  },
+  "Walter Dunk": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 2,
+   "laps": 627,
+   "mins": 1405,
+   "charge": {
+    "from": 16,
+    "to": 5,
+    "season": 4,
+    "track": "Valencia"
+   },
+   "close": {
+    "ms": 37,
+    "with": "Jacob Ordonez",
+    "season": 5,
+    "track": "Miami"
+   },
+   "home": "Miami"
+  },
+  "Jorge Caro": {
+   "poles": 1,
+   "fastest": 0,
+   "led": 16,
+   "laps": 560,
+   "mins": 1151,
+   "charge": {
+    "from": 6,
+    "to": 4,
+    "season": 3,
+    "track": "Bahrain"
+   },
+   "close": {
+    "ms": 3,
+    "with": "Petar Prentic",
+    "season": 3,
+    "track": "Bahrain"
+   },
+   "home": "Imola"
+  },
+  "Auge Rimkunas": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 0,
+   "laps": 542,
+   "mins": 1055,
+   "charge": {
+    "from": 8,
+    "to": 2,
+    "season": 4,
+    "track": "Donington"
+   },
+   "close": {
+    "ms": 233,
+    "with": "Pasquale Fabozzi",
+    "season": 4,
+    "track": "Miami"
+   },
+   "home": "Donington"
+  },
+  "Church Ortiz": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 0,
+   "laps": 733,
+   "mins": 1839,
+   "charge": {
+    "from": 24,
+    "to": 10,
+    "season": 5,
+    "track": "Miami"
+   },
+   "close": {
+    "ms": 118,
+    "with": "Giga Trulli",
+    "season": 5,
+    "track": "Miami"
+   },
+   "home": "Bahrain"
+  },
+  "Noah Sparks": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 0,
+   "laps": 531,
+   "mins": 1072,
+   "charge": {
+    "from": 20,
+    "to": 8,
+    "season": 5,
+    "track": "Bahrain"
+   },
+   "close": {
+    "ms": 228,
+    "with": "Joshi Mandelbaum",
+    "season": 4,
+    "track": "Le Mans"
+   },
+   "home": "Bahrain"
+  },
+  "Federico Latini": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 0,
+   "laps": 450,
+   "mins": 1205,
+   "charge": {
+    "from": 20,
+    "to": 12,
+    "season": 5,
+    "track": "Jeddah"
+   },
+   "home": "Bahrain"
+  },
+  "Alex Quansah": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 0,
+   "laps": 465,
+   "mins": 937,
+   "charge": {
+    "from": 17,
+    "to": 8,
+    "season": 4,
+    "track": "Donington"
+   },
+   "close": {
+    "ms": 270,
+    "with": "Murat Goodman",
+    "season": 4,
+    "track": "Miami"
+   },
+   "home": "Tsukuba"
+  },
+  "Jacob Ordonez": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 3,
+   "laps": 434,
+   "mins": 1033,
+   "charge": {
+    "from": 17,
+    "to": 7,
+    "season": 5,
+    "track": "Jeddah"
+   },
+   "close": {
+    "ms": 37,
+    "with": "Walter Dunk",
+    "season": 5,
+    "track": "Miami"
+   },
+   "home": "Sepang"
+  },
+  "Yuichi Katagiri": {
+   "poles": 5,
+   "fastest": 2,
+   "led": 60,
+   "laps": 747,
+   "mins": 1753,
+   "charge": {
+    "from": 7,
+    "to": 1,
+    "season": 5,
+    "track": "Jeddah"
+   },
+   "close": {
+    "ms": 22,
+    "with": "Mike van Doorn",
+    "season": 5,
+    "track": "Miami"
+   },
+   "home": "Jeddah"
+  },
+  "Mason Clark": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 0,
+   "laps": 339,
+   "mins": 725,
+   "charge": {
+    "from": 18,
+    "to": 8,
+    "season": 5,
+    "track": "Miami"
+   },
+   "close": {
+    "ms": 1253,
+    "with": "Martijn van't Land",
+    "season": 4,
+    "track": "Valencia"
+   },
+   "home": "Tsukuba"
+  },
+  "James Knox": {
+   "poles": 1,
+   "fastest": 2,
+   "led": 16,
+   "laps": 317,
+   "mins": 669,
+   "home": "Tsukuba"
+  },
+  "Mackenzie Thompson": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 0,
+   "laps": 314,
+   "mins": 767,
+   "charge": {
+    "from": 7,
+    "to": 4,
+    "season": 4,
+    "track": "Albert Park"
+   },
+   "close": {
+    "ms": 1284,
+    "with": "Jacob Ordonez",
+    "season": 4,
+    "track": "Miami"
+   },
+   "home": "Istanbul"
+  },
+  "Gabriel Jones": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 1,
+   "laps": 374,
+   "mins": 916,
+   "charge": {
+    "from": 14,
+    "to": 5,
+    "season": 5,
+    "track": "Bahrain"
+   },
+   "close": {
+    "ms": 205,
+    "with": "Jacob Formy",
+    "season": 5,
+    "track": "Miami"
+   },
+   "home": "Bahrain"
+  },
+  "Anthony Smith": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 0,
+   "laps": 263,
+   "mins": 640,
+   "charge": {
+    "from": 17,
+    "to": 15,
+    "season": 4,
+    "track": "Miami"
+   },
+   "home": "Albert Park"
+  },
+  "Antoine Capon": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 0,
+   "laps": 287,
+   "mins": 742,
+   "charge": {
+    "from": 11,
+    "to": 6,
+    "season": 4,
+    "track": "Albert Park"
+   },
+   "home": "East Fortune"
+  },
+  "Stephen Fraser": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 0,
+   "laps": 254,
+   "mins": 488,
+   "charge": {
+    "from": 12,
+    "to": 8,
+    "season": 4,
+    "track": "Montreal"
+   },
+   "close": {
+    "ms": 535,
+    "with": "Jacob Ordonez",
+    "season": 4,
+    "track": "Montreal"
+   },
+   "home": "Donington"
+  },
+  "Josu Eburutsu": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 0,
+   "laps": 241,
+   "mins": 527,
+   "home": "Knutstorp"
+  },
+  "Samuel Gomez": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 0,
+   "laps": 294,
+   "mins": 788,
+   "home": "Imola"
+  },
+  "Simon Pavlik": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 0,
+   "laps": 299,
+   "mins": 871,
+   "charge": {
+    "from": 18,
+    "to": 14,
+    "season": 4,
+    "track": "Suzuka"
+   },
+   "close": {
+    "ms": 1298,
+    "with": "Nam Khánh Nguyễn",
+    "season": 5,
+    "track": "Miami"
+   },
+   "home": "Montreal"
+  },
+  "Cash Aiello": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 0,
+   "laps": 200,
+   "mins": 389,
+   "home": "Tsukuba"
+  },
+  "Beckham Littleton": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 0,
+   "laps": 563,
+   "mins": 1520,
+   "charge": {
+    "from": 8,
+    "to": 5,
+    "season": 5,
+    "track": "Bahrain"
+   },
+   "close": {
+    "ms": 197,
+    "with": "Miles Brown",
+    "season": 5,
+    "track": "Miami"
+   },
+   "home": "Bahrain"
+  },
+  "Kordian Krzymiński": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 0,
+   "laps": 182,
+   "mins": 479,
+   "charge": {
+    "from": 15,
+    "to": 4,
+    "season": 5,
+    "track": "Jeddah"
+   },
+   "close": {
+    "ms": 143,
+    "with": "Murat Goodman",
+    "season": 5,
+    "track": "Sepang"
+   },
+   "home": "Miami"
+  },
+  "Piotr Syldatk": {
+   "poles": 0,
+   "fastest": 2,
+   "led": 1,
+   "laps": 1065,
+   "mins": 2978,
+   "charge": {
+    "from": 5,
+    "to": 3,
+    "season": 5,
+    "track": "Istanbul"
+   },
+   "close": {
+    "ms": 21,
+    "with": "David Xiong",
+    "season": 5,
+    "track": "Jeddah"
+   },
+   "home": "Istanbul"
+  },
+  "Riccardo Bozzon": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 0,
+   "laps": 168,
+   "mins": 403,
+   "charge": {
+    "from": 18,
+    "to": 13,
+    "season": 5,
+    "track": "Bahrain"
+   },
+   "home": "Bahrain"
+  },
+  "Bastine Valette": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 0,
+   "laps": 165,
+   "mins": 462,
+   "home": "the Nürburgring"
+  },
+  "Giga Trulli": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 0,
+   "laps": 470,
+   "mins": 1263,
+   "charge": {
+    "from": 17,
+    "to": 10,
+    "season": 5,
+    "track": "Sepang"
+   },
+   "close": {
+    "ms": 20,
+    "with": "Jettz Logimi",
+    "season": 5,
+    "track": "Jeddah"
+   },
+   "home": "Jeddah"
+  },
+  "Nikita Buls": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 0,
+   "laps": 155,
+   "mins": 431,
+   "close": {
+    "ms": 524,
+    "with": "Gabriele Grossi",
+    "season": 4,
+    "track": "Suzuka"
+   },
+   "home": "Suzuka"
+  },
+  "Alec Beedie": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 0,
+   "laps": 195,
+   "mins": 587,
+   "charge": {
+    "from": 14,
+    "to": 11,
+    "season": 4,
+    "track": "Valencia"
+   },
+   "close": {
+    "ms": 209,
+    "with": "Dan Thyn",
+    "season": 4,
+    "track": "Valencia"
+   },
+   "home": "Istanbul"
+  },
+  "Luca Campos": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 0,
+   "laps": 131,
+   "mins": 402,
+   "charge": {
+    "from": 17,
+    "to": 15,
+    "season": 4,
+    "track": "Suzuka"
+   },
+   "home": "Zandvoort"
+  },
+  "Mano Manikandan": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 0,
+   "laps": 213,
+   "mins": 535,
+   "charge": {
+    "from": 15,
+    "to": 8,
+    "season": 5,
+    "track": "Jeddah"
+   },
+   "close": {
+    "ms": 89,
+    "with": "Martijn van't Land",
+    "season": 5,
+    "track": "Sepang"
+   },
+   "home": "East Fortune"
+  },
+  "Jettz Logimi": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 5,
+   "laps": 313,
+   "mins": 846,
+   "charge": {
+    "from": 25,
+    "to": 16,
+    "season": 5,
+    "track": "Silverstone"
+   },
+   "close": {
+    "ms": 20,
+    "with": "Giga Trulli",
+    "season": 5,
+    "track": "Jeddah"
+   },
+   "home": "Bahrain"
+  },
+  "Bastien Woud": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 0,
+   "laps": 118,
+   "mins": 218,
+   "charge": {
+    "from": 13,
+    "to": 7,
+    "season": 5,
+    "track": "Silverstone"
+   },
+   "home": "Indianapolis"
+  },
+  "Stan von Dutch": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 0,
+   "laps": 114,
+   "mins": 247,
+   "charge": {
+    "from": 12,
+    "to": 11,
+    "season": 3,
+    "track": "Bahrain"
+   },
+   "home": "Imola"
+  },
+  "Milo Takahashi": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 4,
+   "laps": 128,
+   "mins": 292,
+   "close": {
+    "ms": 1742,
+    "with": "Noah Sparks",
+    "season": 5,
+    "track": "Jeddah"
+   },
+   "charge": {
+    "from": 6,
+    "to": 3,
+    "season": 5,
+    "track": "Bahrain"
+   },
+   "home": "Dubai"
+  },
+  "Dimitrije Badjevic": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 0,
+   "laps": 248,
+   "mins": 658,
+   "charge": {
+    "from": 14,
+    "to": 12,
+    "season": 5,
+    "track": "Istanbul"
+   },
+   "close": {
+    "ms": 1399,
+    "with": "Cole Trickle",
+    "season": 5,
+    "track": "Silverstone"
+   },
+   "home": "Silverstone"
+  },
+  "Andy Park": {
+   "poles": 0,
+   "fastest": 1,
+   "led": 16,
+   "laps": 258,
+   "mins": 575,
+   "home": "Dubai"
+  },
+  "Mike van Doorn": {
+   "poles": 1,
+   "fastest": 4,
+   "led": 22,
+   "laps": 347,
+   "mins": 894,
+   "charge": {
+    "from": 8,
+    "to": 1,
+    "season": 5,
+    "track": "Miami"
+   },
+   "close": {
+    "ms": 22,
+    "with": "Yuichi Katagiri",
+    "season": 5,
+    "track": "Miami"
+   },
+   "home": "Silverstone"
+  },
+  "Alex Cochrane": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 1,
+   "laps": 104,
+   "mins": 235,
+   "close": {
+    "ms": 1823,
+    "with": "Simon Wagenvoort",
+    "season": 5,
+    "track": "Sepang"
+   },
+   "home": "Sepang"
+  },
+  "Jaden Neal": {
+   "poles": 1,
+   "fastest": 0,
+   "led": 14,
+   "laps": 97,
+   "mins": 215,
+   "home": "Silverstone"
+  },
+  "Talut Çiftçi": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 0,
+   "laps": 92,
+   "mins": 255,
+   "charge": {
+    "from": 16,
+    "to": 15,
+    "season": 5,
+    "track": "Sepang"
+   },
+   "home": "Sepang"
+  },
+  "Jay Kirkham": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 0,
+   "laps": 91,
+   "mins": 176,
+   "charge": {
+    "from": 7,
+    "to": 5,
+    "season": 3,
+    "track": "Imola"
+   },
+   "close": {
+    "ms": 8,
+    "with": "Murat Goodman",
+    "season": 4,
+    "track": "Montreal"
+   },
+   "home": "Montreal"
+  },
+  "Joshua Cerreto": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 0,
+   "laps": 86,
+   "mins": 228,
+   "charge": {
+    "from": 18,
+    "to": 9,
+    "season": 4,
+    "track": "Valencia"
+   },
+   "home": "the Nürburgring"
+  },
+  "Milan Kozikoski": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 0,
+   "laps": 74,
+   "mins": 199,
+   "charge": {
+    "from": 16,
+    "to": 14,
+    "season": 4,
+    "track": "Le Mans"
+   },
+   "home": "Le Mans"
+  },
+  "Alex Mancinelli": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 0,
+   "laps": 67,
+   "mins": 147,
+   "charge": {
+    "from": 20,
+    "to": 11,
+    "season": 4,
+    "track": "Montreal"
+   },
+   "home": "Montreal"
+  },
+  "Eduardo Lopez": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 0,
+   "laps": 67,
+   "mins": 172,
+   "close": {
+    "ms": 81,
+    "with": "Angel Arevalo",
+    "season": 5,
+    "track": "Silverstone"
+   },
+   "home": "Silverstone"
+  },
+  "Danielle Tallarino": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 0,
+   "laps": 64,
+   "mins": 120,
+   "home": "Donington"
+  },
+  "İlhan Goodman": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 0,
+   "laps": 63,
+   "mins": 163,
+   "home": "Bahrain"
+  },
+  "Patricio Arroyo": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 0,
+   "laps": 104,
+   "mins": 289,
+   "charge": {
+    "from": 16,
+    "to": 10,
+    "season": 5,
+    "track": "Silverstone"
+   },
+   "home": "Silverstone"
+  },
+  "Thor Skramstad": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 0,
+   "laps": 69,
+   "mins": 152,
+   "close": {
+    "ms": 39,
+    "with": "Martijn van't Land",
+    "season": 5,
+    "track": "Bahrain"
+   },
+   "home": "Bahrain"
+  },
+  "Charlton Burtoni": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 0,
+   "laps": 46,
+   "mins": 120,
+   "charge": {
+    "from": 17,
+    "to": 13,
+    "season": 5,
+    "track": "Miami"
+   },
+   "home": "Miami"
+  },
+  "Warlol Dérick": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 0,
+   "laps": 20,
+   "mins": 55,
+   "home": "Albert Park"
+  },
+  "David Xiong": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 0,
+   "laps": 585,
+   "mins": 1520,
+   "charge": {
+    "from": 6,
+    "to": 4,
+    "season": 5,
+    "track": "Jeddah"
+   },
+   "close": {
+    "ms": 21,
+    "with": "Piotr Syldatk",
+    "season": 5,
+    "track": "Jeddah"
+   },
+   "home": "Jeddah"
+  },
+  "Miles Brown": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 0,
+   "laps": 259,
+   "mins": 644,
+   "charge": {
+    "from": 13,
+    "to": 9,
+    "season": 5,
+    "track": "Jeddah"
+   },
+   "close": {
+    "ms": 197,
+    "with": "Beckham Littleton",
+    "season": 5,
+    "track": "Miami"
+   },
+   "home": "Istanbul"
+  },
+  "Matt Gringo": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 0,
+   "laps": 99,
+   "mins": 281,
+   "home": "Silverstone"
+  },
+  "Nam Khánh Nguyễn": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 0,
+   "laps": 81,
+   "mins": 237,
+   "close": {
+    "ms": 1298,
+    "with": "Simon Pavlik",
+    "season": 5,
+    "track": "Miami"
+   },
+   "home": "Sepang"
+  },
+  "Eliott Roeckel-Zimpfer": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 7,
+   "laps": 41,
+   "mins": 104,
+   "charge": {
+    "from": 2,
+    "to": 1,
+    "season": 5,
+    "track": "Jeddah"
+   },
+   "close": {
+    "ms": 340,
+    "with": "Yuichi Katagiri",
+    "season": 5,
+    "track": "Jeddah"
+   },
+   "home": "Jeddah"
+  },
+  "Cole Trickle": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 0,
+   "laps": 37,
+   "mins": 101,
+   "charge": {
+    "from": 12,
+    "to": 11,
+    "season": 5,
+    "track": "Silverstone"
+   },
+   "close": {
+    "ms": 1399,
+    "with": "Dimitrije Badjevic",
+    "season": 5,
+    "track": "Silverstone"
+   },
+   "home": "Silverstone"
+  },
+  "Jorge Diez": {
+   "poles": 0,
+   "fastest": 0,
+   "led": 0,
+   "laps": 27,
+   "mins": 71,
+   "home": "Istanbul"
+  }
+ }
+}

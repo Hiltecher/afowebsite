@@ -1,0 +1,18 @@
+{
+  "_readme": "Season 4 drivers who raced for more than one team, from the Teams tab of the Season 4 workbook (AFO Standings + Library S4 ARCHIVE). The archive tab in the current workbook gives each driver one team for the whole season. Numbers are the races in order, 1 to 15. Season 4 is over, so this does not change.",
+  "drivers": {
+    "Murat Goodman": {"Aeron CF": [1, 2, 3, 4, 5, 6, 7, 8, 9], "Camber Powerhouse": [11], "Maryland": [14, 15]},
+    "Dan Thyn": {"Aeron CF": [2, 3, 5, 10], "Vega Sport GP": [12, 13, 14, 15]},
+    "Anthony Smith": {"FOX eSports": [1, 7, 10], "Vienna GP": [2, 3]},
+    "Mason Clark": {"Banked GP": [1], "SKY CLAN": [12, 13]},
+    "Eliot Vega": {"Kuiper Darkstar": [4], "Aeron CF": [8, 9, 10, 11, 14, 15]},
+    "Noah Sparks": {"SKY CLAN": [2, 3], "KV Group": [5, 6], "Banked GP": [8, 9]},
+    "Auge Rimkunas": {"Triple 8": [2, 3], "Aeron CF": [5], "Banked GP": [7]},
+    "Joshua Cerreto": {"Kuiper Darkstar": [3], "Maryland": [12, 13, 14, 15]},
+    "Pasquale Fabozzi": {"Vienna GP": [2, 3, 4, 5, 6, 7], "Aeron CF": [11, 12, 13, 14, 15]},
+    "Gabriele Grossi": {"Vienna GP": [4, 5, 6, 7], "Kuiper Darkstar": [10, 11, 12, 13, 14, 15]},
+    "Stephan Fraser": {"Kuiper Darkstar": [5, 6, 10], "Vega Sport GP": [7, 8, 9]},
+    "Evan Pardy": {"Triple 8": [5, 6], "KV Group": [7], "Vega Sport GP": [11]},
+    "Church Ortiz": {"Maryland": [12, 13], "Camber Powerhouse": [14, 15]}
+  }
+}

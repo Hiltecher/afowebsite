@@ -1,0 +1,188 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import TeamLogo from '../../components/TeamLogo.astro';
+import RivalryBar from '../../components/RivalryBar.astro';
+import MeetingRow from '../../components/MeetingRow.astro';
+import FormChips from '../../components/FormChips.astro';
+import RivalryChart from '../../components/RivalryChart.astro';
+import Provisional from '../../components/Provisional.astro';
+import { getRivalries, relatedNews } from '../../lib/rivalries';
+import { getNews } from '../../lib/news';
+import { htmlToText } from '../../lib/discordmd';
+import { ordinal } from '../../lib/profiles';
+import { isProvisional, longDate } from '../../lib/season';
+import { getProfiles } from '../../lib/profiles';
+const onRoster = new Set(((await getProfiles())?.drivers ?? []).map((d) => d.id));
+
+export async function getStaticPaths() {
+  return ((await getRivalries()) ?? []).map((r) => ({ params: { id: r.id }, props: { r } }));
+}
+const { r } = Astro.props;
+const { a, b, score } = r;
+const side = (s: 'a' | 'b') => (s === 'a' ? a : b);
+const meetings = [...score.meetings].reverse();
+const posts = (await getNews()).map((p) => ({ slug: p.slug, url: p.url, title: p.title, date: p.date, text: `${p.summary} ${htmlToText(p.html)}` }));
+const news = relatedNews(posts, a.name, b.name, r.news) as typeof posts;
+const day = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const latestRound = Math.max(0, ...score.meetings.filter((m) => m.season === 5).map((m) => m.round ?? 0));
+const label = { front: 'Front of the grid', midfield: 'The midfield', across: 'Across the leagues', paper: 'Closest on paper' } as const;
+const stats = [
+  ['Head-to-head wins', score.a, score.b],
+  ['Titles', a.titles, b.titles],
+  ['Race wins (all-time)', a.wins, b.wins],
+  ['Podiums (all-time)', a.podiums, b.podiums],
+] as const;
+---
+
+<Layout title={`${a.name} v ${b.name} | Rivalries`} description={`${r.title}: ${a.name} against ${b.name} in Assetto Formula Open. ${r.tagline}`}>
+  <section class="bg-ink text-white">
+    <div class="max-w-6xl mx-auto px-5 pt-8">
+      <a href="/rivalries" class="font-semibold underline underline-offset-4 decoration-2">Rivalries</a>
+      <p class="mt-8 text-[13px] font-bold tracking-[0.14em] uppercase text-white/60">{label[r.tier]}{r.next && <span class="normal-case tracking-normal font-semibold text-white/80"> · Next meeting: Round {r.next.round}, {r.next.track}, {longDate(r.next.date)}</span>}</p>
+      <h1 class="display text-[clamp(3.5rem,11vw,8.5rem)] leading-[0.85] mt-2">{r.title}</h1>
+      <p class="mt-4 text-xl md:text-2xl font-medium max-w-[40ch] text-white/85">{r.tagline}</p>
+    </div>
+    <div class="mt-10 grid grid-cols-1 sm:grid-cols-2">
+      {[a, b].map((t, i) => (
+        <a href={t.href} class:list={['flex items-center gap-5 px-5 py-8 md:py-12', i === 0 ? 'sm:justify-end sm:pr-10' : 'sm:flex-row-reverse sm:justify-end sm:pl-10 sm:text-right', t.textOn === 'white' ? 'text-white' : 'text-black']} style={`background:${t.color}`}>
+          <TeamLogo team={t.name} size="lg" eager />
+          <span>
+            <span class="display text-4xl md:text-6xl leading-[0.85] block">{t.name}</span>
+            <span class="mt-2 block text-[17px] font-semibold opacity-80">{t.league ? (t.league === 'L1' ? 'League 1' : 'League 2') : 'Former team'}</span>
+          </span>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <section class="bg-white text-ink">
+    <div class="max-w-6xl mx-auto px-5 py-14 md:py-20 space-y-20">
+      <div>
+        <h2 class="display text-5xl md:text-6xl mb-6">The scoreboard</h2>
+        {score.meetings.length ? (
+          <>
+            <div class="flex items-end justify-between">
+              <p class="num text-8xl md:text-9xl leading-none border-b-8 pb-1" style={`border-color:${a.color}`}>{score.a}</p>
+              <p class="text-center text-[17px] font-semibold text-black/70 pb-3">{score.meetings.length} races{score.level ? `, ${score.level} level` : ''}</p>
+              <p class="num text-8xl md:text-9xl leading-none border-b-8 pb-1" style={`border-color:${b.color}`}>{score.b}</p>
+            </div>
+            <RivalryBar r={r} class="mt-4 !h-5" />
+            <p class="mt-4 text-lg font-medium">
+              {score.streak && <>{side(score.streak.side).name} have won the last {score.streak.n === 1 ? 'meeting' : `${score.streak.n} meetings`}. </>}
+              Longest runs: {a.name} {score.longest.a}, {b.name} {score.longest.b}.
+            </p>
+            <p class="mt-3 flex items-center gap-3 text-[15px] font-semibold text-black/70">Last {score.form.length}, oldest first <FormChips r={r} /></p>
+            <div class="mt-12"><RivalryChart r={r} /></div>
+          </>
+        ) : (
+          <p class="text-xl font-medium max-w-[52ch]">They have not raced each other yet. {a.name} race in {a.league === 'L1' ? 'League 1' : a.league === 'L2' ? 'League 2' : 'no league this season'} and {b.name} in {b.league === 'L1' ? 'League 1' : b.league === 'L2' ? 'League 2' : 'no league this season'}; the head-to-head starts the first time they share a race.</p>
+        )}
+        <dl class="mt-10 border-t-2 border-black">
+          {stats.map(([what, x, y]) => (
+            <div class="grid grid-cols-[1fr_auto_1fr] items-baseline gap-4 py-3 border-b border-black/20">
+              <dd class:list={['num text-4xl', x > y ? '' : 'text-black/40']}>{x}</dd>
+              <dt class="text-[15px] font-semibold text-black/70 text-center">{what}</dt>
+              <dd class:list={['num text-4xl text-right', y > x ? '' : 'text-black/40']}>{y}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+
+      <div>
+        <h2 class="display text-5xl md:text-6xl mb-8">The story</h2>
+        <div class="max-w-[62ch] text-[1.2rem] leading-[1.6] space-y-5">
+          {r.story.map((p) => <p>{p}</p>)}
+          {r.now && (
+            <p class="font-semibold border-l-8 border-flag-red pl-4">
+              <span class="block text-[13px] font-bold tracking-[0.14em] uppercase text-black/60 mb-1">Where it stands</span>
+              {r.now}{isProvisional(latestRound) && ' These standings are provisional.'}
+            </p>
+          )}
+        </div>
+      </div>
+
+      {r.duels.length > 0 && (
+        <div>
+          <h2 class="display text-5xl md:text-6xl mb-4">Driver duels</h2>
+          <p class="text-[17px] font-medium text-black/70 mb-6">The drivers from each team who have raced each other most often, and who finished ahead.</p>
+          <ul class="border-t-2 border-black">
+            {r.duels.map((d) => (
+              <li class="grid grid-cols-[1fr_auto_1fr] items-center gap-4 py-4 border-b border-black/20">
+                {[[d.a, a, d.aheadA > d.aheadB], [d.b, b, d.aheadB > d.aheadA]].map(([p, t, lead], i) => {
+                  const name = <span class:list={['text-lg md:text-xl font-semibold', !lead && 'text-black/55']}>{(p as any).name}</span>;
+                  return (
+                    <span class:list={['min-w-0', i === 1 && 'text-right order-3']} >
+                      <span class:list={['inline-block pl-3', i === 1 && 'pl-0 pr-3']} style={i === 0 ? `border-left:6px solid ${(t as any).color}` : `border-right:6px solid ${(t as any).color}`}>
+                        {onRoster.has((p as any).id) ? <a href={`/drivers/${(p as any).id}`} class="hover:underline underline-offset-4">{name}</a> : name}
+                      </span>
+                    </span>
+                  );
+                })}
+                <span class="order-2 text-center">
+                  <span class="num text-4xl md:text-5xl leading-none">{d.aheadA}<span class="text-black/30">–</span>{d.aheadB}</span>
+                  <span class="block text-[13px] font-semibold text-black/60">{d.races} races</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {r.seasons.length > 0 && (
+        <div>
+          <h2 class="display text-5xl md:text-6xl mb-8">Season by season</h2>
+          <p class="text-[17px] font-medium text-black/70 mb-4">Constructors' championship finish in each season both teams raced in the same league.</p>
+          <ol class="border-t-2 border-black">
+            {[...r.seasons].reverse().map((s) => (
+              <li class="grid grid-cols-[4.5rem_1fr_1fr] sm:grid-cols-[6rem_1fr_1fr] gap-4 py-4 border-b border-black/20 items-center">
+                <p class="display text-4xl leading-none">S{s.season}{s.live && <span class="block mt-1 font-sans text-[12px] font-bold tracking-[0.14em] uppercase text-flag-red">Live</span>}</p>
+                {(['a', 'b'] as const).map((k) => (
+                  <p class:list={['flex items-baseline gap-2 pl-3', s.winner !== k && 'text-black/45']} style={`border-left:8px solid ${side(k).color}`}>
+                    <span class="num text-3xl">{ordinal(s[k]!.pos)}</span>
+                    <span class="text-[15px] font-medium">of {s[k]!.of}, {s[k]!.pts} pts</span>
+                  </p>
+                ))}
+              </li>
+            ))}
+          </ol>
+          {r.seasons.some((s) => s.live) && isProvisional(latestRound) && <div class="mt-4"><Provisional /></div>}
+        </div>
+      )}
+
+      {news.length > 0 && (
+        <div>
+          <h2 class="display text-5xl md:text-6xl mb-4">In the Pit Wall</h2>
+          <p class="text-[17px] font-medium text-black/70 mb-6">Stories from the league's news that involve both teams.</p>
+          <ul class="border-t-2 border-black">
+            {news.map((n) => (
+              <li class="border-b border-black/20">
+                <a href={n.url} class="group flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-4">
+                  <span class="text-lg md:text-xl font-semibold group-hover:underline underline-offset-4 decoration-2">{n.title}</span>
+                  <span class="text-[15px] font-medium text-black/60 shrink-0">{day(n.date)}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {meetings.length > 0 && (
+        <div>
+          <h2 class="display text-5xl md:text-6xl mb-8">Every meeting</h2>
+          <div class="grid grid-cols-[1fr_4rem_4rem] sm:grid-cols-[1fr_6rem_6rem] gap-x-4 pb-2 border-b-2 border-black text-[14px] font-bold">
+            <span>Race</span><span class="text-right truncate">{a.name}</span><span class="text-right truncate">{b.name}</span>
+          </div>
+          <ol>
+            {meetings.slice(0, 10).map((m) => <MeetingRow m={m} a={a} b={b} />)}
+          </ol>
+          {meetings.length > 10 && (
+            <details class="group">
+              <summary class="cursor-pointer py-4 font-semibold underline underline-offset-4 decoration-2 list-none">Show all {meetings.length} meetings</summary>
+              <ol>{meetings.slice(10).map((m) => <MeetingRow m={m} a={a} b={b} />)}</ol>
+            </details>
+          )}
+        </div>
+      )}
+    </div>
+  </section>
+</Layout>

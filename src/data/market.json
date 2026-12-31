@@ -1,0 +1,18 @@
+{
+  "_readme": "Paddock Market. \"mode\" is the one switch for the website and the bot: \"off\" (nothing exists), \"hidden\" (administrators only, with its own coins that never count) or \"open\". See README \"Paddock Market\".",
+  "mode": "hidden",
+  "roundCoins": 250,
+  "minStake": 10,
+  "maxStake": 500,
+  "maxPicks": 5,
+  "maxBetsPerRound": 40,
+  "minPrice": 0.01,
+  "maxPrice": 0.95,
+  "opens": "18:00",
+  "minDrivers": 8,
+  "resetEachSeason": true,
+  "showBetsAfterLock": true,
+  "driversMayBackRivals": true,
+  "channel": "paddock-market",
+  "emoji": "afocoin"
+}

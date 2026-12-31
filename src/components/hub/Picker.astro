@@ -1,0 +1,39 @@
+---
+// Any two drivers: pick them and see every race they have both started.
+import type { pickerData } from '../../lib/driver-rivals';
+import { hubMode } from '../../lib/hub/art';
+const { data, first } = Astro.props as { data: ReturnType<typeof pickerData>; first?: [string, string] };
+const list = data.drivers.map((d, i) => ({ ...d, i })).sort((a, b) => a.name.localeCompare(b.name));
+const at = (k?: string) => data.drivers.findIndex((d) => d.key === k);
+---
+<div class="pk" data-picker data-open={hubMode === 'open'}>
+  <script is:inline type="application/json" data-races set:html={JSON.stringify(data).replace(/</g, '\\u003c')} />
+  <div class="pk-two">{[at(first?.[0]), at(first?.[1])].map((v, n) => <label>{n ? 'Against' : 'Driver'}<select data-pick={n}>{list.map((d) => <option value={d.i} selected={d.i === v}>{d.name}</option>)}</select></label>)}</div>
+  <div class="pk-out" data-out aria-live="polite"></div>
+</div>
+<style is:global>
+  .pk-two { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; max-width: 36rem; } .pk label { font-weight: 700; } .pk select { display: block; width: 100%; margin-top: .4rem; padding: .7rem .6rem; background: #fff; color: #000; border: 2px solid #000; border-radius: 0; font: inherit; font-weight: 600; } .pk-out { display: grid; gap: 1.5rem 3rem; margin-top: 1.5rem; align-items: start; } .pk-out .mf { width: 100%; } .pk-list > p { font-size: 1.25rem; font-weight: 700; line-height: 1.35; } .pk-list ol { margin-top: .75rem; } .pk-list .btn { margin-top: 1.25rem; }
+  @media (min-width: 900px) { .pk-out { grid-template-columns: 34rem 1fr; } }
+</style>
+<script>
+  import { aLeads, light } from '../../lib/shadow';
+  import { art, el, poster } from '../../scripts/hub';
+  const root = document.querySelector<HTMLElement>('[data-picker]');
+  if (root) (async () => {
+    type D = { key: string; name: string; team: string; league: 'L1' | 'L2' }; const data = JSON.parse(root.querySelector('[data-races]')!.textContent!) as { drivers: D[]; races: { s: number; l: string; t: string; p: Record<string, number> }[] };
+    const a = await art().catch(() => null); if (!a) return; const [x, y] = [...root.querySelectorAll<HTMLSelectElement>('[data-pick]')], out = root.querySelector<HTMLElement>('[data-out]')!, show = (n: number) => (n ? `P${n}` : 'DNF'), n = (v: number) => v || Infinity;
+    let whole = false;
+    const draw = () => {
+      let i = +x.value, j = +y.value; if (i !== j) { const m = data.races.filter((r) => r.p[i] !== undefined && r.p[j] !== undefined); if (!aLeads({ a: m.filter((r) => n(r.p[i]) < n(r.p[j])).length, b: m.filter((r) => n(r.p[j]) < n(r.p[i])).length })) [i, j] = [j, i]; } // whoever has the upper hand is on the left
+      const p = data.drivers[i], q = data.drivers[j]; if (i === j) { out.replaceChildren(el('p', 'dr-says', 'Pick two different drivers.')); return; }
+      const met = data.races.filter((r) => r.p[i] !== undefined && r.p[j] !== undefined).reverse(), w = met.filter((r) => n(r.p[i]) < n(r.p[j])).length, l = met.filter((r) => n(r.p[j]) < n(r.p[i])).length;
+      const side = (d: D) => ({ key: d.key, name: d.name, team: d.team, line: undefined }), f = poster(a, { a: side(p), b: side(q), league: p.league } as any, { front: 'a', lit: light({ a: w, b: l }), ...(met.length ? { score: [w, l] as [number, number] } : {}) });
+      const says = !met.length ? `${p.name} and ${q.name} have never been in the same race.` : w === l ? `Level at ${w} each over ${met.length} ${met.length === 1 ? 'race' : 'races'}.` : `${w > l ? p.name : q.name} has finished ahead ${Math.max(w, l)} times in ${met.length}.`.replace('ahead 1 times in 1.', 'ahead the only time they raced.');
+      const few = 8, list = el('ol', '', ...(whole ? met : met.slice(0, few)).map((r) => el('li', '', el('span', '', `${r.s < 5 ? `Season ${r.s}, ` : ''}${r.t.replace(/^Round \d+ /, '')}`), el('b', n(r.p[i]) < n(r.p[j]) ? '' : 'dim', show(r.p[i])), el('b', n(r.p[j]) < n(r.p[i]) ? '' : 'dim', show(r.p[j]))))), side_ = el('div', 'pk-list', el('p', '', says), met.length ? list : null);
+      if (!whole && met.length > few) { const b = el('button', 'mt-3 min-h-11 font-semibold underline underline-offset-4 cursor-pointer', `Show all ${met.length}`); b.type = 'button'; b.addEventListener('click', () => { whole = true; draw(); }); side_.append(b); }
+      if (root.dataset.open === 'true') { const g = el('a', 'btn btn-red block w-fit', 'Call somebody out'); g.href = '/motorhome/'; side_.append(g); }
+      out.replaceChildren(f, side_);
+    };
+    for (const s of [x, y]) s.addEventListener('change', () => { whole = false; draw(); }); draw();
+  })();
+</script>

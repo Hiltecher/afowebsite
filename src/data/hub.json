@@ -1,0 +1,16 @@
+{
+  "_readme": "The Motorhome, the drivers' own area. \"mode\" is the one switch for the website and the bot: \"off\" (nothing exists), \"hidden\" (administrators only, in a test book that never counts and never messages anyone else) or \"open\". \"trials\" switches trials on; they wait for a spare car on each practice server. \"perks\" switches on what a personality brings, on both sides (src/lib/hub/fame.ts). See README \"The Motorhome\".",
+  "mode": "open",
+  "trials": false,
+  "perks": true,
+  "mediaDays": 6,
+  "rumourDays": 14,
+  "waitDays": 7,
+  "trialLaps": 10,
+  "trialDays": 7,
+  "pressDays": 6,
+  "duckLimit": 2,
+  "answersToShow": 3,
+  "quoteLength": 300,
+  "messageHours": 6
+}

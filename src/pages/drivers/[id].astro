@@ -1,0 +1,146 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import BigStats from '../../components/BigStats.astro';
+import Facts from '../../components/Facts.astro';
+import Mood from '../../components/hub/Mood.astro';
+import Seen from '../../components/hub/Seen.astro';
+import MarkKey from '../../components/MarkKey.astro';
+import DriverCard from '../../components/directory/DriverCard.astro';
+import DriverStage from '../../components/directory/DriverStage.astro';
+import SeasonTable from '../../components/directory/SeasonTable.astro';
+import { carOf } from '../../lib/helmets';
+import { canonTeam } from '../../lib/rivalries';
+import { country, driverCareer } from '../../lib/careers';
+import { fileUrl, isDrawn, isOpen, isReady, mb, shot } from '../../lib/garage';
+import { getProfiles, ordinal, headToHead } from '../../lib/profiles';
+import Contracts from '../../components/Contracts.astro';
+import { driverContracts, extends_, extensionOf, isFuture, races, SEASON } from '../../lib/contracts';
+import { inForce, roleOn } from '../../lib/contract-rules';
+import { londonDate } from '../../lib/racelights';
+
+export async function getStaticPaths() {
+  const data = await getProfiles();
+  const teamIds = Object.fromEntries((data?.teams ?? []).map((t) => [canonTeam(t.name), t.id]));
+  return (data?.drivers ?? []).map((driver) => ({
+    params: { id: driver.id },
+    props: { driver, teamIds, mates: ((data?.teams ?? []).find((t) => t.id === driver.teamId && t.league === driver.league)?.drivers ?? []).filter((d) => d.id !== driver.id) },
+  }));
+}
+const { driver, mates, teamIds } = Astro.props;
+const l1 = driver.league === 'L1';
+const color = driver.team ? driver.color : l1 ? '#ff0000' : '#00ffb7';
+const accent = driver.team ? color : undefined;
+const car = isOpen ? carOf(driver) : undefined;
+const carArt = car && isDrawn(car) ? shot(car, 'right') : undefined; // the car as drawn from its skin
+const run = await driverCareer(driver);
+const T = run?.totals;
+const facts: [string, string | null | undefined][] = [
+  ['Nationality', country(driver.flag)],
+  ['Joined', run?.rows.length ? `Season ${run.rows[run.rows.length - 1].season}` : driver.first ?? 'Season 5'],
+  ['First race', T?.first ?? 'Still to come'],
+  ['Last race', T && T.races > 1 ? T.last : null],
+];
+const leagueName = (l: string) => (l === 'L1' ? 'League 1' : 'League 2');
+// Contracts in force today, plus rumoured moves (src/data/contracts.json).
+const day = londonDate(new Date());
+const mine = driverContracts(driver.name);
+const current = [
+  ...mine.filter((c) => inForce(c, day, races, SEASON)).map((c) => ({ c, role: roleOn(c, day), ext: extensionOf(c) })),
+  // Signed for a later season at a new team (extensions are folded into the current row above).
+  ...mine.filter((c) => isFuture(c) && !extends_(c)).map((c) => ({ c, role: c.role, joins: true })),
+];
+const linked = mine.filter((c) => c.status === 'rumoured');
+// Head to head against teammates in the same league, from per-round points already on each entry.
+const home = driver.entries.find((e) => e.league === driver.league);
+const h2h = mates.flatMap((m) => {
+  const theirs = m.entries.find((e) => e.league === driver.league);
+  const r = home && theirs ? headToHead(home, theirs) : null;
+  return r ? [{ mate: m, ...r }] : [];
+});
+---
+
+<Layout title={`${driver.name} | Driver`} description={`${driver.name}${driver.team ? `, ${driver.team}` : ''}: Season 5 standing, ELO rating and results in Assetto Formula Open.`}>
+  <section>
+    <DriverStage driver={driver} />
+    <Mood driver={driver} />
+    <Facts items={facts} />
+  </section>
+  <Seen kind="driver" driver={driver.name} />
+
+  <section class="bg-white text-black">
+    <div class="max-w-6xl mx-auto px-5 py-14 md:py-[72px] space-y-16 md:space-y-[84px]">
+      {T && <BigStats items={[['Seasons', T.seasons], ['Titles', driver.titles], ['Races', T.races], ['Wins', T.wins], ['Podiums', T.podiums], ['Top 10s', T.top10], ['Points', T.points]]} />}
+
+      {run && run.rows.length > 0 && (
+        <div>
+          <div class="flex flex-wrap items-end justify-between gap-5">
+            <h2 class="display text-[54px] md:text-7xl">Every race</h2>
+            <MarkKey next={run.rows[0].season === SEASON} />
+          </div>
+          <div class="mt-6 md:mt-9">{run.rows.map((row) => <SeasonTable row={{ ...row, lines: row.lines.map((l) => ({ ...l, href: teamIds[l.name] && `/teams/${teamIds[l.name]}` })) }} />)}</div>
+        </div>
+      )}
+
+      {car && (carArt || car.image || isReady(car)) && (
+        <div class="flex flex-wrap bg-black text-white">
+          {carArt ? <img src={carArt} alt={`${driver.team}'s number ${car.number} car`} width="1200" height="570" loading="lazy" decoding="async" class="basis-[420px] grow-[3] min-w-0 w-3/5 object-contain p-4 bg-[#242424]" />
+            : car.image && <img src={car.image} alt={`${driver.team}'s number ${car.number} car`} width="960" height="540" loading="lazy" decoding="async" class="basis-[420px] grow-[3] min-w-0 w-3/5 object-cover" />}
+          <div class="basis-[300px] grow-[2] p-7 md:p-9 flex flex-col justify-between gap-7">
+            <div>
+              <h2 class="display text-[52px]">The number {car.number} car</h2>
+              <p class="mt-3.5 font-medium">{driver.team}, {leagueName(car.league)}. {isReady(car) ? `The skin is ${mb(car.size)}.` : ''}</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-x-7 gap-y-3.5">
+              {isReady(car) && <a href={fileUrl(car)} download class="btn btn-red">Get the skin</a>}
+              <a href="/garage" class="font-semibold underline underline-offset-4 decoration-2">Every car in The Garage</a>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {(current.length > 0 || linked.length > 0) && (
+        <div>
+          <div class="flex flex-wrap items-end justify-between gap-4 mb-8">
+            <h2 class="display text-5xl md:text-6xl">{current.length === 1 && linked.length === 0 ? 'Contract' : 'Contracts'}</h2>
+            <a href="/transfers" class="font-semibold underline underline-offset-4 decoration-2">All transfers</a>
+          </div>
+          <Contracts rows={current} rumoured={linked} showTeam />
+        </div>
+      )}
+
+      <div>
+        <h2 class="display text-5xl md:text-6xl mb-8">ELO rating</h2>
+        {driver.rating ? (
+          <BigStats lead="Rating now" items={([['Rating now', driver.rating], ['Rank', driver.rank && ordinal(driver.rank)], ['Best rating', driver.peak], ['Since', driver.first]] as [string, any][]).filter(([, v]) => v)} />
+        ) : (
+          <p class="text-xl font-medium">No rated races yet. New drivers start at 1500.</p>
+        )}
+        {driver.notes && <p class="mt-5 text-lg font-medium">{driver.notes}.</p>}
+      </div>
+
+      {mates.length > 0 && (
+        <div>
+          <h2 class="display text-5xl md:text-6xl mb-8">{mates.length > 1 ? 'Teammates' : 'Teammate'}</h2>
+          {h2h.length > 0 && (
+            <div class="mb-10 grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {h2h.map((x) => (
+                <div class="bg-black text-white p-6 border-t-8" style={`border-color:${accent ?? '#000'}`}>
+                  <p class="text-[17px] font-medium text-white/75">Head to head, Season 5, rounds both drivers started</p>
+                  <div class="mt-4 grid grid-cols-[1fr_auto_1fr] items-end gap-4">
+                    <div><p class="num text-5xl min-[360px]:text-6xl">{x.aPts}</p><p class="mt-1 font-semibold">{driver.name}</p></div>
+                    <p class="font-medium text-white/75 pb-8">points</p>
+                    <div class="text-right"><p class="num text-5xl min-[360px]:text-6xl">{x.bPts}</p><p class="mt-1 font-semibold">{x.mate.name}</p></div>
+                  </div>
+                  <p class="mt-5 pt-4 border-t border-white/20 text-[17px] font-medium">
+                    Ahead {x.ahead}, behind {x.behind}{x.level > 0 ? `, level ${x.level}` : ''} over {x.played} {x.played === 1 ? 'round' : 'rounds'}.
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+          <div class="grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-3">{mates.map((m) => <DriverCard d={m} as={driver.league} />)}</div>
+        </div>
+      )}
+    </div>
+  </section>
+</Layout>

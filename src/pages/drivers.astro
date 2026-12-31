@@ -1,0 +1,40 @@
+---
+import Layout from '../layouts/Layout.astro';
+import PageHeader from '../components/PageHeader.astro';
+import { photos } from '../lib/photos';
+import Controls from '../components/directory/Controls.astro';
+import DriverCard from '../components/directory/DriverCard.astro';
+import { getProfiles } from '../lib/profiles';
+
+const data = await getProfiles();
+const all = data?.drivers ?? [];
+const race = (l: string) => all.filter((d) => d.league === l && d.status !== 'Reserve');
+const reserves = all.filter((d) => d.status === 'Reserve');
+const place = (d: (typeof all)[number]) => (d.status === 'Reserve' ? 5000 : 0) + (d.league === 'L1' ? 0 : 1000) + (d.pos ?? 900);
+const ordered = [...all].sort((a, b) => place(a) - place(b));
+const teamOptions = [...new Set(all.map((d) => d.team).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+const tabs = [
+  { key: 'ALL', label: 'Everyone', count: all.length },
+  { key: 'L1', label: 'League 1', count: race('L1').length },
+  { key: 'L2', label: 'League 2', count: race('L2').length },
+  ...(reserves.length ? [{ key: 'RES', label: 'Reserves', count: reserves.length }] : []),
+];
+---
+
+<Layout title="The Grid" description="Every Season 5 driver in both AFO leagues: numbers, teams, standings and ratings.">
+  <PageHeader photo={photos.kvJeddah} intro="Every driver in both leagues, in championship order." title="The Grid" tone="black" />
+  <section class="bg-paper text-ink">
+    <div class="max-w-6xl mx-auto px-5 py-14 md:py-16" data-directory>
+      {!data && <p class="font-bold">The entry list is not available right now. Check back soon.</p>}
+      {data && (
+        <>
+          <Controls tabs={tabs} teamOptions={teamOptions} noun="drivers" sorts={[{ key: 'pos', label: 'Championship' }, { key: 'elo', label: 'ELO rating' }, { key: 'name', label: 'Name' }]} />
+          <div class="grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-2 sm:gap-3" data-grid>
+            {ordered.map((d, i) => <DriverCard d={d} listed eager={i < 4} />)}
+          </div>
+          <p class="mt-10 font-bold" data-empty hidden>No drivers match that search.</p>
+        </>
+      )}
+    </div>
+  </section>
+</Layout>

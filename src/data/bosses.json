@@ -1,0 +1,8 @@
+{
+  "_readme": "Who took over a team before the Motorhome started keeping track. From now on it notices by itself when an administrator changes the /manager list, so this only needs a line for something that happened outside it. \"after\" is who ran the team before, \"until\" the end of a short spell, \"back\" somebody who returned.",
+  "changes": [
+    { "team": "KV Group", "name": "Noah Sparks", "since": "2026-11-26", "until": "2026-12-05", "after": "Antoine Capon" },
+    { "team": "KV Group", "name": "Antoine Capon", "since": "2026-12-05", "after": "Noah Sparks", "back": true },
+    { "team": "Banked GP", "name": "Hax Fatasch", "since": "2026-12-27", "after": "Cash Aiello" }
+  ]
+}
